@@ -24,7 +24,8 @@ These need Pim's own sign-ins. Never paste a key or a password in chat.
    - Under **Settings**, then **API Keys**, create a key with only two permissions: **Tools** set to read only, and
      **Tool execution (Legacy)** set to write only.
 3. **Composio in Fly.** In the Fly dashboard under **Sprites**, then **Connectors**, add **Composio Tools** and paste the
-   key there. Under **Labels**, enter `ct-main`.
+   key there. Under **Labels**, enter `ct-main`. If it refuses the key, use a **Custom API** connector instead
+   ([fly-notes.md](fly-notes.md), Connectors).
 4. **Claude in Fly.** Add the **Claude** connector with the label `ct-rehearsal`. It needs a Claude API account with
    credit.
 5. **Fly token.** Create one on the Sprites tokens page in the Fly dashboard. In the Claude project's settings, under

@@ -35,6 +35,11 @@ Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/inte
   refused, so **we use an allowed list for mail**, not a list of things to block.
 - `sprite-env connectors find <name>` inside a Sprite shows what it can use, and why not.
 - A request body can be at most 32 MB.
+- **Test Composio's connector first.** Another entrant's
+  [README](https://github.com/Maheswar-Sah00/plus-one) (read Dec 26) says Fly's built-in Composio connector rejected
+  valid keys. Theirs works as a **Custom API** connector with base URL `https://backend.composio.dev` and the key in the
+  `x-api-key` header. The tool's name is in the path (`/api/v3.1/tools/execute/<TOOL>`), so an allowed list can permit
+  single Gmail actions, and Fly answered 403 to the rest.
 
 Source: `concepts/connectors.mdx`, `sprites-2/connectors.mdx`.
 

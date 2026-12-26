@@ -11,9 +11,11 @@ judge's walkthrough and the submission checklist. The spike log at the end holds
 - **Judging:** no criteria are published. What the page does say: the agent must run on a Sprite and use at least one
   connector, a video doesn't affect the score, and one prize goes to the tackiest agent. So we build for a judge who
   opens the link cold, has a minute, and asks "is this real, and is it more than a wrapper?"
-- **Where it stands (Sat Dec 26, 10:30 AM Manila):** the repo is configured (PRs 1 and 2). The Fly.io account exists. No
+- **On hold:** Pim asked on Dec 26 not to start building at 4 PM. Nothing starts until Pim says so, and the days below move with
+  it.
+- **Where it stands (Sat Dec 26, 4 PM Manila):** the repo is configured (PRs 1 and 2). The Fly.io account exists. No
   Sprite, connector, demo Gmail or app code yet. No submission form or daily partner challenge had been posted when
-  the page was read this morning.
+  the page was read just before 4 PM.
 
 The build spec ([private Claude Doc](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s)) explains what Hindsent is and
 why. This plan is the order of work, and it wins where the two differ (What changed from the build spec, below). Fly's
@@ -30,6 +32,10 @@ proves it. The agent learns from them, its rules are frozen, and it has to pass 
 seen. Only then does it rehearse on a copy of today's inbox. You review the plan and approve it, and ordinary code with
 no AI in it applies exactly that list, with an undo.
 
+**It stays on the job afterwards.** Hindsent lives on its Sprite, wakes every hour, and keeps checking its own past
+decisions against new mail. When something it trashed turns out to matter, it puts the message back, tells you, and learns
+from it (What makes it persistent, below).
+
 **The moment to film:** the agent trashes a dull automated message that turns out to matter months later, the app
 shows the later message that proves it, the agent fixes its rule, and the mistake is gone on a period it never saw.
 
@@ -44,8 +50,9 @@ the agent working at a past cutoff, scored by what you later needed, and tested 
 | Concept (Dec 26) | Two checks, past then present, then an approved list applied by plain code |
 | Gmail through Composio (Dec 26) | Pim chose it over waiting for Google Workspace to appear in Fly's connector list |
 | Mailbox (Dec 26) | A new demo Gmail with invented mail. The public demo never holds real mail |
-| Stack (Dec 26) | FastAPI and Pydantic, SQLite, a Next.js static export with Tailwind and shadcn/ui, Claude through Fly's connector, a Fly automation for the monthly run |
+| Stack (Dec 26) | FastAPI and Pydantic, SQLite, a Next.js static export with Tailwind and shadcn/ui, Claude through Fly's connector, a Fly automation for the hourly wake-up |
 | Isolation (Dec 26) | Mail access on the main Sprite only. Rehearsals fork from a Sprite that never had it, with all internet traffic denied |
+| Persistent agent (Dec 26) | Pim: "i want to go with persistent one". The main Sprite is the agent's permanent home, and rehearsals stay disposable. Persistence is built on the Sprite itself, not on a partner's service |
 | Checks (Dec 26) | GitHub Actions can't run for now, so every check is run by hand and pasted in the PR |
 | Commits (Dec 26) | Authored as Pim with the Claude co-author trailer. Pim merges |
 | Depth over speed (Dec 26) | Pim: "we can go deep", "just to win this". When a day slips, cut stretch goals and keep the tests |
@@ -57,11 +64,11 @@ goes ahead on the recommendation until the task in the last column.
 
 | # | Question | Options | Recommendation | Needed by |
 |---|---|---|---|---|
-| 1 | Which Claude model? | Opus 5.6, Sonnet 5.6 or Haiku 5.5. A full learning run may cost about $5.60, $2.80 or $0.15 (Budget) | Build with **Opus 5.6**. Spike 7 then runs all three on the practice mailbox, and you pick from real quality and cost. The live demo must use the model behind our published results | Phase 6, task 3 |
+| 1 | Which Claude model? | Opus 5.6, Sonnet 5.6 or Haiku 5.5. A full learning run may cost about $5.60, $2.80 or $0.15 (Budget) | Build with **Opus 5.6**. Spike 8 then runs all three on the practice mailbox, and you pick from real quality and cost. The live demo must use the model behind our published results | Phase 6, task 3 |
 | 2 | How does the owner sign in? | Fly's own sign-in on a private URL, or a password we build | **Fly's sign-in.** The review and apply pages get their own private URL that only you, as admin of the Fly organization, can open. That leaves no password code to get wrong | Phase 5, task 2 |
 | 3 | How many Sprites? | Stay on Free (3 in all, so one live run at a time), or pay as you go (more at once) | **Free while building.** Decide on paying before judging, once we know what a run costs | Phase 6, task 3 |
 | 4 | Your real inbox? | Never, or a private run once everything passes | **Decide after Phase 5.** A real result is a stronger story, and we'd publish counts only. The catch: Composio's free plan has no zero data retention, and Opus 5.6 requires Anthropic to keep requests for 30 days | Phase 7, task 4 |
-| 5 | Partner prizes and daily challenges? | Add a partner's service, or stay focused | **Stay focused.** Check the page each morning, and take one on only if it makes the product better in half a day or less | Each morning |
+| 5 | Which partner, if any? | Box, Pinecone, or none. Deepgram and WorkOS add no memory (What makes it persistent) | **Box, for the attic:** a copy of each message before it is trashed, so undo can outlive Gmail's 30 days. Pinecone is second. For a new daily challenge, take it on only if it makes the product better in half a day or less | Phase 5, task 6 |
 | 6 | License | MIT, Apache 2.0, or none | **MIT**, because the rehearsal kit is meant to be reused | Phase 9, task 1 |
 | 7 | How tacky? | A light Santa theme, or full ugly sweater | **A real product with a knitted, jolly skin.** The history test has to stay easy to read. You pick from three mockups | Phase 1, task 3 |
 
@@ -84,6 +91,43 @@ Writing this plan turned up seven things the spec missed or got wrong:
    exists and opened once, at the end.
 7. **Backdated mail looks solved on paper.** Composio's `GMAIL_INSERT_MESSAGE` can take Gmail's date from the message
    itself (`internalDateSource: dateHeader`). Spike 2 confirms it.
+
+## What makes it persistent
+
+LangChain's [guide](https://www.langchain.com/blog/building-persistent-agents) names four traits: it works toward a goal, it
+is always on, it improves over time, and it works with several people in several places. We take the first three. The
+fourth is for teams, and an inbox has one owner. We take ideas only: their product runs agents on their own platform, and
+the contest needs ours to run on a Sprite.
+
+| Trait | In Hindsent | Built with |
+|---|---|---|
+| **A goal, not a task** | "Keep this inbox clear, with no regrets." Two numbers track it: messages cleared and regrets | A goal record in SQLite, with the owner's limits |
+| **Always on** | It wakes every hour, handles what is new, and goes back to sleep. Its disk keeps everything | A Fly automation. A missed hour is caught up from the last message it handled |
+| **It checks its own past** | Each new message is compared with everything it trashed in the last 30 days. If one is needed after all, plain code puts it back and the owner is told | The regret counter from the history test, run on live mail |
+| **It improves** | Regrets and the owner's corrections become lessons. Once a week it proposes a better rule, and **a rule is offered only after it passes the history test again** | Lessons in SQLite, one rehearsal fork, the frozen test |
+| **It respects attention** | It is quiet by default. It speaks up for a message it put back, a plan to approve, or a problem | A limit of one unasked note a day, except for a message put back |
+| **It can be stopped** | One switch pauses the automation, and the owner can read every wake-up in its diary | The diary table, and pausing the automation |
+
+**The story this gives us:** Fly calls a Sprite "exactly as persistent or disposable as you want it to be". Hindsent uses
+both: one Sprite that remembers, and forks that are thrown away.
+
+**Three rules keep it safe:**
+
+- **On its own it may only put a message back.** Trashing always needs the owner's approval of that exact list.
+- **An email can't write to its memory.** Lessons come from counted regrets and the owner's own corrections, stored as fixed
+  fields. Text from an email is never saved as a lesson.
+- **Most wake-ups cost nothing in AI.** Comparing new mail is plain code. Claude is called for the weekly lesson only, within
+  the spend limit.
+
+**What the partners offer** (their docs, Dec 26). None is needed for the traits above, because a Sprite's disk and
+automations already cover them.
+
+| Partner | What it could keep | Fit |
+|---|---|---|
+| **Box** | Files. The free developer plan has 10 GB. Fly lists a Box connector | **Best.** The attic gives undo past 30 days. Box Mount, which shows Box as a folder, is a closed preview and needs its credentials on the Sprite, so we'd use the normal API |
+| **Pinecone** | Memory searched by meaning. Free plan: 2 GB. Fly lists a connector | **Second.** It could spot a needed message that shares no booking number. That is a guess, so it would ask the owner and never count as a regret by itself |
+| **WorkOS** | Sign-ins. It can hold a Gmail connection and keep it fresh | **Skip.** It would replace Composio, and it isn't on Fly's connector page |
+| **Deepgram** | Nothing between sessions: its docs have the app save and resend the conversation | **Skip**, except as the stretch goal of a voice |
 
 ## How the test works
 
@@ -154,13 +198,15 @@ The rules for every phase:
       many Composio calls does a full copy take, against 10,000 a month on the free plan?
    3. With all internet traffic denied, can a rehearsal Sprite still reach Claude through Fly's gateway, and nothing else?
    4. Can the main Sprite create, restore and delete forks through a **service grant**, with no Fly token on any Sprite?
-   5. How long do a fork, a restore and sending a 5,000-message copy take? Can the main Sprite call the rehearsal over
+   5. After an hour asleep, does the automation wake the main Sprite, finish its work and let it sleep again? What does a day of
+      hourly wake-ups cost? Does a long run survive with nobody connected, using a keep-awake lease?
+   6. How long do a fork, a restore and sending a 5,000-message copy take? Can the main Sprite call the rehearsal over
       Fly's private network, and is the reverse refused?
-   6. Does the private URL turn away a visitor, and does it hold inside Fly's private network too?
-   7. On the practice mailbox: quality, time and cost of one learning run on each of the three models (after Phase 4).
-   8. Does the Claude SDK work through Fly's gateway, streaming included?
+   7. Does the private URL turn away a visitor, and does it hold inside Fly's private network too?
+   8. On the practice mailbox: quality, time and cost of one learning run on each of the three models (after Phase 4).
+   9. Does the Claude SDK work through Fly's gateway, streaming included?
 
-   Done when: spikes 1 to 6 and 8 have answers, and `architecture.md` matches them.
+   Done when: spikes 1 to 7 and 9 have answers, and `architecture.md` matches them.
 3. **Look.** Three mockups of the main screen in the Santa's list theme, for Pim to pick, then `look-and-feel.md`.
    Done when: Pim has picked one, and its text and controls meet WCAG AA contrast.
 
@@ -226,8 +272,20 @@ The rules for every phase:
    Composio confirms only that it accepted a batch. Undo returns every label, and shows the date Gmail empties the Trash.
    Done when: on the demo Gmail, apply then undo leaves every message exactly as it was, and an apply stopped halfway can be
    finished or undone.
-4. **Monthly run.** A Fly automation on the main Sprite prepares a new plan and waits. It never applies one.
-   Done when: a test run wakes a sleeping Sprite, leaves a plan to review, and changes no mail.
+4. **The hourly wake-up.** A Fly automation on the main Sprite reads what is new, compares it with what was trashed, puts back
+   what is needed after all, writes its diary, and prepares a plan when there is enough to clear. A lock stops it running
+   during an apply or an undo.
+   Done when: on the demo Gmail, the Sprite is asleep, a message arrives that repeats a trashed booking's number, and by the
+   next wake-up the booking is back in the inbox with the reason in the diary. Running the same wake-up twice changes nothing
+   more, a skipped hour is caught up, and no message was trashed.
+5. **The weekly lesson.** New regrets and corrections go to a rehearsal fork, which proposes a changed rule. The history test
+   runs on it, and the owner sees old against new. Nothing changes until they accept.
+   Done when: a planted correction leads to a better rule, a worse rule is refused by the test, and an email that says
+   "remember this rule" leaves no trace in the lessons.
+6. **The attic** (open decision 5). A copy of each message goes to Box before it is trashed. If Gmail has already emptied it, undo
+   puts the copy back. If the copy fails, the message is not trashed.
+   Done when: a message deleted for good comes back from Box with its date, subject and body. Check first that Fly's Box
+   connector can upload files, and that Composio can read a message in full.
 
 ### Phase 6: The site and judge mode (Wed Dec 30 to Thu Dec 31)
 
@@ -277,6 +335,10 @@ The rules for every phase:
 4. **Stay up through judging.** Check the site each morning until Thu Jan 7, with room left in every spend limit.
    Done when: judging ends and the site has answered every morning.
 
+**During judging the agent has to be seen living.** A script adds a few invented messages a day to the demo Gmail until
+Jan 7, one of which needs something trashed earlier. The public page shows the diary: when it last woke, what it checked and
+what it put back.
+
 ## What waits on Pim
 
 One step at a time, in this order. The steps are in [setup.md](setup.md).
@@ -286,7 +348,7 @@ One step at a time, in this order. The steps are in [setup.md](setup.md).
 | Create the demo Gmail | Spike 2 |
 | Composio account, Gmail connection and key | Spikes 1 and 2 |
 | Composio connector in Fly, label `ct-main` | Spikes 1 and 2 |
-| Claude connector in Fly, label `ct-rehearsal` (needs a Claude API account with credit) | Spikes 3 and 8, then Phase 4, task 2 |
+| Claude connector in Fly, label `ct-rehearsal` (needs a Claude API account with credit) | Spikes 3 and 9, then Phase 4, task 2 |
 | Fly token as a network secret | Every spike, because they all run on a Sprite |
 | A card on Fly, with a spend limit | Phase 6. The $1 welcome credit lasts seven days, which ends during the contest or judging |
 
@@ -300,13 +362,15 @@ The docs, both practice mailboxes, the skeleton and all of Phase 3 need none of 
 | Composio | Free: 10,000 tool calls a month | Inserting one message is one call, so the demo Gmail gets about 1,000 messages, not all 5,000. Spike 2 measures a full copy |
 | Claude | Per million tokens in and out: Opus 5.6 $4 and $20, Sonnet 5.6 $2 and $10, Haiku 5.5 $0.10 and $0.50 (prompts up to 100,000 tokens) | See below |
 
-**A guess, until spike 7 measures it.** One attempt uses about 100,000 new tokens in, 200,000 read from cache and 20,000
+**A guess, until spike 8 measures it.** One attempt uses about 100,000 new tokens in, 200,000 read from cache and 20,000
 out.
 
 | | Attempts | Opus 5.6 | Sonnet 5.6 | Haiku 5.5 |
 |---|---|---|---|---|
 | A full learning run (three cutoffs, two tries each) | 6 | $5.60 | $2.80 | $0.15 |
 | A visitor's live run (one cutoff, two tries, then the unseen period) | 2 | $1.90 | $0.95 | $0.05 |
+
+The hourly wake-up calls no model. A weekly lesson is one or two attempts, so up to about $1.90 on Opus.
 
 Building and proving may take 15 to 20 full runs, or about $85 to $115 on Opus. So tests use recorded answers, and full runs
 are planned, not casual. Before Phase 4, Pim sets a monthly spend limit in the Claude Console.
@@ -328,7 +392,9 @@ are planned, not casual. Before Phase 4, Pim sets a monthly spend limit in the C
 | Judges think it is another sandbox or inbox cleaner | Lead with the one message it got wrong and the later proof. Isolation comes second |
 | A spend limit stops the site during judging | Separate limits for visitor runs and for the site. The recorded run needs neither Claude nor a fork |
 | The contest page changes its rules | Read it every morning, and record changes in `CLAUDE.md` |
-| New Year's Eve falls on the freeze | Phases 1 to 5 come first. If time runs short, drop the stretch goals, then the monthly run, then the visitor's own typed request |
+| New Year's Eve falls on the freeze | Phases 1 to 5 come first. If time runs short, drop the stretch goals, then the attic, then the weekly lesson, then the visitor's own typed request. The hourly wake-up stays: it is what makes the agent persistent |
+| Phase 5 is now the largest phase | The hourly wake-up reuses the regret counter and the undo, so build those two as shared code from the start |
+| An automation that runs more than an hour late is skipped by Fly | Each wake-up starts from the last message handled, not from the clock |
 
 ## Judge's walkthrough
 
@@ -340,8 +406,9 @@ real run. The lines below are placeholders until there is one.
 | 0:00–0:10 | "Would you let an AI clean your inbox? It should have to prove itself first." | The problem in one line |
 | 0:10–0:35 | The agent, sent back to a past date, trashes a dull automated message. Time moves forward, and the message that needed it arrives | The regret, with its proof |
 | 0:35–0:55 | The agent rewrites its rule. New period, never seen: cleared and regrets, next to the simple rule | It learned, and it was tested fairly |
-| 0:55–1:10 | Today's inbox: the plan, one correction, approve, apply, undo | The owner is in charge |
-| 1:10–1:25 | From inside the rehearsal Sprite, a mail call is refused and a web request fails | The AI can't reach the mailbox, whatever an email tells it |
+| 0:55–1:05 | Today's inbox: the plan, one correction, approve, apply | The owner is in charge |
+| 1:05–1:15 | The Sprite is asleep. New mail arrives, it wakes, and it puts back a message it had trashed, with the reason | It is persistent, and it checks its own past |
+| 1:15–1:25 | From inside the rehearsal Sprite, a mail call is refused and a web request fails | The AI can't reach the mailbox, whatever an email tells it |
 | 1:25–1:30 | "Hindsent. Hindsight, before you hit trash." and the link | Try it yourself |
 
 ## Submission checklist
@@ -372,10 +439,11 @@ The answers to Phase 1, task 2, with what was run. Nothing has been run yet. The
 | 2. Dates, trash and restore | | | Docs: `GMAIL_INSERT_MESSAGE` accepts `internalDateSource: dateHeader`, and `GMAIL_BATCH_MODIFY_MESSAGES` takes up to 1,000 messages and confirms only that the request was accepted |
 | 3. All traffic denied | | | Fly's docs don't say whether the gateway still answers |
 | 4. Forks through a service grant | | | Docs: `sprite.create`, `sprite.fork`, `sprite.restore` and `sprite.destroy` can be granted by label |
-| 5. Fork, restore and send times | | | Docs: Sprites can't reach each other unless a grant allows it |
-| 6. Private URL | | | Docs: a private URL admits only organization admins by default |
-| 7. Three models compared | | | |
-| 8. Claude SDK through the gateway | | | |
+| 5. Hourly wake-up | | | Docs: automations run at most once a minute, wake a sleeping Sprite and can put it back to sleep. A run over an hour late is skipped. An idle Sprite sleeps after 30 seconds unless it holds a keep-awake lease |
+| 6. Fork, restore and send times | | | Docs: Sprites can't reach each other unless a grant allows it |
+| 7. Private URL | | | Docs: a private URL admits only organization admins by default |
+| 8. Three models compared | | | |
+| 9. Claude SDK through the gateway | | | |
 
 ## Sources
 
@@ -384,6 +452,13 @@ Checked on Dec 26, 2026.
 - The [contest page](https://fly.io/hackmas/), read twice, the second time at about 10 AM Manila.
 - [`superfly/sprites-docs`](https://github.com/superfly/sprites-docs) at commit `73e72ce`: forks, connectors, network
   policy, private network and grants, services, automations, spend limits, pricing.
+- LangChain on persistent agents: the [launch post](https://www.langchain.com/blog/langsmith-managed-agents), the
+  [guide](https://www.langchain.com/blog/building-persistent-agents) and the
+  [patterns](https://www.langchain.com/blog/patterns-for-building-persistent-agents).
+- Partners: [Fly's connector page](https://fly.io/sprites/ecosystem/), [Pinecone pricing](https://www.pinecone.io/pricing),
+  [Box's free developer plan](https://developer.box.com/guides/getting-started/free-developer-plan) and
+  [Box Mount](https://developer.box.com/guides/box-mount), [WorkOS Pipes](https://workos.com/docs/pipes/providers), and
+  Deepgram's [conversation context](https://developers.deepgram.com/docs/voice-agent-conversation-context) (search summary only).
 - Composio's [Gmail tools](https://docs.composio.dev/toolkits/gmail) and [pricing](https://composio.dev/pricing).
 - Google's help on [deleted Gmail messages](https://support.google.com/mail/answer/7401).
 - Claude's models and prices, from Anthropic's `claude-api` skill (Dec 10, 2026).

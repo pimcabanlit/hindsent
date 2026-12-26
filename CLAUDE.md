@@ -45,13 +45,16 @@ Docs are the source of truth. A change that makes one untrue updates it in the s
 3. **Apply.** Ordinary code with no AI in it applies the approved list, and can undo all of it for 30 days, until
    Gmail empties its Trash.
 
+4. **Stay on the job.** The main Sprite is the agent's permanent home. It wakes every hour, compares new mail with what was
+   trashed, puts back what is needed after all, and learns. On its own it may only put mail back, never trash it.
+
 | Sprite | Label | Job | Can reach |
 |---|---|---|---|
 | Main | `ct-main` | Copies mail, serves the site, counts regrets, applies and undoes | Mail connector |
 | Starting rehearsal, and its forks | `ct-rehearsal` | The agent works on a mailbox copy | Claude connector only; all other traffic denied |
 
 **Stack:** FastAPI and Pydantic (Python 3.11+), SQLite on the Sprite, a Next.js static export with Tailwind and
-shadcn/ui, Claude through Fly's connector, and a Fly automation for the monthly run. SQLite and the Fly automation
+shadcn/ui, Claude through Fly's connector, and a Fly automation for the hourly wake-up. SQLite and the Fly automation
 are deliberate exceptions to Pim's `my-stack` skill; the build spec gives the reasons. Flag anything else that is
 off that stack before adding it. App code goes in `backend/` and `frontend/`.
 
@@ -64,7 +67,9 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
   holds any mail, and nothing that holds a mail credential is ever forked.
 - **Nothing is sent or deleted forever (S19).** The mail connector's *allowed* list holds only the calls we use.
   Trash and labels only, each with a recorded way back.
-- **Only the approved plan is applied.** It is fingerprinted at approval, and any change cancels it.
+- **Only the approved plan is applied.** It is fingerprinted at approval, and any change cancels it. The one thing the
+  agent does without asking is put a trashed message back.
+- **Email can't write to memory (S16).** Lessons come only from counted regrets and the owner's corrections, as fixed fields.
 - **Email is untrusted text (S15, S16).** It goes to the model as quoted, length-capped data. The model's only output
   is a plan in a fixed format, limited to the messages it was given (S20). The site shows mail as plain text.
 - **One mail module and one model module.** Nothing else calls Composio or Claude. Every call has a limit on size,

@@ -3,7 +3,7 @@
 Guidance for Claude Code when working in this repo.
 
 **Hindsent** (hindsight + sent) is an inbox agent that has to prove itself on your past mail before it can touch
-today's. It is Pim's entry in [Fly.io Hack-mas 2026](https://fly.io/hackmas/), and it is separate from Pim's
+today's. The agent is a character called **Fleur** (build plan, Who Fleur is). It is Pim's entry in [Fly.io Hack-mas 2026](https://fly.io/hackmas/), and it is separate from Pim's
 other projects (CleanTape, Overnight): copy no code, design or data from them. Setup files adapted from
 CleanTape are fine, and say so.
 
@@ -50,7 +50,7 @@ Docs are the source of truth. A change that makes one untrue updates it in the s
 
 | Sprite | Label | Job | Can reach |
 |---|---|---|---|
-| Main | `ct-main` | Copies mail, serves the site, counts regrets, applies and undoes | Mail connector |
+| Main | `ct-main` | Copies mail, serves the site, counts regrets, applies and undoes | Mail and Box connectors |
 | Starting rehearsal, and its forks | `ct-rehearsal` | The agent works on a mailbox copy | Claude connector only; all other traffic denied |
 
 **Stack:** FastAPI and Pydantic (Python 3.11+), SQLite on the Sprite, a Next.js static export with Tailwind and
@@ -69,6 +69,8 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
   Trash and labels only, each with a recorded way back.
 - **Only the approved plan is applied.** It is fingerprinted at approval, and any change cancels it. The one thing the
   agent does without asking is put a trashed message back.
+- **Fleur's words are templates in code,** filled with counted numbers. No jokes on approval, undo, error or safety screens.
+- **One-time codes and password-reset mail** never go to a rehearsal, to Claude or to Box.
 - **Email can't write to memory (S16).** Lessons come only from counted regrets and the owner's corrections, as fixed fields.
 - **Email is untrusted text (S15, S16).** It goes to the model as quoted, length-capped data. The model's only output
   is a plan in a fixed format, limited to the messages it was given (S20). The site shows mail as plain text.

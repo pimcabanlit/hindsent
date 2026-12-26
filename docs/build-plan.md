@@ -46,13 +46,14 @@ the agent working at a past cutoff, scored by what you later needed, and tested 
 
 | Topic | Decision |
 |---|---|
-| Name (Dec 26) | **Hindsent** |
+| Name (Dec 26) | The product is **Hindsent**. The agent who lives in it is **Fleur**, Pim's pick for being close to "Fly" |
 | Concept (Dec 26) | Two checks, past then present, then an approved list applied by plain code |
 | Gmail through Composio (Dec 26) | Pim chose it over waiting for Google Workspace to appear in Fly's connector list |
 | Mailbox (Dec 26) | A new demo Gmail with invented mail. The public demo never holds real mail |
 | Stack (Dec 26) | FastAPI and Pydantic, SQLite, a Next.js static export with Tailwind and shadcn/ui, Claude through Fly's connector, a Fly automation for the hourly wake-up |
 | Isolation (Dec 26) | Mail access on the main Sprite only. Rehearsals fork from a Sprite that never had it, with all internet traffic denied |
 | Persistent agent (Dec 26) | Pim: "i want to go with persistent one". The main Sprite is the agent's permanent home, and rehearsals stay disposable. Persistence is built on the Sprite itself, not on a partner's service |
+| Partner (Dec 26) | **Box**, for the attic: a copy of each message before it is trashed, so undo can outlive Gmail's 30 days |
 | Checks (Dec 26) | GitHub Actions can't run for now, so every check is run by hand and pasted in the PR |
 | Commits (Dec 26) | Authored as Pim with the Claude co-author trailer. Pim merges |
 | Depth over speed (Dec 26) | Pim: "we can go deep", "just to win this". When a day slips, cut stretch goals and keep the tests |
@@ -68,9 +69,10 @@ goes ahead on the recommendation until the task in the last column.
 | 2 | How does the owner sign in? | Fly's own sign-in on a private URL, or a password we build | **Fly's sign-in.** The review and apply pages get their own private URL that only you, as admin of the Fly organization, can open. That leaves no password code to get wrong | Phase 5, task 2 |
 | 3 | How many Sprites? | Stay on Free (3 in all, so one live run at a time), or pay as you go (more at once) | **Free while building.** Decide on paying before judging, once we know what a run costs | Phase 6, task 3 |
 | 4 | Your real inbox? | Never, or a private run once everything passes | **Decide after Phase 5.** A real result is a stronger story, and we'd publish counts only. The catch: Composio's free plan has no zero data retention, and Opus 5.6 requires Anthropic to keep requests for 30 days | Phase 7, task 4 |
-| 5 | Which partner, if any? | Box, Pinecone, or none. Deepgram and WorkOS add no memory (What makes it persistent) | **Box, for the attic:** a copy of each message before it is trashed, so undo can outlive Gmail's 30 days. Pinecone is second. For a new daily challenge, take it on only if it makes the product better in half a day or less | Phase 5, task 6 |
-| 6 | License | MIT, Apache 2.0, or none | **MIT**, because the rehearsal kit is meant to be reused | Phase 9, task 1 |
-| 7 | How tacky? | A light Santa theme, or full ugly sweater | **A real product with a knitted, jolly skin.** The history test has to stay easy to read. You pick from three mockups | Phase 1, task 3 |
+| 5 | Daily challenges? | Join one, or stay focused | **Stay focused.** Take one on only if it makes the product better in half a day or less | Each morning |
+| 6 | Fleur's look and voice? | The sketch in Who Fleur is, or your own | **A letter-sorter in a sweater that records what was learned.** You pick from three drawings | Phase 1, task 3 |
+| 7 | License | MIT, Apache 2.0, or none | **MIT**, because the rehearsal kit is meant to be reused | Phase 9, task 1 |
+| 8 | How tacky? | A light Santa theme, or full ugly sweater | **A real product with a knitted, jolly skin.** The history test has to stay easy to read. You pick from three mockups | Phase 1, task 3 |
 
 ## What changed from the build spec
 
@@ -124,10 +126,65 @@ automations already cover them.
 
 | Partner | What it could keep | Fit |
 |---|---|---|
-| **Box** | Files. The free developer plan has 10 GB. Fly lists a Box connector | **Best.** The attic gives undo past 30 days. Box Mount, which shows Box as a folder, is a closed preview and needs its credentials on the Sprite, so we'd use the normal API |
+| **Box** (chosen) | Files. The free developer plan has 10 GB. Fly lists a Box connector | **Best.** The attic gives undo past 30 days. Box Mount, which shows Box as a folder, is a closed preview and needs its credentials on the Sprite, so we'd use the normal API |
 | **Pinecone** | Memory searched by meaning. Free plan: 2 GB. Fly lists a connector | **Second.** It could spot a needed message that shares no booking number. That is a guess, so it would ask the owner and never count as a regret by itself |
 | **WorkOS** | Sign-ins. It can hold a Gmail connection and keep it fresh | **Skip.** It would replace Composio, and it isn't on Fly's connector page |
 | **Deepgram** | Nothing between sessions: its docs have the app save and resend the conversation | **Skip**, except as the stretch goal of a voice |
+
+## Who Fleur is
+
+Fleur sorts the letters for Santa's list: Nice stays, Naughty goes. Fleur was once too quick with the trash, was shown the proof,
+and now checks twice.
+
+**The sweater is the memory.** Fleur starts in a plain sweater. Every counted regret knits a crooked patch into it: a tiny plane
+for the flight booking, a toaster for the warranty. Click a patch to see the message, the proof and the lesson. So the sweater
+gets uglier as Fleur gets wiser, and a judge can see at a glance that this agent has a past. It is drawn from the lessons table,
+never decorated by hand, and it survives sleep because the Sprite does.
+
+**How Fleur talks:** first person, short, warm and a little dry. Owns mistakes with the number and the proof. Never begs, flatters,
+claims feelings about you, or pretends to be human.
+
+| Moment | Fleur says |
+|---|---|
+| Something was put back | "I was wrong about this one. I trashed your booking on Monday, and today the airline asked for its number. It's back in your inbox." |
+| A plan is ready | "I'd like to trash 212 messages. I'm least sure about these four, so please look at those first." |
+| Nothing to report | Nothing. The diary has one line: "Woke at 3:00. Six new letters. Nothing needed me." |
+| The test was failed | "I missed two things you needed, so I'm not ready to trash anything. I can archive instead." |
+| Something broke | "I couldn't read all your mail, so I changed nothing." |
+
+(The numbers above are examples. On the site, each comes from a real run.)
+
+**Limits on the personality:**
+
+- **The words are templates in code,** filled in with counted numbers. So they cost nothing, can't invent a figure, and an email
+  can't change how Fleur speaks or who Fleur is.
+- **No jokes on the serious screens.** Approval, undo, errors and safety are in plain words.
+- **The sweater and the diary are never the only place** a fact appears. The regret table is always one click away.
+- **No flowers or gardens.** Sunflower, an email app with a helper called Sunny, opened to the public on Dec 10. Our Fleur is a
+  letter-sorter in wool.
+
+### What we borrow from Muse and Claude Duet
+
+Meta's Muse and Anthropic's Claude Duet are the two agents Pim named as the standard. Read on Dec 26, mostly on their makers' pages.
+
+| They do this | Fleur does this |
+|---|---|
+| **Both** run on their own cloud computer and carry on when the app is closed | Lives on one Sprite, asleep between hourly wake-ups |
+| **Both** ask before important actions. Muse says each yes covers only what was approved. Duet's request comes with a recommendation | One approval for one exact list, with Fleur's recommendation and the messages it is least sure of first |
+| **Muse** keeps a full record of what it did and **what it plans to do next** | The diary shows both, with the time of the next wake-up |
+| **Muse** lets you see and edit what it remembers, or make it forget | A memory page: every lesson, where it came from, and a button to forget it. Forgetting removes the patch |
+| **Muse** lets you choose its name, look and personality | Later, if ever. One strong character is better for the contest |
+| **Muse** says it sets a high bar for unasked messages, and you can turn them down | One unasked note a day at most, and a quiet setting |
+| **Duet** sends a morning brief | A short morning note, only when there is something to say |
+| **Duet** has one switch that pauses scheduled work and keeps the data | The same switch |
+| **Muse** ignores one-time codes and password-reset links in email | They are never sent to a rehearsal, to Claude or to the attic. They go on a list the owner handles |
+
+**What to avoid:** one [reviewer](https://artificiallyintimidating.com/p/claude-duet-review) found that Duet kept asking about a task
+that was waiting on other people. It saw the deadline, not the reason. So Fleur asks about a message once, and "leave it" means
+leave it.
+
+**Where we differ:** in the pages we read, both build trust by asking permission. Fleur also shows a track record, on your own past
+mail, before asking.
 
 ## How the test works
 
@@ -207,7 +264,8 @@ The rules for every phase:
    9. Does the Claude SDK work through Fly's gateway, streaming included?
 
    Done when: spikes 1 to 7 and 9 have answers, and `architecture.md` matches them.
-3. **Look.** Three mockups of the main screen in the Santa's list theme, for Pim to pick, then `look-and-feel.md`.
+3. **Look and Fleur.** Three mockups of the main screen in the Santa's list theme, each with its own drawing of Fleur and the
+   sweater, for Pim to pick. Then `look-and-feel.md`, with Fleur's lines for every moment.
    Done when: Pim has picked one, and its text and controls meet WCAG AA contrast.
 
 ### Phase 2: Practice mailboxes and the skeleton (Sat Dec 26, evening, to Sun Dec 27)
@@ -231,7 +289,7 @@ The rules for every phase:
 ### Phase 3: The history test (Mon Dec 28)
 
 1. **Cut copies.** Cut at a date and keep only what was fixed on arrival: sender, subject, body, date and Gmail's category.
-   Read marks, stars, labels added later, thread totals and later replies are dropped.
+   Read marks, stars, labels added later, thread totals and later replies are dropped. One-time codes and password-reset mail are left out.
    Done when: a test plants a clue from after the cutoff in every field of a message, and none of it survives.
 2. **The rules language and its runner.** A strict format, checked on the way in. Unknown fields, actions or messages are
    refused.
@@ -282,7 +340,7 @@ The rules for every phase:
    runs on it, and the owner sees old against new. Nothing changes until they accept.
    Done when: a planted correction leads to a better rule, a worse rule is refused by the test, and an email that says
    "remember this rule" leaves no trace in the lessons.
-6. **The attic** (open decision 5). A copy of each message goes to Box before it is trashed. If Gmail has already emptied it, undo
+6. **The attic.** A copy of each message goes to Box before it is trashed. The owner can empty the attic at any time. If Gmail has already emptied it, undo
    puts the copy back. If the copy fails, the message is not trashed.
    Done when: a message deleted for good comes back from Box with its date, subject and body. Check first that Fly's Box
    connector can upload files, and that Composio can read a message in full.
@@ -300,7 +358,8 @@ The rules for every phase:
    Done when: each limit has been hit on purpose, and the site still explains itself.
 4. **The public side can't touch mail.** It runs as its own service, without the mail module.
    Done when: a test proves the public service can't load the mail module, and every public address refuses an owner action.
-5. **Look and polish.** The chosen look, phones, keyboard, reduced motion, and empty, waiting and failed states.
+5. **Look and polish.** The chosen look, Fleur's sweater drawn from the lessons, the diary, the memory
+   page, phones, keyboard, reduced motion, and empty, waiting and failed states.
    Done when: screenshots at 375px and 1280px show no overflow, and an automated accessibility check passes.
 
 ### Phase 7: Proof (Thu Dec 31)
@@ -321,7 +380,7 @@ The rules for every phase:
 - **Attempts side by side:** several forks at once, if Pim moves to pay as you go.
 - **The rehearsal kit as its own package**, so any agent can be tested on a past copy of its data.
 - **A written proposal to Fly** for quantity and approval rules on connectors.
-- **Voice from Lola**, or another partner's service, if it earns its place (open decision 5).
+- **Voice from Lola**, or another partner's service, if it earns its place.
 
 ### Phase 9: Launch and submission (Fri Jan 1; buffer to Sat Jan 2, 4 PM)
 
@@ -341,11 +400,12 @@ what it put back.
 
 ## What waits on Pim
 
-One step at a time, in this order. The steps are in [setup.md](setup.md).
+One step at a time. Box can wait until Phase 5; the rest go in this order. The steps are in [setup.md](setup.md).
 
 | Step | Holds up |
 |---|---|
 | Create the demo Gmail | Spike 2 |
+| Free Box developer account, then the Box connector in Fly, label `ct-main` | Phase 5, task 6 |
 | Composio account, Gmail connection and key | Spikes 1 and 2 |
 | Composio connector in Fly, label `ct-main` | Spikes 1 and 2 |
 | Claude connector in Fly, label `ct-rehearsal` (needs a Claude API account with credit) | Spikes 3 and 9, then Phase 4, task 2 |
@@ -389,10 +449,11 @@ are planned, not casual. Before Phase 4, Pim sets a monthly spend limit in the C
 | Something from the future leaks into the past copy | The planted-clue test in Phase 3, task 1, and a starting Sprite that holds no mail |
 | Claude declines a phishing-style email | Treat it as an error, turn on the API's fallback model, and leave that message alone |
 | A live run is too slow for a judge | Show each step as it happens, keep a recorded run ready, and shrink the live mailbox before cutting the test |
+| Fleur looks like decoration on a cleaner | The sweater is drawn from real lessons, and each patch opens its proof. If the drawing takes more than half a day, ship a simpler one |
 | Judges think it is another sandbox or inbox cleaner | Lead with the one message it got wrong and the later proof. Isolation comes second |
 | A spend limit stops the site during judging | Separate limits for visitor runs and for the site. The recorded run needs neither Claude nor a fork |
 | The contest page changes its rules | Read it every morning, and record changes in `CLAUDE.md` |
-| New Year's Eve falls on the freeze | Phases 1 to 5 come first. If time runs short, drop the stretch goals, then the attic, then the weekly lesson, then the visitor's own typed request. The hourly wake-up stays: it is what makes the agent persistent |
+| New Year's Eve falls on the freeze | Phases 1 to 5 come first. If time runs short, drop the stretch goals, then the weekly lesson, then the visitor's own typed request, then the attic. The hourly wake-up stays: it is what makes the agent persistent |
 | Phase 5 is now the largest phase | The hourly wake-up reuses the regret counter and the undo, so build those two as shared code from the start |
 | An automation that runs more than an hour late is skipped by Fly | Each wake-up starts from the last message handled, not from the clock |
 
@@ -407,7 +468,7 @@ real run. The lines below are placeholders until there is one.
 | 0:10–0:35 | The agent, sent back to a past date, trashes a dull automated message. Time moves forward, and the message that needed it arrives | The regret, with its proof |
 | 0:35–0:55 | The agent rewrites its rule. New period, never seen: cleared and regrets, next to the simple rule | It learned, and it was tested fairly |
 | 0:55–1:05 | Today's inbox: the plan, one correction, approve, apply | The owner is in charge |
-| 1:05–1:15 | The Sprite is asleep. New mail arrives, it wakes, and it puts back a message it had trashed, with the reason | It is persistent, and it checks its own past |
+| 1:05–1:15 | The Sprite is asleep. New mail arrives, it wakes, and it puts back a message it had trashed, with the reason | It is persistent, it checks its own past, and Fleur's sweater gains a patch |
 | 1:15–1:25 | From inside the rehearsal Sprite, a mail call is refused and a web request fails | The AI can't reach the mailbox, whatever an email tells it |
 | 1:25–1:30 | "Hindsent. Hindsight, before you hit trash." and the link | Try it yourself |
 
@@ -425,7 +486,7 @@ real run. The lines below are placeholders until there is one.
 - [ ] One entry only, within Fly's terms
 - [ ] Spend limits with room to last through Thu Jan 7
 
-**The description, a draft:** Hindsent is an inbox agent that has to prove itself on your past mail before it can touch
+**The description, a draft:** Fleur is an inbox agent that has to prove itself on your past mail before it can touch
 today's. It cleans a copy of your mailbox as it stood months ago, gets scored on what you later needed, and only then
 shows you a plan for today that you approve and can undo.
 
@@ -459,6 +520,13 @@ Checked on Dec 26, 2026.
   [Box's free developer plan](https://developer.box.com/guides/getting-started/free-developer-plan) and
   [Box Mount](https://developer.box.com/guides/box-mount), [WorkOS Pipes](https://workos.com/docs/pipes/providers), and
   Deepgram's [conversation context](https://developers.deepgram.com/docs/voice-agent-conversation-context) (search summary only).
+- Muse: Meta on [control](https://about.fb.com/news/2026/11/muse-is-rolling-out-to-more-people-around-the-world-muse-does-the-work-you-stay-in-control/),
+  the [UK launch](https://about.fb.com/news/2026/11/introducing-muse-in-the-uk-a-personal-ai-agent-you-control/) and
+  [personality and memory](https://www.meta.com/help/superintelligence/995796179982326/).
+- Claude Duet: the [launch](https://claude.com/resources/articles/claude-duet), the
+  [December update](https://claude.com/resources/articles/claude-duet-waitlist-lifted) and the
+  [help page](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet).
+- [Sunflower](https://techcrunch.com/2026/12/10/sunflowers-ai-email-app-is-designed-to-make-your-inbox-a-calmer-place/), an email app.
 - Composio's [Gmail tools](https://docs.composio.dev/toolkits/gmail) and [pricing](https://composio.dev/pricing).
 - Google's help on [deleted Gmail messages](https://support.google.com/mail/answer/7401).
 - Claude's models and prices, from Anthropic's `claude-api` skill (Dec 10, 2026).

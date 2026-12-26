@@ -20,7 +20,10 @@ from .threads import threads
 
 TOO_COMMON = 12  # a number already seen in more messages than this is an account or loyalty number
 Sign = Literal["owner_replied", "number_used_by_person", "number_used_by_machine"]
-_ROBOT = re.compile(r"(?:no-?reply|do-?not-?reply|notifications?|mailer(?:-daemon)?)(?![a-z])", re.IGNORECASE)
+_ROBOT = re.compile(
+    r"(?<![a-z])(?:no[-_.]?reply|do[-_.]?not[-_.]?reply|notifications?|mailer(?:[-_.]?daemon)?)(?![a-z])",
+    re.IGNORECASE,
+)
 
 
 class CannotCount(ValueError):
@@ -56,6 +59,7 @@ class Need:
 class Signs:
     needs: dict[str, Need]
     ignored: frozenset[str]  # numbers that were repeated, but are too common to mean anything
+    wanted: frozenset[str]  # the messages that were looked at, with a sign or without
 
 
 @dataclass(frozen=True)
@@ -81,7 +85,7 @@ class Count:
 
 
 def is_automatic(headers_say_bulk: bool, address: str) -> bool:
-    return headers_say_bulk or bool(_ROBOT.match(address))
+    return headers_say_bulk or bool(_ROBOT.search(address.partition("@")[0]))
 
 
 def find_signs(mail: Iterable[Seen], wanted: Callable[[Seen], bool], start: datetime, end: datetime) -> Signs:
@@ -98,7 +102,7 @@ def find_signs(mail: Iterable[Seen], wanted: Callable[[Seen], bool], start: date
             holders[word].append(m)
     dates = {number: [m.at for m in found] for number, found in holders.items()}
 
-    needs, ignored = {}, set()
+    needs, ignored, used = {}, set(), set()
     for m in mail:
         if m.id not in numbers:
             continue
@@ -112,6 +116,7 @@ def find_signs(mail: Iterable[Seen], wanted: Callable[[Seen], bool], start: date
                     ignored.add(number)
                 else:
                     repeats.append((later, number))
+                    used.add(number)
         repeats.sort(key=lambda r: (r[0].at, r[0].id, r[1]))
         person = next((later for later, _ in repeats if later.sent or not later.automatic), None)
         if reply:
@@ -124,7 +129,7 @@ def find_signs(mail: Iterable[Seen], wanted: Callable[[Seen], bool], start: date
             continue
         group = frozenset({("thread", m.thread), *(("number", number) for _, number in repeats)})
         needs[m.id] = Need(sign, proof.id, proof.at, group)
-    return Signs(needs, frozenset(ignored))
+    return Signs(needs, frozenset(ignored - used), frozenset(numbers))
 
 
 def signs_after(
@@ -160,6 +165,11 @@ def signs_before(copy: Copy, wanted: frozenset[str], start: datetime) -> Signs:
 
 def count(outcome: Outcome, cut: Cut, signs: Signs) -> Count:
     """`signs` must come from `signs_after` for every candidate, so the same signs serve any number of rule sets."""
+    if (
+        len(signs.wanted) != outcome.candidates
+        or not {cut.originals[i] for i in outcome.cleared} <= signs.wanted
+    ):
+        raise CannotCount("some messages were never checked for signs")
     regrets, groups = [], []
     for message_id, rule in outcome.cleared.items():
         original = cut.originals[message_id]

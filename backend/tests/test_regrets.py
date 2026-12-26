@@ -1,9 +1,10 @@
 """Counting regrets, the two plain rules and the verdict (docs/history-test.md; docs/safety.md, rule 14)."""
 
 import json
+import re
 import unittest
-from collections import Counter
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from hindsent.domain.baselines import SIMPLE_RULE, look_back, simple_rule
 from hindsent.domain.cutcopy import cut
@@ -113,6 +114,13 @@ class Signs(Case):
             n = self.counted(*mail, message(50, 5, text="48213"), clear={1})
             self.assertEqual((len(n.strong), n.ignored_numbers), (found, 1 - found))
 
+    def test_a_number_that_proved_something_is_not_ignored_too(self):
+        mail = [message(1, -99, text=ORDER), *(shop(n, -n, text="Member 48213") for n in range(2, 13))]
+        n = self.counted(
+            *mail, message(50, 5, text="48213"), message(51, 6, text="48213"), message(52, 7, text="48213")
+        )
+        self.assertEqual((len(n.strong), n.ignored_numbers), (1, 0))
+
     def test_the_owner_is_a_person_whatever_the_address(self):
         robot = {"from": {"name": "", "address": "notifications@example.com"}}
         later = message(2, 5, direction="sent", category="", text="48213", **robot)
@@ -120,9 +128,17 @@ class Signs(Case):
 
     def test_robots(self):
         for address in ("noreply@a.example", "NO-REPLY+x@a.example", "donotreply@a.example", "do-not-reply@a.example",
-                        "notifications@a.example", "mailer-daemon@a.example"):  # fmt: skip
+                        "notifications@a.example", "mailer-daemon@a.example", "no_reply@a.example",
+                        "do_not_reply@a.example", "orders-noreply@a.example", "ana.no.reply@a.example"):  # fmt: skip
             self.assertTrue(is_automatic(False, address), address)
-        for address in ("ana@noreply.example", "notifier@a.example", "mailerson@a.example", ""):
+        for address in (
+            "ana@noreply.example",
+            "notifier@a.example",
+            "mailerson@a.example",
+            "orders@a.example",
+            "janoreply@a.example",
+            "",
+        ):
             self.assertFalse(is_automatic(False, address), address)
         self.assertTrue(is_automatic(True, "ana@a.example"))
 
@@ -152,6 +168,25 @@ class Counting(Case):
         copy = cut([message(1)], CUTOFF, KEY)
         with self.assertRaises(CannotCount):
             signs_after([message(2)], copy, frozenset(copy.originals), END, END)
+
+    def test_no_result_when_a_message_was_never_checked(self):
+        mail = [message(1), message(2)]
+        copy = cut(mail, CUTOFF, KEY)
+        one, both = frozenset(list(copy.originals)[:1]), dict.fromkeys(copy.originals, "r")
+        signs = signs_after(mail, copy, one, END, END)
+        for outcome in (Outcome(2, both), Outcome(2, {}), Outcome(1, both)):
+            with self.assertRaises(CannotCount):
+                count(outcome, copy, signs)
+
+    def test_a_later_message_can_join_two_conversations(self):
+        """One of the two may then count without need. That is the strict side, and the docs say so."""
+        tie = message(3, 5, thread_id="thread2", in_reply_to="gmail1")
+        late = message(3, 95, thread_id="thread2", in_reply_to="gmail1")
+        reply = owner(4, 6, thread_id="thread2")
+        self.assertEqual(set(self.signs(message(1), message(2), tie, reply)), {1, 2})
+        self.assertEqual(
+            set(self.signs(message(1), message(2), late, reply)), {2}
+        )  # after the window: not seen
 
     def test_twenty_messages_counted_by_hand(self):
         """Phase 3, task 4. Worked out on paper first: the notes on the right say what each message is."""
@@ -278,11 +313,15 @@ class MailboxA(unittest.TestCase):
             self.assertEqual((n.strong, n.weak, n.separate_needs), ((), (), 0))
 
     def test_the_results_table(self):
-        """The numbers in docs/build-plan.md. A change to the rules, the signs or the mailbox shows up here."""
-        rows = {(r[0], r[1]): r[2:7] for r in results(*self.files[:2])}
-        self.assertEqual(Counter(p for p, _ in rows), {p.name: 2 for p in PERIODS})
-        self.assertEqual(rows["final", "Simple rule"], (4158, 807, 0, 0, 0))
-        self.assertEqual(rows["final", "90-day look-back"], (4158, 2827, 2, 2, 4))
+        """Every row of the table in docs/build-plan.md. A change to the rules, the signs or the mailbox shows here."""
+        plan = (Path(__file__).parents[2] / "docs" / "build-plan.md").read_text()
+        rows = re.findall(
+            r"\| (Simple rule|90-day look-back) \| ([\d,]+) \| ([\d,]+) \| (\d+) \| (\d+) \| (\d+) \|", plan
+        )
+        written = [(name, *(int(n.replace(",", "")) for n in numbers)) for name, *numbers in rows]
+        found = results(*self.files[:2])
+        self.assertEqual([r[0] for r in found], [p.name for p in PERIODS for _ in range(2)])
+        self.assertEqual([(*r[1:6], r[8]) for r in found], written)
 
 
 if __name__ == "__main__":

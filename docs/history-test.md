@@ -145,8 +145,12 @@ Only cleared messages can be regrets. For each one, code looks in the window for
 
 **No result without the whole window.** The count refuses to run if the mailbox was copied before the 90 days were over.
 
-**Automatic** means its headers mark it as list, bulk or auto-submitted mail, or the address begins with a word such as
-`noreply`, `no-reply`, `donotreply`, `notifications` or `mailer`.
+**Automatic** means its headers mark it as list, bulk or auto-submitted mail, or the part before the @ holds `noreply`,
+`donotreply` (either with `-`, `_` or `.` inside), `notifications` or `mailer` as a word of its own. A shop that writes from
+`orders@` without such headers counts as a person, so its repeats are strong signs. That is the strict side.
+
+**One conversation** is what Gmail says, joined with direct answers. An answer that arrives in the window can join two older
+conversations, and a reply in one then counts for both. That too can only add regrets.
 
 ### Reference numbers
 

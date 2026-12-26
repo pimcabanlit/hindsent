@@ -60,6 +60,9 @@
       "mcp__plugin_fly_fly__service_get"
     ],
     "ask": [
+      "Bash(*search.py *--persist*)",
+      "Bash(*search.py *--preview*)",
+      "Bash(*search.py *--output-dir*)",
       "Bash(fly sprites destroy*)",
       "Bash(fly sprites restore*)",
       "Bash(fly sprites config*)",

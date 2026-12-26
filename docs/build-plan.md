@@ -44,7 +44,7 @@ runs agents on LangSmith, and ours must run on a Sprite.
 | **Works toward a goal that outlasts any run** | "Keep my plans funded and my money goals on track." Each money goal has a target and a number she tracks | Phase 3 |
 | **Always on** | Wakes on new mail, sheet changes and her own schedule; picks up where she left off; sends the 8 AM note | Phase 4 |
 | **Gets better over time** | Learns from your corrections, from how each month ended, and from what she finds, and keeps that memory tidy | Phase 5 |
-| **Multiplayer and multi-surface** | Reachable on her website, in a Chrome side panel and as a notification, inside the Sheets and Gmail you already use. A second person is *to confirm* (open decision 2) | Phase 6 |
+| **Multiplayer and multi-surface** | Reachable on her website, on an iPhone's Home Screen, in a Chrome side panel and as a notification, inside the Sheets and Gmail you already use. A second person is *to confirm* (open decision 2) | Phase 6 |
 
 | Lens | Question | Tasks |
 |---|---|---|
@@ -75,6 +75,7 @@ How the article's parts map onto ours (read Dec 26):
 | Quiet owner (Dec 26) | If the owner hasn't updated the files or talked to her for a set time, she reaches out first (Pim). The time is *to confirm* (open decision 4) |
 | Daily note (Dec 26) | **A notification every day at 8 AM**, after her overnight work (Pim) |
 | Where you see her (Dec 26) | **The Chrome add-on stays**, and the 8 AM notification comes from it. **She also has her own website** (Pim) |
+| iPhone (Dec 26) | **Her website installs on an iPhone's Home Screen** and sends the 8 AM note there as a notification. No native app: running one on a phone needs Apple's $99-a-year developer account and a Mac or a paid build service (Pim) |
 | Partner (Dec 26) | **Pinecone**, as her long-term memory (Pim). Box is dropped |
 | Data sources (Dec 26) | Gmail for receipts, Google Sheets for the planner and the budget, both through Composio on a Fly Custom API connector |
 | Demo data (Dec 26) | The demo Google account with an invented person, planner, budget and receipts. Pim's real Gmail, planner and budget stay out unless Pim decides otherwise (open decision 3) |
@@ -93,7 +94,7 @@ ahead on the recommendation until the task in the last column.
 | # | Question | Recommendation | Needed by |
 |---|---|---|---|
 | 1 | The product's name. "Hindsent" was made for email | Call the product **Fleur**, and keep the repo's name until launch | Phase 9, task 1 |
-| 2 | Multiplayer: one owner, or a second person (a partner or housemate) who shares some budget lines? | **One owner for the core, a second person as a stretch.** One shared line, such as a trip, with the second person's own sign-in and only their part. It shows the trait, and it adds sign-in work | Phase 6, task 5 |
+| 2 | Multiplayer: one owner, or a second person (a partner or housemate) who shares some budget lines? | **One owner for the core, a second person as a stretch.** One shared line, such as a trip, with the second person's own sign-in and only their part. It shows the trait, and it adds sign-in work | Phase 6, task 6 |
 | 3 | Your real planner and budget | **Decide after Phase 8.** A private run on your own data is a stronger story, with counts only in public | Phase 8, task 7 |
 | 4 | How many quiet days before she reaches out, beyond the daily note? | **Three days** without a sheet change or a reply | Phase 4, task 3 |
 | 5 | Fleur's look. She is a knitted envelope, chosen for email | **Keep the envelope.** Receipts arrive as letters, and you chose her after three rounds. The sweater patches become lessons she learned | Phase 9, task 3 |
@@ -241,6 +242,12 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    the hourly wake-up reads, with no Fly token on any Sprite? Done when: both answered on the main Sprite.
 7. **Forgetting.** Can one memory be deleted or replaced in Pinecone through Fly, while deleting the index stays refused?
    Done when: tested.
+8. **The iPhone web app.** Apple sends notifications to a website added to the Home Screen, on iOS 16.4 or later, with
+   no developer account ([Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers),
+   read Dec 26). Questions: does Fly's sign-in work inside the Home Screen app, which keeps its own cookies apart from
+   Safari? Can the main Sprite reach Apple's push service? Where does the web push signing key (VAPID) live, given that
+   a Fly connector adds a fixed header and a signature lasts at most 24 hours? Done when: a test note from the main Sprite
+   arrives on an iPhone, a tap opens Fleur signed in, and a signed-out phone gets nothing.
 
 ### Phase 2: Practice data and the skeleton
 
@@ -326,11 +333,14 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 2. **The Chrome add-on.** Fleur in the side panel beside your sheet or any page, and the 8 AM notification. It asks for
    the side panel, notifications and Fleur's address only, holds no key and no data, and an approval in it goes through
    the same check as on the website. Done when: a check of its settings file fails if it ever asks for more.
-3. **Inside the tools you already use.** Her log is a tab in your budget sheet, and a receipt she logged gets a Gmail label
+3. **The iPhone web app.** Her website with a web app manifest and a service worker, so it can be added to an iPhone's
+   Home Screen, and the 8 AM note sent there as a web push. It keeps no data on the phone beyond the page it shows. Done
+   when: the note arrives at 8:00 Manila, a tap opens what it's about, and turning notifications off stops them.
+4. **Inside the tools you already use.** Her log is a tab in your budget sheet, and a receipt she logged gets a Gmail label
    such as "Logged by Fleur". Done when: both show on a phone without the add-on.
-4. **One state, every surface.** A check-in started in the notification can be answered on the website or in the panel.
-   Done when: answering in one place clears it everywhere.
-5. **A second person** (only if Pim says yes to open decision 2). One shared budget line, their own sign-in, their own
+5. **One state, every surface.** A check-in started in a notification can be answered on the website, the iPhone or the
+   panel. Done when: answering in one place clears it everywhere.
+6. **A second person** (only if Pim says yes to open decision 2). One shared budget line, their own sign-in, their own
    notes kept apart. Done when: neither person can see the other's notes or lines.
 
 ### Phase 7: Observed behavior (Observed)
@@ -410,6 +420,7 @@ One step at a time.
 | A spend limit in the Claude Console | Phase 3, task 4 |
 | A card on Fly, with a spend limit | Phase 9. The welcome credit ends during the contest |
 | Load the Chrome add-on in Chrome for testing | Phase 1, task 5 |
+| Add Fleur's website to an iPhone's Home Screen and allow notifications | Phase 1, task 8 |
 
 ## Budget
 
@@ -430,6 +441,7 @@ One step at a time.
 | An email tries to instruct her | Email is quoted, capped data, her output is a fixed format, and no tool can move money |
 | Memory fills with stale or clashing notes | Dreaming each night, a limit on notes, and the memory page |
 | Too many notifications | One daily note, plus a nudge after quiet days. Nothing else unasked |
+| Apple's web push or Fly's sign-in fails in the iPhone web app | Spike 8 first. If it fails, the iPhone opens her website without notifications, and the Chrome add-on keeps the note |
 | Judges see "another expense tracker" | Lead with the planner: a cost she saw coming before it happened |
 | The phases are larger than the time left | Keep Phases 3, 4, 5, 8 and the website. Drop in this order: stretch goals, the second person, the weekly self-review, the live demo's typed questions, the Gmail label |
 | A spend limit stops the site during judging | Separate limits for visitors and for her own work. The story page needs no model |

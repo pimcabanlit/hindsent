@@ -1,7 +1,7 @@
 # Safety
 
 Every promise Hindsent makes about a mailbox, what enforces it, and the test that proves it. **A rule counts only once it has
-refused something on a live Sprite.** So far only rule 6 has been (Dec 26, 2026).
+refused something on a live Sprite.** So far rules 1, 2, 3 and 6 have, on empty Sprites (Dec 26, 2026).
 
 The `Tested` column holds the date and a link to the recorded output. Phase 7 fills it, and a change to a rule's code empties it again.
 
@@ -9,9 +9,9 @@ The `Tested` column holds the date and a link to the recorded output. Phase 7 fi
 
 | # | Promise | Enforced by | Live test | Tested |
 |---|---|---|---|---|
-| 1 | **The AI can't reach the mailbox** | Fly: the mail connector accepts only the label `ct-main` | From a rehearsal fork, call the mail connector. Fly refuses | No |
-| 2 | **The AI can't reach the internet** | Fly: the rehearsal's network denies everything but Claude's connector | From a fork, ask for a public web page and an address by number. Both fail | No |
-| 3 | **The AI can't reach the main Sprite** | Fly: Sprites can't call each other without a grant, and none is given in that direction | From a fork, call each main service. All fail | No |
+| 1 | **The AI can't reach the mailbox** | Fly: the mail connector accepts only the label `ct-main` | From a rehearsal fork, call the mail connector. Fly refuses | **Passed on Dec 26** (below) |
+| 2 | **The AI can't reach the internet** | Fly: the rehearsal's network denies everything but Claude's connector. Code: the model module never asks for Claude's own web tools | From a fork, ask for a public web page and an address by number. Both fail. A test reads every request the model module makes | **Fly's part passed on Dec 26** (below). The code's part comes with the model module |
+| 3 | **The AI can't reach the main Sprite** | Fly: Sprites can't call each other without a grant, and none is given in that direction | From a fork, call each main service. All fail | **Passed on Dec 26** (below). Again once the services exist |
 | 4 | **A rehearsal never holds the future** | Code: the main Sprite cuts the copy first and sends only that | Plant a clue after the cutoff in every field. Search the fork's whole disk for it | No |
 | 5 | **The starting rehearsal holds no mail** | Code: copies go only to a fork | After ten runs, search the starting Sprite's disk for any practice address | No |
 | 6 | **Nothing is sent or deleted for good** | Fly: the connector's allowed list. The mail module has no such function either | From the main Sprite, call send, reply, forward, draft, delete and filter actions. Fly refuses each | **Passed at Fly on Dec 26** (below). Again once the mail module exists |
@@ -24,7 +24,7 @@ The `Tested` column holds the date and a link to the recorded output. Phase 7 fi
 | 13 | **Bad output is refused whole** | Code: the rules format | An unknown action, an unknown message, 31 rules, a cut-off answer. Each stops the run with a reason | No |
 | 14 | **Codes and resets are never shared** | Code: taken out before the cut copy is made and before the attic | Plant ten kinds. Search the copy, the requests to Claude and Box for them | No |
 | 15 | **A visitor sees no mail** | Fly's sign-in on the owner's address, and separate databases | Signed out, ask for every owner address. Read `public_status` for any subject or sender | No |
-| 16 | **The public site can't act on mail** | Code: no mail module in `public`. Fly or the system: spike 11 | Call the mail connector as the public service's user | No |
+| 16 | **The public site can't act on mail** | Code: no mail module in `public`. The system: `public` has no network of its own | Call the mail connector as the public service's user | **The method passed on Dec 26** (spike 11). Again on the real service |
 | 17 | **Another site can't press approve** | Code: origin check, one-time form token, and only our add-on may frame the page | Send an approval from another origin. Put the page in a frame on another site | No |
 | 18 | **The Chrome add-on can't read Gmail** | Chrome: its settings file asks for the side panel and Fleur's address only | A check fails if the file asks for anything more | No |
 | 19 | **Mail is shown as plain text** | Code: no HTML from an email is ever rendered, and links in it aren't clickable | An email with a script, a remote image and a `javascript:` link | No |
@@ -81,6 +81,25 @@ Spike 2 confirmed that trash doesn't need `GMAIL_MOVE_TO_TRASH`: adding the labe
 so it can leave the list once the mail module is written. Still open: whether new mail is better read with `GMAIL_LIST_HISTORY`.
 The names come from [Composio's Gmail page](https://docs.composio.dev/toolkits/gmail), version `20261216_01`, read on Dec 26. Its 63
 actions include sending, permanent deletion, filters and account settings. None of those is ever added here.
+
+## The rehearsal's lock
+
+**Dec 26, from the starting rehearsal and from a fork of it, neither holding any mail.**
+
+| Tried | Result |
+|---|---|
+| Allowed: a message to Claude, whole and streamed | Worked, so a refusal below is not a broken connection |
+| The mail connector: two actions, one with a made-up `ct-main` header, one by way of Claude's connector | Fly refused each: 403 "sprite is missing required labels: ct-main", or 400 "path traversal detected" |
+| Web pages by name (example.com, Anthropic, Composio, Gmail, Fly, GitHub) | None of the names resolves |
+| Web pages by number, a name tied to a number, a swapped `Host` header | Refused |
+| Ports 853 and 587, and a question to Google's DNS server | Refused |
+| The main Sprite, by its private and its public address, and a request to start it | Connection dropped, no such name, 403 |
+| Changing or removing its own network rules | 403, "can only be changed through the Sprites API" |
+| At Claude: bulk jobs, the model list, files | Refused. Only messages and token counts are on the list |
+
+**One way out is left to our code.** Claude has its own web tools. A request that asked for one brought back example.com from inside the
+locked rehearsal, because Anthropic fetched it. Fleur can't ask for that: Fleur writes rules and picks from five tools of ours, and only the
+model module writes requests. So that module must never add another tool, and a test has to prove it.
 
 ## What these rules don't cover
 

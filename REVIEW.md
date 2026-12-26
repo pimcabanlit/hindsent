@@ -76,7 +76,7 @@ The tier is set by what the change touches, not by who wrote it. The **highest t
 
 | Tier | What the change touches | Pim before merging |
 |---|---|---|
-| **High** | The mail module, apply and undo; the plan's format and approval; sign-in; the model module and its prompts; cutoff copies, regret counting and the answer key; creating or forking Sprites, labels, connector and network policies; the database schema; dependencies and lockfiles; `.github/`; `.claude/`; `.mcp.json`; `.gitignore`; `.gitleaks.toml`; `env.example` | Read the summary, the pasted evidence and the `/security-review` result. A change to the test or the agent also needs its results before and after. |
+| **High** | The mail module, apply and undo; the plan's format and approval; sign-in; the model module and its prompts; cutoff copies, regret counting and the answer key; creating or forking Sprites, labels, connector and network policies; the Chrome add-on's settings file and permissions; the database schema; dependencies and lockfiles; `.github/`; `.claude/`; `.mcp.json`; `.gitignore`; `.gitleaks.toml`; `env.example` | Read the summary, the pasted evidence and the `/security-review` result. A change to the test or the agent also needs its results before and after. |
 | **Medium** | `CLAUDE.md`, `REVIEW.md`, `README.md`, `docs/`, pages and components, read-only routes, fixtures, tests | Read the summary, the evidence and the review findings. A screen change needs screenshots at 375px and 1280px. |
 | **Low** | Wording-only doc fixes (typos, links), comments, new tests that touch no code under test | Merge once the checks pass. |
 

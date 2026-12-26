@@ -15,6 +15,8 @@ flowchart LR
   PC[Pinecone]
   A[Claude]
   X((Chrome add-on))
+  I((iPhone web app))
+  AP[Apple's push service]
   subgraph main["Main Sprite, label ct-main: remembers"]
     O["owner service<br/>private address"]
     P["public service<br/>public address"]
@@ -28,6 +30,8 @@ flowchart LR
   Judge((Judge)) --> P
   Owner((Owner)) --> O
   Owner --> X --> O
+  Owner --> I --> O
+  W -- 8 AM note, spike 8 --> AP --> I
   O --> OD
   P --> PD
   W --> OD
@@ -54,7 +58,7 @@ delete (spike 6, Dec 26), which is fine for a job that runs in the background.
 | Service | Address | Does | Can't |
 |---|---|---|---|
 | `public` | Public, once Pim allows it | The story, practice-test results, the live demo on practice data, Fleur's current mood | Open `owner.db`, load the mail, memory or sprites module, accept an owner action |
-| `owner` | Private: Fly's sign-in lets in only the organization's admin | The budget, what's coming, check-ins, approvals, undo, the diary, the memory page, the pause switch, the narrow view for the side panel, and the note the add-on shows at 8 AM | Call Composio, Pinecone or Claude. It writes a job, and the worker does the work |
+| `owner` | Private: Fly's sign-in lets in only the organization's admin | The budget, what's coming, check-ins, approvals, undo, the diary, the memory page, the pause switch, the narrow view for the side panel, the note the add-on shows at 8 AM, and the iPhone web app's manifest, service worker and push sign-up | Call Composio, Pinecone or Claude. It writes a job, and the worker does the work |
 | `worker` | None | Runs jobs one at a time (The main flows, below) | Take a request from outside |
 | `rehearsal` | Private network only, from `ct-main` | Takes one task's slice, lets Fleur think, returns a proposal in a fixed format | Call the main Sprite, or anything but Claude's connector |
 
@@ -139,7 +143,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `diary`, `jobs` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. `public` opens `practice.db` read-only, and SQLite itself refuses a
@@ -234,7 +238,9 @@ What the owner approves is an exact change to exact cells, not an idea.
 3. **The note:** plain code writes `briefs`: what she logged yesterday, what's coming, what waits for a yes, and any
    question. Every number comes from the tables.
 4. At 8:00 Manila the add-on, signed in through Fly, asks `owner` for the note and shows it as a Chrome notification
-   (spike 5). If the add-on is closed, the note waits on the website.
+   (spike 5). At 8:00 the worker also sends it to each iPhone that signed up, as a web push through Apple's push service
+   (spike 8). The Web Push standard encrypts the note for that phone, so Apple carries it without reading it. If neither
+   is on, the note waits on the website.
 
 ### Check-ins
 
@@ -296,11 +302,12 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 - Every request that changes something must also come from our own page: jobs are created only by a `POST` with a
   matching origin and a one-time form token.
 - Only our own add-on may show the owner's page inside a frame, and only the add-on may ask for the 8 AM note (spike 5).
+- The iPhone web app is the owner site itself, added to the Home Screen and signed in through Fly inside it (spike 8).
 - There is one owner. Before a second person uses Fleur she needs real accounts, and this page has to change first
   (build plan, open decision 2).
 
 ## What is still open
 
-The build plan's Phase 1 spikes 3 to 7: reading a real planner's shape, reading receipts in full and what a day costs in
-Composio calls, the 8 AM notification from the add-on, a fixed-time automation and her own schedule, and deleting one
-memory.
+The build plan's Phase 1 spikes 3 to 8: reading a real planner's shape, reading receipts in full and what a day costs in
+Composio calls, the 8 AM notification from the add-on, a fixed-time automation and her own schedule, deleting one
+memory, and the iPhone web app's sign-in, push and signing key.

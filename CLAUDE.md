@@ -73,8 +73,9 @@ Docs are the source of truth. A change that makes one untrue updates it in the s
 shadcn/ui, Claude through Fly's connector, Pinecone through Fly's connector, and a Fly automation for the wake-ups.
 SQLite, the Fly automation and Pinecone are deliberate exceptions to Pim's `my-stack` skill: SQLite and the automation
 live on the Sprite itself, and Pinecone is the contest's partner (build plan, Decisions). Flag anything else that is off
-that stack before adding it. A small Chrome add-on shows Fleur in Chrome's side panel and sends the 8 AM notification, and
-she has her own website (Pim's choices, Dec 26). App code goes in `backend/`, `frontend/` and `extension/`.
+that stack before adding it. A small Chrome add-on shows Fleur in Chrome's side panel and sends the 8 AM notification.
+She has her own website, which installs on an iPhone's Home Screen and sends the note there too (Pim's choices, Dec 26).
+App code goes in `backend/`, `frontend/` and `extension/`.
 
 ## Guardrails
 

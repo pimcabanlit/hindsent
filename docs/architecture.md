@@ -76,6 +76,7 @@ backend/
       fleur.py      Fleur's lines and moods, as templates
     infrastructure/
       mail.py       the only code that calls Composio
+      mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
       model.py      the only code that calls Claude
       attic.py      the only code that calls Box
       sprites.py    the only code that creates, forks, restores or deletes a Sprite
@@ -94,6 +95,9 @@ extension/        the Chrome add-on: a settings file, one page and one button
   can't reach `mail.py`, `attic.py` or `sprites.py`, even indirectly.
 - `mail.py`, `model.py`, `attic.py` and `sprites.py` each have a recorded version for tests. **The whole app runs without any
   account.**
+- `mail.py` comes as three classes, so a job gets only the powers it needs, and a test checks who uses which. `MailReader` reads and
+  puts back: the wake-up gets this one. `MailApplier` adds trash and archive, for `apply.py`. `DemoLoader` adds invented mail, for
+  `load_demo.py`. Each one first checks that the connected mailbox is the one in the settings.
 - The rehearsal Sprite gets only `core`, `domain`, `model.py` and `rehearsal.py`.
 
 ## Data
@@ -134,6 +138,29 @@ What the owner approves is an exact list, not the rules that made it.
 - The worker works the fingerprint out again right before it acts. If it doesn't match, nothing is applied.
 - `trash` or `archive`. There is no third action.
 
+## Reading a mailbox
+
+- **All of it, or an error.** Composio leaves out a message it couldn't load and doesn't say so. So we list the IDs first, then check
+  that each one arrived, and read a few missing ones singly. If any is still missing, the run stops.
+- **A broken message is set aside, never guessed at.** Anyone can send one, so it must not stop the rest. The copy lists its ID as
+  unreadable: nothing is ever planned for it, and the owner is told. If more than one in ten (and more than ten) can't be read, the
+  fault is probably ours, and the run stops.
+- **A change counts only once it is read back.** Composio says "accepted" even for a message that doesn't exist (tested Dec 26).
+- **Putting back** touches only a message that is still in Trash, so it never overrides what the owner did since. Labels go on
+  first and the message leaves Trash last, so a run that crashed halfway can be finished. Gmail takes a message out of Trash as
+  soon as it gets the Inbox label, and trashing removes that label (tested Dec 26). A label the owner deleted is reported as lost.
+- **A big change starts only if the calls left cover reading it all back.**
+- Composio answers 200 for a Gmail error and puts the real code inside. A refusal is never tried again. "Too fast" waits as long as
+  we are told, up to a minute each time, and stops after three tries.
+- After silence, a later refusal says "may or may not have happened", because the first try may have worked. Whoever applies a plan
+  reads the mailbox again after any error.
+- Adding a message is never tried again after silence, because it might add it twice.
+- **The text is what Gmail shows the owner.** When a message comes both as plain text and as a web page, we take the words of the web page, without
+  the ones it hides. An email attached to it isn't part of it. Trash, Spam and drafts are left out.
+- **The sender is the one address in the From line.** With none or several, the message is unreadable.
+- **An answer is believed** only when Gmail put both messages in one thread, or we added both. A stranger can claim to answer anything.
+  An answer to an added message that is in Trash, or older than the copy, loses that link.
+
 ## The main flows
 
 ### A learning run
@@ -173,8 +200,8 @@ Gmail before anything else happens.
 5. If there is enough to clear, it prepares a plan and asks once. It never applies one.
 6. It writes the diary, updates `public_status` and lets the Sprite sleep.
 
-The job is given a mail client with only two methods, read and put back. The code that can trash asks for a matching approval, so
-a wake-up can't use it.
+The job is given a mail client that can read, make a label and put mail back, and nothing else. A test fails if the wake-up can load the code
+that trashes, which also asks for a matching approval.
 
 ## Limits
 
@@ -187,6 +214,8 @@ All in one settings file, with a test for each.
 | One message body sent to Fleur | 4,000 characters |
 | Spend on one full learning run | $8, then it stops as "couldn't finish" |
 | Tries for a failed outside call | 3, with a growing wait, and never after a refusal |
+| Calls to the mail service in one job | 3,000 |
+| Messages in one copy | 20,000 |
 | Messages in one plan | 2,000 |
 | Unasked notes to the owner | 1 a day, except for a message put back |
 | Live runs by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 6 |

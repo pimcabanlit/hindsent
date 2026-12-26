@@ -17,6 +17,13 @@ MAY_IMPORT = {
 # Named here before they exist, so the rule is already waiting for them.
 OUTSIDE = {f"hindsent.infrastructure.{name}" for name in ("mail", "attic", "sprites")}
 
+# Each way to change a mailbox has one owner. Also named before they exist.
+ONE_USER = {"MailApplier": "hindsent.services.apply", "DemoLoader": "hindsent.services.load_demo"}
+MAIL = "hindsent.infrastructure.mail"
+# Modules that may call Fly's gateway, and services that must never load the code that trashes
+GATEWAY_USERS = {MAIL, "hindsent.infrastructure.model", "hindsent.infrastructure.attic"}
+NEVER_APPLY = ("hindsent.services.wake", "hindsent.services.public", "hindsent.services.rehearsal")
+
 
 def name_of(path: Path, root: Path) -> str:
     parts = path.relative_to(root).with_suffix("").parts
@@ -63,7 +70,60 @@ def forbidden(start: str, graph: dict[str, set[str]]) -> set[str]:
     return {r for r in reach(start, graph) for o in OUTSIDE if r == o or r.startswith(o + ".")}
 
 
+def mentions(path: Path) -> set[str]:
+    """Every name a file uses or imports, and every piece of text in it."""
+    found = set()
+    for node in ast.walk(ast.parse(path.read_text())):
+        match node:
+            case ast.Name(id=name) | ast.Attribute(attr=name) | ast.alias(name=name):
+                found.add(name)
+            case ast.Constant(value=str(text)):
+                found.add(text)
+    return found
+
+
+def misused(app: Path) -> list[tuple[str, str]]:
+    """Files that use a mail power that isn't theirs, or that talk to the mail service themselves."""
+    bad = []
+    for path in app.rglob("*.py"):
+        module, found = name_of(path, app.parent), mentions(path)
+        if module == MAIL:  # it may define the powers, but never hand one out
+            bad += [(module, name) for name in ONE_USER if name in found]
+            continue
+        bad += [(module, name) for name, owner in ONE_USER.items() if name in found and module != owner]
+        bad += [(module, text) for text in found if "GMAIL_" in text or "gateway/custom_api" in text]
+        bad += [(module, name) for name in ("_modify", "_call") if name in found]
+        if module not in GATEWAY_USERS:
+            bad += [(module, text) for text in found if "sprite.internal" in text]
+    links = graph(app)
+    return bad + [(w, "services.apply") for w in NEVER_APPLY if "hindsent.services.apply" in reach(w, links)]
+
+
 class Layers(unittest.TestCase):
+    def test_each_mail_power_has_one_user(self):
+        self.assertEqual(misused(APP), [])
+
+    def test_it_would_notice_a_borrowed_mail_power(self):
+        for where, line in {
+            "services/worker.py": "from hindsent.infrastructure.mail import MailApplier",
+            "services/wake.py": "from hindsent.infrastructure import mail\nmail.MailApplier",
+            "services/apply.py": "from hindsent.infrastructure.mail import DemoLoader as D",
+            "services/owner.py": "action = 'GMAIL_SEND_EMAIL'",
+            "services/undo.py": "client._modify(ids)",
+            "services/page.py": "client._call('x', {})",
+            "infrastructure/other.py": "url = f'http://sprite.internal/v1/{x}'",
+            "services/wake.py ": "from hindsent.services import apply",
+            "services/wake.py  ": "import hindsent.services.apply",
+            "infrastructure/mail.py": "def applier(): return MailApplier",
+        }.items():
+            with self.subTest(where), tempfile.TemporaryDirectory() as folder:
+                app = Path(folder) / "hindsent"
+                shutil.copytree(APP, app, ignore=shutil.ignore_patterns("__pycache__"))
+                (app / "services/apply.py").touch()
+                with (app / where.strip()).open("a") as file:
+                    file.write("\n" + line + "\n")
+                self.assertEqual(len(misused(app)), 1)
+
     def test_inner_never_imports_outer(self):
         for module, found in GRAPH.items():
             layer = module.split(".")[1] if "." in module else ""

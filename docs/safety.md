@@ -100,6 +100,7 @@ spreadsheets and the email address, not Drive, but that covers **every spreadshe
 | Needed for | Composio action |
 |---|---|
 | Reading the planner and the budget | `GOOGLESHEETS_GET_SHEET_NAMES`, `GOOGLESHEETS_BATCH_GET` |
+| Seeing the planner's merged cells and crossed-out text | `GOOGLESHEETS_GET_SPREADSHEET_INFO`, added on Dec 26 with Pim's approval (build plan, Spike log 14) |
 | Logging to her own tab | `GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND` |
 | Applying an approved change | `GOOGLESHEETS_VALUES_UPDATE` |
 | Undo | `GOOGLESHEETS_CLEAR_VALUES` |
@@ -108,6 +109,18 @@ spreadsheets and the email address, not Drive, but that covers **every spreadshe
 appended an expense, the amount left went down, and clearing the rows put it back. Deleting a tab
 (`GOOGLESHEETS_DELETE_SHEET`), deleting rows (`GOOGLESHEETS_DELETE_DIMENSION`), creating a sheet, searching Drive, running
 a query and exporting a file were each refused by Fly: 403, "endpoint is not in allowed list".
+
+**Rerun on Dec 26, after `GOOGLESHEETS_GET_SPREADSHEET_INFO` joined the list.** Everything in the Gmail lock test above
+gave the same results, un-trash included. The new call worked on the invented planner. Fifteen Sheets actions were
+refused (403): deleting a tab or rows, creating, adding or copying a sheet, searching Drive, running a query, exporting,
+the old batch update, formatting, find and replace, the filtered read, spreadsheet settings, a sheet from JSON and moving
+the file. Ways around the new name were refused too: with `/..`, with an encoded `/..` (400, "path traversal detected"),
+with a second name after it, with a letter added, and in lower case (403). With another name in the query, as in
+`GOOGLESHEETS_GET_SPREADSHEET_INFO?x=/GOOGLESHEETS_DELETE_SHEET`, Fly let it through and Composio ran the allowed read: it
+returned the same answer as the plain call, and all four tabs were still there afterwards.
+
+The new call returns the spreadsheet's layout and formatting, and with `include_grid_data` its cell values too, so it
+reads nothing the values read can't already reach. Like every Sheets call, Fly can't limit it to one file.
 
 ### Pinecone
 

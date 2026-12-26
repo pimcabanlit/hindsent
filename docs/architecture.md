@@ -96,7 +96,7 @@ backend/
       money.py      amounts in centavos and currencies, never floats
       receipts.py   what a receipt says: shop, amount, date. Known shops are read without AI
       budget.py     lines, the plan, what's spent and what's left
-      planner.py    planner entries, and reading the planner's shapes (spike)
+      planner.py    reads a planner's calendar tabs and tables into dated entries, with problems it can't read
       goals.py      money goals, their targets and their progress
       lookahead.py  events with a cost and no line
       checkins.py   which questions to ask and when, and the quiet-days count
@@ -203,6 +203,14 @@ What the owner approves is an exact change to exact cells, not an idea.
 - **A sheet is read whole or not at all.** An error or a cut-off answer stops the step. Sheets leaves out empty rows at the end of a
   range, which is normal and not a fault.
 - **A big change starts only if the calls left cover reading it all back.**
+- **The planner takes two reads.** The values read gives the text the owner sees, and the layout read
+  (`GOOGLESHEETS_GET_SPREADSHEET_INFO`, asking only for merges and strikethrough) gives what the values leave out: an event
+  merged across days, and a crossed-out event. Without the second, `domain/planner.py` reads each merged event as its first
+  day, marks crossed-out as unknown and says so; the look-ahead then asks the owner instead of counting it (build plan, Spike
+  log 14).
+- **The planner reader reports what it can't read instead of guessing.** A day number under the wrong weekday, text under an
+  empty day box, a price it can't read, a Total row that doesn't match its items and a formula error each become a problem
+  with its cell, for the owner to see.
 - Composio answers 200 for a Gmail error and puts the real code inside. A refusal is never tried again. "Too fast" waits as long as
   we are told, up to a minute each time, and stops after three tries.
 - After silence, a later refusal says "may or may not have happened", because the first try may have worked. Whoever writes reads the sheet

@@ -48,6 +48,17 @@ The `Tested` column holds the date and a link to the recorded output. Phase 7 fi
 
 An allowed list, so anything not named is refused. Fly can check the action's name, not what is inside the request.
 
+**This list is the only lock outside our own code** between the main Sprite and a permanent delete. Two others we hoped for don't
+exist (Dec 26):
+
+- **Google.** Its narrower permission, `gmail.modify`, can't delete for good. Google blocks Composio's shared app from asking for it, so
+  the demo inbox gave Composio full access (`https://mail.google.com/`), which can. Pim approved that for the demo inbox only.
+- **Composio.** Its **Execution Allowlist** is saved but not enforced. We set it to the eight actions below, then asked for
+  `GMAIL_DELETE_MESSAGE` with an ID that doesn't exist. The call reached Gmail, which answered 404. Composio's
+  [own page](https://docs.composio.dev/docs/governance/action-permissions) says these lists "don't block execution".
+
+So rule 6 has to pass on a live Sprite **before any mail is loaded**, not in Phase 7. If it fails, Composio is disconnected. A real
+inbox would need our own Google app, so that Google refuses too.
 
 | Needed for | Composio action |
 |---|---|
@@ -61,6 +72,7 @@ actions include sending, permanent deletion, filters and account settings. None 
 
 ## What these rules don't cover
 
+- **Composio could delete mail in the demo inbox for good,** because Google's permission allows it (above). It holds invented mail only.
 - **Fly, Composio, Google, Anthropic and Box** can each see what passes through them. We rely on their terms. Composio's free plan
   has no zero data retention, and Opus 5.6 needs 30 days of it at Anthropic. That is why the public demo holds only
   invented mail.

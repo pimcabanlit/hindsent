@@ -41,6 +41,10 @@ Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/inte
   `x-api-key` header. The tool's name is in the path (`/api/v3.1/tools/execute/<TOOL>`), so an allowed list can permit
   single Gmail actions, and Fly answered 403 to the rest.
 
+- **What the built-in form says** (**Composio Tools**, read in the dashboard on Dec 26): only v3.1 tool discovery and named-tool
+  execution are allowed. Proxy execution, sessions, MCP, account setup and raw credentials are refused. Each call must
+  carry the `connected_account_id`. Saving a key reads one tool's definition and doesn't run it.
+
 Source: `concepts/connectors.mdx`, `sprites-2/connectors.mdx`.
 
 ## Network policy

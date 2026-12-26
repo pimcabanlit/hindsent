@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/* Pim's palette for Fleur (docs/build-plan.md, How Fleur looks). There is one theme, and it is light. */
+:root {
+  color-scheme: light;
+  --background: #cbeae4;
+  --foreground: #1e1b2e;
+  --card: #ffffff;
+  --primary: #1e1b2e;
+  --primary-foreground: #ffffff;
+  --accent: #ece8f3;
+  --muted-foreground: #5d586e;
+  --border: #e3dfea;
+  --ring: #a3195b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-nunito-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-title: var(--font-grandstander), ui-rounded, system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Fleur's drawings stop by themselves for anyone who asks for reduced motion. This is the button. */
+[data-still="true"] [data-fleur] * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

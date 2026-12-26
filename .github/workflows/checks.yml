@@ -68,3 +68,29 @@ jobs:
         run: uv run --locked ruff check . && uv run --locked ruff format --check .
       - name: Tests
         run: uv run --locked python -m unittest discover -s tests -t .
+
+  frontend:
+    name: Page style, types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: The locked packages, without their install scripts
+        run: npm ci --ignore-scripts
+      - name: Style
+        run: npm run lint
+      - name: Types
+        run: npm run typecheck
+      - name: Build
+        run: npm run build

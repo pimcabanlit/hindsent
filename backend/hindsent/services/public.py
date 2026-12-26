@@ -1,4 +1,4 @@
-"""The public site's API. It reads practice.db and nothing else, and it can't change anything.
+"""The public site: its pages and its API. It reads practice.db and nothing else, and it can't change anything.
 
 Run it from backend/: `uvicorn hindsent.services.public:app --factory --port 8000`
 """
@@ -12,6 +12,7 @@ from hindsent.core.settings import Settings, settings
 from hindsent.domain.mailbox import Attachment, Category, MessageLine, Person
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.practice.repository import PracticeMail
+from hindsent.services.pages import serve_pages
 
 MAILBOX = "a"
 NOT_LOADED = "The practice mailbox isn't loaded yet."
@@ -77,4 +78,5 @@ def app(config: Settings | None = None) -> FastAPI:
     api.state.practice_mail = PracticeMail(open_db(config.practice_db, read_only=True))
     api.state.page_size_max = config.page_size_max
     api.include_router(router)
+    serve_pages(api, config.site_dir)
     return api

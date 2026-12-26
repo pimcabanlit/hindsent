@@ -360,7 +360,8 @@ The rules for every phase:
    **Status:** done on Dec 26. The hashes are in [history-test.md](history-test.md), Mailbox B.
 3. **Skeleton.** `backend/` and `frontend/` with their checks, the first database tables, and a page that lists the practice inbox.
    Done when: one command runs every check, and `CLAUDE.md` and `checks.yml` list it.
-   **Status:** the backend is done on Dec 26: `node check.mjs`, `practice.db` and the public API. The page is next.
+   **Status:** done on Dec 26: `node check.mjs`, `practice.db`, the public service and the page. Its look is a starting point until Pim picks
+   the main screen (Phase 1, task 3).
 4. **Mail module.** The only code that calls Composio: copy, trash, restore, and insert for loading the demo mailbox. Reads
    compare the number of messages listed with the number received, because Composio skips messages that fail to load.
    Done when: tests on recorded responses cover paging, a missing message, a refusal and a rate limit, and a partial copy

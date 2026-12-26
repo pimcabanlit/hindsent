@@ -82,6 +82,7 @@ backend/
       db/           one folder for each database: its tables, migrations and repository classes
     services/
       public.py  owner.py  worker.py  rehearsal.py
+      pages.py   hands out the built pages, with the browser rules below
       load_practice.py  a command that loads a practice mailbox, without its answers
   practice/       writes the practice mailboxes and checks them
   tests/
@@ -189,6 +190,15 @@ All in one settings file, with a test for each.
 | Messages in one plan | 2,000 |
 | Unasked notes to the owner | 1 a day, except for a message put back |
 | Live runs by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 6 |
+
+## What the browser may do
+
+`pages.py` sends these with every answer: only our own files run, no page of ours sits in a frame, and nothing is loaded from or sent to another
+site. Next puts small scripts inside each page, so each is allowed by its hash, worked out when the service starts. So restart it after every build, or the new page's scripts are refused. Fleur's drawing
+carries its own styles, so inline styles are allowed and inline scripts aren't. The `owner` service will allow one frame: our add-on's.
+
+What is open lives in the address (`?category=`, `?page=`, `?message=`), so Back works. An email is text in the page, never HTML,
+and links in it aren't clickable.
 
 ## Signing in
 

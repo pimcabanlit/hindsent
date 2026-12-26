@@ -16,7 +16,8 @@ These are the failures that matter here. Any instance is **Important**, never a 
    loosened for `.env*`, databases or mail files. A secret that reaches the browser (a `NEXT_PUBLIC_` variable, a
    response body, an error message), a log or a prompt.
 2. **The AI getting near the mailbox.** A mail call, credential or connector ID in code that runs on a rehearsal
-   Sprite; a rehearsal Sprite with any label but `ct-rehearsal`; a network policy that allows more than it needs; a
+   Sprite; a rehearsal Sprite with any label but `ct-rehearsal`; any mail stored on the
+   starting rehearsal Sprite; a network policy that allows more than it needs; a
    fork of a Sprite that ever had mail access or holds a mail secret; a Fly token inside a rehearsal Sprite.
 3. **Mail changed without approval.** A path that applies anything other than the exact plan the owner approved; the
    plan's fingerprint not checked, or checked against data that can change afterwards; model output that reaches the

@@ -53,6 +53,15 @@ Source: `concepts/connectors.mdx`, `sprites-2/connectors.mdx`.
 
 Source: `sprites-2/egress-policies.mdx`.
 
+## Reaching a Sprite
+
+- Each service has its own URL. It is private until made public, one service at a time. A private URL sends a browser to
+  Fly's sign-in and admits only organization admins by default.
+- Sprites can't reach each other by default. A **service grant** lets Sprites with one label use one named service on
+  Sprites with another, at `http://SERVICE--SPRITE.sprite.internal/`. The call can wake a sleeping Sprite.
+
+Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
+
 ## Tokens and the API
 
 - Base URL `https://api.sprites.dev/v1`, with the header `Sprites-Api-Version: 2026-12-01` on every request.

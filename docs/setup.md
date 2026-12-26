@@ -50,6 +50,7 @@ The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`cla
 | File | What it does |
 |---|---|
 | `CLAUDE.md` | Project context, guardrails, tools and working rules, read at the start of each session |
+| `docs/build-plan.md` | The order of work, open decisions, budget, risks and the submission checklist |
 | `REVIEW.md` | What an AI reviewer must report, and the risk tiers |
 | `.claude/settings.json` | Permissions, the hook, the MCP servers it approves and Fly's plugin |
 | `.claude/hooks/block-secrets.mjs` | Blocks a write or command that holds a key, and a real mailbox address in the repo. Also scans the whole repo |

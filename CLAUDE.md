@@ -21,14 +21,15 @@ Read on Dec 26, 2026. The page changes daily, so check it again before relying o
 
 ## Status
 
-Setup only: there is no app code yet. Next is `docs/build-plan.md`, **which Pim will ask for; don't write it
-before that.** Pim's accounts and connectors: `docs/setup.md`.
+Setup and plan only: there is no app code yet. `docs/build-plan.md` holds the order of work and the status of each task;
+update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 ## Key documents
 
 | Document | What it holds |
 |---|---|
-| [Build spec](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s) (private Claude Doc) | What we build, the history test, the safety rules, the build order. The source of truth until the build plan exists |
+| `docs/build-plan.md` | Decisions, open questions, the history test's periods, phases, budget, risks, submission checklist, spike log. It wins over the build spec |
+| [Build spec](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s) (private Claude Doc) | What Hindsent is and why |
 | `docs/setup.md` | Accounts, connectors, one-time steps and what is in this repo |
 | `docs/fly-notes.md` | How Sprites, forks, connectors and tokens behave, with sources |
 | `REVIEW.md` | What a reviewer must report, and the risk tiers |
@@ -41,7 +42,8 @@ Docs are the source of truth. A change that makes one untrue updates it in the s
    Plain code then counts **regrets**: messages it would have trashed that the owner went on to need.
 2. **Check the present.** With the lessons from the first check, it cleans a copy of today's inbox. The owner
    reviews, corrects and approves the plan.
-3. **Apply.** Ordinary code with no AI in it applies the approved list, and can undo all of it.
+3. **Apply.** Ordinary code with no AI in it applies the approved list, and can undo all of it for 30 days, until
+   Gmail empties its Trash.
 
 | Sprite | Label | Job | Can reach |
 |---|---|---|---|
@@ -58,8 +60,8 @@ off that stack before adding it. App code goes in `backend/` and `frontend/`.
 These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer to Pim's `security-basics` skill.
 
 - **The AI never reaches the mailbox (S18).** The mail connector accepts only `ct-main`. A fork keeps its source's
-  labels, secrets, automations and network policy, so the starting rehearsal Sprite must never have had mail access,
-  and nothing that holds a mail credential is ever forked.
+  labels, secrets, automations and network policy, so the starting rehearsal Sprite never has mail access and never
+  holds any mail, and nothing that holds a mail credential is ever forked.
 - **Nothing is sent or deleted forever (S19).** The mail connector's *allowed* list holds only the calls we use.
   Trash and labels only, each with a recorded way back.
 - **Only the approved plan is applied.** It is fingerprinted at approval, and any change cancels it.

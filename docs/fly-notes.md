@@ -103,6 +103,10 @@ Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
   an hour, renewable) for a long run. Its files survive every kind of stop.
 - An **automation** wakes it on a schedule, at most once a minute, and can put it back to sleep after. There are 10 per Sprite
   by default. A run more than an hour late is skipped, so catch up from the last thing handled.
+- Each automation has its own time zone, such as `Asia/Manila`, which can't be changed later. Times in answers are UTC.
+  Tested Dec 26: one set for 22:59 Manila was listed as 14:59 UTC and fired on the minute, from sleep.
+- Making an automation needs a token, and no Sprite holds one: from the main Sprite the API answered 401 (tested Dec 26).
+  So Fleur books her follow-ups in her own table, and the hourly wake-up runs the ones that are due.
 
 Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
 

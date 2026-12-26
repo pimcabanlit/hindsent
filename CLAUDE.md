@@ -92,7 +92,8 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
   run and names its mailbox. The final test uses a period the agent hasn't seen, with its rules frozen first. If
   learning doesn't help, publish that.
 - **Honest claims.** Testing on past mail is not new: SetJoin, nullbox and Aide replay rules on it. Never write "first"
-  or "only". Say what the agent does.
+  or "only". Say what the agent does. Never write that Fly can't limit what an agent does: it limits the actions, not which
+  emails or how many (`docs/fly-notes.md`, What a connector can and can't limit).
 - **The agent can't see the answers.** The practice mailbox's answer key, and any mail after the cutoff, never reach a
   rehearsal Sprite.
 

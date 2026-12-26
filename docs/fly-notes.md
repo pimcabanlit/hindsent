@@ -51,7 +51,28 @@ Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/inte
   execution are allowed. Proxy execution, sessions, MCP, account setup and raw credentials are refused. Each call must
   carry the `connected_account_id`. Saving a key reads one tool's definition and doesn't run it.
 
-Source: `concepts/connectors.mdx`, `sprites-2/connectors.mdx`.
+### What a connector can and can't limit
+
+Settled on Dec 26 from Fly's documents, its API reference (`AccessPolicy`) and calls from our main Sprite. **Never write that a connector can't
+limit what an agent does.** It can limit the actions, not the choices made inside an allowed action.
+
+| Question | Answer | How we know |
+|---|---|---|
+| Which Sprites may use it? | **Yes,** by name or label | Tested: a Sprite without the label got a 403 |
+| Which actions, such as reading but not deleting? | **Yes, when each action has its own address.** Ours do, because Composio puts the action's name in it | Tested: 13 forbidden actions and 18 ways around the list were all refused, while the allowed ones worked |
+| Two actions that share one address? | **No.** With an API that uses one address and tells reading from deleting by the method (GET or DELETE), our own list can't separate them. Fly's ready-made connectors can also fix the methods, but Fly writes those, not us | Read: the policy has paths and no methods. Not tested by us |
+| What is inside an allowed request? | **Not on our connector.** Some ready-made ones check a little: the built-in Composio one refused a body with `user_id` (spike 1) | Tested: one action, `GMAIL_BATCH_MODIFY_MESSAGES`, was let through both to trash and to put back |
+| Which emails? | **No.** The IDs are inside the request | Tested the same way, with made-up IDs. The policy has no field for it |
+| How many? | **No,** apart from 32 MB for one request | Tested: one request to trash 1,000 made-up IDs was let through |
+| Did the owner approve? | **No** | Read: the policy has five fields (`allow_all`, `name_prefix`, `sprite_labels`, `allowed_endpoints`, `blocked_endpoints`) and none is about approval |
+
+**The gap we may claim:** Fly decides which kinds of action an agent may take. It doesn't decide whether an allowed action is a good idea for this email.
+With "move to Trash" allowed, nothing in our connector's settings stops a bad rule from trashing a flight booking, or 10,000 emails. Hindsent covers
+that with the history test, the approved list and the undo. This describes Fly's connectors on Dec 26, not every product: check it again before the
+submission.
+
+Source: `concepts/connectors.mdx`, `sprites-2/connectors.mdx`, `api/2026-12-01/openapi.json`, and
+[`superfly/sprites-connectors`](https://github.com/superfly/sprites-connectors) at `3684bb2` for the ready-made ones.
 
 ## Network policy
 

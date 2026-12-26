@@ -108,7 +108,8 @@ model module writes requests. So that module must never add another tool, and a 
   has no zero data retention, and Opus 5.6 needs 30 days of it at Anthropic. That is why the public demo holds only
   invented mail.
 - **The connector checks names, not contents.** One action, `GMAIL_BATCH_MODIFY_MESSAGES`, both trashes and restores. Fly can't tell
-  which, so rules 7, 8 and 10 rest on our code alone.
+  which, or which emails, or how many, so rules 7, 8 and 10 rest on our code alone ([fly-notes.md](fly-notes.md), What a connector can and
+  can't limit).
 - **Someone who signs in as the owner** can approve a plan. The undo is the only thing left after that.
 - **After 30 days** Gmail empties its Trash. From then on only the attic has a copy, if Box is on.
 - **The test lowers the risk of a mistake.** It can't promise there won't be one ([history-test.md](history-test.md), What the test

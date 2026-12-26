@@ -274,12 +274,15 @@ All in one settings file, with a test for each. First values, changed only in a 
 
 | Limit | First value |
 |---|---|
-| Steps Fleur may take in one task | 20 |
+| Steps Fleur may take in one task | 30 answers from Claude |
 | Receipts in one task | 20 |
 | One receipt's text sent to Fleur | 4,000 characters |
 | Memory results in one task | 10 |
-| Spend on Claude | $1 an hour, $5 a day, and $8 for one practice run, then it stops as "couldn't finish" |
-| Tries for a failed outside call | 3, with a growing wait, and never after a refusal |
+| Money for one task | $2. An answer is made shorter to fit what is left |
+| Time for one task | 20 minutes, even in the middle of an answer |
+| Length of one conversation, and of one answer | 200,000 and 32,000 tokens |
+| Spend on Claude | $5 a day, and $8 for one practice run, then it stops as "couldn't finish" |
+| Tries for a failed outside call | 3, with a growing wait, and never after a refusal. For Claude, only when it was too busy to start, because anything later may have been paid for |
 | Calls to Composio in one job | 500 |
 | Calls to Pinecone in one job | 200 |
 | Notes in memory | 2,000 |

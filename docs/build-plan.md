@@ -110,7 +110,7 @@ ahead on the recommendation until the task in the last column.
 | The two Sprites, their labels and the locked network on the rehearsal Sprite | Keep. Tested on Dec 26 (Spike log 3, 4, 6) |
 | The Gmail connection, and now Sheets and Pinecone | Keep. Tested (Spike log 1, 12, 13) |
 | The mail module, the only code that calls Composio | Keep. Add Sheets to it |
-| The model module, the only code that calls Claude, with limits (PR 22) | Keep |
+| The model module, the only code that calls Claude, with limits (PR 22) | Keep. On Dec 26 it ran for real on the locked rehearsal Sprite, on invented mail, with Haiku 5.5 and Opus 5.6, for about $0.05 together. A low step limit, a low money limit and a wrong connector each ended in an error |
 | The public service kept apart from the connectors | Keep. Tested (Spike log 11) |
 | The hourly wake-up, approval by fingerprint, undo | Keep the method, new screens |
 | The cut copy and the practice-test method: work at a past date, score with plain code, test again on an unseen period, a sealed second set | Keep the method, rewrite what it counts |

@@ -27,7 +27,8 @@ Pim changed the product from an inbox cleaner to a personal finance agent on Dec
 cleaner's code, kept until the finance agent replaces it: practice mailbox A (`backend/practice/`), the history test
 (`backend/hindsent/domain/`), a page that lists the practice inbox (`frontend/`) and the public service behind it
 (`backend/hindsent/`). The mail module (`backend/hindsent/infrastructure/mail.py`) is the one part that reaches the demo
-account through Composio, and it carries over. `docs/build-plan.md` holds the order of work and the status of each task;
+account through Composio, and it carries over, as does the model module, the one part that calls Claude
+(`backend/hindsent/infrastructure/model.py`). `docs/build-plan.md` holds the order of work and the status of each task;
 update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where

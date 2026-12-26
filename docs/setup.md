@@ -67,6 +67,9 @@ The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`cla
 | `docs/design/fleur/` | Fleur's moving drawings, one SVG for each mood and one with two example patches |
 | `docs/design/*.png` | Drawings of an ordinary day and of Fleur beside Gmail |
 | `REVIEW.md` | What an AI reviewer must report, and the risk tiers |
+| `check.mjs` | Runs every check with one command |
+| `backend/hindsent/` | The app ([architecture.md](architecture.md), Code layout) |
+| `backend/uv.lock` | The exact version of every Python package |
 | `backend/practice/` | Writes practice mailbox A and its answer key, and checks them. Never copied to a rehearsal Sprite |
 | `backend/tests/` | Tests for everything in `backend/` |
 | `.claude/settings.json` | Permissions, the hook, the MCP servers it approves and Fly's plugin |

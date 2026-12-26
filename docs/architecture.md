@@ -78,9 +78,10 @@ backend/
       model.py      the only code that calls Claude
       attic.py      the only code that calls Box
       sprites.py    the only code that creates, forks, restores or deletes a Sprite
-      db/           tables, migrations and one repository class for each table
+      db/           one folder for each database: its tables, migrations and repository classes
     services/
       public.py  owner.py  worker.py  rehearsal.py
+      load_practice.py  a command that loads a practice mailbox, without its answers
   practice/       writes the practice mailboxes and checks them
   tests/
 frontend/         Next.js, built to plain files that `public` and `owner` serve
@@ -100,8 +101,10 @@ Two SQLite files, so that a mistake in the public site can't show mail.
 | File | Tables |
 |---|---|
 | **`owner.db`** | `messages`, `copies`, `plans`, `plan_items`, `approvals`, `changes`, `regrets`, `lessons`, `corrections`, `goal`, `diary`, `jobs`, `attic_items` |
-| **`practice.db`** | `messages`, `runs`, `run_steps`, `rule_sets`, `results`, `visitor_limits`, `public_status` |
+| **`practice.db`** | `mailboxes`, `messages`, `runs`, `run_steps`, `rule_sets`, `results`, `visitor_limits`, `public_status` |
 
+- A table is added by the task that first uses it. So far: `mailboxes` and `messages` in `practice.db`. `public` opens that file
+  read-only, and SQLite itself refuses a change.
 - `public_status` is how a judge sees Fleur living: the mood, the next wake-up and the last diary lines, written by the worker
   as a template name and numbers. It never holds a subject, a sender or an address.
 - Access is through the repository classes, with parameters, never by building SQL from text. Changes to tables go through

@@ -8,6 +8,7 @@ The accounts, connectors and files Hindsent needs. No key, password or email add
 |---|---|
 | GitHub repo | Done: `pimcabanlit/hindsent`, private. It must be public before submitting |
 | Repo configuration | Done with the PR that adds this file |
+| GitHub Actions | Allowance used up, so the checks can't start while the repo is private. They are run by hand (`CLAUDE.md`, Pull requests and review) |
 | Fly.io account | Done: Sprites 2, on the $1 welcome credit that lasts seven days |
 | Network access to `api.sprites.dev` from cloud threads | Done |
 | Fly token, demo Gmail, Composio, connectors, billing | Pim's steps below |
@@ -65,6 +66,7 @@ What loads in a cloud thread and what doesn't is in `CLAUDE.md`, under AI develo
 
 ## Before the repo goes public
 
-- Both checks in `checks.yml` pass on `main`, and gitleaks has read the full history.
+- Both checks pass when run by hand, with gitleaks reading the full history. Right after the switch, both jobs in
+  `checks.yml` pass on `main` too: they have never run yet.
 - Pim has chosen a license. There is none yet, so nobody else may reuse the code.
 - `README.md` describes the app that exists.

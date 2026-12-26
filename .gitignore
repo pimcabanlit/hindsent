@@ -1,0 +1,35 @@
+# Secrets: real values live only in Fly's connectors, a local .env or the Sprite's own secrets
+.env
+.env.*
+client_secret*.json
+credentials.json
+token.json
+
+# Mail and databases: a copy of a mailbox never goes in the repo
+*.mbox
+*.eml
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+/data/
+
+# Personal Claude Code settings (machine-specific permissions, tokens)
+.claude/settings.local.json
+
+# Dependencies and build output
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage

@@ -1,0 +1,154 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repo.
+
+**Hindsent** (hindsight + sent) is an inbox agent that has to prove itself on your past mail before it can touch
+today's. It is Pim's entry in [Fly.io Hack-mas 2026](https://fly.io/hackmas/), and it is separate from Pim's
+other projects (CleanTape, Overnight): copy no code, design or data from them. Setup files adapted from
+CleanTape are fine, and say so.
+
+## The contest
+
+Read on Dec 26, 2026. The page changes daily, so check it again before relying on a rule.
+
+- **Required:** a personal agent that runs on a Fly.io Sprite and uses at least one Sprites connector.
+- **Built between Sat Dec 26 and Fri Jan 1.** One entry per person, any AI tools allowed. We read the start as
+  midnight PST, 4:00 PM on Dec 26 in Manila: **no app code before then.** Setup files and docs are fine.
+- **Submit before Sat Jan 2, 4:00 PM Manila** (midnight PST at the end of Jan 1): a public post with a short demo
+  that tags @flydotio, then the code link, the demo and one or two sentences. The repo must be public by then.
+- **Prizes** are announced Jan 4 to 7: $2,500, $1,500, and $1,000 for the tackiest agent (Ugliest Sweater).
+  Partner prizes: Box, Pinecone, WorkOS, Deepgram. No judging criteria are published; never write as if they were.
+
+## Status
+
+Setup only: there is no app code yet. Next is `docs/build-plan.md`, **which Pim will ask for; don't write it
+before that.** Pim's accounts and connectors: `docs/setup.md`.
+
+## Key documents
+
+| Document | What it holds |
+|---|---|
+| [Build spec](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s) (private Claude Doc) | What we build, the history test, the safety rules, the build order. The source of truth until the build plan exists |
+| `docs/setup.md` | Accounts, connectors, one-time steps and what is in this repo |
+| `docs/fly-notes.md` | How Sprites, forks, connectors and tokens behave, with sources |
+| `REVIEW.md` | What a reviewer must report, and the risk tiers |
+
+Docs are the source of truth. A change that makes one untrue updates it in the same PR.
+
+## How it works
+
+1. **Check the past.** The agent cleans a copy of the mailbox as it stood on a past date and can't see later mail.
+   Plain code then counts **regrets**: messages it would have trashed that the owner went on to need.
+2. **Check the present.** With the lessons from the first check, it cleans a copy of today's inbox. The owner
+   reviews, corrects and approves the plan.
+3. **Apply.** Ordinary code with no AI in it applies the approved list, and can undo all of it.
+
+| Sprite | Label | Job | Can reach |
+|---|---|---|---|
+| Main | `ct-main` | Copies mail, serves the site, counts regrets, applies and undoes | Mail connector |
+| Starting rehearsal, and its forks | `ct-rehearsal` | The agent works on a mailbox copy | Claude connector only; all other traffic denied |
+
+**Stack:** FastAPI and Pydantic (Python 3.11+), SQLite on the Sprite, a Next.js static export with Tailwind and
+shadcn/ui, Claude through Fly's connector, and a Fly automation for the monthly run. SQLite and the Fly automation
+are deliberate exceptions to Pim's `my-stack` skill; the build spec gives the reasons. Flag anything else that is
+off that stack before adding it. App code goes in `backend/` and `frontend/`.
+
+## Guardrails
+
+These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer to Pim's `security-basics` skill.
+
+- **The AI never reaches the mailbox (S18).** The mail connector accepts only `ct-main`. A fork keeps its source's
+  labels, secrets, automations and network policy, so the starting rehearsal Sprite must never have had mail access,
+  and nothing that holds a mail credential is ever forked.
+- **Nothing is sent or deleted forever (S19).** The mail connector's *allowed* list holds only the calls we use.
+  Trash and labels only, each with a recorded way back.
+- **Only the approved plan is applied.** It is fingerprinted at approval, and any change cancels it.
+- **Email is untrusted text (S15, S16).** It goes to the model as quoted, length-capped data. The model's only output
+  is a plan in a fixed format, limited to the messages it was given (S20). The site shows mail as plain text.
+- **One mail module and one model module.** Nothing else calls Composio or Claude. Every call has a limit on size,
+  steps and spend (S13, S17).
+- **When a check can't finish, apply nothing (S23).** Show the reason. Never report a half-run check as passed.
+- **No real mail in the repo.** Fixtures and screenshots use invented people at `example.com`, `.example` or `.test`
+  addresses. Logs hold counts and IDs, never content or addresses (S7, S22).
+- **No keys in the repo, chat, logs or prompts (S1).** Composio and Claude keys live only in Fly's connectors. A Fly
+  token that can create or delete Sprites never goes inside a rehearsal Sprite.
+- **Honest numbers.** Show counts ("2 regrets in 1,140 trashed"), never a safety score. Every number comes from a real
+  run and names its mailbox. The final test uses a period the agent hasn't seen, with its rules frozen first. If
+  learning doesn't help, publish that.
+- **Honest claims.** Testing on past mail is not new: SetJoin, nullbox and Aide replay rules on it. Never write "first"
+  or "only". Say what the agent does.
+- **The agent can't see the answers.** The practice mailbox's answer key, and any mail after the cutoff, never reach a
+  rehearsal Sprite.
+
+## AI development toolkit (use it, don't work from memory)
+
+What loads depends on where Claude Code runs:
+
+- **On Pim's computer:** the settings, the key-blocking hook, the `fly` plugin (Fly's own skills and its MCP server,
+  `https://mcp.fly.io`) and the servers in `.mcp.json` (`composio-docs`, `shadcn`, `next-devtools`).
+- **In cloud threads:** this file and the skills in `.claude/skills/` load. **Don't count on the hook, the permission
+  rules, the plugin or the MCP servers.** So before every commit, run
+  `node .claude/hooks/block-secrets.mjs --scan`, and treat the `ask` and `deny` lists in `.claude/settings.json` as
+  rules you follow yourself.
+
+| Need | Use |
+|---|---|
+| Sprites, forks, connectors, tokens | `docs/fly-notes.md`, then https://docs.fly.io/sprites/ or a clone of `superfly/sprites-docs` |
+| Create or inspect Sprites | The `fly` plugin or `fly sprites` on Pim's computer; `https://api.sprites.dev/v1` in cloud threads |
+| Composio's Gmail tools | `composio-docs`, or https://docs.composio.dev/llms.txt |
+| Claude models, prices, the Messages API | The `claude-api` skill |
+| Next.js | The docs inside the installed package, `node_modules/next/dist/docs/`; `next-devtools` for a running dev server |
+| shadcn/ui components | The `shadcn` server, or https://ui.shadcn.com/docs |
+| Visual design, palettes, accessibility | `ui-ux-pro-max` (below) |
+| Stack and security choices | Pim's `my-stack` and `security-basics` skills |
+
+Check the current docs for any API, flag or limit before writing it. Say so if a tool is missing instead of guessing.
+
+**Needs Pim's go-ahead:** deleting or restoring a Sprite, changing a connector, its access policy or a network policy
+on a live Sprite, making a Sprite's URL public, anything that raises spending, and touching any mailbox other than
+the demo one. Pim's request for the step is the go-ahead. Creating a Sprite for a task, reading state and working in
+a rehearsal copy are fine, within the plan's three Sprites.
+
+### UI tools
+
+`ui-ux-pro-max` (`.claude/skills/ui-ux-pro-max/`, MIT) is a local design search: Python standard library only, no
+network. Explore with
+`python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --design-system -p "Hindsent"`, and add guidance per
+stack with `--stack shadcn` or `--stack nextjs` in a separate search. Run its checklist
+(`references/pro-rules.md`, `references/quick-reference.md`) before every UI PR. Don't use `--persist` or `--force`
+without Pim's go-ahead. The theme is Santa's list: Nice stays, Naughty goes, and each check gets a stamp.
+
+## Working with Pim
+
+Pim's standing instructions (carried over from CleanTape):
+
+- **Use Pim's Chrome when blocked or researching.** When a website is blocked from the session, and to research current
+  docs or techniques, use `/anthropic-skills:chrome-browser` (Claude in Chrome) instead of stopping.
+- **Check and configure websites yourself** in Pim's Chrome, using the sessions already signed in. Never type a
+  password, a key or a one-time code: ask Pim to do that step, then carry on. Steps that change live state or cost
+  money still need Pim's go-ahead.
+- **Build-plan tasks.** When executing a task in `docs/build-plan.md`, include this reminder in the plan and the
+  checklist: "plan very carefully, understand deeply, absorb thoroughly and review/test accordingly".
+- **Instruct one step at a time.** When Pim has to do something, give one step, wait for Pim to say it is done, then
+  give the next.
+- **Commit as Pim** (`Pim <81425200+pimcabanlit@users.noreply.github.com>`), keeping the Claude co-author trailer.
+
+## Pull requests and review
+
+- Every PR fills in `.github/pull_request_template.md` and states its risk tier from `REVIEW.md` and the file that set
+  it. The highest tier touched wins; when unsure, go one tier up.
+- Code Review reads `REVIEW.md` from `main`, so merge a change to it before relying on it.
+- For a High-tier PR, run `/security-review` before asking Pim to merge, and answer every finding in the PR.
+- A change to the history test, the regret rules or the agent pastes its results on the practice mailbox, before and
+  after.
+- Ship in small PRs, one build-plan task or less each. Pim merges.
+
+## Commands
+
+Run from the repo's root with Node 24 or later (`.nvmrc`). Keep this list current; app commands join it with the first
+app code, and so do their checks in `.github/workflows/checks.yml`.
+
+```
+node .claude/hooks/block-secrets.mjs --self-test   # the hook catches fake keys and allows normal text
+node .claude/hooks/block-secrets.mjs --scan        # no key and no real mailbox address in any tracked file
+```

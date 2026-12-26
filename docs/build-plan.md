@@ -13,7 +13,8 @@ judge's walkthrough and the submission checklist. The spike log at the end holds
   opens the link cold, has a minute, and asks "is this real, and is it more than a wrapper?"
 - **On hold:** Pim asked on Dec 26 not to start building at 4 PM. Nothing starts until Pim says so, and the days below move with
   it.
-- **Where it stands (Sat Dec 26, 4 PM Manila):** the repo is configured (PRs 1 and 2). The Fly.io account exists. No
+- **Where it stands (Sat Dec 26, 4 PM Manila):** the repo is configured and this plan is merged (PRs 1 to 3).
+  Fleur's look is chosen. The Fly.io account exists. No
   Sprite, connector, demo Gmail or app code yet. No submission form or daily partner challenge had been posted when
   the page was read just before 4 PM.
 
@@ -47,6 +48,7 @@ the agent working at a past cutoff, scored by what you later needed, and tested 
 | Topic | Decision |
 |---|---|
 | Name (Dec 26) | The product is **Hindsent**. The agent who lives in it is **Fleur**, Pim's pick for being close to "Fly" |
+| Fleur's look (Dec 26) | **A knitted oatmeal envelope with lantana flowers growing out of the top.** The flowers change colour with the mood. Pim's choice, after three rounds of drawings (How Fleur looks, below) |
 | Concept (Dec 26) | Two checks, past then present, then an approved list applied by plain code |
 | Gmail through Composio (Dec 26) | Pim chose it over waiting for Google Workspace to appear in Fly's connector list |
 | Mailbox (Dec 26) | A new demo Gmail with invented mail. The public demo never holds real mail |
@@ -70,9 +72,9 @@ goes ahead on the recommendation until the task in the last column.
 | 3 | How many Sprites? | Stay on Free (3 in all, so one live run at a time), or pay as you go (more at once) | **Free while building.** Decide on paying before judging, once we know what a run costs | Phase 6, task 3 |
 | 4 | Your real inbox? | Never, or a private run once everything passes | **Decide after Phase 5.** A real result is a stronger story, and we'd publish counts only. The catch: Composio's free plan has no zero data retention, and Opus 5.6 requires Anthropic to keep requests for 30 days | Phase 7, task 4 |
 | 5 | Daily challenges? | Join one, or stay focused | **Stay focused.** Take one on only if it makes the product better in half a day or less | Each morning |
-| 6 | Fleur's look and voice? | The sketch in Who Fleur is, or your own | **A letter-sorter in a sweater that records what was learned.** You pick from three drawings | Phase 1, task 3 |
+| 6 | Fleur's look and voice? | | **The look is decided** (How Fleur looks, below). The voice follows Who Fleur is until Pim changes a line | Phase 1, task 3 |
 | 7 | License | MIT, Apache 2.0, or none | **MIT**, because the rehearsal kit is meant to be reused | Phase 9, task 1 |
-| 8 | How tacky? | A light Santa theme, or full ugly sweater | **A real product with a knitted, jolly skin.** The history test has to stay easy to read. You pick from three mockups | Phase 1, task 3 |
+| 8 | How tacky? | A light Santa theme, or full ugly sweater | **A real product with a knitted, jolly skin.** The history test has to stay easy to read. You pick from three mockups, all with the same Fleur | Phase 1, task 3 |
 
 ## What changed from the build spec
 
@@ -136,8 +138,8 @@ automations already cover them.
 Fleur sorts the letters for Santa's list: Nice stays, Naughty goes. Fleur was once too quick with the trash, was shown the proof,
 and now checks twice.
 
-**The sweater is the memory.** Fleur starts in a plain sweater. Every counted regret knits a crooked patch into it: a tiny plane
-for the flight booking, a toaster for the warranty. Click a patch to see the message, the proof and the lesson. So the sweater
+**The sweater is the memory.** Fleur's envelope is knitted like a sweater, and it starts plain. Every counted regret sews a
+crooked patch onto it: a tiny plane for the flight booking, a toaster for the warranty. Click a patch to see the message, the proof and the lesson. So the sweater
 gets uglier as Fleur gets wiser, and a judge can see at a glance that this agent has a past. It is drawn from the lessons table,
 never decorated by hand, and it survives sleep because the Sprite does.
 
@@ -160,8 +162,41 @@ claims feelings about you, or pretends to be human.
   can't change how Fleur speaks or who Fleur is.
 - **No jokes on the serious screens.** Approval, undo, errors and safety are in plain words.
 - **The sweater and the diary are never the only place** a fact appears. The regret table is always one click away.
-- **No flowers or gardens.** Sunflower, an email app with a helper called Sunny, opened to the public on Dec 10. Our Fleur is a
-  letter-sorter in wool.
+- **An envelope first, a flower second.** Sunflower, an email app with a flower helper called Sunny, opened to the public on
+  Dec 10. Pim knows and chose the flowers. So Fleur is always drawn as a knitted envelope, never as a flower alone or in a
+  garden, and never as a round cream figure, which looks like Muse's mascot.
+
+### How Fleur looks
+
+Pim chose this on Dec 26, from [the drawings](https://claude.ai/artifact/1BUrK7vVG8mvp8GYKaAUFY) (private). The files are in
+[`docs/design/fleur/`](design/fleur/).
+
+| Plain | With two patches |
+|---|---|
+| <img src="design/fleur/all-clear.svg" width="180" alt="Fleur, a knitted envelope with pink, orange and yellow flowers"> | <img src="design/fleur/two-patches.svg" width="180" alt="Fleur with a plane patch and a speech bubble patch"> |
+
+**Parts, and no more:** a knitted envelope with a ribbed V-neck opening, one head of lantana flowers, one leaf, two small feet and
+a simple face. No arms.
+
+**Why a lantana:** Pim asked for *Lantana camara*. Its small flowers change colour once they are pollinated, so one head shows
+several colours, the older ones at the rim. A flower that changes with what happened to it suits an agent that learns from its past.
+
+**The flowers are the mood.** Each mood is also shown by the face and a short line, so colour is never the only sign.
+
+| Mood | When | Flowers: centre, middle, rim | Page tint | Sample line |
+|---|---|---|---|---|
+| [All clear](design/fleur/all-clear.svg) | Awake, nothing to do | `#FFE04A` `#FF9330` `#EC3D84` | `#CBEAE4` | "Nothing needs you this morning." |
+| [Asleep](design/fleur/asleep.svg) | The Sprite is asleep | `#F1E8FB` `#CDB9EE` `#A98EDD` | `#DDD0F2` | "Back at 9:00." |
+| [Sorting](design/fleur/sorting.svg) | A check is running | `#FFF0A0` `#FFDB3D` `#FFC21F` | `#FFEFA6` | "Reading each one twice." |
+| [Got one wrong](design/fleur/got-one-wrong.svg) | A regret was found, or a message was put back | `#FFB3C1` `#F0568F` `#C2216A` | `#F9C6D5` | "I trashed your flight booking. It is back in your inbox." |
+| [Needs your yes](design/fleur/needs-your-yes.svg) | A plan is waiting for approval | `#FFC93C` `#FF8A2B` `#EE5522` | `#FFD3A8` | "212 letters to trash. Nothing moves until you say so." |
+
+**The wool never changes:** `#F1E6D3`, with `#CDB792` for the ribbing and feet and `#94805E` inside. It is quiet on purpose, so
+the flowers stand out. Ink is `#1E1B2E`. Titles are in Grandstander and text in Nunito Sans.
+
+**For the build:** the mood comes from the agent's real state, never from a timer. Patches are drawn from the lessons table, and
+they must stay clear of the letter that covers the lower right corner in three of the moods. An error uses a plain screen
+with no mood.
 
 ### What we borrow from Muse and Claude Duet
 
@@ -264,8 +299,8 @@ The rules for every phase:
    9. Does the Claude SDK work through Fly's gateway, streaming included?
 
    Done when: spikes 1 to 7 and 9 have answers, and `architecture.md` matches them.
-3. **Look and Fleur.** Three mockups of the main screen in the Santa's list theme, each with its own drawing of Fleur and the
-   sweater, for Pim to pick. Then `look-and-feel.md`, with Fleur's lines for every moment.
+3. **Look and Fleur.** Fleur is drawn and chosen (Dec 26). Left to do: three mockups of the main screen in the Santa's list
+   theme, all with this Fleur, for Pim to pick. Then `look-and-feel.md`, with Fleur's lines for every moment.
    Done when: Pim has picked one, and its text and controls meet WCAG AA contrast.
 
 ### Phase 2: Practice mailboxes and the skeleton (Sat Dec 26, evening, to Sun Dec 27)
@@ -527,6 +562,8 @@ Checked on Dec 26, 2026.
   [December update](https://claude.com/resources/articles/claude-duet-waitlist-lifted) and the
   [help page](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet).
 - [Sunflower](https://techcrunch.com/2026/12/10/sunflowers-ai-email-app-is-designed-to-make-your-inbox-a-calmer-place/), an email app.
+- *Lantana camara*: [Wikipedia](https://en.wikipedia.org/wiki/Lantana_camara) and
+  [Gardening Know How](https://gardeningknowhow.com/ornamental/flowers/lantana/color-changing-lantana-flowers.htm) (search summaries only).
 - Composio's [Gmail tools](https://docs.composio.dev/toolkits/gmail) and [pricing](https://composio.dev/pricing).
 - Google's help on [deleted Gmail messages](https://support.google.com/mail/answer/7401).
 - Claude's models and prices, from Anthropic's `claude-api` skill (Dec 10, 2026).

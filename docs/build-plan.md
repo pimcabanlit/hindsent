@@ -13,7 +13,7 @@ judge's walkthrough and the submission checklist. The spike log at the end holds
   opens the link cold, has a minute, and asks "is this real, and is it more than a wrapper?"
 - **Started:** Sat Dec 26, 5:22 PM Manila, when Pim asked Claude to take charge of the setup.
 - **Where it stands (Sat Dec 26, 6:20 PM Manila):** the repo is configured, Fleur's look is chosen, and the design
-  documents are written. The main Sprite and the mail connector exist, and the connector passed its lock test. No app code yet. No submission form or
+  documents are written. The main Sprite and the mail connector exist, and the connector passed its lock test. The app has its first code. No submission form or
   daily partner challenge had been posted when the page was read just before 4 PM.
 
 The build spec ([private Claude Doc](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s)) explains what Hindsent is and
@@ -358,8 +358,9 @@ The rules for every phase:
    runs anything on it until Phase 7.
    Done when: the hash is in the repo with its date.
    **Status:** done on Dec 26. The hashes are in [history-test.md](history-test.md), Mailbox B.
-3. **Skeleton.** `backend/` and `frontend/` with their checks, the database tables, and a page that lists the practice inbox.
+3. **Skeleton.** `backend/` and `frontend/` with their checks, the first database tables, and a page that lists the practice inbox.
    Done when: one command runs every check, and `CLAUDE.md` and `checks.yml` list it.
+   **Status:** the backend is done on Dec 26: `node check.mjs`, `practice.db` and the public API. The page is next.
 4. **Mail module.** The only code that calls Composio: copy, trash, restore, and insert for loading the demo mailbox. Reads
    compare the number of messages listed with the number received, because Composio skips messages that fail to load.
    Done when: tests on recorded responses cover paging, a missing message, a refusal and a rate limit, and a partial copy

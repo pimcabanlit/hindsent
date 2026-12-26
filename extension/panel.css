@@ -71,7 +71,7 @@ label {
 
 input {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 10px;
   font: inherit;
   color: var(--ink);
@@ -88,7 +88,7 @@ input {
 }
 
 button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 12px;
   font: inherit;
   color: var(--paper);

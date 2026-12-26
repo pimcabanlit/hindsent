@@ -50,6 +50,8 @@ jobs:
         run: node .claude/hooks/block-secrets.mjs --scan
       - name: The JSON config files parse
         run: node -e 'for (const f of [".claude/settings.json", ".mcp.json"]) JSON.parse(require("fs").readFileSync(f, "utf8"))'
+      - name: The Chrome add-on's tests
+        run: node --test extension/*.test.mjs
 
   backend:
     name: Backend style and tests

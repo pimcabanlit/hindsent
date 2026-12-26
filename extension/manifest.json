@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Fleur (test)",
+  "version": "0.0.1",
+  "description": "Fleur beside any page, and her 8 AM note. Test version for spike 5.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApZmErdfAJuRV3AYFvgT9PitrAeIOaFhhbV2bQ5ISGLvnudc6bPcGfhwHsZC4UTbCR1HY+TVFFsN4fN5iYQ2/lL22bZoN0fwep6jYrTNs+X12AqGr+A/JlTUj7hBCGzY1H0JIRpwkyD3mTZmMvsO0uWyGfvJMktHBOyVVHvIqDsI9z7rvOmcP8cP1gnDQmQqA0w6MPQjWp+wzLW2YadYtSjarNQQ5rtkIxotvVRsBPQgf725lDhvq2ANcJV3jMS/x+Th6un9z+Jt2dtMr/3dsis9YU7CGN9s/FdT63ITvrl7bNcVyvncWW5mtH+b1rxUKtSugVaLAOR/hT6iIEHzHTwIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "alarms",
+    "notifications",
+    "sidePanel",
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://*.sprites.app/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "action": {
+    "default_title": "Open Fleur",
+    "default_icon": {
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; frame-src https://*.sprites.app"
+  }
+}

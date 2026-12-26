@@ -334,8 +334,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    and the memory page. Public pages for judges on the practice data only. Done when: a visitor sees only practice data,
    and every owner page refuses a visitor.
 2. **The Chrome add-on.** Fleur in the side panel beside your sheet or any page, and the 8 AM notification. It asks for
-   the side panel, notifications and Fleur's address only, holds no key and no data, and an approval in it goes through
-   the same check as on the website. Done when: a check of its settings file fails if it ever asks for more.
+   the side panel, notifications, alarms, its own storage and Fleur's address only, holds no key and no data, and an
+   approval in it goes through the same check as on the website. Done when: a check of its settings file fails if it
+   ever asks for more.
 3. **The iPhone web app.** Her website with a web app manifest and a service worker, so it can be added to an iPhone's
    Home Screen, and the 8 AM note sent there as a web push. It keeps no data on the phone beyond the page it shows. Done
    when: the note arrives at 8:00 Manila, a tap opens what it's about, and turning notifications off stops them.

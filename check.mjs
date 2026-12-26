@@ -12,6 +12,7 @@ const checks = [
   ["The key-blocking hook works", ".", [...hook, "--self-test"]],
   ["No key and no real mailbox address", ".", [...hook, "--scan"]],
   ["No key in the history", ".", ["gitleaks", "git", "--redact", "--no-banner", "."]],
+  ["Add-on tests", ".", ["node", "--test", "extension/*.test.mjs"]],
   ["Backend style", "backend", [...uv, "ruff", "check", "."]],
   ["Backend format", "backend", [...uv, "ruff", "format", "--check", "."]],
   ["Backend tests", "backend", [...uv, "python", "-m", "unittest", "discover", "-s", "tests", "-t", "."]],

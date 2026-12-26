@@ -48,14 +48,16 @@ The main Sprite makes it in plain code. The rehearsal Sprite gets the finished c
 | A thread number, worked out again from mail before the cutoff | Any reply after the cutoff, or a note that there was one |
 | Mail the owner sent before the cutoff, for reading only | Anything now in Trash or Spam |
 
-**One-time codes and password-reset mail are taken out first,** by a plain word and pattern check. Fleur never sees them. They
-are counted, never trashed, and listed for the owner to handle.
+**One-time codes and password-reset mail are taken out first,** by a plain word and pattern check (`codes.py`). Fleur never sees them. They
+are counted, never trashed, and listed for the owner to handle. The check leans towards taking a message out: a wrong guess only
+means that message stays where it is. A bank's "never share your OTP" isn't enough by itself.
 
 **A known small leak:** an owner can move a message to another category later, and Gmail shows only today's. On a practice
 mailbox the category is set on arrival, so nothing leaks. For a real mailbox, the results page has to say so.
 
 **The test for the cut:** a clue dated after the cutoff is planted in every field Gmail returns. None may survive in the
-copy, in its file names, in its order or in an error message.
+copy, in its file names, in its order or in an error message. The code goes further: the copy has the same bytes whether or not
+the later mail exists, checked on mailbox A at all four cutoffs.
 
 ## Rules
 

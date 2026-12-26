@@ -13,15 +13,14 @@ The accounts, connectors and files Fleur needs. No key, password or email addres
 | Network access to `api.sprites.dev` from cloud threads | Done |
 | Demo Google account | Done: made by Pim, used for nothing else. Its Gmail holds the invented receipts and its Sheets the invented planner and budget |
 | Composio | Account and project made, and the demo Gmail connected and **Active** (`hindsent-gmail`). The access lapses on June 24, 2027. One key is left, `fly-hindsent-gmail`, used only by Fly's connector |
-| Google Sheets in Composio | Done on Dec 26: a second auth config, `hindsent-sheets`, asking Google for spreadsheets and the email address only, and the demo account connected. It covers every spreadsheet in the demo account. An unfinished second connection was left in Composio; deleting it waits for Pim |
-| Mail connector in Fly | Done: a **Custom API** connector named `hindsent-gmail`, limited to `ct-main` and to eight Gmail and five Sheets actions. It passed the lock test ([safety.md](safety.md), What each connector allows) |
+| Google Sheets in Composio | Done on Dec 26: a second auth config, `hindsent-sheets`, asking Google for spreadsheets and the email address only, and the demo account connected. It covers every spreadsheet in the demo account. An unfinished second connection was deleted on Dec 26, with Pim's approval |
+| Mail connector in Fly | Done: a **Custom API** connector named `hindsent-gmail`, limited to `ct-main` and to seven Gmail and five Sheets actions (un-trash left the list on Dec 26). It passed the lock test ([safety.md](safety.md), What each connector allows) |
 | Pinecone | Done on Dec 26: the free Starter plan, signed up with the demo account. One index, `fleur-memory`, with Pinecone's own embedding model and deletion protection on |
 | Pinecone connector in Fly | Done on Dec 26: Fly's own Pinecone connector, limited to `ct-main` and to the index `fleur-memory`. It passed the lock test |
 | Fly token | Done: a network secret for `api.sprites.dev`. It expires 30 days after Dec 26, so after the contest |
 | Main Sprite | Done: `hindsent-main`, label `ct-main`, private URL. Suspended when not in use, to save credit |
 | Claude connector in Fly | Done: limited to `ct-rehearsal`, and to messages and token counts. It uses $86.85 of promotional credit that expires on Jan 15, 2027 |
-| Starting rehearsal Sprite | Done: `hindsent-rehearsal`, label `ct-rehearsal`, all traffic denied. Still empty |
-| Leftover fork | `hindsent-rehearsal-fork-learn`, from the inbox cleaner's test. Deleting it waits for Pim |
+| Starting rehearsal Sprite | Done: `hindsent-rehearsal`, label `ct-rehearsal`, all traffic denied. Still empty. The inbox cleaner's leftover fork was deleted on Dec 26, with Pim's approval, so two of the three Sprites are in use |
 | Box | Dropped on Dec 26: Pinecone is the partner |
 | Billing | The step below |
 

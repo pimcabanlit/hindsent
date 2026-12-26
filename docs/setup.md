@@ -11,13 +11,14 @@ The accounts, connectors and files Hindsent needs. No key, password or email add
 | GitHub Actions | Allowance used up, so the checks can't start while the repo is private. They are run by hand (`CLAUDE.md`, Pull requests and review) |
 | Fly.io account | Done: Sprites 2, on the $1 welcome credit that lasts seven days |
 | Network access to `api.sprites.dev` from cloud threads | Done |
-| Fly token, demo Gmail, Composio, connectors, billing | Pim's steps below |
+| Demo Gmail | Done: made by Pim, used for nothing else |
+| Fly token, Composio, connectors, billing | The steps below |
 
 ## One-time steps (Pim)
 
 These need Pim's own sign-ins. Never paste a key or a password in chat.
 
-1. **Demo Gmail.** Create a new Gmail account used only for this project.
+1. **Demo Gmail.** Done on Dec 26. A new Gmail account used only for this project.
 2. **Composio.** Sign up at [dashboard.composio.dev](https://dashboard.composio.dev), open **Platform**, then the project.
    - Under **Auth Configs**, create one for Gmail with Composio's own sign-in. If it lists permissions, include
      `gmail.modify`.
@@ -54,6 +55,7 @@ The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`cla
 |---|---|
 | `CLAUDE.md` | Project context, guardrails, tools and working rules, read at the start of each session |
 | `docs/build-plan.md` | The order of work, open decisions, budget, risks and the submission checklist |
+| `docs/history-test.md`, `docs/architecture.md`, `docs/safety.md` | How the test counts, how the parts fit, and what each safety rule rests on |
 | `docs/design/fleur/` | Fleur's moving drawings, one SVG for each mood and one with two example patches |
 | `docs/design/*.png` | Drawings of an ordinary day and of Fleur beside Gmail |
 | `REVIEW.md` | What an AI reviewer must report, and the risk tiers |

@@ -21,7 +21,7 @@ Read on Dec 26, 2026. The page changes daily, so check it again before relying o
 
 ## Status
 
-Setup and plan only: there is no app code yet. `docs/build-plan.md` holds the order of work and the status of each task;
+Setup, plan and design documents only: there is no app code yet. `docs/build-plan.md` holds the order of work and the status of each task;
 update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 ## Key documents
@@ -30,6 +30,9 @@ update it in the same PR that finishes one. Pim's accounts and connectors: `docs
 |---|---|
 | `docs/build-plan.md` | Decisions, open questions, the history test's periods, phases, budget, risks, submission checklist, spike log. It wins over the build spec |
 | [Build spec](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s) (private Claude Doc) | What Hindsent is and why |
+| `docs/history-test.md` | The history test in full: periods, the cut copy, the rules format, regrets, passing, baselines, both practice mailboxes |
+| `docs/architecture.md` | Sprites, services, code layout, tables, the plan and its fingerprint, the main flows, limits |
+| `docs/safety.md` | Every safety promise, what enforces it, its live test and whether it has passed |
 | `docs/setup.md` | Accounts, connectors, one-time steps and what is in this repo |
 | `docs/fly-notes.md` | How Sprites, forks, connectors and tokens behave, with sources |
 | `REVIEW.md` | What a reviewer must report, and the risk tiers |

@@ -11,10 +11,9 @@ judge's walkthrough and the submission checklist. The spike log at the end holds
 - **Judging:** no criteria are published. What the page does say: the agent must run on a Sprite and use at least one
   connector, a video doesn't affect the score, and one prize goes to the tackiest agent. So we build for a judge who
   opens the link cold, has a minute, and asks "is this real, and is it more than a wrapper?"
-- **On hold:** Pim asked on Dec 26 not to start building at 4 PM. Nothing starts until Pim says so.
-- **Where it stands (Sat Dec 26, 4 PM Manila):** the repo is configured and this plan is merged (PRs 1 to 3).
-  Fleur's look is chosen. The Fly.io account exists. No
-  Sprite, connector, demo Gmail or app code yet. No submission form or daily partner challenge had been posted when
+- **Started:** Sat Dec 26, 5:22 PM Manila, when Pim asked Claude to take charge of the setup.
+- **Where it stands (Sat Dec 26, 5:30 PM Manila):** the repo is configured, Fleur's look is chosen, and the design
+  documents are written. The Fly.io account and the demo Gmail exist. No Sprite, connector or app code yet. No submission form or daily partner challenge had been posted when
   the page was read just before 4 PM.
 
 The build spec ([private Claude Doc](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s)) explains what Hindsent is and
@@ -261,7 +260,7 @@ mail, before asking.
 
 ## How the test works
 
-`docs/history-test.md` (Phase 1, task 1) settles the details. This is the shape everything else is built on.
+[`history-test.md`](history-test.md) settles the details, and wins where the two differ. This is the shape everything else is built on.
 
 **Periods.** "Today" in the practice mailbox is fixed at **Dec 1, 2026**, and its mail starts in Jan 2025. At each cutoff,
 the agent sees only earlier mail, and the app checks the **90 days after it** for regrets.
@@ -320,6 +319,7 @@ The rules for every phase:
    Sprites, services, modules, tables and the plan format) and `safety.md` (each safety rule, what enforces it, and its live
    test).
    Done when: the docs are merged, `CLAUDE.md` lists them, and the two practice mailboxes can be written from them alone.
+   **Status:** written on Dec 26, waiting for Pim to merge.
 2. **Spikes** (after 4 PM). Answer each question in the Spike log with what was run and a date. They settle the architecture
    before code depends on it.
    1. Does Fly's built-in Composio connector take our key? If not, does the Custom API connector? Does the allowed list
@@ -337,8 +337,10 @@ The rules for every phase:
    9. Does the Claude SDK work through Fly's gateway, streaming included?
    10. Does Fleur's private page work inside Chrome's side panel, still signed in through Fly, and refuse to load inside any
        other site? If the sign-in page won't open there, the panel shows a button that opens Fleur's page in a tab to sign in.
+   11. Can the public service run as its own system user that can't reach the Sprite's connectors? Any program on a Sprite can use
+       them, so leaving the mail module out isn't enough by itself ([architecture.md](architecture.md), Services).
 
-   Done when: spikes 1 to 7, 9 and 10 have answers, and `architecture.md` matches them.
+   Done when: spikes 1 to 7 and 9 to 11 have answers, and `architecture.md` matches them.
 3. **Look and Fleur.** Fleur is drawn and chosen (Dec 26). Left to do: three mockups of the main screen in the Santa's list
    theme, all with this Fleur, for Pim to pick. Then `look-and-feel.md`, with Fleur's lines for every moment.
    Done when: Pim has picked one, and its text and controls meet WCAG AA contrast.
@@ -483,7 +485,6 @@ One step at a time. Box can wait until Phase 5; the rest go in this order. The s
 
 | Step | Holds up |
 |---|---|
-| Create the demo Gmail | Spike 2 |
 | Free Box developer account, then the Box connector in Fly, label `ct-main` | Phase 5, task 6 |
 | Composio account, Gmail connection and key | Spikes 1 and 2 |
 | Composio connector in Fly, label `ct-main` | Spikes 1 and 2 |
@@ -585,6 +586,7 @@ The answers to Phase 1, task 2, with what was run. Nothing has been run yet. The
 | 8. Three models compared | | | |
 | 9. Claude SDK through the gateway | | | |
 | 10. Fleur's page in the side panel | | | Docs: the panel must be a page inside the add-on, which can hold a frame. A framed site keeps its usual storage only if the add-on has permission for that site. Chrome's docs note an open cookie problem with frames, so test it early |
+| 11. Public service kept from the connectors | | | Docs: the gateway knows the Sprite that calls, not the program inside it |
 
 ## Sources
 

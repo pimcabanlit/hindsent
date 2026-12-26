@@ -12,9 +12,9 @@ judge's walkthrough and the submission checklist. The spike log at the end holds
   connector, a video doesn't affect the score, and one prize goes to the tackiest agent. So we build for a judge who
   opens the link cold, has a minute, and asks "is this real, and is it more than a wrapper?"
 - **Started:** Sat Dec 26, 5:22 PM Manila, when Pim asked Claude to take charge of the setup.
-- **Where it stands (Sat Dec 26, 5:30 PM Manila):** the repo is configured, Fleur's look is chosen, and the design
-  documents are written. The Fly.io account and the demo Gmail exist. No Sprite, connector or app code yet. No submission form or daily partner challenge had been posted when
-  the page was read just before 4 PM.
+- **Where it stands (Sat Dec 26, 6:20 PM Manila):** the repo is configured, Fleur's look is chosen, and the design
+  documents are written. The main Sprite and the mail connector exist, and the connector passed its lock test. No app code yet. No submission form or
+  daily partner challenge had been posted when the page was read just before 4 PM.
 
 The build spec ([private Claude Doc](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s)) explains what Hindsent is and
 why. This plan is the order of work, and it wins where the two differ (What changed from the build spec, below). Fly's
@@ -486,10 +486,10 @@ One step at a time. Box can wait until Phase 5; the rest go in this order. The s
 | Step | Holds up |
 |---|---|
 | Free Box developer account, then the Box connector in Fly, label `ct-main` | Phase 5, task 6 |
-| Composio account, Gmail connection and key | Spikes 1 and 2 |
-| Composio connector in Fly, label `ct-main` | Spikes 1 and 2 |
+| Composio account, Gmail connection and key | Done on Dec 26 |
+| Composio connector in Fly, label `ct-main` | Done on Dec 26, as a Custom API connector |
 | Claude connector in Fly, label `ct-rehearsal` (needs a Claude API account with credit) | Spikes 3 and 9, then Phase 4, task 2 |
-| Fly token as a network secret | Every spike, because they all run on a Sprite |
+| Fly token as a network secret | Done on Dec 26 |
 | A card on Fly, with a spend limit | Phase 6. The $1 welcome credit lasts seven days, which ends during the contest or judging |
 
 The docs, both practice mailboxes, the skeleton and all of Phase 3 need none of these.
@@ -519,7 +519,7 @@ are planned, not casual. Before Phase 4, Pim sets a monthly spend limit in the C
 
 | Risk | What we do |
 |---|---|
-| Fly's built-in Composio connector rejects valid keys, as another entrant reported | Spike 1 tries it first. The fallback is a Custom API connector ([fly-notes.md](fly-notes.md)) |
+| Fly's built-in Composio connector can't make our calls | Happened (spike 1). We use a Custom API connector, which works ([fly-notes.md](fly-notes.md)) |
 | Denying all traffic also cuts off Claude | Spike 3. Allow only the gateway address, then repeat the safety tests |
 | Google lets Composio's shared app ask only for full mail access, which includes permanent deletion (found Dec 26) | On the demo inbox, Fly's allowed list is the lock, tested before any mail is loaded ([safety.md](safety.md)). For a real inbox, create our own Google app with `gmail.modify`. In test mode its access is said to expire after seven days |
 | Service grants can't create forks | A Fly token limited to rehearsal Sprites, held by the main Sprite only and never sent to a fork |
@@ -572,11 +572,11 @@ shows you a plan for today that you approve and can undo.
 
 ## Spike log
 
-The answers to Phase 1, task 2, with what was run. Nothing has been run yet. The first lines come from documentation only.
+The answers to Phase 1, task 2, with what was run. Lines without a date come from documentation only.
 
 | Spike | Date | What was run | Answer |
 |---|---|---|---|
-| 1. Composio connector | Dec 26, started | In Composio's Playground: `GMAIL_GET_PROFILE`, then `GMAIL_DELETE_MESSAGE` with an ID that doesn't exist, with our eight actions in its Execution Allowlist | **Composio's own list doesn't block.** The profile came back, and the delete reached Gmail (404, nothing deleted). Fly's list is still to be tested. Docs: the gateway can allow exact paths, and Composio puts the action's name in the path |
+| 1. Composio connector | Dec 26, done | From the main Sprite: two allowed actions, 13 forbidden ones and 18 ways around the list ([safety.md](safety.md)). The ready-made connector first, then a Custom API one. Before that, in Composio's Playground: `GMAIL_GET_PROFILE`, then `GMAIL_DELETE_MESSAGE` with an ID that doesn't exist, with our eight actions in its Execution Allowlist | **Fly's list holds, on a Custom API connector.** Both allowed actions worked and all 31 others were refused. The ready-made connector takes our key but blocks the user ID Composio needs, so it can't make any call. Composio's own list doesn't block: the delete reached Gmail (404, nothing deleted) |
 | 2. Dates, trash and restore | | | Docs: `GMAIL_INSERT_MESSAGE` accepts `internalDateSource: dateHeader`, and `GMAIL_BATCH_MODIFY_MESSAGES` takes up to 1,000 messages and confirms only that the request was accepted |
 | 3. All traffic denied | | | Fly's docs don't say whether the gateway still answers |
 | 4. Forks through a service grant | | | Docs: `sprite.create`, `sprite.fork`, `sprite.restore` and `sprite.destroy` can be granted by label |

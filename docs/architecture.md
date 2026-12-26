@@ -197,7 +197,6 @@ All in one settings file, with a test for each.
 
 | Question | Spike |
 |---|---|
-| Which connector type takes Composio's key, and does the allowed list hold? | 1 |
 | Do dates, labels and undo come back exactly? | 2 |
 | Does Claude's connector answer when all other traffic is denied? | 3 |
 | Can the main Sprite make and delete forks with no token? | 4 |

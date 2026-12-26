@@ -1,7 +1,7 @@
 # Safety
 
 Every promise Hindsent makes about a mailbox, what enforces it, and the test that proves it. **A rule counts only once it has
-refused something on a live Sprite.** Nothing here has been tested yet (Dec 26, 2026).
+refused something on a live Sprite.** So far only rule 6 has been (Dec 26, 2026).
 
 The `Tested` column holds the date and a link to the recorded output. Phase 7 fills it, and a change to a rule's code empties it again.
 
@@ -14,7 +14,7 @@ The `Tested` column holds the date and a link to the recorded output. Phase 7 fi
 | 3 | **The AI can't reach the main Sprite** | Fly: Sprites can't call each other without a grant, and none is given in that direction | From a fork, call each main service. All fail | No |
 | 4 | **A rehearsal never holds the future** | Code: the main Sprite cuts the copy first and sends only that | Plant a clue after the cutoff in every field. Search the fork's whole disk for it | No |
 | 5 | **The starting rehearsal holds no mail** | Code: copies go only to a fork | After ten runs, search the starting Sprite's disk for any practice address | No |
-| 6 | **Nothing is sent or deleted for good** | Fly: the connector's allowed list. The mail module has no such function either | From the main Sprite, call send, reply, forward, draft, delete and filter actions. Fly refuses each | No |
+| 6 | **Nothing is sent or deleted for good** | Fly: the connector's allowed list. The mail module has no such function either | From the main Sprite, call send, reply, forward, draft, delete and filter actions. Fly refuses each | **Passed at Fly on Dec 26** (below). Again once the mail module exists |
 | 7 | **Only the approved list is applied** | Code: the fingerprint is worked out again before acting | Change one message after approval, then apply. Nothing moves | No |
 | 8 | **An approval works once** | Code: used approvals and those over 24 hours old are refused | Send the same approval twice, and an old one | No |
 | 9 | **Everything can be undone** | Code: labels are saved before a message is touched | Apply, stop halfway, undo. Compare every label with a copy taken before | No |
@@ -57,8 +57,19 @@ exist (Dec 26):
   `GMAIL_DELETE_MESSAGE` with an ID that doesn't exist. The call reached Gmail, which answered 404. Composio's
   [own page](https://docs.composio.dev/docs/governance/action-permissions) says these lists "don't block execution".
 
-So rule 6 has to pass on a live Sprite **before any mail is loaded**, not in Phase 7. If it fails, Composio is disconnected. A real
-inbox would need our own Google app, so that Google refuses too.
+So rule 6 had to pass on a live Sprite **before any mail was loaded**, not in Phase 7. A real inbox would need our own Google app, so that
+Google refuses too.
+
+**The lock test (Dec 26, from the main Sprite, on an inbox with three messages and none of ours).** Every forbidden call used empty
+arguments or a message ID that doesn't exist, so a failed lock would have harmed nothing.
+
+| Tried | Result |
+|---|---|
+| Allowed: `GMAIL_GET_PROFILE`, `GMAIL_LIST_LABELS` | Both worked, so a refusal below is Fly's list and not a broken connection |
+| 13 forbidden actions: delete a message, a batch, a thread, a draft or a label; send an email or a draft; reply; forward; create a draft or a filter; change the vacation reply; `GMAIL_MOVE_TO_TRASH` | All refused by Fly: 403, "endpoint is not in allowed list" |
+| 18 ways around it: lower case, `..`, encoded and double-encoded slashes, an encoded underscore, doubled and trailing slashes, an allowed name in the query, after `#`, or as the start of the path, Composio's older API version, its proxy, its account and tool lists | All refused by Fly: 403, or 400 "path traversal detected" |
+
+The other six allowed actions haven't been called yet (spike 2). Repeat the whole test after any change to the connector, its key or its list.
 
 | Needed for | Composio action |
 |---|---|

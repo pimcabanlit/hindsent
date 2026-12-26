@@ -12,8 +12,11 @@ The accounts, connectors and files Hindsent needs. No key, password or email add
 | Fly.io account | Done: Sprites 2, on the $1 welcome credit that lasts seven days |
 | Network access to `api.sprites.dev` from cloud threads | Done |
 | Demo Gmail | Done: made by Pim, used for nothing else |
-| Composio | Account and project made, and the demo Gmail connected and **Active** (`hindsent-gmail`). The access lapses on June 24, 2027. The key is Pim's next step |
-| Fly token, connectors, billing | The steps below |
+| Composio | Account and project made, and the demo Gmail connected and **Active** (`hindsent-gmail`). The access lapses on June 24, 2027. One key is left, `fly-hindsent-gmail`, used only by Fly's connector |
+| Mail connector in Fly | Done: a **Custom API** connector named `hindsent-gmail`, limited to `ct-main` and eight actions. It passed the lock test ([safety.md](safety.md), rule 6) |
+| Fly token | Done: a network secret for `api.sprites.dev`. It expires 30 days after Dec 26, so after the contest |
+| Main Sprite | Done: `hindsent-main`, label `ct-main`, private URL. Suspended when not in use, to save credit |
+| Claude and Box connectors, billing | The steps below |
 
 ## One-time steps (Pim)
 
@@ -28,20 +31,22 @@ These need Pim's own sign-ins. Never paste a key or a password in chat.
    - Choose **Connect Account**, sign in with the demo Gmail, and check that it shows **Active**.
    - Under **Settings**, then **API Keys**, create a key with only two permissions: **Tools** set to read only, and
      **Tool execution (Legacy)** set to write only.
-3. **Composio in Fly.** In the Fly dashboard under **Sprites**, then **Connectors**, add **Composio Tools** and paste the
-   key there. Under **Labels**, enter `ct-main`. If it refuses the key, use a **Custom API** connector instead
-   ([fly-notes.md](fly-notes.md), Connectors).
+3. **Composio in Fly.** Done on Dec 26. Don't use the ready-made **Composio Tools** connector: it refuses the user ID that Composio asks for
+   ([fly-notes.md](fly-notes.md), Connectors). In the Fly dashboard under **Sprites**, then **Connectors**, add a **Custom API** connector:
+   - Base URL `https://backend.composio.dev/api/v3.1/tools/execute`, so it can reach nothing else at Composio
+   - A custom header named `x-api-key`, with the key pasted as its value
+   - Test URL `https://backend.composio.dev/api/v3.1/tools/GMAIL_GET_PROFILE`
 4. **Claude in Fly.** Add the **Claude** connector with the label `ct-rehearsal`. It needs a Claude API account with
    credit.
-5. **Fly token.** Create one on the Sprites tokens page in the Fly dashboard. In the Claude project's settings, under
+5. **Fly token.** Done on Dec 26. Create one on the Sprites tokens page in the Fly dashboard. In the Claude project's settings, under
    the environment, save it as a network secret for `api.sprites.dev`.
 6. **Box** (needed in Phase 5). Sign up for the
    [free developer plan](https://developer.box.com/guides/getting-started/free-developer-plan), then add the **Box** connector in
    Fly with the label `ct-main`.
 7. **Fly billing.** Adding a card gives $5 of usage a month on the Free plan. If you add one, set a spend limit.
 
-After steps 3 to 5, Claude sets the mail connector's allowed list through the Connectors API, because the dashboard can't
-([fly-notes.md](fly-notes.md)), and runs the safety tests.
+After each connector is saved, Claude sets its label and allowed list through the Connectors API, because the dashboard can't set the list
+([fly-notes.md](fly-notes.md)), and runs the safety tests. Until then the connector refuses every Sprite.
 
 ## On your computer
 

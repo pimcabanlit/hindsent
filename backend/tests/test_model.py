@@ -1,14 +1,25 @@
 """The model module: its limits, its faults, and what it may ask Claude for (docs/safety.md, rules 2, 13, 20 and 21)."""
 
 import copy
+import logging
 import unittest
 
+import httpx2
 from pydantic import BaseModel, ConfigDict
 
-from hindsent.core.settings import ModelSettings, price_of
-from hindsent.infrastructure.model import GATEWAY, ModelFault, Tool, ToolRefused, attempt, client
+from hindsent.core.settings import PRICES, ModelSettings, price_of
+from hindsent.infrastructure.model import (
+    GATEWAY,
+    InTime,
+    ModelFault,
+    Tool,
+    ToolRefused,
+    _guess,
+    attempt,
+    client,
+)
 
-from .fake_claude import FakeClaude, answer, calls, says
+from .fake_claude import FakeClaude, answer, calls, raw_call, says, stream
 
 THINKING = {"type": "thinking", "thinking": "", "signature": "sig-1"}
 
@@ -39,8 +50,9 @@ DONE = answer(calls("hand_in", {"rules": ["a"]}))
 
 class Case(unittest.TestCase):
     def go(self, *answers, tools=TOOLS, clock=None, **settings):
-        self.fake = FakeClaude(*answers)
+        self.fake, self.waits = FakeClaude(*answers), []
         more = {"clock": clock} if clock else {}
+        more["sleep"] = self.waits.append
         return attempt(
             self.fake.client, ModelSettings(**settings), "Be Fleur.", "Here is the mail.", tools, **more
         )
@@ -54,7 +66,7 @@ class Case(unittest.TestCase):
 class Working(Case):
     def test_it_runs_our_tools_until_one_ends_it(self):
         result, used = self.go(answer(THINKING, says("Looking."), calls("look", {"words": "sale"})), DONE)
-        self.assertEqual((result, used.steps, used.models), (["a"], 2, ["claude-opus-5-6"]))
+        self.assertEqual((result, used.steps), (["a"], 2))
         first, second = (r["messages"] for r in self.fake.requests)
         self.assertEqual(second[: len(first)], first)  # nothing said earlier is ever changed
         self.assertEqual([b["type"] for b in second[1]["content"]], ["thinking", "text", "tool_use"])
@@ -82,6 +94,16 @@ class Working(Case):
         self.assertEqual(
             self.fake.requests[1]["messages"][2]["content"][0]["content"], "There is no such tool."
         )
+
+    def test_a_list_is_fine_where_a_strict_tool_wants_a_tuple(self):
+        class Two(BaseModel):
+            model_config = ConfigDict(extra="forbid", strict=True)
+            rules: tuple[str, ...]
+
+        result, _ = self.go(
+            DONE, tools=(Tool("hand_in", "Ends.", Two, lambda given: given.rules, ends=True),)
+        )
+        self.assertEqual(result, ("a",))
 
     def test_a_refused_ending_is_no_ending(self):
         result, used = self.go(answer(calls("hand_in", {"rules": ["bad"]})), DONE)
@@ -118,6 +140,59 @@ class Faults(Case):
             fault = self.fault(answer(ending, stop=stop))  # even with a whole call in it, nothing runs
             self.assertEqual(fault.reason, reason, stop)
         self.assertEqual(self.fault(answer(says("hm"))).reason, "no_answer")
+        self.assertEqual(self.fault(answer(stop="end_turn")).reason, "no_answer")
+        self.assertEqual(self.fault(answer(ending, model="claude-opus-4-8")).reason, "no_answer")
+
+    def test_input_that_does_not_end_never_runs(self):
+        """The SDK closes it quietly, so an unfinished plan would look like an empty or a shorter one."""
+        for text in (
+            '{"rules": [',
+            '{"rules": ["keep a", "tra',
+            '{"rules": ["a"]} and more',
+            '{"rules": ["a"',
+        ):
+            self.assertEqual(self.fault(answer(raw_call("hand_in", text))).reason, "no_answer", text)
+        result, _ = self.go(answer(raw_call("look", "")), DONE)
+        self.assertEqual(result, ["a"])
+
+    def test_part_of_an_answer_that_may_not_count(self):
+        """A second model taking over leaves a mark halfway. We never ask for one, and never run what it left."""
+        mark = {"type": "fallback", "from": {"model": "claude-opus-5-6"}, "to": {"model": "claude-opus-4-8"}}
+        fault = self.fault(answer(calls("hand_in", {"rules": ["left behind"]}), mark, DONE["blocks"][0]))
+        self.assertEqual(fault.reason, "no_answer")
+
+    def test_a_reply_that_is_no_answer(self):
+        start = {"type": "message_start", "message": {"id": "m", "type": "message", "role": "assistant", "content": [],
+                 "model": "claude-opus-5-6", "stop_reason": None, "stop_sequence": None,
+                 "usage": {"input_tokens": 1, "output_tokens": 1}}}  # fmt: skip
+        stray = {"type": "content_block_delta", "index": 3, "delta": {"type": "text_delta", "text": "zebra"}}
+        busy = {"type": "error", "error": {"type": "overloaded_error", "message": "zebra"}}
+        wrong = {"type": "error", "error": {"type": "invalid_request_error", "message": "zebra"}}
+        html = httpx2.Response(200, headers={"content-type": "text/html"}, text="<p>zebra</p>")
+        for reply, reason in (
+            (html, "no_answer"), (stream(), "no_answer"), (stream(stray), "no_answer"), (stream(start, stray), "no_answer"),
+            (stream(start, {"type": "message_delta", "delta": {"stop_reason": "tool_use"}}), "no_answer"),
+            (stream(start, busy), "unavailable"), (stream(start, wrong), "rejected"),
+            (httpx2.ConnectError("zebra"), "unavailable"), (httpx2.ReadTimeout("zebra"), "unavailable"),
+        ):  # fmt: skip
+            fault = self.fault(reply)
+            self.assertEqual((fault.reason, len(self.fake.requests)), (reason, 1))
+            self.nothing_leaks(fault)
+
+    def test_a_tool_that_breaks(self):
+        def broken(given):
+            raise RuntimeError(f"no such table: {given.words}")
+
+        tools = (Tool("look", "Looks.", Look, broken), TOOLS[1])
+        fault = self.fault(answer(calls("look", {"words": "zebra"})), tools=tools)
+        self.assertEqual((fault.reason, fault.used.steps, fault.used.tokens_new), ("tool_failed", 1, 100))
+        self.nothing_leaks(fault)
+
+    def nothing_leaks(self, fault):
+        """Not in its words, and not in an error that is kept behind it."""
+        self.assertNotIn("zebra", repr(fault))
+        self.assertIsNone(fault.__cause__)
+        self.assertIsNone(fault.__context__)
 
     def test_what_a_failed_answer_cost_is_kept(self):
         fault = self.fault(answer(says("no"), stop="refusal", new=1_000_000, out=0))
@@ -130,8 +205,25 @@ class Faults(Case):
                                (529, "unavailable")):  # fmt: skip
             fault = self.fault(status)
             self.assertEqual(fault.reason, reason, status)
-            self.assertNotIn("zebra", repr(fault))
-            self.assertIsNone(fault.__cause__)
+            self.nothing_leaks(fault)
+            tries = 3 if reason == "unavailable" else 1
+            self.assertEqual((len(self.fake.requests), self.waits), (tries, [2.0, 4.0][: tries - 1]))
+            self.assertFalse(fault.used.last_step_uncounted)  # it was turned away, so it cost nothing
+
+    def test_a_busy_service(self):
+        """It is asked again after the wait it names, unless that would take longer than the attempt may."""
+
+        def busy(wait):
+            return httpx2.Response(
+                529, headers={"retry-after": wait}, json={"error": {"type": "overloaded_error"}}
+            )
+
+        result, used = self.go(busy("7"), DONE)
+        self.assertEqual((result, used.steps, self.waits), (["a"], 1, [7.0]))
+        self.go(busy("soon"), DONE)
+        self.assertEqual(self.waits, [2.0])
+        fault = self.fault(busy("4000"), DONE)
+        self.assertEqual((fault.reason, self.waits, len(self.fake.requests)), ("unavailable", [], 1))
 
 
 class Limits(Case):
@@ -178,43 +270,76 @@ class Limits(Case):
         self.assertEqual((fault.reason, len(self.fake.requests), fault.used.steps), ("too_slow", 1, 1))
         self.assertFalse(fault.used.last_step_uncounted)
 
-        ticks = iter(range(0, 10_000, 4))
-        fault = self.fault(DONE, clock=lambda: next(ticks), seconds_max=15)
-        self.assertEqual((fault.reason, len(self.fake.requests)), ("too_slow", 1))
-        self.assertTrue(fault.used.last_step_uncounted)  # what it cost isn't known
+        now[0] = 0.0
+        many = answer(*(calls("look", {"words": "a"}, f"t{n}") for n in range(50)), DONE["blocks"][0])
+        fault = self.fault(many, tools=tools, clock=lambda: now[0], seconds_max=150)
+        self.assertEqual((fault.reason, now[0], fault.used.seconds), ("too_slow", 200, 200))
+
+        def late(given):
+            now[0] += 100
+            return given.rules
+
+        now[0] = 0.0
+        ending = (TOOLS[0], Tool("hand_in", "Ends.", Hand, late, ends=True))
+        self.assertEqual(
+            self.fault(DONE, tools=ending, clock=lambda: now[0], seconds_max=100).reason, "too_slow"
+        )
+
+    def test_a_slow_answer_is_dropped(self):
+        """Signs of life don't buy it more time. Each part takes five seconds here."""
+        now = [0.0]
+
+        class Slow(httpx2.BaseTransport):
+            def handle_request(self, request):
+                def parts():
+                    for _ in range(1000):
+                        now[0] += 5
+                        yield b'event: ping\ndata: {"type": "ping"}\n\n'
+
+                return httpx2.Response(200, headers={"content-type": "text/event-stream"}, content=parts())
+
+        claude = client(ModelSettings(connector="x")).with_options(
+            http_client=httpx2.Client(transport=InTime(Slow(), lambda: now[0]))
+        )
+        with self.assertRaises(ModelFault) as caught:
+            attempt(claude, ModelSettings(seconds_max=12), "a", "b", TOOLS, clock=lambda: now[0])
+        self.assertEqual((caught.exception.reason, now[0]), ("too_slow", 15))
+        self.assertTrue(caught.exception.used.last_step_uncounted)  # what it cost isn't known
+        self.assertEqual(caught.exception.used.seconds, 15)
+
+    def test_a_guess_is_high_for_any_script(self):
+        """Emoji and rare scripts can take a token for each byte, and the sender picks the script."""
+        self.assertEqual(_guess("a" * 100), 50)
+        self.assertEqual(_guess("ጤ" * 100, "🎄" * 100), 700)
+        look = Tool("look", "Looks.", Look, lambda _: "🎄" * 1_000)
+        fault = self.fault(
+            answer(calls("look", {"words": "a"})), tools=(look, TOOLS[1]), prompt_tokens_max=4_000
+        )
+        self.assertEqual((fault.reason, fault.used.steps), ("too_long", 1))
 
     def test_every_answer_is_paid_for(self):
-        """A fallback model's part is priced as that model, and named."""
-        parts = [
-            {"type": "message", "input_tokens": 1000, "output_tokens": 0, "cache_creation_input_tokens": 0,
-             "cache_read_input_tokens": 0, "cache_creation": None, "model": "claude-opus-5-6"},
-            {"type": "fallback_message", "input_tokens": 1000, "output_tokens": 100, "cache_creation_input_tokens": 0,
-             "cache_read_input_tokens": 0, "cache_creation": None, "model": "claude-opus-4-8"},
-        ]  # fmt: skip
-        done = answer(
-            calls("hand_in", {"rules": []}), model="claude-opus-4-8", new=1000, out=100, iterations=parts
-        )
-        _, used = self.go(done)
-        self.assertEqual((used.models, used.tokens_new), (["claude-opus-4-8"], 2000))
-        self.assertAlmostEqual(used.dollars, (1000 * 4 + 1000 * 5 + 100 * 25) / 1e6)
         _, used = self.go(answer(DONE["blocks"][0], new=10, saved=20, cached=30, out=40))
         self.assertAlmostEqual(used.dollars, (10 * 4 + 20 * 5 + 30 * 0.2 + 40 * 20) / 1e6)
 
     def test_prices(self):
         self.assertEqual(price_of("claude-haiku-5-5", 100_000).out, 0.5)
         self.assertEqual(price_of("claude-haiku-5-5", 100_001).out, 2.5)
-        self.assertEqual(price_of("something-new", 1).out, 25)
+        _, used = self.go(
+            answer(DONE["blocks"][0], new=1, cached=100_000, out=0, model="claude-haiku-5-5"),
+            name="claude-haiku-5-5",
+        )
+        self.assertAlmostEqual(used.dollars, (0.5 + 100_000 * 0.05) / 1e6)
+        self.assertEqual({n for n in ModelSettings.model_fields["name"].annotation.__args__}, set(PRICES))
 
 
 class Requests(Case):
     def test_only_our_own_tools_are_ever_asked_for(self):
         """Claude's own tools could reach the web from a locked Sprite. Nothing but these fields may be sent."""
         for name in ("claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"):
-            self.go(Limits.LOOKING, answer(says("hm"), stop="end_turn"), DONE, name=name, effort="low")
+            replies = (Limits.LOOKING, answer(says("hm"), stop="end_turn"), DONE)
+            self.go(*(r | {"model": name} for r in replies), name=name, effort="low")
             self.assertEqual(len(self.fake.requests), 3)
             for body in copy.deepcopy(self.fake.requests):
-                fallbacks = body.pop("fallbacks", None)
-                self.assertEqual(fallbacks, None if name == "claude-haiku-5-5" else "default")
                 self.assertEqual(
                     set(body),
                     {
@@ -235,14 +360,27 @@ class Requests(Case):
                         set(tool), {"name", "description", "input_schema"}
                     )  # no "type": it is ours
                 self.assertEqual(body["system"], "Be Fleur.")
+            for headers in self.fake.headers:  # a feature could also be asked for here
+                self.assertNotIn("anthropic-beta", headers)
 
     def test_it_only_knows_the_gateway(self):
         claude = client(ModelSettings(connector="TkKvExample"))
         self.assertEqual(str(claude.base_url).rstrip("/"), f"{GATEWAY}/TkKvExample")
+        self.assertEqual(claude.max_retries, 0)  # `_ask` does this itself, within the time limit
+        self.assertFalse(claude._client.follow_redirects)
+        self.assertFalse(claude._client.trust_env)
+        self.assertIsInstance(claude._client._transport, InTime)
         with self.assertRaises(ValueError):
             client(ModelSettings())
         with self.assertRaises(ValueError):
             ModelSettings(connector="../composio/x")
+
+    def test_the_sdk_never_logs_a_request(self):
+        """At its most talkative it writes out the whole of it."""
+        logging.getLogger().setLevel(logging.DEBUG)
+        self.addCleanup(logging.getLogger().setLevel, logging.WARNING)
+        with self.assertNoLogs(level="DEBUG"):
+            self.go(DONE)
 
 
 if __name__ == "__main__":

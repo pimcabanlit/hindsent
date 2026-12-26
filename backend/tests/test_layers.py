@@ -19,9 +19,9 @@ OUTSIDE = {f"hindsent.infrastructure.{name}" for name in ("mail", "attic", "spri
 
 # Each way to change a mailbox has one owner. Also named before they exist.
 ONE_USER = {"MailApplier": "hindsent.services.apply", "DemoLoader": "hindsent.services.load_demo"}
-MAIL = "hindsent.infrastructure.mail"
+MAIL, MODEL = "hindsent.infrastructure.mail", "hindsent.infrastructure.model"
 # Modules that may call Fly's gateway, and services that must never load the code that trashes
-GATEWAY_USERS = {MAIL, "hindsent.infrastructure.model", "hindsent.infrastructure.attic"}
+GATEWAY_USERS = {MAIL, MODEL, "hindsent.infrastructure.attic"}
 NEVER_APPLY = ("hindsent.services.wake", "hindsent.services.public", "hindsent.services.rehearsal")
 
 
@@ -77,13 +77,15 @@ def mentions(path: Path) -> set[str]:
         match node:
             case ast.Name(id=name) | ast.Attribute(attr=name) | ast.alias(name=name):
                 found.add(name)
+            case ast.ImportFrom(module=str(name)):
+                found.add(name.split(".")[0])
             case ast.Constant(value=str(text)):
                 found.add(text)
     return found
 
 
 def misused(app: Path) -> list[tuple[str, str]]:
-    """Files that use a mail power that isn't theirs, or that talk to the mail service themselves."""
+    """Files that use a mail power that isn't theirs, or that talk to the mail service or to Claude themselves."""
     bad = []
     for path in app.rglob("*.py"):
         module, found = name_of(path, app.parent), mentions(path)
@@ -93,6 +95,8 @@ def misused(app: Path) -> list[tuple[str, str]]:
         bad += [(module, name) for name, owner in ONE_USER.items() if name in found and module != owner]
         bad += [(module, text) for text in found if "GMAIL_" in text or "gateway/custom_api" in text]
         bad += [(module, name) for name in ("_modify", "_call") if name in found]
+        if module != MODEL:
+            bad += [(module, name) for name in found if name.split(".")[0] == "anthropic"]
         if module not in GATEWAY_USERS:
             bad += [(module, text) for text in found if "sprite.internal" in text]
     links = graph(app)
@@ -112,6 +116,8 @@ class Layers(unittest.TestCase):
             "services/undo.py": "client._modify(ids)",
             "services/page.py": "client._call('x', {})",
             "infrastructure/other.py": "url = f'http://sprite.internal/v1/{x}'",
+            "services/rehearsal.py": "from anthropic import Anthropic",
+            "services/rehearsal.py ": "import anthropic.types as t",
             "services/wake.py ": "from hindsent.services import apply",
             "services/wake.py  ": "import hindsent.services.apply",
             "infrastructure/mail.py": "def applier(): return MailApplier",

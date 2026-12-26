@@ -34,11 +34,7 @@ class Price(NamedTuple):
 # From Anthropic's own guide (docs/build-plan.md, Budget)
 PRICES = {
     "claude-opus-5-6": Price(4, 5, 0.20, 20),
-    "claude-opus-5-5": Price(4, 5, 0.20, 20),  # what the API falls back to
-    "claude-opus-5": Price(5, 6.25, 0.50, 25),
-    "claude-opus-4-8": Price(5, 6.25, 0.50, 25),
     "claude-sonnet-5-6": Price(2, 2.50, 0.10, 10),
-    "claude-sonnet-5-5": Price(2, 2.50, 0.10, 10),
     "claude-haiku-5-5": Price(0.10, 0.125, 0.01, 0.50),
 }
 LONG_PROMPT = 100_000  # tokens. Over this, Haiku costs five times as much
@@ -46,10 +42,9 @@ LONG_PRICES = {"claude-haiku-5-5": Price(0.50, 0.625, 0.05, 2.50)}
 
 
 def price_of(model: str, prompt_tokens: int) -> Price:
-    """An unknown model gets the highest price, so that a limit on spending stops early and never late."""
     if prompt_tokens > LONG_PROMPT and model in LONG_PRICES:
         return LONG_PRICES[model]
-    return PRICES.get(model) or max(PRICES.values(), key=lambda p: p.out)
+    return PRICES[model]
 
 
 class ModelSettings(BaseSettings):

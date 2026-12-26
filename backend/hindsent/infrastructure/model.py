@@ -8,7 +8,7 @@ Claude has tools of its own that can fetch a web page from inside a locked Sprit
 is the only place a request is made, and a test reads every request for them (docs/safety.md, rule 2).
 
 One model answers, the one in the settings. When it declines, the attempt ends as `refused`. The API could hand the
-rest to another model, but then the rules wouldn't come from the model that the history test names.
+rest to another model, but then the answer wouldn't come from the model that the practice test names.
 """
 
 import json
@@ -29,7 +29,7 @@ ROOM_TO_ANSWER = 2_000  # with money for fewer tokens than this left, an answer 
 TRIES = 3  # for one step, when the service is too busy to start on it
 Claude = anthropic.Anthropic
 
-# At its most talkative the SDK logs whole requests, and so mail (docs/safety.md, rule 23)
+# At its most talkative the SDK logs whole requests, and so email and sheet text (docs/safety.md, rule 23)
 for _name in ("anthropic", "httpx2"):
     logging.getLogger(_name).setLevel(logging.WARNING)
 
@@ -111,7 +111,7 @@ def client(settings: ModelSettings) -> Claude:
     if not settings.connector:
         raise ValueError("HINDSENT_MODEL_CONNECTOR isn't set")
     # The gateway puts the real key in. The SDK only needs something to send. No proxy and no redirect may carry
-    # mail elsewhere, and `_ask` does its own waiting, because the SDK would wait for as long as it is told to.
+    # data elsewhere, and `_ask` does its own waiting, because the SDK would wait for as long as it is told to.
     return anthropic.Anthropic(
         base_url=f"{GATEWAY}/{settings.connector}",
         api_key="set-by-the-gateway",
@@ -206,7 +206,7 @@ def _use(tool: Tool | None, given: object, used: Used) -> tuple[bool, Any, bool]
     except ToolRefused as refusal:
         used.refused_input += 1
         return False, str(refusal), True
-    except Exception:  # noqa: BLE001, S110 - its own words could hold mail, so they stop here
+    except Exception:  # noqa: BLE001, S110 - its own words could hold email text, so they stop here
         pass
     # Out here, so that the first error isn't kept as the hidden cause of ours
     raise ModelFault("tool_failed", used)
@@ -277,7 +277,7 @@ def _try(claude: Claude, body: dict, used: Used, seconds: float) -> tuple[Any, A
                 if event.type == "content_block_delta" and event.delta.type == "input_json_delta":
                     given[event.index] = given.get(event.index, "") + event.delta.partial_json
             answer = stream.get_final_message()
-        # Without a stop reason it ended early, before its bill. Another model's rules aren't the ones we test
+        # Without a stop reason it ended early, before its bill. Another model's answer isn't the one we test
         if answer.stop_reason is None or answer.model != body["model"]:
             return None, "no_answer", 0
         used.last_step_uncounted = False

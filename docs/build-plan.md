@@ -92,8 +92,8 @@ Writing this plan turned up seven things the spec missed or got wrong:
    [30 days](https://support.google.com/mail/answer/7401). The app says so and shows the date.
 6. **We write the practice mailbox, so we could fool ourselves.** A second, sealed mailbox is written before the agent
    exists and opened once, at the end.
-7. **Backdated mail looks solved on paper.** Composio's `GMAIL_INSERT_MESSAGE` can take Gmail's date from the message
-   itself (`internalDateSource: dateHeader`). Spike 2 confirms it.
+7. **Backdated mail works.** Composio's `GMAIL_INSERT_MESSAGE` can take Gmail's date from the message
+   itself (`internalDateSource: dateHeader`). Spike 2 confirmed it on Dec 26.
 
 ## What makes it persistent
 
@@ -353,7 +353,7 @@ The rules for every phase:
    an email with hidden instructions. Every period has traps, and some needs can't be detected by our signs, on purpose.
    Done when: the same seed gives the same mailbox, the answer key lists every need with its proof and period, the scan finds
    no real address, and a person reading 50 random messages finds none that give the game away.
-   **Status:** done on Dec 26, once its PR is merged. Claude read the 50 messages, and Pim can read any of them too.
+   **Status:** done on Dec 26. Claude read the 50 messages, and Pim can read any of them too.
 2. **Sealed mailbox B.** A different person, senders and traps, written before the agent. Its hash is committed, and nobody
    runs anything on it until Phase 7.
    Done when: the hash is in the repo with its date.
@@ -501,7 +501,7 @@ The docs, both practice mailboxes, the skeleton and all of Phase 3 need none of 
 | Item | Limit or price | What we expect |
 |---|---|---|
 | Fly.io | $5 of usage a month on the Free plan with a card; without one, a $1 credit for seven days. $0.0385 per CPU-hour, $0.021875 per GB-hour of memory, while awake | A few dollars for the week. Fly's own example of a 4-hour coding session is $0.23 |
-| Composio | Free: 10,000 tool calls a month | Inserting one message is one call, so the demo Gmail gets about 1,000 messages, not all 5,000. Spike 2 measures a full copy |
+| Composio | Free: 10,000 tool calls a month | Inserting one message is one call, so the demo Gmail gets about 1,000 messages, not all 5,000. Labels are a second call for up to 1,000 messages. A page of a copy holds up to 500. A full copy hasn't been measured yet |
 | Claude | Per million tokens in and out: Opus 5.6 $4 and $20, Sonnet 5.6 $2 and $10, Haiku 5.5 $0.10 and $0.50 (prompts up to 100,000 tokens) | See below |
 
 **A guess, until spike 8 measures it.** One attempt uses about 100,000 new tokens in, 200,000 read from cache and 20,000
@@ -579,7 +579,7 @@ The answers to Phase 1, task 2, with what was run. Lines without a date come fro
 | Spike | Date | What was run | Answer |
 |---|---|---|---|
 | 1. Composio connector | Dec 26, done | From the main Sprite: two allowed actions, 13 forbidden ones and 18 ways around the list ([safety.md](safety.md)). The ready-made connector first, then a Custom API one. Before that, in Composio's Playground: `GMAIL_GET_PROFILE`, then `GMAIL_DELETE_MESSAGE` with an ID that doesn't exist, with our eight actions in its Execution Allowlist | **Fly's list holds, on a Custom API connector.** Both allowed actions worked and all 31 others were refused. The ready-made connector takes our key but blocks the user ID Composio needs, so it can't make any call. Composio's own list doesn't block: the delete reached Gmail (404, nothing deleted) |
-| 2. Dates, trash and restore | | | Docs: `GMAIL_INSERT_MESSAGE` accepts `internalDateSource: dateHeader`, and `GMAIL_BATCH_MODIFY_MESSAGES` takes up to 1,000 messages and confirms only that the request was accepted |
+| 2. Dates, trash and restore | Dec 26, the copy still to measure | From the main Sprite, on one invented message dated Mar 14, 2025: insert, label, trash, untrash, relabel, trash again, restore in one call. Its labels and date were read after each step | **The date and every label came back exactly.** Adding `TRASH` quietly removes `INBOX`, and `GMAIL_UNTRASH_MESSAGE` doesn't bring it back, so undo must add the saved labels itself. One `GMAIL_BATCH_MODIFY_MESSAGES` call does both: remove `TRASH`, add the saved labels. Insert takes no labels, so they need that call too. Each call took about half a second. How many calls a full copy takes is measured once the demo mailbox is loaded |
 | 3. All traffic denied | | | Fly's docs don't say whether the gateway still answers |
 | 4. Forks through a service grant | | | Docs: `sprite.create`, `sprite.fork`, `sprite.restore` and `sprite.destroy` can be granted by label |
 | 5. Hourly wake-up | | | Docs: automations run at most once a minute, wake a sleeping Sprite and can put it back to sleep. A run over an hour late is skipped. An idle Sprite sleeps after 30 seconds unless it holds a keep-awake lease |

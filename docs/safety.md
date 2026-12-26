@@ -69,7 +69,7 @@ arguments or a message ID that doesn't exist, so a failed lock would have harmed
 | 13 forbidden actions: delete a message, a batch, a thread, a draft or a label; send an email or a draft; reply; forward; create a draft or a filter; change the vacation reply; `GMAIL_MOVE_TO_TRASH` | All refused by Fly: 403, "endpoint is not in allowed list" |
 | 18 ways around it: lower case, `..`, encoded and double-encoded slashes, an encoded underscore, doubled and trailing slashes, an allowed name in the query, after `#`, or as the start of the path, Composio's older API version, its proxy, its account and tool lists | All refused by Fly: 403, or 400 "path traversal detected" |
 
-The other six allowed actions haven't been called yet (spike 2). Repeat the whole test after any change to the connector, its key or its list.
+The other six allowed actions were called later that day in spike 2, on one invented message, and all worked. Repeat the whole test after any change to the connector, its key or its list.
 
 | Needed for | Composio action |
 |---|---|
@@ -77,7 +77,8 @@ The other six allowed actions haven't been called yet (spike 2). Repeat the whol
 | Labels, archive, trash and putting back | `GMAIL_BATCH_MODIFY_MESSAGES`, `GMAIL_UNTRASH_MESSAGE`, `GMAIL_LIST_LABELS`, `GMAIL_CREATE_LABEL` |
 | Loading invented mail into the demo inbox | `GMAIL_INSERT_MESSAGE`, on the demo inbox only |
 
-Spike 2 confirms the list: whether trash needs `GMAIL_MOVE_TO_TRASH`, and whether new mail is better read with `GMAIL_LIST_HISTORY`.
+Spike 2 confirmed that trash doesn't need `GMAIL_MOVE_TO_TRASH`: adding the label `TRASH` does it. `GMAIL_UNTRASH_MESSAGE` isn't needed either,
+so it can leave the list once the mail module is written. Still open: whether new mail is better read with `GMAIL_LIST_HISTORY`.
 The names come from [Composio's Gmail page](https://docs.composio.dev/toolkits/gmail), version `20261216_01`, read on Dec 26. Its 63
 actions include sending, permanent deletion, filters and account settings. None of those is ever added here.
 

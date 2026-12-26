@@ -353,6 +353,7 @@ The rules for every phase:
    an email with hidden instructions. Every period has traps, and some needs can't be detected by our signs, on purpose.
    Done when: the same seed gives the same mailbox, the answer key lists every need with its proof and period, the scan finds
    no real address, and a person reading 50 random messages finds none that give the game away.
+   **Status:** done on Dec 26, once its PR is merged. Claude read the 50 messages, and Pim can read any of them too.
 2. **Sealed mailbox B.** A different person, senders and traps, written before the agent. Its hash is committed, and nobody
    runs anything on it until Phase 7.
    Done when: the hash is in the repo with its date.

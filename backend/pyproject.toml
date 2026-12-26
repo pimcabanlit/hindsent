@@ -1,0 +1,9 @@
+[project]
+name = "hindsent"
+version = "0.0.0"
+description = "An inbox agent that proves itself on your past mail before it can touch today's."
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.ruff]
+line-length = 110

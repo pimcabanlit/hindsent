@@ -21,7 +21,7 @@ Read on Dec 26, 2026. The page changes daily, so check it again before relying o
 
 ## Status
 
-Setup, plan and design documents only: there is no app code yet. `docs/build-plan.md` holds the order of work and the status of each task;
+Documents, and the code that writes practice mailbox A (`backend/practice/`). The app itself has no code yet. `docs/build-plan.md` holds the order of work and the status of each task;
 update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 ## Key documents
@@ -172,4 +172,13 @@ node .claude/hooks/block-secrets.mjs --self-test   # the hook catches fake keys 
 node .claude/hooks/block-secrets.mjs --scan        # no key and no real mailbox address in any tracked file
 gitleaks git --redact --no-banner .                # keys in the full history, as CI would check. To install:
                                                    # go install github.com/zricethezav/gitleaks/v8@v8.30.1
+```
+
+From `backend/`, with Python 3.11 or later and ruff 0.16.9:
+
+```
+ruff check . && ruff format --check .              # style and common mistakes
+python3 -m unittest discover -s tests -t .         # all tests. One: python3 -m unittest tests.test_practice_mailbox
+python3 -m practice.make --out DIR                 # writes practice mailbox A outside the repo; --record updates its hashes
+python3 -m practice.check DIR                      # compares the answer key with the text, and checks the minimums
 ```

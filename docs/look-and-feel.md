@@ -1,0 +1,158 @@
+# Look and feel
+
+How Hindsent looks, and what Fleur says at every moment. Fleur's drawing, moods and movement are in
+[build-plan.md](build-plan.md#how-fleur-looks). This page adds the screens and the words, and the build follows it.
+
+Every number, sender and subject below is an example. On the site each comes from a real run, and the page names its mailbox.
+
+## The main screen: Santa's list
+
+Pim picked this on Dec 26, from [three mockups](https://claude.ai/artifact/1BUrK7vVG8mvp8GYKaAUFY#page-main) (private).
+
+![An open book. The left page says Nice, 1,148 stay. The right page says Naughty, 212 go, with four letters Fleur is least sure about at the top](design/main-screen-1280.png)
+
+An open book with two pages. From top to bottom:
+
+| Part | Holds |
+|---|---|
+| **Fleur and one sentence** | The mood, and the one thing to know. A second line says what to look at first |
+| **Nice**, left | How many stay, and why, in groups. The stamp and the test result sit at the foot, next to "See the proof" |
+| **Naughty**, right | How many go. The letters Fleur is least sure about come first, each with the reason to doubt it and a "Move to Nice" button. Then the rest, in one line for each rule |
+| **The button** | It names the act and the count. Beside it: the full list, and how long it can be undone |
+| **The diary line** | The last wake-up and the next one |
+
+**When a letter moves,** both totals, the button and the first sentence change together. A letter moved to Nice stays in view there with an
+"Undo" button, so a slip is easy to fix.
+
+**On a phone** the pages stack. Nice folds to its total, so the letters that need a look come up sooner. In Chrome's side panel the
+layout is the phone's.
+
+**The stamp** has three states, and it is never decoration:
+
+| Stamp | When |
+|---|---|
+| **Checked twice** | The history test passed, and the check of today's inbox finished |
+| **Not yet** | The history test failed, or there was not enough to test |
+| None | A check couldn't finish |
+
+**One idea from the mockups that weren't picked:** the patches on Fleur's sweater, each with its story, are the "What I learned" page.
+The knitted background and the one-letter-at-a-time desk are left out.
+
+## Colours
+
+One theme, and it is light. The page takes the mood's tint. The book stays the same in every mood.
+
+| Use | Colour | Contrast at its worst |
+|---|---|---|
+| Text, borders, the main button | `#1E1B2E` | 11.2 on the pink tint |
+| Small print | `#575266` | 5.0 on the pink tint |
+| **Nice**: heading and rule, on `#F1FAF4` | `#1F6B45` | 6.1 |
+| **Naughty**: heading, rule and stamp, on `#FFF4F6` | `#A3163F` | 7.1 |
+| Ring around the control in focus | `#A3195B` | 4.9 on the pink tint |
+| Lines between rows | `#D8D3E3` | Not needed to read anything |
+
+WCAG AA asks for 4.5 for text and 3 for large text and controls. The green is for the Nice page only: on the pink tint it is 4.3. The
+mockup had no faults in an automated check (axe) and nothing cut off at 1280 and 390 pixels.
+
+**Colour is never the only sign.** The pages have names, the mood has a sentence, and "Move to Nice" has words and an arrow.
+
+## Type, shape and controls
+
+- **Grandstander** (800) for titles, counts in a title and the stamp. **Nunito Sans** for everything else. No text under 16 pixels, and body
+  text at 17 or more. Numbers line up in columns.
+- Thick ink outlines (4 pixels around the book, 3 on buttons), round corners and flat colour. No shadows, gradients or glass.
+- Buttons are pills at least 44 pixels high, and the main one 52. One solid button on a screen. The rest are outlined, or links.
+- Icons are drawn as SVG in one line weight. No emoji.
+- Fleur is on every screen except errors, once. The knit belongs to Fleur's sweater, not to the page.
+
+## How Fleur writes
+
+- First person, short, warm and a little dry. One or two sentences.
+- **Letters**, not emails or messages, wherever Fleur speaks. **Trash**, not delete: nothing is gone for 30 days.
+- **A mistake** is a strong regret, and **a maybe** is a weak one. Both are always given with how many letters were cleared: "0 mistakes and 5
+  maybes in 1,140 letters". Maybes are left out only when there are none.
+- **Counts are exact,** never "about" or "over". Never a percentage for safety. Up to nine in words inside a sentence, except beside another
+  figure, and always figures in totals and buttons.
+- Say what happened, then what happens next. Own a mistake with the number and the proof.
+- Never: begging, flattery, feelings about the owner, exclamation marks, "Oops", "safe", "guaranteed", or pretending to be human.
+- **An email's words are never part of Fleur's sentence.** A sender or subject is shown beside it as quoted plain text, cut to a fixed length.
+  That is why a line says "your flight booking" only when code knows the kind, and "a letter you needed" when it doesn't.
+
+## The lines
+
+Templates in code (`domain/fleur.py`). `{n}` is a count from a real run. Each has a form for one: "1 letter", "this one".
+
+### With Fleur's voice
+
+| Moment | Mood | Fleur says |
+|---|---|---|
+| First visit | All clear | "I'm Fleur. I sort your letters into Nice and Naughty. First let me practise on your old mail, where I can't break anything." |
+| Nothing to do | All clear | "Nothing needs you this morning." (or "this afternoon", "tonight") |
+| Asleep | Asleep | "Back at {time}." |
+| Copying the mail | Sorting | "Making a copy to practise on. Your real letters stay put." |
+| Reading the past | Sorting | "It's {date} in here. I can't see what came next." |
+| Counting regrets | Sorting | "Now for what came next. Let's see what I got wrong." |
+| Mistakes while learning | Got one wrong | "I'd have trashed {n} letters you went on to need. Here is each one, with the proof." |
+| No mistake while learning | All clear | "Nothing you needed was in my {n}." |
+| Trying again | Sorting | "Same letters, better rules. Reading each one twice." |
+| Rules frozen | Sorting | "My rules are fixed now. One last test, on {n} days I haven't seen." |
+| **Test passed** | All clear | "{n} letters cleared, 0 mistakes. I'm ready to look at today's." |
+| **Test failed** | Got one wrong | "I missed {n} things you needed, so I'm not ready to trash anything. I can archive instead." |
+| **Not enough to test** | All clear | "You needed only {n} old letters in those 90 days. That's too few to trust me on, so I'll only archive." |
+| Learning didn't help | All clear | "I did no better for all that studying. Here are both results." |
+| Reading today's | Sorting | "Now today's letters, on a copy." |
+| A list is ready | Needs your yes | "{n} letters to trash. Nothing moves until you say so." |
+| Least sure | Needs your yes | "I'm least sure about the {n} at the top of the Naughty page, so please look at those first." |
+| Nothing to trash | All clear | "I read them all, and I'd leave every one where it is." |
+| The owner moves a letter to Nice | Needs your yes | "Nice it is. I'll remember that." |
+| **Put back** | Got one wrong | "I was wrong about this one. I trashed it on {day}, and today its number came up again. It's back in your inbox." |
+| Put back after a reply | Got one wrong | "I was wrong about this one. I trashed it on {day}, and you've just written back. It's back in your inbox." |
+| A better rule | Needs your yes | "I'd like to change one rule. On your old mail it makes {n} fewer mistakes." |
+| A worse rule | All clear | Nothing. In the diary: "Tried a new rule. It did worse on your old mail, so I dropped it." |
+| What I learned, empty | All clear | "No patches yet. I haven't been caught out." |
+| What I learned | All clear | "{n} mistakes, sewn on. I check for them every time now." |
+| Paused | Asleep | "Paused. I won't wake up until you switch me on." |
+
+**Diary lines,** one for each wake-up: "Woke at {time}. {n} new letters. Nothing needed me." · "Woke at {time}. Put one letter back." ·
+"Woke at {time}, {n} hours late. All caught up." · "Slept through. You had paused me."
+
+### In plain words
+
+Approval, undo, errors, limits and safety. No joke, no mood on an error, and the fact comes first. These lines can still say "I".
+
+| Moment | The screen says |
+|---|---|
+| The button | "Trash {n} letters". After a failed test: "Archive {n} letters" |
+| Under it | "You can undo this for 30 days." |
+| Asking once more, over 1,000 letters | "This moves {n} letters to Gmail's Trash. Gmail empties it after 30 days." |
+| The list changed after approval | "This list changed after you approved it, so nothing was moved. Please look at it again." |
+| The approval is over a day old | "This approval is more than 24 hours old, so nothing was moved. Please approve the list again." |
+| Moving | "Moving letters: {n} of {total}. You can close this page." |
+| Done | "{n} letters are in Trash. You can undo this until {date}." |
+| Some left alone | "{n} letters were left alone, because they had already moved or changed." |
+| Stopped halfway | "This stopped after {n} of {total} letters. You can finish it or undo it." |
+| Undoing | "Putting letters back: {n} of {total}." |
+| Undone | "All {n} letters are back where they were." |
+| Undone, with gaps | "{n} of {total} letters are back. {missing} could not be put back, and they are listed here." |
+| Too late to undo | "Gmail emptied its Trash on {date}. {n} letters are in the attic and can be restored from there." |
+| The attic refused a copy | "{n} letters could not be copied to the attic, so they were not trashed." |
+| One-time codes | "{n} letters hold a one-time code or a password reset. They were never shown to the AI, and they are here for you to handle." |
+| **Couldn't read all the mail** | "I couldn't read all your mail, so I changed nothing." |
+| Claude refused, or answered badly | "The check could not finish, so there is no result. Nothing was changed." |
+| Gmail can't be reached | "Gmail didn't answer. Nothing was changed. The next try is at {time}." |
+| Three wake-ups failed | "The last {n} wake-ups failed, since {time}. Your mail has not been changed." |
+| The spending limit | "Today's spending limit is reached. New checks start again on {date}." |
+| A visitor in the queue | "One check runs at a time. {n} ahead of you." |
+| A recorded run | "Live checks are off for now: {reason}. This run was recorded on {date}." |
+| Forget a lesson | "Forget this lesson? The rule it changed goes back to how it was, and the history test runs again." |
+| Signed out in the panel | "Sign in on Fleur's page to see your list." |
+
+**In Gmail:** the label is "Put back by Fleur". Nothing else is ever written there.
+
+## Limits on the fun
+
+- Santa's list is the theme, never a reason to hide a fact. "Naughty" is the pile, not a judgement of a sender: a friend's letter on that page
+  says "older than a year", not "naughty".
+- Every joke is dry enough to read twice, and at most one is on a screen.
+- Anything a patch, a stamp or a mood says is also written in words nearby, and the table behind it is one click away.
+- "Keep Fleur still" is always in reach, and nothing moves for anyone who asked their computer for less motion.

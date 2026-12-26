@@ -32,6 +32,7 @@ update it in the same PR that finishes one. Pim's accounts and connectors: `docs
 | [Build spec](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s) (private Claude Doc) | What Hindsent is and why |
 | `docs/history-test.md` | The history test in full: periods, the cut copy, the rules format, regrets, passing, baselines, both practice mailboxes |
 | `docs/architecture.md` | Sprites, services, code layout, tables, the plan and its fingerprint, the main flows, limits |
+| `docs/look-and-feel.md` | The chosen main screen, colours with their contrast, how Fleur writes, and every line Fleur says |
 | `docs/safety.md` | Every safety promise, what enforces it, its live test and whether it has passed |
 | `docs/setup.md` | Accounts, connectors, one-time steps and what is in this repo |
 | `docs/fly-notes.md` | How Sprites, forks, connectors and tokens behave, with sources |

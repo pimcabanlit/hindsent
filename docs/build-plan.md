@@ -71,9 +71,9 @@ goes ahead on the recommendation until the task in the last column.
 | 3 | How many Sprites? | Stay on Free (3 in all, so one live run at a time), or pay as you go (more at once) | **Free while building.** Decide on paying before judging, once we know what a run costs | Phase 6, task 3 |
 | 4 | Your real inbox? | Never, or a private run once everything passes | **Decide after Phase 5.** A real result is a stronger story, and we'd publish counts only. The catch: Composio's free plan has no zero data retention, and Opus 5.6 requires Anthropic to keep requests for 30 days | Phase 7, task 4 |
 | 5 | Daily challenges? | Join one, or stay focused | **Stay focused.** Take one on only if it makes the product better in half a day or less | Each morning |
-| 6 | Fleur's look and voice? | | **The look is decided** (How Fleur looks, below). The voice follows Who Fleur is until Pim changes a line | Phase 1, task 3 |
+| 6 | Fleur's look and voice? | | **Decided.** The look is below (How Fleur looks), and every line is in [look-and-feel.md](look-and-feel.md) until Pim changes one | Phase 1, task 3 |
 | 7 | License | MIT, Apache 2.0, or none | **MIT**, because the rehearsal kit is meant to be reused | Phase 9, task 1 |
-| 8 | How tacky? | A light Santa theme, or full ugly sweater | **A real product with a knitted, jolly skin.** The history test has to stay easy to read. You pick from three mockups, all with the same Fleur | Phase 1, task 3 |
+| 8 | How tacky? | A light Santa theme, or full ugly sweater | **A real product with a knitted, jolly skin.** The history test has to stay easy to read. **Decided:** the two-page Nice and Naughty list ([look-and-feel.md](look-and-feel.md)) | Phase 1, task 3 |
 
 ## What changed from the build spec
 
@@ -341,9 +341,10 @@ The rules for every phase:
        them, so leaving the mail module out isn't enough by itself ([architecture.md](architecture.md), Services).
 
    Done when: spikes 1 to 7 and 9 to 11 have answers, and `architecture.md` matches them.
-3. **Look and Fleur.** Fleur is drawn and chosen (Dec 26). Left to do: three mockups of the main screen in the Santa's list
-   theme, all with this Fleur, for Pim to pick. Then `look-and-feel.md`, with Fleur's lines for every moment.
+3. **Look and Fleur.** Three mockups of the main screen in the Santa's list theme, all with the chosen Fleur, for Pim to pick. Then
+   [`look-and-feel.md`](look-and-feel.md), with Fleur's lines for every moment.
    Done when: Pim has picked one, and its text and controls meet WCAG AA contrast.
+   **Status:** done on Dec 26. Pim picked the two-page Nice and Naughty list.
 
 ### Phase 2: Practice mailboxes and the skeleton
 
@@ -360,8 +361,8 @@ The rules for every phase:
    **Status:** done on Dec 26. The hashes are in [history-test.md](history-test.md), Mailbox B.
 3. **Skeleton.** `backend/` and `frontend/` with their checks, the first database tables, and a page that lists the practice inbox.
    Done when: one command runs every check, and `CLAUDE.md` and `checks.yml` list it.
-   **Status:** done on Dec 26: `node check.mjs`, `practice.db`, the public service and the page. Its look is a starting point until Pim picks
-   the main screen (Phase 1, task 3).
+   **Status:** done on Dec 26: `node check.mjs`, `practice.db`, the public service and the page. Its look is a starting point. The chosen one
+   comes in Phase 6.
 4. **Mail module.** The only code that calls Composio: copy, trash, restore, and insert for loading the demo mailbox. Reads
    compare the number of messages listed with the number received, because Composio skips messages that fail to load.
    Done when: tests on recorded responses cover paging, a missing message, a refusal and a rate limit, and a partial copy

@@ -48,6 +48,7 @@ the agent working at a past cutoff, scored by what you later needed, and tested 
 |---|---|
 | Name (Dec 26) | The product is **Hindsent**. The agent who lives in it is **Fleur**, Pim's pick for being close to "Fly" |
 | Fleur's look (Dec 26) | **A knitted oatmeal envelope with lantana flowers growing out of the top.** The flowers change colour with the mood. Pim's choice, after three rounds of drawings (How Fleur looks, below) |
+| Where you see Fleur (Dec 26) | **Beside Gmail, plus its own page.** Pim's choice. A small Chrome add-on opens Fleur in Chrome's side panel (An ordinary day, below) |
 | Concept (Dec 26) | Two checks, past then present, then an approved list applied by plain code |
 | Gmail through Composio (Dec 26) | Pim chose it over waiting for Google Workspace to appear in Fly's connector list |
 | Mailbox (Dec 26) | A new demo Gmail with invented mail. The public demo never holds real mail |
@@ -197,6 +198,29 @@ the flowers stand out. Ink is `#1E1B2E`. Titles are in Grandstander and text in 
 they must stay clear of the letter that covers the lower right corner in three of the moods. An error uses a plain screen
 with no mood.
 
+### An ordinary day
+
+You keep using Gmail as you do now. Fleur works in the background.
+
+![Four moments of a day: a short inbox, hourly checks, an email put back, and a list waiting for your yes](design/ordinary-day.png)
+
+**You meet Fleur in three places:**
+
+| Where | What you see |
+|---|---|
+| **Inside Gmail** | Only a label, "Put back by Fleur", on a message Fleur rescued. It is an ordinary Gmail label, so it shows on a phone too |
+| **Beside Gmail** | Chrome's side panel, opened with Fleur's toolbar button: the mood, the last thing Fleur did, and a list waiting for your yes |
+| **Fleur's own page** | Everything: the history test, the full review list, the diary, the memory page and the undo. It works in any browser and on a phone |
+
+![Fleur in a panel to the right of a Gmail inbox, asking to trash 38 letters](design/beside-gmail.png)
+
+**The add-on is a window, nothing more.** The page is built first, and the panel shows a narrow version of the same thing.
+
+- It asks Chrome for the side panel and for Fleur's own address. **It never asks to read or change Gmail's page,** so it opens
+  from its button on any tab instead of appearing by itself on Gmail.
+- It holds no key, no mail and no list of its own. A yes in the panel goes through the same approval as a yes on the page.
+- Judges don't need it. The public link shows the same Fleur with nothing to install, and the video shows the panel.
+
 ### What we borrow from Muse and Claude Duet
 
 Meta's Muse and Anthropic's Claude Duet are the two agents Pim named as the standard. Read on Dec 26, mostly on their makers' pages.
@@ -296,8 +320,10 @@ The rules for every phase:
    7. Does the private URL turn away a visitor, and does it hold inside Fly's private network too?
    8. On the practice mailbox: quality, time and cost of one learning run on each of the three models (after Phase 4).
    9. Does the Claude SDK work through Fly's gateway, streaming included?
+   10. Does Fleur's private page work inside Chrome's side panel, still signed in through Fly, and refuse to load inside any
+       other site? If the sign-in page won't open there, the panel shows a button that opens Fleur's page in a tab to sign in.
 
-   Done when: spikes 1 to 7 and 9 have answers, and `architecture.md` matches them.
+   Done when: spikes 1 to 7, 9 and 10 have answers, and `architecture.md` matches them.
 3. **Look and Fleur.** Fleur is drawn and chosen (Dec 26). Left to do: three mockups of the main screen in the Santa's list
    theme, all with this Fleur, for Pim to pick. Then `look-and-feel.md`, with Fleur's lines for every moment.
    Done when: Pim has picked one, and its text and controls meet WCAG AA contrast.
@@ -365,8 +391,8 @@ The rules for every phase:
    Done when: on the demo Gmail, apply then undo leaves every message exactly as it was, and an apply stopped halfway can be
    finished or undone.
 4. **The hourly wake-up.** A Fly automation on the main Sprite reads what is new, compares it with what was trashed, puts back
-   what is needed after all, writes its diary, and prepares a plan when there is enough to clear. A lock stops it running
-   during an apply or an undo.
+   what is needed after all with the label "Put back by Fleur", writes its diary, and prepares a plan when there is enough to
+   clear. A lock stops it running during an apply or an undo.
    Done when: on the demo Gmail, the Sprite is asleep, a message arrives that repeats a trashed booking's number, and by the
    next wake-up the booking is back in the inbox with the reason in the diary. Running the same wake-up twice changes nothing
    more, a skipped hour is caught up, and no message was trashed.
@@ -392,9 +418,13 @@ The rules for every phase:
    Done when: each limit has been hit on purpose, and the site still explains itself.
 4. **The public side can't touch mail.** It runs as its own service, without the mail module.
    Done when: a test proves the public service can't load the mail module, and every public address refuses an owner action.
-5. **Look and polish.** The chosen look, Fleur's sweater drawn from the lessons, the diary, the memory
+5. **Fleur beside Gmail.** The Chrome add-on: the side panel, its toolbar button and the narrow view of Fleur's page. It asks for
+   the side panel and Fleur's address only.
+   Done when: in Chrome, with Gmail open, the owner sees Fleur's mood, reads a waiting list and approves it from the panel; a
+   signed-out browser sees no mail; and a check of the add-on's settings file fails if it ever asks for access to Gmail.
+6. **Look and polish.** The chosen look, Fleur's sweater drawn from the lessons, the diary, the memory
    page, phones, keyboard, reduced motion, and empty, waiting and failed states.
-   Done when: screenshots at 375px and 1280px show no overflow, and an automated accessibility check passes.
+   Done when: screenshots at 375px and 1280px, and of the panel at 360px, show no overflow, and an automated accessibility check passes.
 
 ### Phase 7: Proof
 
@@ -487,7 +517,7 @@ are planned, not casual. Before Phase 4, Pim sets a monthly spend limit in the C
 | Judges think it is another sandbox or inbox cleaner | Lead with the one message it got wrong and the later proof. Isolation comes second |
 | A spend limit stops the site during judging | Separate limits for visitor runs and for the site. The recorded run needs neither Claude nor a fork |
 | The contest page changes its rules | Read it every morning, and record changes in `CLAUDE.md` |
-| Time runs short before the deadline | Phases 1 to 5 come first. Drop the stretch goals, then the weekly lesson, then the visitor's own typed request, then the attic. The hourly wake-up stays: it is what makes the agent persistent |
+| Time runs short before the deadline | Phases 1 to 5 come first. Drop the stretch goals, then the weekly lesson, then the visitor's own typed request, then the attic, then the panel beside Gmail (Fleur's page does the same job). The hourly wake-up stays: it is what makes the agent persistent |
 | Phase 5 is now the largest phase | The hourly wake-up reuses the regret counter and the undo, so build those two as shared code from the start |
 | An automation that runs more than an hour late is skipped by Fly | Each wake-up starts from the last message handled, not from the clock |
 
@@ -539,6 +569,7 @@ The answers to Phase 1, task 2, with what was run. Nothing has been run yet. The
 | 7. Private URL | | | Docs: a private URL admits only organization admins by default |
 | 8. Three models compared | | | |
 | 9. Claude SDK through the gateway | | | |
+| 10. Fleur's page in the side panel | | | Docs: the panel must be a page inside the add-on, which can hold a frame. A framed site keeps its usual storage only if the add-on has permission for that site. Chrome's docs note an open cookie problem with frames, so test it early |
 
 ## Sources
 
@@ -563,6 +594,8 @@ Checked on Dec 26, 2026.
 - [Sunflower](https://techcrunch.com/2026/12/10/sunflowers-ai-email-app-is-designed-to-make-your-inbox-a-calmer-place/), an email app.
 - *Lantana camara*: [Wikipedia](https://en.wikipedia.org/wiki/Lantana_camara) and
   [Gardening Know How](https://gardeningknowhow.com/ornamental/flowers/lantana/color-changing-lantana-flowers.htm) (search summaries only).
+- Chrome's [side panel](https://developer.chrome.com/docs/extensions/reference/api/sidePanel) and
+  [storage and cookies](https://developer.chrome.com/docs/extensions/develop/concepts/storage-and-cookies) in add-ons.
 - Composio's [Gmail tools](https://docs.composio.dev/toolkits/gmail) and [pricing](https://composio.dev/pricing).
 - Google's help on [deleted Gmail messages](https://support.google.com/mail/answer/7401).
 - Claude's models and prices, from Anthropic's `claude-api` skill (Dec 10, 2026).

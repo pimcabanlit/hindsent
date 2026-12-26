@@ -55,6 +55,7 @@ The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`cla
 | `CLAUDE.md` | Project context, guardrails, tools and working rules, read at the start of each session |
 | `docs/build-plan.md` | The order of work, open decisions, budget, risks and the submission checklist |
 | `docs/design/fleur/` | Fleur's drawings, one SVG for each mood and one with two example patches |
+| `docs/design/*.png` | Drawings of an ordinary day and of Fleur beside Gmail |
 | `REVIEW.md` | What an AI reviewer must report, and the risk tiers |
 | `.claude/settings.json` | Permissions, the hook, the MCP servers it approves and Fly's plugin |
 | `.claude/hooks/block-secrets.mjs` | Blocks a write or command that holds a key, and a real mailbox address in the repo. Also scans the whole repo |

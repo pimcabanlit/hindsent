@@ -27,7 +27,8 @@ class UtcTime(TypeDecorator):
 def open_db(path: Path, *, read_only: bool = False) -> Engine:
     """`read_only` is enforced by SQLite itself, and never creates the file."""
     mode = "ro" if read_only else "rwc"
-    engine = create_engine(f"sqlite:///{path.resolve().as_uri()}?mode={mode}&uri=true")
+    # Without `hide_parameters`, a failed query prints the mail it carried into the log.
+    engine = create_engine(f"sqlite:///{path.resolve().as_uri()}?mode={mode}&uri=true", hide_parameters=True)
 
     @event.listens_for(engine, "connect")
     def check_links(connection, _):

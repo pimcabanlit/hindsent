@@ -14,6 +14,7 @@ from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.practice.repository import PracticeMail
 
 MAILBOX = "a"
+NOT_LOADED = "The practice mailbox isn't loaded yet."
 router = APIRouter(prefix="/api/v1")
 
 
@@ -36,6 +37,8 @@ class MessagePage(BaseModel):
 
 
 def practice_mail(request: Request) -> PracticeMail:
+    if not request.app.state.practice_db.is_file():
+        raise HTTPException(503, NOT_LOADED)
     return request.app.state.practice_mail
 
 
@@ -52,7 +55,7 @@ def inbox(
 ) -> InboxPage:
     mailbox = mail.mailbox(MAILBOX)
     if mailbox is None:
-        raise HTTPException(503, "The practice mailbox isn't loaded yet.")
+        raise HTTPException(503, NOT_LOADED)
     limit = min(limit, request.app.state.page_size_max)
     messages, total = mail.inbox(MAILBOX, category=category, limit=limit, offset=offset)
     return InboxPage(owner=mailbox.owner, sha256=mailbox.sha256, total=total, messages=messages)
@@ -70,6 +73,7 @@ def app(config: Settings | None = None) -> FastAPI:
     config = config or settings()
     # The built-in docs pages load scripts from another site, so they stay off.
     api = FastAPI(title="Hindsent", docs_url=None, redoc_url=None, openapi_url=None)
+    api.state.practice_db = config.practice_db
     api.state.practice_mail = PracticeMail(open_db(config.practice_db, read_only=True))
     api.state.page_size_max = config.page_size_max
     api.include_router(router)

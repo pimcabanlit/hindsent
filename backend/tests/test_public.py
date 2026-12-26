@@ -3,6 +3,7 @@
 import json
 import shutil
 import tempfile
+import traceback
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -10,8 +11,7 @@ from pathlib import Path
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
-from sqlalchemy.exc import OperationalError, StatementError
+from sqlalchemy.exc import IntegrityError, OperationalError, StatementError
 
 from hindsent.core.settings import Settings
 from hindsent.domain.mailbox import Message
@@ -102,7 +102,7 @@ class Public(unittest.TestCase):
         bad = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, bad)
         (bad / "mailbox.jsonl").write_text(json.dumps({**self.lines[0], "answer": "needed"}) + "\n")
-        with self.assertRaises(ValidationError):
+        with self.assertRaisesRegex(ValueError, "line 1 .* answer"):
             load(bad, self.settings.practice_db)
         self.assertEqual(
             self.get("", limit=1)[1]["total"], sum(m["direction"] == "received" for m in self.lines)
@@ -112,9 +112,33 @@ class Public(unittest.TestCase):
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder)
         settings = Settings(data_dir=folder)
-        upgrade_practice(settings.practice_db)
-        answer = TestClient(app(settings)).get("/api/v1/practice/messages")
-        self.assertEqual(answer.status_code, 503)
+        site = TestClient(app(settings))
+        for path in ("", "/m_nothing"):  # no file at all
+            self.assertEqual(site.get("/api/v1/practice/messages" + path).status_code, 503)
+        upgrade_practice(settings.practice_db)  # a file with empty tables
+        self.assertEqual(site.get("/api/v1/practice/messages").status_code, 503)
+        load(self.folder, settings.practice_db)  # and no restart is needed
+        self.assertEqual(site.get("/api/v1/practice/messages").status_code, 200)
+
+    def test_errors_never_repeat_the_mail(self):
+        bad = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, bad)
+        line = self.lines[0]
+        for text in (
+            json.dumps(line) + "\n" + json.dumps(line),
+            json.dumps({**line, "subject": [line["subject"]]}),
+        ):
+            (bad / "mailbox.jsonl").write_text(text)
+            with self.assertRaises((IntegrityError, ValueError)) as caught:
+                load(bad, bad / "practice.db")
+            said = "".join(traceback.format_exception(caught.exception))
+            for private in (
+                line["subject"],
+                line["text"][:30],
+                line["from"]["address"],
+                line["from"]["name"],
+            ):
+                self.assertNotIn(private, said)
 
     def test_migrations_match_the_tables(self):
         with self.open().connect() as db:

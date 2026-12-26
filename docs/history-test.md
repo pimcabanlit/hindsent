@@ -1,5 +1,8 @@
 # The history test
 
+> **The inbox cleaner's test.** Fleur is now a personal finance agent ([build-plan.md](build-plan.md)). Her test is
+> [practice-test.md](practice-test.md), which reuses this method. This page stays while the inbox cleaner's code is in the repo.
+
 How Hindsent checks an inbox agent on past mail, in enough detail to write the code and the practice mailboxes from this
 page alone. The build plan gives the reasons (How the test works). Written on Dec 26, 2026, before the mailboxes, the
 agent and the code that counts.
@@ -226,6 +229,25 @@ All on the same periods, counted by the same code.
 | **Fleur without the test** | The same model, tools and limits, one try at the final cutoff, with no regrets and no lessons. Three runs. It sees three more months of mail than the frozen rules did, which favours it |
 
 If Fleur with the test isn't better than Fleur without it, the page says that.
+
+### Results on mailbox A
+
+From `python -m practice.results`, Dec 26. Moved here from the build plan when the plan changed to the finance agent.
+`tests/test_regrets.py` checks every row.
+
+| Period | Rule | Candidates | Cleared | Strong regrets | Weak regrets | Needed, but no sign shows it |
+|---|---|---|---|---|---|---|
+| Learn 1 | Simple rule | 2,224 | 0 | 0 | 0 | 0 |
+| | 90-day look-back | 2,224 | 1,273 | 0 | 2 | 1 |
+| Learn 2 | Simple rule | 2,839 | 197 | 0 | 0 | 0 |
+| | 90-day look-back | 2,839 | 1,769 | 0 | 1 | 0 |
+| Learn 3 | Simple rule | 3,487 | 492 | 0 | 0 | 0 |
+| | 90-day look-back | 3,487 | 2,261 | 0 | 1 | 2 |
+| Final | Simple rule | 4,158 | 807 | 0 | 0 | 0 |
+| | 90-day look-back | 4,158 | 2,827 | 2 | 2 | 0 |
+
+The look-back is a strong rival: it clears a lot, and only the final period shows its strong regrets. Mailbox A starts on Jan 1,
+2025, so the simple rule has nothing to clear in Learn 1.
 
 ## Practice mailboxes
 

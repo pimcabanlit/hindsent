@@ -1,6 +1,6 @@
 # Setup
 
-The accounts, connectors and files Hindsent needs. No key, password or email address belongs in this file.
+The accounts, connectors and files Fleur needs. No key, password or email address belongs in this file.
 
 ## Status on Dec 26, 2026
 
@@ -11,20 +11,25 @@ The accounts, connectors and files Hindsent needs. No key, password or email add
 | GitHub Actions | Allowance used up, so the checks can't start while the repo is private. They are run by hand (`CLAUDE.md`, Pull requests and review) |
 | Fly.io account | Done: Sprites 2, on the $1 welcome credit that lasts seven days |
 | Network access to `api.sprites.dev` from cloud threads | Done |
-| Demo Gmail | Done: made by Pim, used for nothing else |
+| Demo Google account | Done: made by Pim, used for nothing else. Its Gmail holds the invented receipts and its Sheets the invented planner and budget |
 | Composio | Account and project made, and the demo Gmail connected and **Active** (`hindsent-gmail`). The access lapses on June 24, 2027. One key is left, `fly-hindsent-gmail`, used only by Fly's connector |
-| Mail connector in Fly | Done: a **Custom API** connector named `hindsent-gmail`, limited to `ct-main` and eight actions. It passed the lock test ([safety.md](safety.md), rule 6) |
+| Google Sheets in Composio | Done on Dec 26: a second auth config, `hindsent-sheets`, asking Google for spreadsheets and the email address only, and the demo account connected. It covers every spreadsheet in the demo account. An unfinished second connection was left in Composio; deleting it waits for Pim |
+| Mail connector in Fly | Done: a **Custom API** connector named `hindsent-gmail`, limited to `ct-main` and to eight Gmail and five Sheets actions. It passed the lock test ([safety.md](safety.md), What each connector allows) |
+| Pinecone | Done on Dec 26: the free Starter plan, signed up with the demo account. One index, `fleur-memory`, with Pinecone's own embedding model and deletion protection on |
+| Pinecone connector in Fly | Done on Dec 26: Fly's own Pinecone connector, limited to `ct-main` and to the index `fleur-memory`. It passed the lock test |
 | Fly token | Done: a network secret for `api.sprites.dev`. It expires 30 days after Dec 26, so after the contest |
 | Main Sprite | Done: `hindsent-main`, label `ct-main`, private URL. Suspended when not in use, to save credit |
 | Claude connector in Fly | Done: limited to `ct-rehearsal`, and to messages and token counts. It uses $86.85 of promotional credit that expires on Jan 15, 2027 |
 | Starting rehearsal Sprite | Done: `hindsent-rehearsal`, label `ct-rehearsal`, all traffic denied. Still empty |
-| Box connector, billing | The steps below |
+| Leftover fork | `hindsent-rehearsal-fork-learn`, from the inbox cleaner's test. Deleting it waits for Pim |
+| Box | Dropped on Dec 26: Pinecone is the partner |
+| Billing | The step below |
 
 ## One-time steps (Pim)
 
 These need Pim's own sign-ins. Never paste a key or a password in chat.
 
-1. **Demo Gmail.** Done on Dec 26. A new Gmail account used only for this project.
+1. **Demo Google account.** Done on Dec 26. A new Google account used only for this project.
 2. **Composio.** Sign up at [dashboard.composio.dev](https://dashboard.composio.dev), open **Platform**, then the project.
    - Under **Auth Configs**, create one for Gmail with Composio's own sign-in. Its default permissions include contacts, birthday,
      addresses and phone numbers: cut them to `userinfo.profile`, `userinfo.email` and `https://mail.google.com/`. Google blocks
@@ -42,10 +47,13 @@ These need Pim's own sign-ins. Never paste a key or a password in chat.
    credit.
 5. **Fly token.** Done on Dec 26. Create one on the Sprites tokens page in the Fly dashboard. In the Claude project's settings, under
    the environment, save it as a network secret for `api.sprites.dev`.
-6. **Box** (needed in Phase 5). Sign up for the
-   [free developer plan](https://developer.box.com/guides/getting-started/free-developer-plan), then add the **Box** connector in
-   Fly with the label `ct-main`.
-7. **Fly billing.** Adding a card gives $5 of usage a month on the Free plan. If you add one, set a spend limit.
+6. **Google Sheets in Composio.** Done on Dec 26. Under **Auth Configs**, a Google Sheets config with Composio's own sign-in,
+   cut to `https://www.googleapis.com/auth/spreadsheets` and `userinfo.email` (no Drive). Then **Connect Account** with the
+   demo account. Claude added the five Sheets actions to the Fly connector's allowed list through the Connectors API.
+7. **Pinecone.** Done on Dec 26. Sign up for the free Starter plan with the demo account. Pinecone makes a key named `default`:
+   copy it with the copy button, without revealing it, and paste it into Fly's **Pinecone** connector with the label `ct-main`.
+   Claude then made the index and limited the connector to it.
+8. **Fly billing.** Adding a card gives $5 of usage a month on the Free plan. If you add one, set a spend limit.
 
 After each connector is saved, Claude sets its label and allowed list through the Connectors API, because the dashboard can't set the list
 ([fly-notes.md](fly-notes.md)), and runs the safety tests. Until then the connector refuses every Sprite.
@@ -65,15 +73,16 @@ The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`cla
 |---|---|
 | `CLAUDE.md` | Project context, guardrails, tools and working rules, read at the start of each session |
 | `docs/build-plan.md` | The order of work, open decisions, budget, risks and the submission checklist |
-| `docs/history-test.md`, `docs/architecture.md`, `docs/safety.md` | How the test counts, how the parts fit, and what each safety rule rests on |
+| `docs/practice-test.md`, `docs/architecture.md`, `docs/safety.md` | How the practice test counts, how the parts fit, and what each safety rule rests on |
+| `docs/history-test.md` | The inbox cleaner's test and its results, kept while its code is in the repo |
 | `docs/design/fleur/` | Fleur's moving drawings, one SVG for each mood and one with two example patches |
-| `docs/design/*.png` | Drawings of an ordinary day and of Fleur beside Gmail |
+| `docs/design/*.png` | The inbox cleaner's drawings of an ordinary day and of Fleur beside Gmail |
 | `REVIEW.md` | What an AI reviewer must report, and the risk tiers |
 | `check.mjs` | Runs every check with one command |
 | `backend/hindsent/` | The app ([architecture.md](architecture.md), Code layout) |
 | `backend/uv.lock`, `frontend/package-lock.json` | The exact version of every package |
 | `frontend/` | The pages: Next.js, built to plain files |
-| `backend/practice/` | Writes practice mailbox A and its answer key, and checks them. Never copied to a rehearsal Sprite |
+| `backend/practice/` | Writes the inbox cleaner's practice mailbox A and its answer key, and checks them. Never copied to a rehearsal Sprite |
 | `backend/tests/` | Tests for everything in `backend/` |
 | `.claude/settings.json` | Permissions, the hook, the MCP servers it approves and Fly's plugin |
 | `.claude/hooks/block-secrets.mjs` | Blocks a write or command that holds a key, and a real mailbox address in the repo. Also scans the whole repo |
@@ -84,7 +93,7 @@ The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`cla
 | `.gitleaks.toml` | Gitleaks' default rules plus Composio keys |
 | `env.example` | The names of the few local secrets |
 | `.nvmrc`, `.python-version` | Node 24 and Python 3.13 |
-| `.gitignore`, `.gitattributes` | Keeps secrets, mail and databases out; LF line endings |
+| `.gitignore`, `.gitattributes` | Keeps secrets, data files and databases out; LF line endings |
 
 What loads in a cloud thread and what doesn't is in `CLAUDE.md`, under AI development toolkit.
 

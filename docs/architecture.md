@@ -1,64 +1,90 @@
 # Architecture
 
-How the parts fit together, precisely enough to build from. What the product does is in [build-plan.md](build-plan.md), the
-test in [history-test.md](history-test.md), and the safety rules in [safety.md](safety.md). Written on Dec 26, 2026, before any
-code. **A line marked (spike) depends on something not yet tried on a real Sprite;** the spike log has the question.
+How the parts fit together, precisely enough to build from. What Fleur does is in [build-plan.md](build-plan.md), the
+practice test in [practice-test.md](practice-test.md), and the safety rules in [safety.md](safety.md). Rewritten on
+Dec 26, 2026 for the finance agent. **A line marked (spike) depends on something not yet tried on a real Sprite;** the
+build plan's Phase 1 names the spike. The inbox cleaner's code that is still in the repo is listed under Code layout.
 
 ## The parts
 
 ```mermaid
 flowchart LR
   G[Demo Gmail]
+  S[Demo Google Sheets]
   C[Composio]
-  B[Box attic]
+  PC[Pinecone]
   A[Claude]
+  X((Chrome add-on))
+  I((iPhone web app))
+  AP[Apple's push service]
   subgraph main["Main Sprite, label ct-main: remembers"]
     O["owner service<br/>private address"]
     P["public service<br/>public address"]
-    W["worker<br/>test, apply, undo, wake-ups"]
+    W["worker<br/>wake-ups, logging, brief,<br/>dreaming, apply, undo"]
     OD[(owner.db)]
     PD[(practice.db)]
   end
   subgraph fork["Rehearsal fork, label ct-rehearsal: thrown away"]
-    R["rehearsal service<br/>Fleur works here"]
+    R["rehearsal service<br/>Fleur thinks here"]
   end
   Judge((Judge)) --> P
   Owner((Owner)) --> O
+  Owner --> X --> O
+  Owner --> I --> O
+  W -- 8 AM note, spike 8 --> AP --> I
   O --> OD
   P --> PD
   W --> OD
   W --> PD
-  W -- mail connector --> C --> G
-  W -- Box connector --> B
-  W -- cut copy, then regrets --> R
+  W -- mail connector --> C
+  C --> G
+  C --> S
+  W -- Pinecone connector --> PC
+  W -- one task's slice --> R
   R -- Claude connector --> A
 ```
 
 | Sprite | Holds | Never holds |
 |---|---|---|
-| **Main** (`ct-main`) | Both databases, the site, the worker, the hourly automation | A Claude connector, a Fly token |
-| **Starting rehearsal** (`ct-rehearsal`) | The rehearsal code, all outside traffic denied | Any mail, any token, any automation |
-| **Fork** (`ct-rehearsal`, copied from the starting one) | One cut copy while a run lasts | Mail after the cutoff, an answer key, a mail connector, a Fly token |
+| **Main** (`ct-main`) | Both databases, the site, the worker, the automations, the Gmail, Sheets and Pinecone connectors | A Claude connector, a Fly token |
+| **Starting rehearsal** (`ct-rehearsal`) | The rehearsal code, all outside traffic denied | Any of the owner's data, any token, any automation |
+| **Fork** (`ct-rehearsal`, copied from the starting one) | One task's slice while the task lasts | A data connector, an answer key, data after a practice cutoff, a Fly token |
 
-Three Sprites is the Free plan's limit, so there is one fork at a time.
+Three Sprites is the Free plan's limit, so there is one fork at a time. A fork takes about 4 seconds to make, load and
+delete (spike 6, Dec 26), which is fine for a job that runs in the background.
 
 ## Services
 
 | Service | Address | Does | Can't |
 |---|---|---|---|
-| `public` | Public, once Pim allows it | The story, results, live runs on the practice mailbox, Fleur's current mood | Open `owner.db`, load the mail module, accept an owner action |
-| `owner` | Private: Fly's sign-in lets in only the organization's admin | Review, approve, undo, diary, memory, the pause switch, and the narrow view for the Chrome panel | Call Composio or Claude. It writes a job, and the worker does the work |
-| `worker` | None | Runs jobs one at a time: copy, test, apply, undo, wake-up | Take a request from outside |
-| `rehearsal` | Private network only, from `ct-main` | Takes a cut copy, lets Fleur work, returns rules | Call the main Sprite, or anything but Claude's connector |
+| `public` | Public, once Pim allows it | The story, practice-test results, the live demo on practice data, Fleur's current mood | Open `owner.db`, load the mail, memory or sprites module, accept an owner action |
+| `owner` | Private: Fly's sign-in lets in only the organization's admin | The budget, what's coming, check-ins, approvals, undo, the diary, the memory page, the pause switch, the narrow view for the side panel, the note the add-on shows at 8 AM, and the iPhone web app's manifest, service worker and push sign-up | Call Composio, Pinecone or Claude. It writes a job, and the worker does the work |
+| `worker` | None | Runs jobs one at a time (The main flows, below) | Take a request from outside |
+| `rehearsal` | Private network only, from `ct-main` | Takes one task's slice, lets Fleur think, returns a proposal in a fixed format | Call the main Sprite, or anything but Claude's connector |
 
-**The main Sprite always makes the call.** The rehearsal answers and never starts a conversation. What it returns is treated as
-untrusted: the main Sprite checks the rules again before using them.
+**The main Sprite always makes the call.** The rehearsal answers and never starts a conversation. What it returns is
+untrusted: the main Sprite checks the format and that every item is one it sent before using it.
 
-**`public` has no network of its own** (spike 11, tested Dec 26). On a Sprite, any program can reach that Sprite's connectors, so
-leaving the mail module out of `public` would stop only our own code, not someone who breaks into it. So systemd listens on the
-public port and hands the connection to `public`, which runs as its own user with `PrivateNetwork`, `ProtectHome`,
-`NoNewPrivileges`, no capabilities and no sight of Fly's socket in `/.sprite`. It can answer a visitor and read `practice.db`, and it can't call out to
-anything. A visitor's live run is a row in a table that the worker picks up.
+**`public` has no network of its own** (spike 11, tested Dec 26). On a Sprite, any program can reach that Sprite's
+connectors, so leaving a module out of `public` would stop only our own code, not someone who breaks into it. So systemd
+listens on the public port and hands the connection to `public`, which runs as its own user with `PrivateNetwork`,
+`ProtectHome`, `NoNewPrivileges`, no capabilities and no sight of Fly's socket in `/.sprite`. It can answer a visitor and
+read `practice.db`, and it can't call out to anything. A visitor's live demo is a row in a table that the worker picks up.
+
+## Where the AI thinks
+
+Every task that needs judgement goes to a fresh fork with only what that task needs, then the fork is deleted.
+
+| Task | The slice it gets | What comes back |
+|---|---|---|
+| Read new receipts | Up to 20 receipts as quoted, capped text, the budget lines, and a few notes found in her memory | For each receipt: expense or not, amount, currency, shop, line, and how sure she is |
+| Look ahead | The planner entries for the next two months, the budget lines and the past expenses her memory finds for similar events | For each event with a cost and no line: a suggested amount and the past expenses it came from |
+| Answer "can I afford this?" | The numbers plain code worked out: what's left, planned costs, goal savings | The explanation, filled into a template |
+| Dreaming | Her notes from the day, as fixed fields | Which notes repeat, which clash, which look old |
+
+**Most work needs no AI.** A receipt from a shop she already knows, with an amount in a known place, is logged by plain
+code. Sums, what's left, goal progress and the 8 AM note's numbers are always plain code. The model never does the
+arithmetic that a page shows.
 
 ## Code layout
 
@@ -67,162 +93,200 @@ backend/
   hindsent/
     core/         settings, time, hashing, errors. Imports nothing below
     domain/       plain code, no network and no database
-      mailbox.py    message shapes
-      cutcopy.py    makes a cut copy
-      codes.py      finds one-time codes and password resets
-      threads.py    which messages belong to one conversation
-      numbers.py    finds reference numbers and dates in a text
-      rules.py      the rules format, its checks and its runner
-      periods.py    the cutoffs and the 90-day window
-      regrets.py    signs of a need, the count and the verdict
-      baselines.py  the simple rule and the 90-day look-back
-      plan.py       a plan and its fingerprint
+      money.py      amounts in centavos and currencies, never floats
+      receipts.py   what a receipt says: shop, amount, date. Known shops are read without AI
+      budget.py     lines, the plan, what's spent and what's left
+      planner.py    planner entries, and reading the planner's shapes (spike)
+      goals.py      money goals, their targets and their progress
+      lookahead.py  events with a cost and no line
+      checkins.py   which questions to ask and when, and the quiet-days count
+      schedule.py   her own follow-ups, with their cap
+      notes.py      memory notes as fixed fields, and how each is rendered as text
+      proposal.py   a proposed change and its fingerprint
+      codes.py      finds one-time codes, resets, and card or account numbers
+      cutcopy.py    makes a cut copy at a date
+      practice.py   the practice test's counts
       fleur.py      Fleur's lines and moods, as templates
     infrastructure/
-      mail.py       the only code that calls Composio
+      mail.py       the only code that calls Composio, for Gmail and Sheets
       mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
+      memory.py     the only code that calls Pinecone
       model.py      the only code that calls Claude
-      attic.py      the only code that calls Box
       sprites.py    the only code that creates, forks, restores or deletes a Sprite
       db/           one folder for each database: its tables, migrations and repository classes
     services/
       public.py  owner.py  worker.py  rehearsal.py
       pages.py   hands out the built pages, with the browser rules below
-      load_practice.py  a command that loads a practice mailbox, without its answers
-  practice/       writes the practice mailboxes and checks them
+  practice/       writes the practice sets and their answer keys. Never copied to a rehearsal Sprite
   tests/
 frontend/         Next.js, built to plain files that `public` and `owner` serve
-extension/        the Chrome add-on: a settings file, one page and one button
+extension/        the Chrome add-on: a settings file, the side panel page, the 8 AM notification
 ```
 
+- **The inbox cleaner's code stays until it is replaced:** `domain/` `mailbox.py`, `threads.py`, `numbers.py`,
+  `rules.py`, `periods.py`, `regrets.py` and `baselines.py`, `practice/` for mailbox A, and `services/load_practice.py`.
+  `codes.py`, `cutcopy.py` and `mail.py` carry over and grow.
 - Inner folders never import outer ones, and a test checks it. The same test proves that `public.py` and `rehearsal.py`
-  can't reach `mail.py`, `attic.py` or `sprites.py`, even indirectly.
-- `mail.py`, `model.py`, `attic.py` and `sprites.py` each have a recorded version for tests. **The whole app runs without any
-  account.**
-- `mail.py` comes as three classes, so a job gets only the powers it needs, and a test checks who uses which. `MailReader` reads and
-  puts back: the wake-up gets this one. `MailApplier` adds trash and archive, for `apply.py`. `DemoLoader` adds invented mail, for
-  `load_demo.py`. Each one first checks that the connected mailbox is the one in the settings.
+  can't reach `mail.py`, `memory.py` or `sprites.py`, even indirectly.
+- `mail.py`, `memory.py`, `model.py` and `sprites.py` each have a recorded version for tests. **The whole app runs
+  without any account.**
+- **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
+  and adds Fleur's own label), `SheetReader` (reads ranges), `LogWriter` (appends to her log tab and clears its own rows,
+  nothing else), `ChangeApplier` (writes the cells of an approved change, for `apply` only) and `DemoLoader` (adds
+  invented data, for the demo account only). Each first checks that the connected account is the one in the settings.
+  The wake-up gets `MailReader`, `SheetReader` and `LogWriter`, and never `ChangeApplier`.
 - The rehearsal Sprite gets only `core`, `domain`, `model.py` and `rehearsal.py`.
 
 ## Data
 
-Two SQLite files, so that a mistake in the public site can't show mail.
+Two SQLite files, so that a mistake in the public site can't show the owner's data.
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `messages`, `copies`, `plans`, `plan_items`, `approvals`, `changes`, `regrets`, `lessons`, `corrections`, `goal`, `diary`, `jobs`, `attic_items` |
-| **`practice.db`** | `mailboxes`, `messages`, `runs`, `run_steps`, `rule_sets`, `results`, `visitor_limits`, `public_status` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs` |
+| **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
-- A table is added by the task that first uses it. So far: `mailboxes` and `messages` in `practice.db`. `public` opens that file
-  read-only, and SQLite itself refuses a change.
-- `public_status` is how a judge sees Fleur living: the mood, the next wake-up and the last diary lines, written by the worker
-  as a template name and numbers. It never holds a subject, a sender or an address.
-- Access is through the repository classes, with parameters, never by building SQL from text. Changes to tables go through
-  Alembic.
-- Everything sent to a page is a response shape of its own, never a database row.
+- A table is added by the task that first uses it. `public` opens `practice.db` read-only, and SQLite itself refuses a
+  change.
+- **Fixed fields, not free text.** An expense is a date, an amount in centavos, a currency, a shop name (capped), a line,
+  where it came from (a receipt's ID, an owner's answer, a sheet row) and who logged it. A note is a kind, a subject, a
+  value, its source, when it was made and last used, and its state. Text from an email is never a field that is read
+  back as an instruction.
+- `diary` is the trace: for every wake-up, task, model call, tool call and check-in, what started it, counts, IDs,
+  tokens, cost and the outcome. Never content or addresses.
+- `public_status` is how a judge sees Fleur living: the mood, the next wake-up and the last diary lines, written as a
+  template name and numbers.
+- Access is through the repository classes, with parameters, never by building SQL from text. Changes to tables go
+  through Alembic. Everything sent to a page is a response shape of its own, never a database row.
 
-## The plan
+## Her memory
 
-What the owner approves is an exact list, not the rules that made it.
+- **`notes` in `owner.db` is the source of truth.** A person can read it on the memory page, and so can a test.
+- **Pinecone is the search over it.** Each note becomes one record in the index `fleur-memory`: its ID, the note rendered
+  as a sentence by a template in `notes.py`, and its kind and dates as metadata. Pinecone's own embedding model
+  (`llama-text-embed-v2`) turns the sentence into numbers, so no other service is needed.
+- **Two namespaces:** `owner` for what she knows about the owner (past expenses, answers, corrections), and `fleur` for
+  her own lessons about the job (a shop that belongs on a line). A second person, if added, gets their own.
+- **The index can be rebuilt** from `notes` at any time, and a test checks that a rebuild finds the same things.
+- **Forgetting** deletes the note and its record (spike 7). The index itself can't be deleted through Fly.
+
+## The proposal
+
+What the owner approves is an exact change to exact cells, not an idea.
 
 ```json
 {
-  "plan_id": "p_01",
-  "made_at": "2026-12-28T09:00:00+08:00",
-  "rules_hash": "sha256:...",
-  "copy_hash": "sha256:...",
-  "action": "trash",
-  "items": [{ "message_id": "18f...", "rule_id": "old-promos" }]
+  "proposal_id": "c_01",
+  "made_at": "2026-12-28T07:30:00+08:00",
+  "kind": "budget_change",
+  "items": [
+    { "sheet": "Budget", "range": "B7", "before": "3000", "after": "4500", "why": "event:wedding-2027-05" }
+  ]
 }
 ```
 
-- **Fingerprint:** SHA-256 of the plan as JSON, with sorted keys, items sorted by `message_id` and no spaces.
-- **Approval** stores the fingerprint, the time and the number of messages the owner was shown. It lasts 24 hours and works once.
-- Changing anything makes a new plan with a new fingerprint, so the old approval no longer fits.
-- The worker works the fingerprint out again right before it acts. If it doesn't match, nothing is applied.
-- `trash` or `archive`. There is no third action.
+- **Fingerprint:** SHA-256 of the proposal as JSON, with sorted keys, items sorted by range and no spaces.
+- **The `before` values are part of it.** If the owner changed a cell since, the proposal no longer fits and is refused.
+- **Approval** stores the fingerprint and the time. It lasts 24 hours and works once.
+- The worker reads every cell again and works the fingerprint out again right before it writes. If anything differs,
+  nothing is written.
+- After writing, it reads each cell back. Only then is a change marked done.
 
-## Reading a mailbox
+## Reading mail and sheets
 
 - **All of it, or an error.** Composio leaves out a message it couldn't load and doesn't say so. So we list the IDs first, then check
   that each one arrived, and read a few missing ones singly. If any is still missing, the run stops.
 - **A broken message is set aside, never guessed at.** Anyone can send one, so it must not stop the rest. The copy lists its ID as
-  unreadable: nothing is ever planned for it, and the owner is told. If more than one in ten (and more than ten) can't be read, the
+  unreadable: nothing is logged from it, and the owner is told. If more than one in ten (and more than ten) can't be read, the
   fault is probably ours, and the run stops.
 - **A change counts only once it is read back.** Composio says "accepted" even for a message that doesn't exist (tested Dec 26).
-- **Putting back** touches only a message that is still in Trash, so it never overrides what the owner did since. Labels go on
-  first and the message leaves Trash last, so a run that crashed halfway can be finished. Gmail takes a message out of Trash as
-  soon as it gets the Inbox label, and trashing removes that label (tested Dec 26). A label the owner deleted is reported as lost.
+- **A sheet is read whole or not at all.** An error or a cut-off answer stops the step. Sheets leaves out empty rows at the end of a
+  range, which is normal and not a fault.
 - **A big change starts only if the calls left cover reading it all back.**
 - Composio answers 200 for a Gmail error and puts the real code inside. A refusal is never tried again. "Too fast" waits as long as
   we are told, up to a minute each time, and stops after three tries.
-- After silence, a later refusal says "may or may not have happened", because the first try may have worked. Whoever applies a plan
-  reads the mailbox again after any error.
-- Adding a message is never tried again after silence, because it might add it twice.
+- After silence, a later refusal says "may or may not have happened", because the first try may have worked. Whoever writes reads the sheet
+  again after any error.
+- Adding a message or appending a row is never tried again after silence, because it might add it twice. The rows are read back
+  first.
 - **The text is what Gmail shows the owner.** When a message comes both as plain text and as a web page, we take the words of the web page, without
   the ones it hides. An email attached to it isn't part of it. Trash, Spam and drafts are left out.
 - **The sender is the one address in the From line.** With none or several, the message is unreadable.
-- **An answer is believed** only when Gmail put both messages in one thread, or we added both. A stranger can claim to answer anything.
-  An answer to an added message that is in Trash, or older than the copy, loses that link.
 
 ## The main flows
 
-### A learning run
+### The hourly wake-up
 
-1. The worker cuts the copy in plain code and hashes it.
-2. It forks the starting rehearsal, saves a checkpoint of the fork and sends the copy. The checkpoint must be the fork's own: it
-   can't be reset to one of the starting Sprite's. All of this takes about four seconds (spike 6).
-3. Fleur works: up to 30 steps with four read-only tools (`summary`, `search`, `read_message`, `try_rules`) and one to hand in its
-   rules. Each result is capped, and email arrives as quoted data.
-4. The worker checks the rules, runs them and counts regrets.
-5. It restores the checkpoint, sends the copy with the regrets, and Fleur tries again.
-6. At the next cutoff, it restores and sends the next copy. After the third, it freezes the rules and deletes the fork, also when a
-   step failed.
+1. The automation starts the job. If another job holds the lock, or the owner has pressed pause, it writes one diary line
+   and ends.
+2. It reads mail since the last receipt it handled, with an hour's overlap. A receipt already seen is skipped.
+3. Known shops are logged by plain code. The rest go to a fork as one task (Where the AI thinks).
+4. Before writing, it saves the range in `log_writes` as `planned`. It appends with raw text, reads the rows back, and
+   marks them `done`. After a crash, every row still at `planned` or `sent` is read from the sheet first.
+5. It adds Fleur's label to each receipt it logged.
+6. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count.
+7. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended.
+8. It writes the diary, updates `public_status` and lets the Sprite sleep. A run longer than 30 seconds holds a
+   keep-awake lease (spike 5).
 
-If a step fails, the run is marked "couldn't finish" with the reason, and no rules from it can be used.
+### Overnight, then the 8 AM note
+
+1. **Dreaming**, once a night: the day's notes go to a fork, which says which repeat, clash or look old. Plain code merges
+   repeats, marks clashes for the owner and keeps the number of notes under its limit. A change to how she works is
+   written as a proposal, never applied.
+2. **Look ahead:** the next two months of the planner are checked for costs with no line. Each becomes a proposal.
+3. **The note:** plain code writes `briefs`: what she logged yesterday, what's coming, what waits for a yes, and any
+   question. Every number comes from the tables.
+4. At 8:00 Manila the add-on, signed in through Fly, asks `owner` for the note and shows it as a Chrome notification
+   (spike 5). At 8:00 the worker also sends it to each iPhone that signed up, as a web push through Apple's push service
+   (spike 8). The Web Push standard encrypts the note for that phone, so Apple carries it without reading it. If neither
+   is on, the note waits on the website.
+
+### Check-ins
+
+A question is a row in `checkins` with what it is about and when to ask. It shows in the 8 AM note, the side panel and
+the website, and an answer in any one clears it everywhere. An answer becomes an expense or a note in fixed fields. After
+the agreed quiet days with no sheet change and no answer, she adds one nudge. Nothing else is sent unasked.
 
 ### Approve, apply, undo
 
-1. The present check runs the frozen rules on a copy of today's inbox. The owner reviews, corrects and approves.
-2. **Before touching a message,** the worker saves its labels in `changes`, and its copy in the attic.
-3. It reads the message again. If the owner has starred, labelled or answered it since the plan was made, it leaves it alone and
-   says so. So it may do less than was approved, never more.
-4. It acts in batches of up to 100, then reads each message back. Only then is a change marked done.
-5. **Undo** walks `changes` backwards and puts every saved label back. It works after a crash halfway, and running it twice changes
-   nothing more. The page shows the date Gmail empties its Trash.
+1. The owner reviews a proposal on the website or in the side panel, and approves it.
+2. **Before touching a cell,** the worker saves its value in `changes`, then follows The proposal, above.
+3. **Undo** walks `changes` backwards and puts every saved value back, unless the owner changed that cell since, which it
+   reports. It works after a crash halfway, and running it twice changes nothing more.
+4. Undoing her logging clears only the rows `log_writes` says she wrote, and only if they still hold what she wrote.
 
-Each row in `changes` moves `planned` → `sent` → `done`, or `undone`. After a crash, every row still at `sent` is read from
-Gmail before anything else happens.
+Each row in `changes` and `log_writes` moves `planned` → `sent` → `done`, or `undone`.
 
-### The hourly wake-up
+### A practice run
 
-1. The automation starts the job. If another job holds the lock, or the owner has pressed pause, it writes one diary line and ends.
-2. It reads mail since the last message it handled, with an hour's overlap. A message already seen is skipped.
-3. It compares the new mail with what was trashed in the last 30 days, using the same signs as the history test.
-4. A **strong** sign: put the message back, add the label "Put back by Fleur", record the regret and tell the owner. A **weak** sign:
-   a line in the diary and on the page, and nothing moves.
-5. If there is enough to clear, it prepares a plan and asks once. It never applies one.
-6. It writes the diary, updates `public_status` and lets the Sprite sleep.
+1. The worker cuts the practice set at the cutoff in plain code and hashes the cut copy.
+2. It forks the starting rehearsal, saves a checkpoint of the fork and sends the copy.
+3. The period is replayed day by day: receipts arrive, the simulated owner answers her questions from the answer key, and
+   she logs, asks and looks ahead with the same code as the live worker.
+4. Plain code counts the mistakes ([practice-test.md](practice-test.md)). The fork is deleted, also when a step failed.
 
-The job is given a mail client that can read, make a label and put mail back, and nothing else. A test fails if the wake-up can load the code
-that trashes, which also asks for a matching approval.
+If a step fails, the run is marked "couldn't finish" with the reason, and nothing from it is used.
 
 ## Limits
 
-All in one settings file, with a test for each.
+All in one settings file, with a test for each. First values, changed only in a PR that says so.
 
 | Limit | First value |
 |---|---|
-| Steps Fleur may take in one try | 30 |
-| One tool result | 50 messages, 20,000 characters |
-| One message body sent to Fleur | 4,000 characters |
-| Spend on one full learning run | $8, then it stops as "couldn't finish" |
+| Steps Fleur may take in one task | 20 |
+| Receipts in one task | 20 |
+| One receipt's text sent to Fleur | 4,000 characters |
+| Memory results in one task | 10 |
+| Spend on Claude | $1 an hour, $5 a day, and $8 for one practice run, then it stops as "couldn't finish" |
 | Tries for a failed outside call | 3, with a growing wait, and never after a refusal |
-| Calls to the mail service in one job | 3,000 |
-| Messages in one copy | 20,000 |
-| Messages in one plan | 2,000 |
-| Unasked notes to the owner | 1 a day, except for a message put back |
-| Live runs by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 6 |
+| Calls to Composio in one job | 500 |
+| Calls to Pinecone in one job | 200 |
+| Notes in memory | 2,000 |
+| Her own follow-ups | 5 a day, never more often than hourly |
+| Unasked notifications | The 8 AM note, and one nudge after the quiet days |
+| Cells in one proposal | 50 |
+| Live demos by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 9 |
 
 ## What the browser may do
 
@@ -230,20 +294,20 @@ All in one settings file, with a test for each.
 site. Next puts small scripts inside each page, so each is allowed by its hash, worked out when the service starts. So restart it after every build, or the new page's scripts are refused. Fleur's drawing
 carries its own styles, so inline styles are allowed and inline scripts aren't. The `owner` service will allow one frame: our add-on's.
 
-What is open lives in the address (`?category=`, `?page=`, `?message=`), so Back works. An email is text in the page, never HTML,
-and links in it aren't clickable.
+What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works. Text from an email or a cell is text in the page, never HTML, and links in it aren't clickable.
 
 ## Signing in
 
 - `owner` sits on its own private Fly address. Fly checks the visitor before the request arrives (tested Dec 26).
-- Every request that changes something must also come from our own page: the worker's jobs are created only by a `POST` with a
+- Every request that changes something must also come from our own page: jobs are created only by a `POST` with a
   matching origin and a one-time form token.
-- Only our own add-on may show the owner's page inside a frame (spike 10).
-- There is one owner. Before a second person uses Hindsent it needs real accounts, and this page has to change first.
+- Only our own add-on may show the owner's page inside a frame, and only the add-on may ask for the 8 AM note (spike 5).
+- The iPhone web app is the owner site itself, added to the Home Screen and signed in through Fly inside it (spike 8).
+- There is one owner. Before a second person uses Fleur she needs real accounts, and this page has to change first
+  (build plan, open decision 2).
 
 ## What is still open
 
-| Question | Spike |
-|---|---|
-| Does the hourly wake-up finish and let the Sprite sleep? | 5 |
-| Does the owner's page work in Chrome's side panel? | 10 |
+The build plan's Phase 1 spikes 3 to 8: reading a real planner's shape, reading receipts in full and what a day costs in
+Composio calls, the 8 AM notification from the add-on, a fixed-time automation and her own schedule, deleting one
+memory, and the iPhone web app's sign-in, push and signing key.

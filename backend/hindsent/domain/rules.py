@@ -1,7 +1,8 @@
 """The rules Fleur hands in, the checks they must pass, and the plain code that runs them.
 
 docs/history-test.md, Rules. The same rules on the same copy always give the same answer. Rules that fail any check
-are refused whole. No message here repeats what a rule or an email said, apart from the names of known fields.
+are refused whole. No reason repeats what a rule or an email said: it names a rule by its place, never by the ID that
+Fleur gave it, which is for our own records and is never shown.
 """
 
 import json
@@ -94,7 +95,9 @@ class Mail:
         self.wrote_in = {m.thread for m in sent}
         # Without an address there is no telling who sent it, so no rule may touch it
         self.candidates = tuple(
-            _Facts(m, self) for m in copy.messages if m.direction == "received" and m.sender.address
+            _Facts(m, self)
+            for m in copy.messages
+            if m.direction == "received" and is_address(m.sender.address)
         )
 
     @cached_property
@@ -140,7 +143,24 @@ class _Facts:
 
 
 def _plain(text: str) -> str:
-    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+    """Small letters and single spaces, without the invisible characters that mail is full of."""
+    text = "".join(c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")
+    return " ".join(text.casefold().split())
+
+
+_QUOTES = frozenset('"“”„‟«»＂″')
+
+
+def _showable(text: str) -> bool:
+    """The owner reads phrases and addresses inside a sentence of ours. A quote mark could end the quoted part early,
+    and a control or direction character could hide or reorder words."""
+    return not any(c in _QUOTES or unicodedata.category(c)[0] == "C" or unicodedata.category(c) in ("Zl", "Zp")
+                   for c in text)  # fmt: skip
+
+
+def is_address(text: str) -> bool:
+    """Something, an @ and something, with no space in it. Anything else doesn't say who sent the message."""
+    return bool(re.fullmatch(r"[^\s@]+@[^\s@]+", text)) and _showable(text)
 
 
 def _any_phrase(phrases: Iterable[str]) -> Callable[[str], object]:
@@ -230,7 +250,9 @@ def _reasons(error: ValidationError) -> list[str]:
     known = {*RuleSet.model_fields, *Rule.model_fields, *When.model_fields}
     found = []
     for e in error.errors(include_input=False, include_url=False, include_context=False):
-        where = ".".join(str(p) if isinstance(p, int) or p in known else "(unknown)" for p in e["loc"])
+        where = ".".join(
+            str(p + 1) if isinstance(p, int) else p if p in known else "(unknown)" for p in e["loc"]
+        )
         found.append(f"{where or 'the rules'}: {e['type'].replace('_', ' ')}")
     return list(dict.fromkeys(found))[:20]
 
@@ -239,26 +261,30 @@ def _wrong(rules: RuleSet, mail: Mail) -> list[str]:
     found = []
     if len({r.id for r in rules.rules}) != len(rules.rules):
         found.append("two rules share an ID")
-    for rule in rules.rules:
+    for place, rule in enumerate(rules.rules, 1):
         used = rule.when.used()
         if not used:
-            found.append(f"{rule.id}: it has no condition")
+            found.append(f"rule {place}: it has no condition")
         elif rule.action == "trash" and not SAYS_WHAT & used.keys():
-            found.append(f"{rule.id}: a trash rule must name a sender, a category, bulk mail or words")
+            found.append(f"rule {place}: a trash rule must name a sender, a category, bulk mail or words")
         present = {
             "sender_is": lambda v: v.strip().casefold() in mail.senders,
             "sender_domain": lambda v: v.strip().casefold() in mail.domains,
             "subject_has_any": lambda v: any(map(_any_phrase([v]), (f.subject for f in mail.candidates))),
             "body_has_any": lambda v: any(map(_any_phrase([v]), (f.body for f in mail.candidates))),
         }
-        for name in present.keys() & used.keys():
+        for name in [n for n in used if n in present]:
+            odd = [i for i, value in enumerate(used[name], 1) if not _showable(value) or not _plain(value)]
+            if odd:
+                found.append(f"rule {place}: {name}: entry {odd[0]} has a quote mark or a hidden character")
+                continue
             missing = [i for i, value in enumerate(used[name], 1) if not present[name](value)]
             if missing:
-                found.append(f"{rule.id}: {name}: entry {missing[0]} isn't in this mailbox")
+                found.append(f"rule {place}: {name}: entry {missing[0]} isn't in this mailbox")
     known = {f.message.id for f in mail.candidates}
     if any(i not in known for i in rules.keep_messages):
         found.append("keep_messages: a message isn't in this mailbox")
-    return sorted(found)[:20]
+    return found[:20]
 
 
 # Running
@@ -314,12 +340,13 @@ _YES_NO = {
 
 
 def in_words(rule: Rule) -> str:
-    """The sentence the owner reads. Code writes it from the fields, so an email can't put words in Fleur's mouth."""
+    """The sentence the owner reads. Code writes it. Words that came from an email stand in quote marks, which they
+    can't close (`_showable`), or are a sender's address, which has no spaces."""
     said = []
     for name, value in rule.when.used().items():
         match name:
             case "sender_is" | "sender_domain":
-                said.append(f"from {_listed(value)}")
+                said.append(f"from {_listed([v.strip() for v in value])}")
             case "older_than_days":
                 said.append(f"older than {_days(value)}")
             case "newer_than_days":

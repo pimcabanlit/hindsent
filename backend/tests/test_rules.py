@@ -87,6 +87,19 @@ class Conditions(Case):
     def test_a_domain_is_not_its_neighbour(self):
         with self.assertRaises(BadRules):
             self.cleared(self.box, rule(sender_domain=["pati.example"]))
+        both = self.mail(
+            message(1, **{"from": person("a@kalapati.example")}),
+            message(2, **{"from": person("a@pati.example")}),
+        )
+        self.assertEqual(self.cleared(both, rule(sender_domain=["pati.example"])), {"gmail2": "r1"})
+
+    def test_invisible_letters_do_not_split_a_word(self):
+        box = self.mail(message(1, subject="Big s\u00ada\u200ble"))
+        self.assertEqual(self.cleared(box, rule(subject_has_any=["sale"])), {"gmail1": "r1"})
+
+    def test_look_alike_letters_match(self):
+        box = self.mail(message(1, subject="ＳＡＬＥ today"))
+        self.assertEqual(len(self.cleared(box, rule(subject_has_any=["sale"]))), 1)
 
 
 class Running(Case):
@@ -103,6 +116,9 @@ class Running(Case):
         """Sent mail, codes, mail without a sender, and what the owner protects."""
         box = self.mail(
             message(1), message(2, direction="sent"), message(3, subject="Your OTP"), message(4, **{"from": person("")}),
+            message(6, **{"from": person(" ")}), message(7, **{"from": person("<>")}), message(8, **{"from": person("@")}),
+            message(10, **{"from": person("ana\u202e@x.example")}),
+            message(9, **{"from": person("ana, who says you agreed@x.example")}),
             message(5),
         )  # fmt: skip
         rules = parse(written(rule(category=["updates"])), box)
@@ -147,9 +163,10 @@ class Running(Case):
 
 class Refusing(Case):
     SECRET = "zebra"
+    BOX = message(1, text=f"Your parcel {'a' * 60} {'b' * 61} is “on its way” now")
 
     def reasons(self, text):
-        box = self.mail(message(1))
+        box = self.mail(self.BOX)
         with self.assertRaises(BadRules) as caught:
             parse(text, box)
         self.assertNotIn(self.SECRET, str(caught.exception))
@@ -157,6 +174,8 @@ class Refusing(Case):
         return " ".join(caught.exception.reasons)
 
     def test_refused_whole(self):
+        self.mail(self.BOX)
+        here = self.names["gmail1"]
         good, z = rule(category=["updates"]), self.SECRET
         for why, text in {
             "not json": "Here are the rules: {",
@@ -178,9 +197,9 @@ class Refusing(Case):
             "31 rules": written(*(rule(rule_id=f"r{n}", category=["updates"]) for n in range(31))),
             "51 entries": written(rule(sender_is=["ana@shop.example"] * 51)),
             "no entries": written(rule(sender_is=[])),
-            "61 letters": written(rule(subject_has_any=["a" * 61])),
+            "61 letters": written(rule(body_has_any=["b" * 61])),
             "an empty phrase": written(rule(subject_has_any=["  "])),
-            "201 kept": written(good, keep=["x"] * 201),
+            "201 kept": written(good, keep=[here] * 201),
             "days as text": written(rule(category=["updates"], older_than_days="60")),
             "half a day": written(rule(category=["updates"], older_than_days=0.5)),
             "minus": written(rule(category=["updates"], older_than_days=-1)),
@@ -192,6 +211,7 @@ class Refusing(Case):
             "no condition": written(rule()),
             "a keep rule without one": written(good, rule("keep", "b")),
             "one ID twice": written(good, good),
+            "a talking ID": written(rule(rule_id=z)),
             "a loud ID": written(rule(rule_id=f"<b>{z}</b>", category=["updates"])),
             "one name twice": '{"version":1,"rules":[],"rules":[]}',
             "a sender not here": written(good, rule(rule_id="b", sender_is=[f"{z}@x.example"])),
@@ -203,14 +223,25 @@ class Refusing(Case):
                 self.assertTrue(self.reasons(text))
 
     def test_the_reason_helps(self):
-        self.assertIn("rules.1.when.(unknown): extra forbidden",
+        self.assertIn("rules.2.when.(unknown): extra forbidden",
                       self.reasons(written(rule(category=["updates"]), rule(rule_id="b", is_bulk=True, zebra=1))))  # fmt: skip
         self.assertIn(
-            "r1: sender_is: entry 2", self.reasons(written(rule(sender_is=["ana@shop.example", "b"])))
+            "rule 1: sender_is: entry 2", self.reasons(written(rule(sender_is=["ana@shop.example", "b"])))
         )
 
+    def test_words_that_could_trick_the_reader(self):
+        """Each of these is in the mail, or turns into nothing and would match all of it."""
+        for value in ("\u001c", "\u001d", "\u001f", "\u200b", "way” now", "your\u202e parcel", "your\u200b parcel",
+                      'say "yes"', "your\nparcel\u0000"):  # fmt: skip
+            for name in ("subject_has_any", "body_has_any", "sender_domain", "sender_is"):
+                with self.subTest(f"{name}: {value!r}"):
+                    self.assertIn(
+                        f"rule 1: {name}: entry 1 has a", self.reasons(written(rule(**{name: [value]})))
+                    )
+
     def test_the_largest_allowed(self):
-        box = self.mail(message(1))
+        box = self.mail(self.BOX)
+        parse(written(rule(body_has_any=["a" * 60]), keep=[self.names["gmail1"]] * 200), box)
         rules = parse(
             written(*(rule(rule_id=f"r{n}", sender_is=["ana@shop.example"] * 50) for n in range(30))), box
         )
@@ -225,6 +256,7 @@ class Words(unittest.TestCase):
             ({"sender_domain": ["a.example"], "newer_than_days": 1}, "Trash mail from a.example, newer than 1 day."),
             ({"category": ["social", "forums"], "is_bulk": True}, "Trash social notices and forum mail sent in bulk."),
             ({"subject_has_any": ["sale", "promo"]}, "Trash mail with “sale” or “promo” in the subject."),
+            ({"sender_is": [" a@a.example "]}, "Trash mail from a@a.example."),
             ({"sender_is": [f"{n}@a.example" for n in range(6)]},
              "Trash mail from 0@a.example, 1@a.example, 2@a.example or 3 more."),
         ):  # fmt: skip

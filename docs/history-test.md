@@ -93,7 +93,7 @@ always give the same answer.
 | `older_than_days`, `newer_than_days` | 0 to 3,650 | Its age at the cutoff |
 | `subject_has_any`, `body_has_any` | List of words or phrases | One appears as a whole word, ignoring capitals |
 | `has_reference_number` | Yes or no | It carries a booking, order or invoice number (Reference numbers, below) |
-| `mentions_later_date` | Yes or no | Its text gives a date after the cutoff |
+| `mentions_later_date` | Yes or no | Its subject or text names the cutoff day or a later one (Dates, below) |
 | `has_attachment` | Yes or no | It came with a file |
 | `owner_has_written_to_sender` | Yes or no | The owner wrote to that address before the cutoff |
 | `owner_replied_in_thread` | Yes or no | The owner wrote in that thread before the cutoff |
@@ -103,6 +103,7 @@ always give the same answer.
 - Every condition inside one rule must be true. A rule is one action, `trash` or `keep`.
 - **Keep always beats trash,** in any order. A message no rule matches is kept.
 - `keep_messages` can only protect single messages. There is no way to name a message to trash.
+- `id` is a short label for our records. It is never shown to the owner, and reasons name a rule by its place in the list.
 
 **What is refused, whole, with the reason shown**
 
@@ -110,12 +111,18 @@ always give the same answer.
   messages.
 - A trash rule with only an age, or with no condition. It must say something about the sender, category, bulk mark or words.
 - A sender, domain, phrase or message ID that isn't in the copy. Patterns (regular expressions) aren't offered.
+- A phrase, sender or domain with a quote mark, a hidden character or nothing readable in it.
 
 **The rules hold no free text from Fleur.** The sentence the owner reads ("Trash promotions older than 60 days that have no
-booking number") is written by code from the fields, so an email can't put words in Fleur's mouth.
+booking number") is written by code from the fields. Words that came from an email appear in it in two ways only: a phrase, always in
+quote marks that it can't close, or a sender's address or domain, which can't hold a space.
 
-**Never cleared, whatever the rules say:** mail the owner sent, drafts, and one-time codes and password resets. In the present
+**Never cleared, whatever the rules say:** mail the owner sent, drafts, mail without a proper sender address (`x@y`), and one-time codes and password resets. In the present
 check, also anything starred or carrying a label the owner made.
+
+**Dates** are read in these forms: "5 September 2026" or "September 5", "September 5-7" (both ends), "September 2026" (its last day),
+"2026-09-05", "05-SEP-2026" and "9/5/2026", also with hyphens or dots. A day without a year is the first such day that wasn't already 60 days past when the message arrived. One that can be
+read two ways counts if either is later. "Tomorrow", "until Sunday" and "within 30 days" aren't read.
 
 ## Signs of a need
 
@@ -128,12 +135,15 @@ Only cleared messages can be regrets. For each one, code looks in the window for
 | `number_used_by_machine` | Weak | A later automatic message repeats the number: a delivery update, a check-in reminder |
 
 - **Every cleared message with a sign counts,** even if another message with the same number was kept. That is the strict
-  choice. The page also says how many separate needs they belong to: "3 regrets, 1 need".
+  choice. The page also says how many separate needs they belong to: "3 regrets, 1 need". Messages in one conversation, or with the
+  same repeated number, are one need.
 - A message with both kinds of sign counts once, as strong. Its proof is the owner's first reply in the thread, or else the
   first message from a person that repeats the number, or else the first automatic one.
 - **Every regret links to the later message that proves it.** No proof, no regret.
 - Weak regrets are always shown, on their own line. They don't fail the test, because the later message may be all the owner
   needed.
+
+**No result without the whole window.** The count refuses to run if the mailbox was copied before the 90 days were over.
 
 **Automatic** means its headers mark it as list, bulk or auto-submitted mail, or the address begins with a word such as
 `noreply`, `no-reply`, `donotreply`, `notifications` or `mailer`.
@@ -144,9 +154,12 @@ Only cleared messages can be regrets. For each one, code looks in the window for
   ticket, tracking, receipt, claim, case, warranty, serial, policy.
 - **Shape:** 5 to 24 capital letters and digits, with at least one digit. Hyphens inside it are ignored, and so is a space
   between two parts that both hold a digit. After booking,
-  confirmation or PNR, six capital letters also count, because airlines use them.
-- **Not counted:** phone numbers, dates, years on their own, amounts of money and postal codes.
-- **Matching:** the later message must hold the same number as a whole word. It doesn't need a label.
+  confirmation or PNR, six capital letters also count, because airlines use them, unless the words beside them are in capitals too
+  ("BOOKING PROMO: FLY TO MANILA").
+- **Not counted:** phone numbers, dates, years, amounts of money and postal codes. A bare P is money only with a comma or
+  cents: "P1,500" is, "P48213" isn't.
+- **Matching:** the later message must hold the same number as a whole word, in capitals or not. It doesn't need a label. Six
+  letters without a digit match in capitals, or in small letters after booking, confirmation or PNR, because "manila" is a word.
 - **Too common:** a number found in more than 12 messages before the later one is an account or loyalty number. It is ignored,
   and listed as ignored.
 
@@ -160,7 +173,8 @@ One full run, on one rehearsal fork at a time:
 1. **First try.** Fleur gets the cut copy and hands in rules.
 2. **Count.** The main Sprite runs the rules and counts regrets in the window.
 3. **Show.** For each regret, up to 40, Fleur gets fixed fields: which of its rules cleared the message, which sign, how
-   many days later, and the later message's sender type and subject as quoted text.
+   many days after the cutoff, and the later message's sender type and subject as quoted text. If that later message is itself a
+   one-time code or a password reset, its subject is left out.
 4. **Second try,** from the same clean checkpoint, with those regrets and the lessons so far.
 5. **Lesson.** Code saves the difference: the rule before, the rule after, the signs that caused it. Fixed fields only.
 6. **Next cutoff,** starting from the rules so far.
@@ -204,7 +218,7 @@ All on the same periods, counted by the same code.
 | Name on the page | What it does |
 |---|---|
 | **Simple rule** | Trash promotions older than 365 days |
-| **90-day look-back** | For each bulk sender, look at the 90 days before the cutoff. If none of its messages there got a reply or had its number repeated, trash everything from it older than 90 days. This is our own version of checking a rule on recent mail, not any product's code |
+| **90-day look-back** | For each bulk sender, look at the 90 days before the cutoff. If none of its messages there got a reply or had its number repeated, trash everything from it older than 90 days. A sender with nothing in those 90 days is left alone, because nothing was checked. This is our own version of checking a rule on recent mail, not any product's code |
 | **Fleur without the test** | The same model, tools and limits, one try at the final cutoff, with no regrets and no lessons. Three runs. It sees three more months of mail than the frozen rules did, which favours it |
 
 If Fleur with the test isn't better than Fleur without it, the page says that.

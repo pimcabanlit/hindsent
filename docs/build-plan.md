@@ -381,6 +381,7 @@ The rules for every phase:
 2. **The rules language and its runner.** A strict format, checked on the way in. Unknown fields, actions or messages are
    refused.
    Done when: the same rules on the same copy always give the same plan, and a malformed one is refused whole.
+   **Status:** done on Dec 26. 40 kinds of bad answer are each refused whole, and no reason repeats a word from the answer.
 3. **Counting regrets.** The signs above, each with its later message. Numbers that appear all over the mailbox don't count.
    Done when: on mailbox A, every need our signs can detect is found, the ones they can't are listed as missed, and a plan that
    trashes only true junk scores zero.

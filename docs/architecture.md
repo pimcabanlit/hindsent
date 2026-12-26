@@ -71,8 +71,10 @@ backend/
       cutcopy.py    makes a cut copy
       codes.py      finds one-time codes and password resets
       threads.py    which messages belong to one conversation
+      numbers.py    finds reference numbers and dates in a text
       rules.py      the rules format, its checks and its runner
-      regrets.py    reference numbers and signs
+      periods.py    the cutoffs and the 90-day window
+      regrets.py    signs of a need, the count and the verdict
       baselines.py  the simple rule and the 90-day look-back
       plan.py       a plan and its fingerprint
       fleur.py      Fleur's lines and moods, as templates

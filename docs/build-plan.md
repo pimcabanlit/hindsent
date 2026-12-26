@@ -224,7 +224,8 @@ Rules for every phase:
    close them. Ask Pim before deleting the fork `hindsent-rehearsal-fork-learn` and the unfinished Composio connection.
    Done when: no open PR or leftover Sprite is waiting without a reason.
    **Status:** on Dec 26, with Pim's approval, the fork and the unfinished connection were deleted and
-   `GMAIL_UNTRASH_MESSAGE` left the Gmail connector's list (lock test rerun). PR 21 is brought up to date with main.
+   `GMAIL_UNTRASH_MESSAGE` left the Gmail connector's list (lock test rerun). PRs 21 and 22 are brought up to date
+   with main; merging both finishes the task.
 
 ### Phase 1: Spikes
 

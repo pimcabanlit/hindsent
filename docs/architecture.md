@@ -212,6 +212,9 @@ All in one settings file, with a test for each.
 | Steps Fleur may take in one try | 30 |
 | One tool result | 50 messages, 20,000 characters |
 | One message body sent to Fleur | 4,000 characters |
+| Money for one try | $2. An answer is made shorter to fit what is left |
+| Time for one try | 20 minutes |
+| Length of one conversation, and of one answer | 200,000 and 32,000 tokens |
 | Spend on one full learning run | $8, then it stops as "couldn't finish" |
 | Tries for a failed outside call | 3, with a growing wait, and never after a refusal |
 | Calls to the mail service in one job | 3,000 |

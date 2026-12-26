@@ -21,7 +21,7 @@ Read on Dec 26, 2026. The page changes daily, so check it again before relying o
 
 ## Status
 
-Documents, the code that writes practice mailbox A (`backend/practice/`), and the start of the app: a page that lists the practice inbox (`frontend/`) and the public service behind it (`backend/hindsent/`), and the mail module, the one part that can reach the demo inbox (`backend/hindsent/infrastructure/mail.py`). `docs/build-plan.md` holds the order of work and the status of each task;
+Documents, the code that writes practice mailbox A (`backend/practice/`), and the start of the app: a page that lists the practice inbox (`frontend/`) and the public service behind it (`backend/hindsent/`), and the mail module, the one part that can reach the demo inbox (`backend/hindsent/infrastructure/mail.py`), and the model module, the one part that calls Claude (`backend/hindsent/infrastructure/model.py`). `docs/build-plan.md` holds the order of work and the status of each task;
 update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 ## Key documents

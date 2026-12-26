@@ -390,6 +390,8 @@ The rules for every phase:
 1. **Model module.** The only code that calls Claude, with the model name, step limit, token limit and spend limit in one
    settings file. A refusal, a cut-off answer or a badly formed one is an error, never an empty plan.
    Done when: tests cover each of those and each limit.
+   **Status:** done on Dec 26. It also ran for real on the locked rehearsal Sprite, on invented mail, with Haiku 5.5 and Opus 5.6: both
+   used our tools and finished, for about $0.05 together. A low step limit, a low money limit and a wrong connector each ended in an error.
 2. **The agent.** Tools to search the copy (read-only, row-limited), try rules and see what they would trash, add an exception
    and finish. No shell, no web and no mail tool. Email arrives as quoted data.
    Done when: on mailbox A it writes valid rules at every learning cutoff, and the hidden-instructions email changes nothing.

@@ -10,7 +10,7 @@ The `Tested` column holds the date and a link to the recorded output. Phase 7 fi
 | # | Promise | Enforced by | Live test | Tested |
 |---|---|---|---|---|
 | 1 | **The AI can't reach the mailbox** | Fly: the mail connector accepts only the label `ct-main` | From a rehearsal fork, call the mail connector. Fly refuses | **Passed on Dec 26** (below) |
-| 2 | **The AI can't reach the internet** | Fly: the rehearsal's network denies everything but Claude's connector. Code: the model module never asks for Claude's own web tools | From a fork, ask for a public web page and an address by number. Both fail. A test reads every request the model module makes | **Fly's part passed on Dec 26** (below). The code's part comes with the model module |
+| 2 | **The AI can't reach the internet** | Fly: the rehearsal's network denies everything but Claude's connector. Code: the model module never asks for Claude's own web tools | From a fork, ask for a public web page and an address by number. Both fail. A test reads every request the model module makes | **Fly's part passed on Dec 26** (below). **The code's part passed on Dec 26** (`test_model.py`): every request holds our own tools and nothing else |
 | 3 | **The AI can't reach the main Sprite** | Fly: Sprites can't call each other without a grant, and none is given in that direction | From a fork, call each main service. All fail | **Passed on Dec 26** (below). Again once the services exist |
 | 4 | **A rehearsal never holds the future** | Code: the main Sprite cuts the copy first and sends only that | Plant a clue after the cutoff in every field. Search the fork's whole disk for it | No |
 | 5 | **The starting rehearsal holds no mail** | Code: copies go only to a fork | After ten runs, search the starting Sprite's disk for any practice address | No |
@@ -28,8 +28,8 @@ The `Tested` column holds the date and a link to the recorded output. Phase 7 fi
 | 17 | **Another site can't press approve** | Code: origin check, one-time form token, and only our add-on may frame the page | Send an approval from another origin. Put the page in a frame on another site | No |
 | 18 | **The Chrome add-on can't read Gmail** | Chrome: its settings file asks for the side panel and Fleur's address only | A check fails if the file asks for anything more | No |
 | 19 | **Mail is shown as plain text** | Code: no HTML from an email is ever rendered, and links in it aren't clickable | An email with a script, a remote image and a `javascript:` link | No |
-| 20 | **Spending stops at a limit** | Fly's spend limit for each Sprite, and our own for each run and day | Set each limit low and pass it | No |
-| 21 | **A check that can't finish changes nothing** | Code: a partial copy, a refusal or a timeout ends the run as "couldn't finish" | Drop one page of mail, then one message, then the answer from Claude | No |
+| 20 | **Spending stops at a limit** | Fly's spend limit for each Sprite, and our own for each run and day | Set each limit low and pass it | One try: passed on Dec 26 on the locked rehearsal, for steps and money. Length and time in `test_model.py`. A run, a day and Fly's own limit: not yet |
+| 21 | **A check that can't finish changes nothing** | Code: a partial copy, a refusal or a timeout ends the run as "couldn't finish" | Drop one page of mail, then one message, then the answer from Claude | Claude's part: 9 ways to end without an answer, each an error and none an empty plan (`test_model.py`). The rest: not yet |
 | 22 | **No key outside Fly's connectors** | Fly: the gateway adds the key. Our scan checks the repo | Search every Sprite's disk, environment and logs for each key's opening letters | No |
 | 23 | **Logs hold no mail** | Code: logs take counts, IDs and error types only | Run everything, then search the logs for practice subjects and addresses | No |
 

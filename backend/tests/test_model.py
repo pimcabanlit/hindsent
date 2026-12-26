@@ -166,8 +166,22 @@ class Limits(Case):
         self.assertLess(0.24 + 20_000 * 5 / 1e6 + second * 20 / 1e6, 0.5)
 
     def test_time(self):
-        now = iter(range(0, 10_000, 4))
-        self.assertEqual(self.fault(self.LOOKING, clock=lambda: next(now), seconds_max=30).reason, "too_slow")
+        """A slow tool: the next request is never sent. A slow answer: it is dropped halfway."""
+        now = [0.0]
+
+        def slow(given):
+            now[0] += 100
+            return "found"
+
+        tools = (Tool("look", "Looks.", Look, slow), TOOLS[1])
+        fault = self.fault(self.LOOKING, DONE, tools=tools, clock=lambda: now[0], seconds_max=100)
+        self.assertEqual((fault.reason, len(self.fake.requests), fault.used.steps), ("too_slow", 1, 1))
+        self.assertFalse(fault.used.last_step_uncounted)
+
+        ticks = iter(range(0, 10_000, 4))
+        fault = self.fault(DONE, clock=lambda: next(ticks), seconds_max=15)
+        self.assertEqual((fault.reason, len(self.fake.requests)), ("too_slow", 1))
+        self.assertTrue(fault.used.last_step_uncounted)  # what it cost isn't known
 
     def test_every_answer_is_paid_for(self):
         """A fallback model's part is priced as that model, and named."""
@@ -196,7 +210,7 @@ class Requests(Case):
     def test_only_our_own_tools_are_ever_asked_for(self):
         """Claude's own tools could reach the web from a locked Sprite. Nothing but these fields may be sent."""
         for name in ("claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"):
-            self.go(Limits.LOOKING, answer(says("hm"), stop="end_turn"), DONE, name=name)
+            self.go(Limits.LOOKING, answer(says("hm"), stop="end_turn"), DONE, name=name, effort="low")
             self.assertEqual(len(self.fake.requests), 3)
             for body in copy.deepcopy(self.fake.requests):
                 fallbacks = body.pop("fallbacks", None)
@@ -214,7 +228,7 @@ class Requests(Case):
                         "stream",
                     },
                 )
-                self.assertEqual(body["model"], name)
+                self.assertEqual((body["model"], body["output_config"]), (name, {"effort": "low"}))
                 self.assertEqual([t["name"] for t in body["tools"]], ["look", "hand_in"])
                 for tool in body["tools"]:
                     self.assertEqual(

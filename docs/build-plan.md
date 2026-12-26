@@ -319,7 +319,7 @@ The rules for every phase:
    Sprites, services, modules, tables and the plan format) and `safety.md` (each safety rule, what enforces it, and its live
    test).
    Done when: the docs are merged, `CLAUDE.md` lists them, and the two practice mailboxes can be written from them alone.
-   **Status:** written on Dec 26, waiting for Pim to merge.
+   **Status:** done on Dec 26.
 2. **Spikes** (after 4 PM). Answer each question in the Spike log with what was run and a date. They settle the architecture
    before code depends on it.
    1. Does Fly's built-in Composio connector take our key? If not, does the Custom API connector? Does the allowed list
@@ -521,7 +521,7 @@ are planned, not casual. Before Phase 4, Pim sets a monthly spend limit in the C
 |---|---|
 | Fly's built-in Composio connector rejects valid keys, as another entrant reported | Spike 1 tries it first. The fallback is a Custom API connector ([fly-notes.md](fly-notes.md)) |
 | Denying all traffic also cuts off Claude | Spike 3. Allow only the gateway address, then repeat the safety tests |
-| Composio's shared Google sign-in doesn't allow Trash | Create our own Google app. In test mode, access expires after seven days, so reconnect just before judging |
+| Google lets Composio's shared app ask only for full mail access, which includes permanent deletion (found Dec 26) | On the demo inbox, Fly's allowed list is the lock, tested before any mail is loaded ([safety.md](safety.md)). For a real inbox, create our own Google app with `gmail.modify`. In test mode its access is said to expire after seven days |
 | Service grants can't create forks | A Fly token limited to rehearsal Sprites, held by the main Sprite only and never sent to a fork |
 | The history test doesn't make the agent better | We find out in Phase 4, not at the end. Publish it, and change the claim to what the test shows |
 | Too few regrets to mean anything | Several cutoffs, three runs, and counts rather than percentages. Say how many traps were planted |
@@ -576,7 +576,7 @@ The answers to Phase 1, task 2, with what was run. Nothing has been run yet. The
 
 | Spike | Date | What was run | Answer |
 |---|---|---|---|
-| 1. Composio connector | | | Docs: the gateway can allow exact paths, and Composio puts the action's name in the path |
+| 1. Composio connector | Dec 26, started | In Composio's Playground: `GMAIL_GET_PROFILE`, then `GMAIL_DELETE_MESSAGE` with an ID that doesn't exist, with our eight actions in its Execution Allowlist | **Composio's own list doesn't block.** The profile came back, and the delete reached Gmail (404, nothing deleted). Fly's list is still to be tested. Docs: the gateway can allow exact paths, and Composio puts the action's name in the path |
 | 2. Dates, trash and restore | | | Docs: `GMAIL_INSERT_MESSAGE` accepts `internalDateSource: dateHeader`, and `GMAIL_BATCH_MODIFY_MESSAGES` takes up to 1,000 messages and confirms only that the request was accepted |
 | 3. All traffic denied | | | Fly's docs don't say whether the gateway still answers |
 | 4. Forks through a service grant | | | Docs: `sprite.create`, `sprite.fork`, `sprite.restore` and `sprite.destroy` can be granted by label |

@@ -295,6 +295,10 @@ CODES = [
     ("Join code", "Your household invite. Use security code 908172"),
 ]
 NOT_CODES = [
+    ("Confirmation code 88123 for your hotel", "See you on Friday."),
+    ("Reminder", "Never share your PIN with anyone. Our branch number is 48213."),
+    ("Hi po", "48213"),
+    ("Verify", "48213?"),
     ("Your statement is ready", "We never ask for your password by email. Never share your OTP or PIN."),
     ("20% off", "Use promo code SAVE2026 at checkout."),
     ("Gift for you", "Your voucher code is KAPE50X."),

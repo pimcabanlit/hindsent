@@ -107,7 +107,7 @@ def is_code(subject: str, text: str) -> bool:
         return True
     whole = f"{subject} . {text}"
     calm = WARNING.sub(" ", whole)  # what is left when the warnings are gone
-    if re.fullmatch(rf"\W*{DIGITS}\W*", text):  # nothing but a number
+    if re.fullmatch(rf" ?{DIGITS}\.? ?", text) and re.search(rf"{MAY_BE_ONE}|{GETTING_IN.pattern}", subject):
         return True
     if ASKED_FOR.search(calm) and GETTING_IN.search(calm):
         return True

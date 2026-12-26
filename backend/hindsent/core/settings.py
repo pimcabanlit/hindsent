@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="HINDSENT_", extra="ignore")
 
     data_dir: Path = ROOT / "data"  # git-ignored
+    site_dir: Path = ROOT / "frontend" / "out"  # written by `npm run build`, git-ignored
     page_size_max: int = 100
 
     @property

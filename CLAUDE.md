@@ -21,7 +21,7 @@ Read on Dec 26, 2026. The page changes daily, so check it again before relying o
 
 ## Status
 
-Documents, the code that writes practice mailbox A (`backend/practice/`), and the start of the app: the public API that lists the practice inbox (`backend/hindsent/`). No pages yet. `docs/build-plan.md` holds the order of work and the status of each task;
+Documents, the code that writes practice mailbox A (`backend/practice/`), and the start of the app: a page that lists the practice inbox (`frontend/`) and the public service behind it (`backend/hindsent/`). `docs/build-plan.md` holds the order of work and the status of each task;
 update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 ## Key documents
@@ -168,7 +168,7 @@ Run from the repo's root with Node 24 or later (`.nvmrc`). Keep this list curren
 app code, and so do their checks in `.github/workflows/checks.yml`.
 
 ```
-node check.mjs                                     # every check below, in one go. Needs uv and gitleaks
+node check.mjs                                     # every check below, in one go. Needs uv, gitleaks and `npm ci` in frontend/
 node .claude/hooks/block-secrets.mjs --self-test   # the hook catches fake keys and allows normal text
 node .claude/hooks/block-secrets.mjs --scan        # no key and no real mailbox address in any tracked file
 gitleaks git --redact --no-banner .                # keys in the full history, as CI would check. To install:
@@ -183,5 +183,13 @@ python -m unittest discover -s tests -t .          # all tests. One: python -m u
 python -m practice.make --out DIR                  # writes practice mailbox A outside the repo; --record updates its hashes
 python -m practice.check DIR                       # compares the answer key with the text, and checks the minimums
 python -m hindsent.services.load_practice DIR      # loads that mailbox into data/practice.db, without the answers
-uvicorn hindsent.services.public:app --factory     # the public API on port 8000. HINDSENT_DATA_DIR moves the data folder
+uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
+```
+
+From `frontend/`, after `npm ci`:
+
+```
+npm run lint && npm run typecheck                  # style and types. Lint refuses HTML from a string, apart from Fleur's drawing
+npm run build                                      # writes the page to frontend/out, which the public service hands out
+npm run dev                                        # the page on port 3000 while developing. Start the public API first
 ```

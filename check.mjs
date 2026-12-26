@@ -1,4 +1,4 @@
-// Runs every check: `node check.mjs` from anywhere in the repo. It stops at nothing, then lists what failed.
+// Runs every check: `node check.mjs` from anywhere in the repo, after `npm ci` in frontend/. It stops at nothing, then lists what failed.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,11 +15,19 @@ const checks = [
   ["Backend style", "backend", [...uv, "ruff", "check", "."]],
   ["Backend format", "backend", [...uv, "ruff", "format", "--check", "."]],
   ["Backend tests", "backend", [...uv, "python", "-m", "unittest", "discover", "-s", "tests", "-t", "."]],
+  ["Page style", "frontend", ["npm", "run", "-s", "lint"]],
+  ["Page types", "frontend", ["npm", "run", "-s", "typecheck"]],
+  ["Page builds", "frontend", ["npm", "run", "-s", "build"]],
 ];
 
 const results = checks.map(([name, folder, [command, ...args]]) => {
   console.log(`\n== ${name}`);
-  const { status, error } = spawnSync(command, args, { cwd: join(root, folder), stdio: "inherit" });
+  const { status, error } = spawnSync(command, args, {
+    cwd: join(root, folder),
+    stdio: "inherit",
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },
+    shell: process.platform === "win32" && command === "npm", // npm is a script there, not a program
+  });
   if (error?.code === "ENOENT") return [name, `NOT RUN: ${command} isn't installed`];
   return [name, status === 0 ? "ok" : "FAILED"];
 });

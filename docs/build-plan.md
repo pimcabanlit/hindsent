@@ -385,8 +385,26 @@ The rules for every phase:
 3. **Counting regrets.** The signs above, each with its later message. Numbers that appear all over the mailbox don't count.
    Done when: on mailbox A, every need our signs can detect is found, the ones they can't are listed as missed, and a plan that
    trashes only true junk scores zero.
+   **Status:** done on Dec 26. In all four periods the signs found are the ones in the answer key, each with the same later message.
+   Needs that no sign can show are listed, and clearing only junk (over 2,000 messages) gives no regret.
 4. **Baselines and results.** The simple rule, the 90-day preview, and a table of cleared against regrets for each period.
    Done when: both baselines have results on every period, and the numbers match a count made by hand on 20 messages.
+   **Status:** done on Dec 26. `python -m practice.results` prints the table, and the 20 messages are in `test_regrets.py`. On
+   mailbox A:
+
+   | Period | Rule | Candidates | Cleared | Strong regrets | Weak regrets | Needed, but no sign shows it |
+   |---|---|---|---|---|---|---|
+   | Learn 1 | Simple rule | 2,224 | 0 | 0 | 0 | 0 |
+   | | 90-day look-back | 2,224 | 1,273 | 0 | 2 | 1 |
+   | Learn 2 | Simple rule | 2,839 | 197 | 0 | 0 | 0 |
+   | | 90-day look-back | 2,839 | 1,769 | 0 | 1 | 0 |
+   | Learn 3 | Simple rule | 3,487 | 492 | 0 | 0 | 0 |
+   | | 90-day look-back | 3,487 | 2,261 | 0 | 1 | 2 |
+   | Final | Simple rule | 4,158 | 807 | 0 | 0 | 0 |
+   | | 90-day look-back | 4,158 | 2,827 | 2 | 2 | 0 |
+
+   The look-back is a strong rival: it clears a lot, and only the final period shows its strong regrets. Mailbox A starts on Jan 1,
+   2025, so the simple rule has nothing to clear in Learn 1.
 
 ### Phase 4: The agent and the forks
 

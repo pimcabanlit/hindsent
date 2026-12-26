@@ -21,7 +21,7 @@ Read on Dec 26, 2026. The page changes daily, so check it again before relying o
 
 ## Status
 
-Documents, the code that writes practice mailbox A (`backend/practice/`), and the start of the app: a page that lists the practice inbox (`frontend/`) and the public service behind it (`backend/hindsent/`), and the mail module, the one part that can reach the demo inbox (`backend/hindsent/infrastructure/mail.py`), and the model module, the one part that calls Claude (`backend/hindsent/infrastructure/model.py`). `docs/build-plan.md` holds the order of work and the status of each task;
+Documents, the code that writes practice mailbox A (`backend/practice/`), and the start of the app: a page that lists the practice inbox (`frontend/`) and the public service behind it (`backend/hindsent/`), the mail module, the one part that can reach the demo inbox (`backend/hindsent/infrastructure/mail.py`), the model module, the one part that calls Claude (`backend/hindsent/infrastructure/model.py`), and the history test: the cut copy, the rules and the count of regrets (`backend/hindsent/domain/`). `docs/build-plan.md` holds the order of work and the status of each task;
 update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 ## Key documents
@@ -183,6 +183,7 @@ ruff check . && ruff format --check .              # style and common mistakes
 python -m unittest discover -s tests -t .          # all tests. One: python -m unittest tests.test_practice_mailbox
 python -m practice.make --out DIR                  # writes practice mailbox A outside the repo; --record updates its hashes
 python -m practice.check DIR                       # compares the answer key with the text, and checks the minimums
+python -m practice.results DIR                     # what the two plain rules clear and regret there, as a table. Paste it in the PR
 python -m hindsent.services.load_practice DIR      # loads that mailbox into data/practice.db, without the answers
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 ```

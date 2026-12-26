@@ -246,12 +246,16 @@ class Limits(Case):
             self.LOOKING, tools=(Tool("look", "x" * 3_000, Look, look), TOOLS[1]), prompt_tokens_max=1_000
         )
         self.assertEqual((fault.reason, fault.used.steps), ("too_long", 0))  # stopped before it is sent
+        fault = self.fault(answer(says("hi"), stop="end_turn", new=950, out=40), prompt_tokens_max=1_000)
+        self.assertEqual((fault.reason, fault.used.steps), ("too_long", 1))  # our reminder counts too
 
     def test_money(self):
         """Never more than the limit, even if the next answer is as long as it may be."""
         fault = self.fault(answer(calls("look", {"words": "a"}), new=100_000, out=20_000), dollars_max=1.0)
         self.assertEqual((fault.reason, fault.used.steps), ("too_expensive", 1))
         self.assertAlmostEqual(fault.used.dollars, 0.8)
+        fault = self.fault(DONE, dollars_max=0.02)  # it pays for some answer, but only a cut-off one
+        self.assertEqual((fault.reason, fault.used.steps), ("too_expensive", 0))
         self.go(answer(calls("look", {"words": "a"}), new=10_000, out=10_000), DONE, dollars_max=0.5)
         first, second = (r["max_tokens"] for r in self.fake.requests)
         self.assertLess(second, first)

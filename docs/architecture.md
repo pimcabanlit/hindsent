@@ -69,8 +69,12 @@ backend/
     domain/       plain code, no network and no database
       mailbox.py    message shapes
       cutcopy.py    makes a cut copy
+      codes.py      finds one-time codes and password resets
+      threads.py    which messages belong to one conversation
+      numbers.py    finds reference numbers and dates in a text
       rules.py      the rules format, its checks and its runner
-      regrets.py    reference numbers and signs
+      periods.py    the cutoffs and the 90-day window
+      regrets.py    signs of a need, the count and the verdict
       baselines.py  the simple rule and the 90-day look-back
       plan.py       a plan and its fingerprint
       fleur.py      Fleur's lines and moods, as templates
@@ -213,10 +217,10 @@ All in one settings file, with a test for each.
 | One tool result | 50 messages, 20,000 characters |
 | One message body sent to Fleur | 4,000 characters |
 | Money for one try | $2. An answer is made shorter to fit what is left |
-| Time for one try | 20 minutes |
+| Time for one try | 20 minutes, even in the middle of an answer |
 | Length of one conversation, and of one answer | 200,000 and 32,000 tokens |
 | Spend on one full learning run | $8, then it stops as "couldn't finish" |
-| Tries for a failed outside call | 3, with a growing wait, and never after a refusal |
+| Tries for a failed outside call | 3, with a growing wait, and never after a refusal. For Claude, only when it was too busy to start, because anything later may have been paid for |
 | Calls to the mail service in one job | 3,000 |
 | Messages in one copy | 20,000 |
 | Messages in one plan | 2,000 |

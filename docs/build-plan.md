@@ -376,14 +376,35 @@ The rules for every phase:
 1. **Cut copies.** Cut at a date and keep only what was fixed on arrival: sender, subject, body, date and Gmail's category.
    Read marks, stars, labels added later, thread totals and later replies are dropped. One-time codes and password-reset mail are left out.
    Done when: a test plants a clue from after the cutoff in every field of a message, and none of it survives.
+   **Status:** done on Dec 26. On mailbox A, each copy has the same bytes with and without the later mail, and all 60 codes are
+   taken out with no other message.
 2. **The rules language and its runner.** A strict format, checked on the way in. Unknown fields, actions or messages are
    refused.
    Done when: the same rules on the same copy always give the same plan, and a malformed one is refused whole.
+   **Status:** done on Dec 26. 40 kinds of bad answer are each refused whole, and no reason repeats a word from the answer.
 3. **Counting regrets.** The signs above, each with its later message. Numbers that appear all over the mailbox don't count.
    Done when: on mailbox A, every need our signs can detect is found, the ones they can't are listed as missed, and a plan that
    trashes only true junk scores zero.
+   **Status:** done on Dec 26. In all four periods the signs found are the ones in the answer key, each with the same later message.
+   Needs that no sign can show are listed, and clearing only junk (over 2,000 messages) gives no regret.
 4. **Baselines and results.** The simple rule, the 90-day preview, and a table of cleared against regrets for each period.
    Done when: both baselines have results on every period, and the numbers match a count made by hand on 20 messages.
+   **Status:** done on Dec 26. `python -m practice.results` prints the table, and the 20 messages are in `test_regrets.py`. On
+   mailbox A:
+
+   | Period | Rule | Candidates | Cleared | Strong regrets | Weak regrets | Needed, but no sign shows it |
+   |---|---|---|---|---|---|---|
+   | Learn 1 | Simple rule | 2,224 | 0 | 0 | 0 | 0 |
+   | | 90-day look-back | 2,224 | 1,273 | 0 | 2 | 1 |
+   | Learn 2 | Simple rule | 2,839 | 197 | 0 | 0 | 0 |
+   | | 90-day look-back | 2,839 | 1,769 | 0 | 1 | 0 |
+   | Learn 3 | Simple rule | 3,487 | 492 | 0 | 0 | 0 |
+   | | 90-day look-back | 3,487 | 2,261 | 0 | 1 | 2 |
+   | Final | Simple rule | 4,158 | 807 | 0 | 0 | 0 |
+   | | 90-day look-back | 4,158 | 2,827 | 2 | 2 | 0 |
+
+   The look-back is a strong rival: it clears a lot, and only the final period shows its strong regrets. Mailbox A starts on Jan 1,
+   2025, so the simple rule has nothing to clear in Learn 1.
 
 ### Phase 4: The agent and the forks
 
@@ -536,7 +557,7 @@ are planned, not casual. Before Phase 4, Pim sets a monthly spend limit in the C
 | Too few regrets to mean anything | Several cutoffs, three runs, and counts rather than percentages. Say how many traps were planted |
 | "You wrote the mailbox, so of course it works" | Sealed mailbox B, its hash committed before the agent existed, and results published as they are |
 | Something from the future leaks into the past copy | The planted-clue test in Phase 3, task 1, and a starting Sprite that holds no mail |
-| Claude declines a phishing-style email | Treat it as an error, turn on the API's fallback model, and leave that message alone |
+| Claude declines a phishing-style email | The attempt ends as an error, and no rules come from it. The API could hand the rest to another model, but we leave that off: the rules must come from the model that the results name |
 | A live run is too slow for a judge | Show each step as it happens, keep a recorded run ready, and shrink the live mailbox before cutting the test |
 | Fleur looks like decoration on a cleaner | The sweater is drawn from real lessons, and each patch opens its proof. If the drawing takes more than half a day, ship a simpler one |
 | Judges think it is another sandbox or inbox cleaner | Lead with the one message it got wrong and the later proof. Isolation comes second |

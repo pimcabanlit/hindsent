@@ -2,7 +2,7 @@
 
 What Hindsent relies on about Fly.io Sprites 2. Read on Dec 26, 2026 from
 [`superfly/sprites-docs`](https://github.com/superfly/sprites-docs) at commit `73e72ce` (published at
-https://docs.fly.io/sprites/). **Nothing here has been tried on our own Sprites yet.** When a spike confirms or
+https://docs.fly.io/sprites/). **Only the lines marked "tested" have been tried on our own Sprites.** When a spike confirms or
 contradicts a line, write that next to it with the date.
 
 ## Forks
@@ -28,14 +28,20 @@ Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/inte
 
 - A Sprite calls `http://sprite.internal/v1/gateway/<provider>/<connection_id>/<path>` with no `Authorization` header.
   The gateway knows the Sprite and adds the key.
-- A connector with no policy refuses every Sprite. A policy matches a name prefix, labels (the Sprite must carry **all**
+- A connector with no policy refuses every Sprite (tested Dec 26). A policy matches a name prefix, labels (the Sprite must carry **all**
   of them), or everyone.
 - Allowed and blocked endpoint lists can be set only through the Connectors API, not the dashboard. A pattern is an
   exact path or a prefix ending in `*`. Blocks are checked first. Once an allowed list exists, everything else is
   refused, so **we use an allowed list for mail**, not a list of things to block.
 - `sprite-env connectors find <name>` inside a Sprite shows what it can use, and why not.
 - A request body can be at most 32 MB.
-- **Test Composio's connector first.** Another entrant's
+- **Setting a policy:** `PUT /v1/oauth/connections/<id>` with `{"access_policy": {"sprite_labels": [...], "allowed_endpoints": [...]}}`. It
+  replaces the whole policy. The address for custom APIs, `/v1/oauth/connections/custom_api/<id>`, answers normally but **ignores the
+  policy**, so always read it back (tested Dec 26).
+- **We use a Custom API connector for Composio, not the ready-made one** (tested Dec 26). The ready-made **Composio Tools** connector takes our key
+  but refuses any body that holds `user_id` (403, "request is not supported by this connector"). Composio refuses the call without it (error
+  1811). On a Custom API connector, allowed paths are relative to its base URL, such as `/GMAIL_GET_PROFILE`, and match exactly.
+- Another entrant's
   [README](https://github.com/Maheswar-Sah00/plus-one) (read Dec 26) says Fly's built-in Composio connector rejected
   valid keys. Theirs works as a **Custom API** connector with base URL `https://backend.composio.dev` and the key in the
   `x-api-key` header. The tool's name is in the path (`/api/v3.1/tools/execute/<TOOL>`), so an allowed list can permit

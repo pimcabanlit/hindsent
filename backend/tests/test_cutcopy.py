@@ -9,8 +9,11 @@ from hindsent.domain.codes import is_code
 from hindsent.domain.cutcopy import CutMessage, cut, is_bulk
 from hindsent.domain.mailbox import Message
 from hindsent.domain.threads import threads
+from hindsent.infrastructure.mail_shape import read
 from practice.engine import CUTOFFS
 from practice.make import make
+
+from .fake_gmail import FakeGmail
 
 CUTOFF = datetime.fromisoformat("2026-09-01T00:00:00+08:00")
 KEY = b"0" * 32
@@ -53,6 +56,32 @@ class NoFuture(unittest.TestCase):
         late = message(9, 0, **clues)
         self.assertEqual(data([early[0], late, *early[1:]]), before)
         self.assertNotIn(CLUE.encode(), before)
+
+    def test_a_clue_in_what_gmail_sends(self):
+        """The same, from Gmail's own answer. Labels, the preview line and the counts are as they are today."""
+
+        def bytes_of(late_mail, *labels, **today):
+            gmail = FakeGmail()
+            for number, when in enumerate(("20 Aug", "30 Aug", *(["2 Sep"] if late_mail else [])), 1):
+                gmail.add(
+                    f"From: Ana <ana@x.example>\nTo: mika.reyes@example.com\nSubject: Letter {number}\n"
+                    f"Message-ID: <{number}@x.example>\nIn-Reply-To: <{number - 1}@x.example>\n"
+                    f"Date: {when} 2026 10:00:00 +0800\n\n{CLUE if number == 3 else 'Kumusta'}\n".encode(),
+                    "INBOX", "CATEGORY_UPDATES", *labels,
+                )  # fmt: skip
+            found = read([gmail.full(i, True) | {"threadId": "t1"} | today for i in gmail.mail])
+            self.assertEqual((len(found.messages), found.unreadable), (3 if late_mail else 2, ()))
+            return data([m.message for m in found.messages])
+
+        before = bytes_of(False)
+        self.assertNotIn(CLUE.encode(), before)
+        self.assertEqual(bytes_of(True), before)
+        self.assertEqual(bytes_of(True, "STARRED", "IMPORTANT", "UNREAD", f"Label_{CLUE}"), before)
+        now = {
+            name: CLUE
+            for name in ("preview", "snippet", "historyId", "sizeEstimate", "display_url", "messageText")
+        }
+        self.assertEqual(bytes_of(True, **now), before)
 
     def test_what_the_mailbox_knows_today_stays_behind(self):
         """Gmail's own IDs, and a header we turn into yes or no."""

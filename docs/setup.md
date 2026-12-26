@@ -62,11 +62,13 @@ The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`cla
 | `docs/design/fleur/` | Fleur's moving drawings, one SVG for each mood and one with two example patches |
 | `docs/design/*.png` | Drawings of an ordinary day and of Fleur beside Gmail |
 | `REVIEW.md` | What an AI reviewer must report, and the risk tiers |
+| `backend/practice/` | Writes practice mailbox A and its answer key, and checks them. Never copied to a rehearsal Sprite |
+| `backend/tests/` | Tests for everything in `backend/` |
 | `.claude/settings.json` | Permissions, the hook, the MCP servers it approves and Fly's plugin |
 | `.claude/hooks/block-secrets.mjs` | Blocks a write or command that holds a key, and a real mailbox address in the repo. Also scans the whole repo |
 | `.claude/skills/ui-ux-pro-max/` | Design search, copied from a pinned commit (its README has the source) |
 | `.mcp.json` | `composio-docs` (search Composio's docs), `shadcn` (find and add components), `next-devtools` (errors and routes from the running site). No keys |
-| `.github/workflows/checks.yml` | On every PR: gitleaks over the full history, the hook's self-test, the scan, and the config files |
+| `.github/workflows/checks.yml` | On every PR: gitleaks over the full history, the hook's self-test, the scan, the config files, and the backend's style and tests |
 | `.github/pull_request_template.md` | Summary, testing, risk, how to revert, review findings |
 | `.gitleaks.toml` | Gitleaks' default rules plus Composio keys |
 | `env.example` | The names of the few local secrets |
@@ -77,7 +79,7 @@ What loads in a cloud thread and what doesn't is in `CLAUDE.md`, under AI develo
 
 ## Before the repo goes public
 
-- Both checks pass when run by hand, with gitleaks reading the full history. Right after the switch, both jobs in
+- Every check passes when run by hand, with gitleaks reading the full history. Right after the switch, every job in
   `checks.yml` pass on `main` too: they have never run yet.
 - Pim has chosen a license. There is none yet, so nobody else may reuse the code.
 - `README.md` describes the app that exists.

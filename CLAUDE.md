@@ -30,8 +30,8 @@ cleaner's code, kept until the finance agent replaces it: practice mailbox A (`b
 account through Composio, and it carries over. `docs/build-plan.md` holds the order of work and the status of each task;
 update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
-`architecture.md`, `safety.md`, `setup.md` and `history-test.md` still describe the inbox cleaner until the second half
-of Phase 0, task 2 rewrites them. Where they differ from the build plan, the build plan wins.
+`history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
+any doc differs from the build plan, the build plan wins.
 
 ## Key documents
 
@@ -40,7 +40,8 @@ of Phase 0, task 2 rewrites them. Where they differ from the build plan, the bui
 | `docs/build-plan.md` | Decisions, open questions, how Fleur maps to a persistent agent, who Fleur is, phases, budget, risks, submission checklist, spike log. It wins over every other doc |
 | `docs/architecture.md` | Sprites, services, code layout, tables, approvals and their fingerprint, the main flows, limits |
 | `docs/safety.md` | Every safety promise, what enforces it, its live test and whether it has passed |
-| `docs/history-test.md` | The inbox cleaner's history test and its results on mailbox A. Its method becomes the practice test |
+| `docs/practice-test.md` | The practice test: what she sees at a cutoff, what plain code counts, the periods, baselines and both practice sets |
+| `docs/history-test.md` | The inbox cleaner's history test and its results on mailbox A, kept while its code is in the repo |
 | `docs/look-and-feel.md` | The chosen main screen, colours with their contrast, how Fleur writes, and every line Fleur says |
 | `docs/setup.md` | Accounts, connectors, one-time steps and what is in this repo |
 | `docs/fly-notes.md` | How Sprites, forks, connectors and tokens behave, with sources |

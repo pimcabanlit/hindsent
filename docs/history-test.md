@@ -1,5 +1,8 @@
 # The history test
 
+> **The inbox cleaner's test.** Fleur is now a personal finance agent ([build-plan.md](build-plan.md)). Her test is
+> [practice-test.md](practice-test.md), which reuses this method. This page stays while the inbox cleaner's code is in the repo.
+
 How Hindsent checks an inbox agent on past mail, in enough detail to write the code and the practice mailboxes from this
 page alone. The build plan gives the reasons (How the test works). Written on Dec 26, 2026, before the mailboxes, the
 agent and the code that counts.

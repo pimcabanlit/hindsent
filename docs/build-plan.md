@@ -15,8 +15,8 @@ log at the end holds what was measured, with dates.
   (Spike log). The code that already exists was written for the inbox cleaner. What carries over is in "What we keep".
 - **How to read marks in this plan:** *to confirm* is a guess waiting for Pim. *Not tested* is a plan, not a result.
 
-The other docs (`architecture.md`, `safety.md`, `setup.md`, `history-test.md`) still describe the inbox cleaner until
-Phase 0 rewrites them. Where they differ from this plan, this plan wins. Fly's behaviour is in
+`history-test.md` and the drawings in `docs/design/` still describe the inbox cleaner, and stay while its code does.
+Where any doc differs from this plan, this plan wins. Fly's behaviour is in
 [fly-notes.md](fly-notes.md), and the guardrails are in [CLAUDE.md](../CLAUDE.md). Update a task's status in the same PR
 that finishes it.
 
@@ -215,9 +215,10 @@ Rules for every phase:
 ### Phase 0: Reset the docs
 
 1. **This plan.** Done when: Pim has merged it.
-2. **Rewrite the guide docs** for Fleur: `CLAUDE.md`, `REVIEW.md`, `architecture.md`, `safety.md`, `setup.md`, and
-   `history-test.md` renamed `practice-test.md`. One PR each, or two at most.
+2. **Rewrite the guide docs** for Fleur: `CLAUDE.md`, `REVIEW.md`, `architecture.md`, `safety.md`, `setup.md`, and a new
+   `practice-test.md`. `history-test.md` stays, marked as the inbox cleaner's, while its code is in the repo.
    Done when: no doc describes trashing email as the product, and each guardrail names what enforces it.
+   **Status:** written on Dec 26 in two PRs: `CLAUDE.md` and `REVIEW.md` first, then the rest.
 3. **Tidy what's open.** PR 21 (connector limits) and PR 22 (model module) are useful as they are; rebase and merge or
    close them. Ask Pim before deleting the fork `hindsent-rehearsal-fork-learn` and the unfinished Composio connection.
    Done when: no open PR or leftover Sprite is waiting without a reason.

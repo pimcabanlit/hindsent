@@ -31,7 +31,13 @@ class FakeGmail:
     def __init__(self, address="demo@example.com"):
         self.address = address
         self.mail: dict[str, dict] = {}
-        self.labels = {"INBOX": "INBOX", "TRASH": "TRASH", "UNREAD": "UNREAD", "STARRED": "STARRED"}
+        self.labels = {
+            "INBOX": "INBOX",
+            "TRASH": "TRASH",
+            "UNREAD": "UNREAD",
+            "STARRED": "STARRED",
+            "SPAM": "SPAM",
+        }
         self.labels |= {
             f"CATEGORY_{c}": f"CATEGORY_{c}" for c in ("PROMOTIONS", "UPDATES", "SOCIAL", "FORUMS")
         }
@@ -88,11 +94,15 @@ class FakeGmail:
         assert set(a) <= {
             "query", "max_results", "page_token", "ids_only", "include_payload", "include_spam_trash",
         }  # fmt: skip
-        after = int(a["query"].removeprefix("after:")) if a.get("query") else 0
+        query = a.get("query", "").split()
+        assert all(q == "-in:drafts" or q.startswith("after:") for q in query)
+        after = max((int(q.removeprefix("after:")) for q in query if q.startswith("after:")), default=0)
+        hidden = set() if a.get("include_spam_trash") else {"TRASH", "SPAM"}
+        hidden |= {"DRAFT"} if "-in:drafts" in query else set()
         ids = [
             i
             for i, m in sorted(self.mail.items(), key=lambda x: x[1]["when"], reverse=True)
-            if m["when"].timestamp() > after and (a.get("include_spam_trash") or "TRASH" not in m["labels"])
+            if m["when"].timestamp() > after and not hidden & m["labels"]
         ]
         start = int(a.get("page_token") or 0)
         page, more = ids[start : start + size], start + size < len(ids)
@@ -123,7 +133,11 @@ class FakeGmail:
             return failed(400, '{"error": {"code": 400, "message": "labelId not found"}}')
         for number in a["messageIds"]:
             if number in self.mail:
-                self.mail[number]["labels"] = (self.mail[number]["labels"] | add) - remove
+                kept = self.mail[number]["labels"]
+                # Seen for real: Inbox and Trash push each other out, and leaving Trash doesn't bring Inbox back
+                kept -= {"INBOX"} if "TRASH" in add else set()
+                kept -= {"TRASH"} if "INBOX" in add else set()
+                self.mail[number]["labels"] = (kept | add) - remove
         return ok({"display_url": "x", "message": SKIPPED.format(len(a["messageIds"])), "success": True})
 
     def full(self, number, payload):
@@ -151,11 +165,16 @@ class FakeGmail:
         if part.get_filename():
             body = {"attachmentId": "A", "size": 17}
         elif not part.is_multipart():
-            body = {"data": base64.urlsafe_b64encode(part.get_payload(decode=True)).decode().rstrip("=")}
+            words = part.get_payload(decode=True)
+            try:  # Gmail turns every alphabet into UTF-8, and leaves the message's own claim as it was
+                words = words.decode(part.get_content_charset() or "utf-8").encode()
+            except (LookupError, UnicodeError, IndexError):
+                pass
+            body = {"data": base64.urlsafe_b64encode(words).decode().rstrip("="), "size": len(words)}
         made = {
             "body": body,
             "filename": part.get_filename() or "",
             "headers": [{"name": k, "value": str(v)} for k, v in part.items()],
             "mimeType": part.get_content_type(),
         }
-        return made | ({"parts": [self.part(p) for p in part.iter_parts()]} if part.is_multipart() else {})
+        return made | ({"parts": [self.part(p) for p in part.get_payload()]} if part.is_multipart() else {})

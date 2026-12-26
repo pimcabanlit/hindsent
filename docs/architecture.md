@@ -76,6 +76,7 @@ backend/
       fleur.py      Fleur's lines and moods, as templates
     infrastructure/
       mail.py       the only code that calls Composio
+      mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
       model.py      the only code that calls Claude
       attic.py      the only code that calls Box
       sprites.py    the only code that creates, forks, restores or deletes a Sprite
@@ -141,11 +142,24 @@ What the owner approves is an exact list, not the rules that made it.
 
 - **All of it, or an error.** Composio leaves out a message it couldn't load and doesn't say so. So we list the IDs first, then check
   that each one arrived, and read a few missing ones singly. If any is still missing, the run stops.
+- **A broken message is set aside, never guessed at.** Anyone can send one, so it must not stop the rest. The copy lists its ID as
+  unreadable: nothing is ever planned for it, and the owner is told. If more than one in ten (and more than ten) can't be read, the
+  fault is probably ours, and the run stops.
 - **A change counts only once it is read back.** Composio says "accepted" even for a message that doesn't exist (tested Dec 26).
-- Composio answers 200 for a Gmail error and puts the real code inside. A refusal is never tried again. "Too fast" waits as long as we are told.
+- **Putting back** touches only a message that is still in Trash, so it never overrides what the owner did since. Labels go on
+  first and the message leaves Trash last, so a run that crashed halfway can be finished. Gmail takes a message out of Trash as
+  soon as it gets the Inbox label, and trashing removes that label (tested Dec 26). A label the owner deleted is reported as lost.
+- **A big change starts only if the calls left cover reading it all back.**
+- Composio answers 200 for a Gmail error and puts the real code inside. A refusal is never tried again. "Too fast" waits as long as
+  we are told, up to a minute each time, and stops after three tries.
+- After silence, a later refusal says "may or may not have happened", because the first try may have worked. Whoever applies a plan
+  reads the mailbox again after any error.
 - Adding a message is never tried again after silence, because it might add it twice.
-- A message that is only a web page is reduced to its words, by our code. Trash, Spam and drafts are left out.
-- Gmail doesn't thread added mail, so an answer takes the thread of the message it names.
+- **The text is what Gmail shows the owner.** When a message comes both as plain text and as a web page, we take the words of the web page, without
+  the ones it hides. An email attached to it isn't part of it. Trash, Spam and drafts are left out.
+- **The sender is the one address in the From line.** With none or several, the message is unreadable.
+- **An answer is believed** only when Gmail put both messages in one thread, or we added both. A stranger can claim to answer anything.
+  An answer to an added message that is in Trash, or older than the copy, loses that link.
 
 ## The main flows
 
@@ -186,8 +200,8 @@ Gmail before anything else happens.
 5. If there is enough to clear, it prepares a plan and asks once. It never applies one.
 6. It writes the diary, updates `public_status` and lets the Sprite sleep.
 
-The job is given a mail client with only two methods, read and put back. The code that can trash asks for a matching approval, so
-a wake-up can't use it.
+The job is given a mail client that can read, make a label and put mail back, and nothing else. A test fails if the wake-up can load the code
+that trashes, which also asks for a matching approval.
 
 ## Limits
 

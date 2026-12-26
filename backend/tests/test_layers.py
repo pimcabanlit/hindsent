@@ -20,6 +20,9 @@ OUTSIDE = {f"hindsent.infrastructure.{name}" for name in ("mail", "attic", "spri
 # Each way to change a mailbox has one owner. Also named before they exist.
 ONE_USER = {"MailApplier": "hindsent.services.apply", "DemoLoader": "hindsent.services.load_demo"}
 MAIL = "hindsent.infrastructure.mail"
+# Modules that may call Fly's gateway, and services that must never load the code that trashes
+GATEWAY_USERS = {MAIL, "hindsent.infrastructure.model", "hindsent.infrastructure.attic"}
+NEVER_APPLY = ("hindsent.services.wake", "hindsent.services.public", "hindsent.services.rehearsal")
 
 
 def name_of(path: Path, root: Path) -> str:
@@ -84,13 +87,16 @@ def misused(app: Path) -> list[tuple[str, str]]:
     bad = []
     for path in app.rglob("*.py"):
         module, found = name_of(path, app.parent), mentions(path)
-        if module == MAIL:
+        if module == MAIL:  # it may define the powers, but never hand one out
+            bad += [(module, name) for name in ONE_USER if name in found]
             continue
         bad += [(module, name) for name, owner in ONE_USER.items() if name in found and module != owner]
         bad += [(module, text) for text in found if "GMAIL_" in text or "gateway/custom_api" in text]
-        if module.startswith("hindsent.services.") and "_modify" in found:
-            bad.append((module, "_modify"))
-    return bad
+        bad += [(module, name) for name in ("_modify", "_call") if name in found]
+        if module not in GATEWAY_USERS:
+            bad += [(module, text) for text in found if "sprite.internal" in text]
+    links = graph(app)
+    return bad + [(w, "services.apply") for w in NEVER_APPLY if "hindsent.services.apply" in reach(w, links)]
 
 
 class Layers(unittest.TestCase):
@@ -104,11 +110,18 @@ class Layers(unittest.TestCase):
             "services/apply.py": "from hindsent.infrastructure.mail import DemoLoader as D",
             "services/owner.py": "action = 'GMAIL_SEND_EMAIL'",
             "services/undo.py": "client._modify(ids)",
+            "services/page.py": "client._call('x', {})",
+            "infrastructure/other.py": "url = f'http://sprite.internal/v1/{x}'",
+            "services/wake.py ": "from hindsent.services import apply",
+            "services/wake.py  ": "import hindsent.services.apply",
+            "infrastructure/mail.py": "def applier(): return MailApplier",
         }.items():
             with self.subTest(where), tempfile.TemporaryDirectory() as folder:
                 app = Path(folder) / "hindsent"
                 shutil.copytree(APP, app, ignore=shutil.ignore_patterns("__pycache__"))
-                (app / where).write_text(line + "\n")
+                (app / "services/apply.py").touch()
+                with (app / where.strip()).open("a") as file:
+                    file.write("\n" + line + "\n")
                 self.assertEqual(len(misused(app)), 1)
 
     def test_inner_never_imports_outer(self):

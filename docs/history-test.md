@@ -52,6 +52,11 @@ The main Sprite makes it in plain code. The rehearsal Sprite gets the finished c
 are counted, never trashed, and listed for the owner to handle. The check leans towards taking a message out: a wrong guess only
 means that message stays where it is. A bank's "never share your OTP" isn't enough by itself.
 
+**It will miss some.** It is a list of patterns for English and Tagalog, not a reader. Three batches of wordings were written after the
+patterns, to see what it does with mail it wasn't made for. It caught 8 of 17, then 13 of 18, then 8 of 12 on the first try,
+and each batch was then added to the tests. So a code in an unusual wording can still reach Claude, and the page the owner reads says that
+codes are *looked for*, not that none got through.
+
 **A known small leak:** an owner can move a message to another category later, and Gmail shows only today's. On a practice
 mailbox the category is set on arrival, so nothing leaks. For a real mailbox, the results page has to say so.
 

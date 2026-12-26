@@ -3,7 +3,7 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useRef } from "react";
+import { Fragment, type ReactNode, useEffect, useRef } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CATEGORIES, type Category, type InboxPage, type Message, type MessageLine, type Problem, useApi } from "@/lib/api";
@@ -46,13 +46,26 @@ export function Inbox() {
   if (category) query.set("category", category);
   const inbox = useApi<InboxPage>(`/practice/messages?${query}`);
 
-  // On a phone the message takes the list's place. Start it at the top, and return to the same row afterwards.
+  // On a phone the message takes the list's place. Start it at the top, and return to the same row afterwards,
+  // unless the reader has already moved on to something else.
+  const list = useRef<HTMLElement>(null);
   const opened = useRef<string>(undefined);
   useEffect(() => {
     if (message) window.scrollTo(0, 0);
-    else if (opened.current) document.getElementById(opened.current)?.focus();
+    else if (opened.current && document.activeElement === document.body) {
+      (document.getElementById(opened.current) ?? list.current)?.focus();
+    }
     opened.current = message;
   }, [message]);
+
+  // "Older" and "Newer" go away with their page, so start the next one at its top and keep the keyboard there.
+  const turned = useRef(false);
+  useEffect(() => {
+    if (!turned.current || !list.current) return;
+    turned.current = false;
+    if (list.current.getBoundingClientRect().top < 0) list.current.scrollIntoView();
+    list.current.focus({ preventScroll: true });
+  }, [category, page]);
 
   return (
     <div className="grid min-h-0 flex-1 overflow-hidden rounded-2xl border-4 border-primary bg-card max-lg:grid-cols-[minmax(0,1fr)] max-lg:grid-rows-[auto_1fr] lg:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -74,10 +87,25 @@ export function Inbox() {
       </nav>
 
       <section
+        ref={list}
+        tabIndex={-1}
         aria-label={category ? LABELS[category] : "All mail"}
-        className={cn("flex min-h-0 flex-col max-lg:border-t lg:border-r", message && "max-lg:hidden")}
+        className={cn(
+          "flex min-h-0 flex-col outline-none [overflow-anchor:none] max-lg:border-t lg:border-r",
+          message && "max-lg:hidden",
+        )}
       >
-        <List key={address({ category, page })} view={view} {...inbox} />
+        <List
+          key={address({ category, page })}
+          view={view}
+          data={inbox.data}
+          problem={inbox.problem}
+          retry={() => {
+            list.current?.focus({ preventScroll: true });
+            inbox.retry();
+          }}
+          onTurn={() => (turned.current = true)}
+        />
       </section>
 
       <section aria-label="Open message" className={cn("min-h-0 lg:overflow-y-auto", !message && "max-lg:hidden")}>
@@ -91,13 +119,15 @@ export function Inbox() {
   );
 }
 
-function List({ view, data, problem, retry }: { view: View; data?: InboxPage; problem?: Problem; retry: () => void }) {
+type ListProps = { view: View; data?: InboxPage; problem?: Problem; retry: () => void; onTurn: () => void };
+
+function List({ view, data, problem, retry, onTurn }: ListProps) {
   if (problem) return <Trouble problem={problem} retry={retry} what="The inbox" />;
   if (!data) return <Loading rows={9} what="the inbox" />;
   if (data.messages.length === 0) {
     return (
       <Note>
-        <p>There is no mail here.</p>
+        <p>{data.total > 0 ? "This page is past the end of the list." : "There is no mail here."}</p>
         <Link href="/" className={buttonVariants({ variant: "outline" })}>
           Show all mail
         </Link>
@@ -116,13 +146,13 @@ function List({ view, data, problem, retry }: { view: View; data?: InboxPage; pr
         ))}
       </ul>
       <nav aria-label="Pages" className="flex items-center justify-between gap-2 border-t p-2">
-        <Turn to={view.page > 1 ? address({ ...view, message: undefined, page: view.page - 1 }) : undefined} label="Newer">
+        <Turn to={view.page > 1 ? address({ ...view, message: undefined, page: view.page - 1 }) : undefined} label="Newer" onTurn={onTurn}>
           <ChevronLeft aria-hidden />
         </Turn>
         <p role="status" className="text-center text-sm text-muted-foreground tabular-nums">
           {first.toLocaleString("en-US")} to {last.toLocaleString("en-US")} of {data.total.toLocaleString("en-US")}
         </p>
-        <Turn to={last < data.total ? address({ ...view, message: undefined, page: view.page + 1 }) : undefined} label="Older">
+        <Turn to={last < data.total ? address({ ...view, message: undefined, page: view.page + 1 }) : undefined} label="Older" onTurn={onTurn}>
           <ChevronRight aria-hidden />
         </Turn>
       </nav>
@@ -130,7 +160,7 @@ function List({ view, data, problem, retry }: { view: View; data?: InboxPage; pr
   );
 }
 
-function Turn({ to, label, children }: { to?: string; label: string; children: ReactNode }) {
+function Turn({ to, label, onTurn, children }: { to?: string; label: string; onTurn: () => void; children: ReactNode }) {
   const look = cn(buttonVariants({ variant: "ghost" }), "px-3");
   const inside = label === "Newer" ? [children, label] : [label, children];
   if (!to) {
@@ -142,7 +172,7 @@ function Turn({ to, label, children }: { to?: string; label: string; children: R
     );
   }
   return (
-    <Link href={to} prefetch={false} className={look}>
+    <Link href={to} prefetch={false} scroll={false} onNavigate={onTurn} className={look}>
       {inside[0]}
       {inside[1]}
     </Link>
@@ -196,9 +226,20 @@ function Reader({ id, back }: { id: string; back: string }) {
           </h2>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b pb-4 text-sm">
             <Detail name="From">
-              <strong>{data.sender.name}</strong> {data.sender.address}
+              {/* bdi keeps a trick in the name from rearranging the address beside it */}
+              <strong>
+                <bdi>{data.sender.name}</bdi>
+              </strong>{" "}
+              <bdi>{data.sender.address}</bdi>
             </Detail>
-            <Detail name="To">{data.to.map((p) => p.name || p.address).join(", ")}</Detail>
+            <Detail name="To">
+              {data.to.map((p, index) => (
+                <Fragment key={index}>
+                  {index > 0 && ", "}
+                  <bdi>{p.name || p.address}</bdi>
+                </Fragment>
+              ))}
+            </Detail>
             <Detail name="Date">
               <time dateTime={data.received_at}>{fullDate(data.received_at)}</time>
             </Detail>
@@ -210,7 +251,7 @@ function Reader({ id, back }: { id: string; back: string }) {
               {data.attachments.map((file, index) => (
                 <li key={index} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm wrap-anywhere">
                   <Paperclip aria-hidden className="size-4 shrink-0" />
-                  {file.name}
+                  <bdi>{file.name}</bdi>
                 </li>
               ))}
             </ul>

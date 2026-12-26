@@ -59,6 +59,17 @@ class Pages(unittest.TestCase):
         }
         self.assertIn("immutable", cached.pop("/_next/static/a.js"))
         self.assertEqual(set(cached.values()), {"no-cache"})
+        tag = self.site.get("/_next/static/a.js").headers["etag"]
+        again = self.site.get("/_next/static/a.js", headers={"If-None-Match": tag})
+        self.assertEqual((again.status_code, "immutable" in again.headers["cache-control"]), (304, True))
+
+    def test_a_fault_of_ours_says_little_and_keeps_the_rules(self):
+        (self.root / "practice.db").touch()  # a file without tables
+        site = TestClient(app(Settings(data_dir=self.root, site_dir=self.out)), raise_server_exceptions=False)
+        answer = site.get("/api/v1/practice/messages")
+        self.assertEqual((answer.status_code, answer.text), (500, "Something went wrong here."))
+        self.assertIn("default-src 'none'", answer.headers["content-security-policy"])
+        self.assertEqual(answer.headers["x-content-type-options"], "nosniff")
 
     def test_changes_are_refused(self):
         for method in ("POST", "PUT", "PATCH", "DELETE"):

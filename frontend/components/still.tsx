@@ -19,7 +19,9 @@ function subscribe(changed: () => void) {
 
 // Some browsers refuse storage. Then the choice lasts until the page closes.
 let choice = false;
+let refused = false;
 function read() {
+  if (refused) return choice;
   try {
     choice = localStorage.getItem(KEY) === "yes";
   } catch {}
@@ -29,7 +31,10 @@ function save(still: boolean) {
   choice = still;
   try {
     localStorage.setItem(KEY, still ? "yes" : "no");
-  } catch {}
+    refused = false;
+  } catch {
+    refused = true;
+  }
   window.dispatchEvent(new Event(EVENT));
 }
 

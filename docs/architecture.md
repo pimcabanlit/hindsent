@@ -194,7 +194,7 @@ All in one settings file, with a test for each.
 ## What the browser may do
 
 `pages.py` sends these with every answer: only our own files run, no page of ours sits in a frame, and nothing is loaded from or sent to another
-site. Next puts small scripts inside each page, so each is allowed by its hash, worked out when the service starts. Fleur's drawing
+site. Next puts small scripts inside each page, so each is allowed by its hash, worked out when the service starts. So restart it after every build, or the new page's scripts are refused. Fleur's drawing
 carries its own styles, so inline styles are allowed and inline scripts aren't. The `owner` service will allow one frame: our add-on's.
 
 What is open lives in the address (`?category=`, `?page=`, `?message=`), so Back works. An email is text in the page, never HTML,

@@ -190,6 +190,6 @@ From `frontend/`, after `npm ci`:
 
 ```
 npm run lint && npm run typecheck                  # style and types. Lint refuses HTML from a string, apart from Fleur's drawing
-npm run build                                      # writes the page to frontend/out, which the public service hands out
+npm run build                                      # writes the page to frontend/out, which the public service hands out. Restart the service after it
 npm run dev                                        # the page on port 3000 while developing. Start the public API first
 ```

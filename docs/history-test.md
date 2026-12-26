@@ -251,6 +251,17 @@ exists.
 - **What this can't rule out:** the same author (Claude, working with Pim) wrote both mailboxes and the agent. The results page
   says so.
 
+**Sealed on Sat Dec 26, 2026,** before any code for Fleur, her rules or the baselines. 5,000 messages. `practice.check` found no problems, and
+printed only its counts.
+
+| File | SHA-256 |
+|---|---|
+| Mailbox | `cf2652ff5dd155c69d43c728c460090f78ae8d71ed020d0ebf63c7f00fcd5437` |
+| Answers | `6847637e0279cbc0ef8c8fbeb68bf1f48af014470257072b76d9013ac0786d24` |
+| Generator | `090c859c53396fddc5250fe102498417ab391ec06d7c71cb5286412cf80a4f03` |
+
+It uses the shared engine, `backend/practice/engine.py`, as it was in commit `75083db`.
+
 **Mailbox A's final period wears out.** We will look at it many times while building. So its result is labelled "seen while
 building", and only B's counts as unseen. Every run on A's final period is recorded.
 

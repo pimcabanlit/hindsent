@@ -1,0 +1,83 @@
+# Fly notes
+
+What Hindsent relies on about Fly.io Sprites 2. Read on Dec 26, 2026 from
+[`superfly/sprites-docs`](https://github.com/superfly/sprites-docs) at commit `73e72ce` (published at
+https://docs.fly.io/sprites/). **Nothing here has been tried on our own Sprites yet.** When a spike confirms or
+contradicts a line, write that next to it with the date.
+
+## Forks
+
+A fork is a new Sprite made from a saved checkpoint. It copies the disk, not running processes.
+
+| Copied from the source | Not copied |
+|---|---|
+| Files and services | Memory and running processes |
+| **Labels, secrets, network policy** and CPU, RAM and disk settings, as they are on the source when you fork | Public or private URL settings: services start private |
+| **Automations**, and the enabled ones start running | Service grant records, but grants match by label, so they still apply |
+
+What that means here:
+
+- A fork of the main Sprite would carry the `ct-main` label, and so the mail connector. Rehearsals fork from their own
+  starting Sprite, which never had mail access.
+- Lock down the starting Sprite's network before the first fork.
+- The monthly automation belongs on the main Sprite only.
+
+Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/internal-network.mdx`.
+
+## Connectors
+
+- A Sprite calls `http://sprite.internal/v1/gateway/<provider>/<connection_id>/<path>` with no `Authorization` header.
+  The gateway knows the Sprite and adds the key.
+- A connector with no policy refuses every Sprite. A policy matches a name prefix, labels (the Sprite must carry **all**
+  of them), or everyone.
+- Allowed and blocked endpoint lists can be set only through the Connectors API, not the dashboard. A pattern is an
+  exact path or a prefix ending in `*`. Blocks are checked first. Once an allowed list exists, everything else is
+  refused, so **we use an allowed list for mail**, not a list of things to block.
+- `sprite-env connectors find <name>` inside a Sprite shows what it can use, and why not.
+- A request body can be at most 32 MB.
+
+Source: `concepts/connectors.mdx`, `sprites-2/connectors.mdx`.
+
+## Network policy
+
+- With no rules a Sprite can reach the whole internet. With rules, anything not allowed is refused, and nothing inside
+  the Sprite can get around it. Deny everything with `{"rules":[{"domain":"*","action":"deny"}]}`.
+- Adding the first rules, or removing them all, restarts the Sprite.
+- **To test:** whether `sprite.internal` still answers when everything is denied. The docs don't say. If it doesn't,
+  allow only that and run the safety tests again.
+
+Source: `sprites-2/egress-policies.mdx`.
+
+## Tokens and the API
+
+- Base URL `https://api.sprites.dev/v1`, with the header `Sprites-Api-Version: 2026-12-01` on every request.
+- Tokens begin with `fm2_`. A dashboard token has full access. From it, `POST /tokens` makes child tokens limited by
+  Sprite name, action, label, count and lifetime. A child can be cancelled by itself.
+- A Sprite can create or fork others without holding a token if a **service grant** allows it (`sprite.create`,
+  `sprite.fork`, `sprite.destroy`). This may be the safest way for the main Sprite to start rehearsals. To test.
+
+Source: `sprites-2/scoped-tokens.mdx`, `sprites-2/internal-network.mdx`.
+
+## Limits and cost
+
+| | |
+|---|---|
+| Sprites on the Free plan | 3 in all, running or not: main, starting rehearsal, one fork |
+| Creates | 10 a minute on Free |
+| Checkpoint, restore and fork | 30 a minute |
+| A command over the API | 30 seconds by default, 10 minutes at most. Longer work runs as a service |
+| First byte from a Sprite's URL | Within 100 seconds, so a live check reports progress instead of holding one request |
+| Region | Virginia (`iad`) only |
+| Price | $0.0385 per CPU-hour and $0.021875 per GB-hour of memory, while awake |
+| Spend limit | Per Sprite, per month (UTC). At the limit the Sprite **stops**, and its URL answers `503`, so set the main one with room to spare for judging |
+
+Source: `sprites-2/overview.mdx`, `sprites-2/spend-limits.mdx`, https://fly.io/pricing/.
+
+## Fly's Claude Code plugins
+
+- Fly's marketplace, [`superfly/sprites-claude-plugin`](https://github.com/superfly/sprites-claude-plugin), has two
+  plugins. We use **`fly`** (`https://mcp.fly.io`). The older `sprites` plugin points to `https://sprites.dev/mcp`,
+  which Fly's docs now call deprecated.
+- `.claude/settings.json` pins the marketplace to commit `23a5e83` (Dec 11, 2026). It holds skills and one MCP address,
+  with no hooks and no scripts. To update, read the diff, then change the commit there and here.
+- At sign-in, choose the restricted access with a name prefix. The plugin then can't touch any other Sprite.

@@ -1,0 +1,69 @@
+# Setup
+
+The accounts, connectors and files Hindsent needs. No key, password or email address belongs in this file.
+
+## Status on Dec 26, 2026
+
+| Item | State |
+|---|---|
+| GitHub repo | Done: `pimcabanlit/hindsent`, private. It must be public before submitting |
+| Repo configuration | Done with the PR that adds this file |
+| Fly.io account | Done: Sprites 2, on the $1 welcome credit that lasts seven days |
+| Network access to `api.sprites.dev` from cloud threads | Done |
+| Fly token, demo Gmail, Composio, connectors, billing | Pim's steps below |
+
+## One-time steps (Pim)
+
+These need Pim's own sign-ins. Never paste a key or a password in chat.
+
+1. **Demo Gmail.** Create a new Gmail account used only for this project.
+2. **Composio.** Sign up at [dashboard.composio.dev](https://dashboard.composio.dev), open **Platform**, then the project.
+   - Under **Auth Configs**, create one for Gmail with Composio's own sign-in. If it lists permissions, include
+     `gmail.modify`.
+   - Choose **Connect Account**, sign in with the demo Gmail, and check that it shows **Active**.
+   - Under **Settings**, then **API Keys**, create a key with only two permissions: **Tools** set to read only, and
+     **Tool execution (Legacy)** set to write only.
+3. **Composio in Fly.** In the Fly dashboard under **Sprites**, then **Connectors**, add **Composio Tools** and paste the
+   key there. Under **Labels**, enter `ct-main`.
+4. **Claude in Fly.** Add the **Claude** connector with the label `ct-rehearsal`. It needs a Claude API account with
+   credit.
+5. **Fly token.** Create one on the Sprites tokens page in the Fly dashboard. In the Claude project's settings, under
+   the environment, save it as a network secret for `api.sprites.dev`.
+6. **Fly billing.** Adding a card gives $5 of usage a month on the Free plan. If you add one, set a spend limit.
+
+After steps 3 to 5, Claude sets the mail connector's allowed list through the Connectors API, because the dashboard can't
+([fly-notes.md](fly-notes.md)), and runs the safety tests.
+
+## On your computer
+
+1. Clone the repo and open it in Claude Code. Trust the folder when asked, and accept the `fly` plugin.
+2. Run `/mcp`, choose the `fly` server and sign in. Pick your Fly organization and restricted access with
+   a name prefix.
+3. Run `/fly:status` to check it. An empty list still means it works.
+
+The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`claude --version`).
+
+## What is in this repo
+
+| File | What it does |
+|---|---|
+| `CLAUDE.md` | Project context, guardrails, tools and working rules, read at the start of each session |
+| `REVIEW.md` | What an AI reviewer must report, and the risk tiers |
+| `.claude/settings.json` | Permissions, the hook, the MCP servers it approves and Fly's plugin |
+| `.claude/hooks/block-secrets.mjs` | Blocks a write or command that holds a key, and a real mailbox address in the repo. Also scans the whole repo |
+| `.claude/skills/ui-ux-pro-max/` | Design search, copied from a pinned commit (its README has the source) |
+| `.mcp.json` | `composio-docs` (search Composio's docs), `shadcn` (find and add components), `next-devtools` (errors and routes from the running site). No keys |
+| `.github/workflows/checks.yml` | On every PR: gitleaks over the full history, the hook's self-test, the scan, and the config files |
+| `.github/pull_request_template.md` | Summary, testing, risk, how to revert, review findings |
+| `.gitleaks.toml` | Gitleaks' default rules plus Composio keys |
+| `env.example` | The names of the few local secrets |
+| `.nvmrc`, `.python-version` | Node 24 and Python 3.13 |
+| `.gitignore`, `.gitattributes` | Keeps secrets, mail and databases out; LF line endings |
+
+What loads in a cloud thread and what doesn't is in `CLAUDE.md`, under AI development toolkit.
+
+## Before the repo goes public
+
+- Both checks in `checks.yml` pass on `main`, and gitleaks has read the full history.
+- Pim has chosen a license. There is none yet, so nobody else may reuse the code.
+- `README.md` describes the app that exists.

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enabledMcpjsonServers": [
+    "composio-docs",
+    "shadcn",
+    "next-devtools"
+  ],
+  "extraKnownMarketplaces": {
+    "sprites": {
+      "source": {
+        "source": "github",
+        "repo": "superfly/sprites-claude-plugin",
+        "ref": "23a5e836738398f0abf6aae6d0b9a7a7e69bb407"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "fly@sprites": true
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-secrets.mjs\""
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:docs.fly.io)",
+      "WebFetch(domain:fly.io)",
+      "WebFetch(domain:sprites.dev)",
+      "WebFetch(domain:docs.composio.dev)",
+      "WebFetch(domain:platform.claude.com)",
+      "WebFetch(domain:nextjs.org)",
+      "WebFetch(domain:ui.shadcn.com)",
+      "WebFetch(domain:fastapi.tiangolo.com)",
+      "WebFetch(domain:docs.pydantic.dev)",
+      "Bash(node .claude/hooks/block-secrets.mjs --self-test)",
+      "Bash(node .claude/hooks/block-secrets.mjs --scan)",
+      "Bash(python3 .claude/skills/ui-ux-pro-max/scripts/search.py *)",
+      "Bash(fly version)",
+      "Bash(fly sprites list*)",
+      "Bash(fly sprites info *)",
+      "Bash(fly sprites connectors list*)",
+      "Bash(fly sprites connectors find *)",
+      "mcp__composio-docs__search",
+      "mcp__plugin_fly_fly__get_fly_context",
+      "mcp__plugin_fly_fly__list_sprites",
+      "mcp__plugin_fly_fly__get_sprite_info",
+      "mcp__plugin_fly_fly__checkpoint_list",
+      "mcp__plugin_fly_fly__checkpoint_get",
+      "mcp__plugin_fly_fly__policy_network_get",
+      "mcp__plugin_fly_fly__service_list",
+      "mcp__plugin_fly_fly__service_get"
+    ],
+    "ask": [
+      "Bash(fly sprites destroy*)",
+      "Bash(fly sprites restore*)",
+      "Bash(fly sprites config*)",
+      "Bash(fly sprites grants*)",
+      "Bash(fly sprites labels*)",
+      "Bash(fly sprites spend-limit*)",
+      "Bash(fly sprites automations*)",
+      "Bash(fly sprites keep-awake*)",
+      "Bash(fly sprites services register*)",
+      "Bash(flyctl *)",
+      "Bash(ssh *)",
+      "Bash(sprite *)",
+      "mcp__plugin_fly_fly__destroy_sprite",
+      "mcp__plugin_fly_fly__checkpoint_restore",
+      "mcp__plugin_fly_fly__policy_network_update",
+      "mcp__plugin_fly_fly__service_create"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(~/.fly/**)",
+      "Read(~/.sprites/**)",
+      "Read(**/client_secret*.json)",
+      "Read(**/*.mbox)",
+      "Bash(fly auth token*)",
+      "Bash(flyctl auth token*)",
+      "Bash(fly tokens *)",
+      "Bash(flyctl tokens *)",
+      "Bash(*--token *)",
+      "Bash(*--token=*)",
+      "Bash(printenv*)",
+      "mcp__plugin_fly_fly__create_machine",
+      "mcp__plugin_fly_fly__create_volume",
+      "mcp__plugin_fly_fly__create_postgres_cluster",
+      "mcp__plugin_fly_fly__fork_postgres_cluster"
+    ]
+  }
+}

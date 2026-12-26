@@ -376,6 +376,8 @@ The rules for every phase:
 1. **Cut copies.** Cut at a date and keep only what was fixed on arrival: sender, subject, body, date and Gmail's category.
    Read marks, stars, labels added later, thread totals and later replies are dropped. One-time codes and password-reset mail are left out.
    Done when: a test plants a clue from after the cutoff in every field of a message, and none of it survives.
+   **Status:** done on Dec 26. On mailbox A, each copy has the same bytes with and without the later mail, and all 60 codes are
+   taken out with no other message.
 2. **The rules language and its runner.** A strict format, checked on the way in. Unknown fields, actions or messages are
    refused.
    Done when: the same rules on the same copy always give the same plan, and a malformed one is refused whole.

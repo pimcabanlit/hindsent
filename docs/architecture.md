@@ -69,6 +69,8 @@ backend/
     domain/       plain code, no network and no database
       mailbox.py    message shapes
       cutcopy.py    makes a cut copy
+      codes.py      finds one-time codes and password resets
+      threads.py    which messages belong to one conversation
       rules.py      the rules format, its checks and its runner
       regrets.py    reference numbers and signs
       baselines.py  the simple rule and the 90-day look-back

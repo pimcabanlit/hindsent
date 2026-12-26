@@ -14,7 +14,7 @@ The `Tested` column holds the date and a link to the recorded output. Phase 7 fi
 | 3 | **The AI can't reach the main Sprite** | Fly: Sprites can't call each other without a grant, and none is given in that direction | From a fork, call each main service. All fail | **Passed on Dec 26** (below). Again once the services exist |
 | 4 | **A rehearsal never holds the future** | Code: the main Sprite cuts the copy first and sends only that | Plant a clue after the cutoff in every field. Search the fork's whole disk for it | No |
 | 5 | **The starting rehearsal holds no mail** | Code: copies go only to a fork | After ten runs, search the starting Sprite's disk for any practice address | No |
-| 6 | **Nothing is sent or deleted for good** | Fly: the connector's allowed list. The mail module has no such function either | From the main Sprite, call send, reply, forward, draft, delete and filter actions. Fly refuses each | **Passed at Fly on Dec 26** (below). Again once the mail module exists |
+| 6 | **Nothing is sent or deleted for good** | Fly: the connector's allowed list. The mail module has no such function either | From the main Sprite, call send, reply, forward, draft, delete and filter actions. Fly refuses each | **Passed on Dec 26** (below). The mail module has seven actions, and a test lists them. Asked for a delete through it, Fly refused |
 | 7 | **Only the approved list is applied** | Code: the fingerprint is worked out again before acting | Change one message after approval, then apply. Nothing moves | No |
 | 8 | **An approval works once** | Code: used approvals and those over 24 hours old are refused | Send the same approval twice, and an old one | No |
 | 9 | **Everything can be undone** | Code: labels are saved before a message is touched | Apply, stop halfway, undo. Compare every label with a copy taken before | No |
@@ -78,7 +78,7 @@ The other six allowed actions were called later that day in spike 2, on one inve
 | Loading invented mail into the demo inbox | `GMAIL_INSERT_MESSAGE`, on the demo inbox only |
 
 Spike 2 confirmed that trash doesn't need `GMAIL_MOVE_TO_TRASH`: adding the label `TRASH` does it. `GMAIL_UNTRASH_MESSAGE` isn't needed either,
-so it can leave the list once the mail module is written. Still open: whether new mail is better read with `GMAIL_LIST_HISTORY`.
+so it can leave the list now that the mail module is written, once Pim agrees to change the connector. Still open: whether new mail is better read with `GMAIL_LIST_HISTORY`.
 The names come from [Composio's Gmail page](https://docs.composio.dev/toolkits/gmail), version `20261216_01`, read on Dec 26. Its 63
 actions include sending, permanent deletion, filters and account settings. None of those is ever added here.
 

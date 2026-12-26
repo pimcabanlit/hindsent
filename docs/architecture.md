@@ -93,6 +93,9 @@ extension/        the Chrome add-on: a settings file, one page and one button
   can't reach `mail.py`, `attic.py` or `sprites.py`, even indirectly.
 - `mail.py`, `model.py`, `attic.py` and `sprites.py` each have a recorded version for tests. **The whole app runs without any
   account.**
+- `mail.py` comes as three classes, so a job gets only the powers it needs, and a test checks who uses which. `MailReader` reads and
+  puts back: the wake-up gets this one. `MailApplier` adds trash and archive, for `apply.py`. `DemoLoader` adds invented mail, for
+  `load_demo.py`. Each one first checks that the connected mailbox is the one in the settings.
 - The rehearsal Sprite gets only `core`, `domain`, `model.py` and `rehearsal.py`.
 
 ## Data
@@ -132,6 +135,16 @@ What the owner approves is an exact list, not the rules that made it.
 - Changing anything makes a new plan with a new fingerprint, so the old approval no longer fits.
 - The worker works the fingerprint out again right before it acts. If it doesn't match, nothing is applied.
 - `trash` or `archive`. There is no third action.
+
+## Reading a mailbox
+
+- **All of it, or an error.** Composio leaves out a message it couldn't load and doesn't say so. So we list the IDs first, then check
+  that each one arrived, and read a few missing ones singly. If any is still missing, the run stops.
+- **A change counts only once it is read back.** Composio says "accepted" even for a message that doesn't exist (tested Dec 26).
+- Composio answers 200 for a Gmail error and puts the real code inside. A refusal is never tried again. "Too fast" waits as long as we are told.
+- Adding a message is never tried again after silence, because it might add it twice.
+- A message that is only a web page is reduced to its words, by our code. Trash, Spam and drafts are left out.
+- Gmail doesn't thread added mail, so an answer takes the thread of the message it names.
 
 ## The main flows
 
@@ -186,6 +199,8 @@ All in one settings file, with a test for each.
 | One message body sent to Fleur | 4,000 characters |
 | Spend on one full learning run | $8, then it stops as "couldn't finish" |
 | Tries for a failed outside call | 3, with a growing wait, and never after a refusal |
+| Calls to the mail service in one job | 3,000 |
+| Messages in one copy | 20,000 |
 | Messages in one plan | 2,000 |
 | Unasked notes to the owner | 1 a day, except for a message put back |
 | Live runs by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 6 |

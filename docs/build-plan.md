@@ -365,6 +365,8 @@ The rules for every phase:
    compare the number of messages listed with the number received, because Composio skips messages that fail to load.
    Done when: tests on recorded responses cover paging, a missing message, a refusal and a rate limit, and a partial copy
    stops the run and says so.
+   **Status:** done on Dec 26, and tried for real on the demo inbox with three invented messages: added, copied, trashed, put
+   back twice with the exact labels, then left in Trash ([architecture.md](architecture.md), Reading a mailbox).
 
 ### Phase 3: The history test
 

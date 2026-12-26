@@ -246,7 +246,9 @@ conversations don't count towards the minimums above, because they are easy to k
 period and in the final one.
 
 **So it doesn't give itself away:** every need is written with the same template as ordinary mail of its kind, at least ten of
-which are never needed. Nothing in the text says "important", and IDs, order and file layout carry no hint.
+which are never needed. Nothing in the text says "important", and IDs, order and file layout carry no hint. Just before each
+cutoff, more of the returns, school forms, events and flights that still have a day ahead are never needed than are needed, so
+"recent, with a deadline" isn't the answer either.
 
 ### Mailbox B
 
@@ -294,7 +296,8 @@ One JSON object per line. `mailbox.jsonl`:
 
 **Mailbox A is written by code:** `backend/practice/`, the same bytes every time. The repo holds the code and the hashes
 (`backend/practice/mailbox-a.json`), not the mailbox. Whoever has the code has the answers, so **`backend/practice/` never goes to a
-rehearsal Sprite.** `check.py` works out every sign again from the text alone and compares it with the key.
+rehearsal Sprite.** `check.py` works out every sign again from the text alone and compares it with the key. It prints only counts, unless `--details` asks for the message IDs. `--details` is never used on a sealed
+mailbox.
 
 **The key also grades our own counting.** On a practice mailbox the page shows a second figure: needs in the key that Fleur
 cleared and our signs missed. A real mailbox has no key, so there that figure is unknown, and the page says so.

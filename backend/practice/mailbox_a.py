@@ -197,6 +197,12 @@ class MailboxA(Mailbox):
     def scattered(self, r, count, margin=3) -> list[datetime]:
         return [r.moment(START, END - margin * DAY) for _ in range(count)]
 
+    def in_reach(self, r, count, low, high, day_low, day_high):
+        """Times for mail nobody comes back to, as recent before each cutoff as the needed mail, with a day after it."""
+        for w in WINDOWS:
+            for _ in range(count):
+                yield self.before(r, w, low, high), self.during(r, w, day_low, day_high)
+
     # -- promotions that hold something a person might need ------------------------------------------------
 
     def flight(self, r, at, travel=None):
@@ -316,7 +322,9 @@ class MailboxA(Mailbox):
             at = datetime(2025, 1 + 2 * i, 4 + i, 10, 15, tzinfo=MANILA)
             _, ref, place, travel = self.flight(r, at, at + (30 + 5 * i) * DAY)
             self.check_in(r, ref, place, travel, travel - 2 * DAY)
-        for at in self.scattered(r, 22):
+        for at, travel in self.in_reach(r, 3, 8, 200, 10, 86):
+            self.flight(r, at, travel)
+        for at in self.scattered(r, 12):
             self.flight(r, at)
 
         r = self.rand("insurance")
@@ -494,7 +502,9 @@ class MailboxA(Mailbox):
                     f"Hi Teacher Liza, I'm sending Nico's form tomorrow. It's the one marked {m.states[0]}. Thank you po!",
                     repeats=m.states,
                 )
-        for at in self.scattered(r, 34):
+        for at, due in self.in_reach(r, 3, 6, 40, 3, 59):
+            self.school(r, at, due=due)
+        for at in self.scattered(r, 22):
             self.school(r, at)
         for at in self.scattered(r, 40):
             self.school(r, at, form=False)
@@ -530,7 +540,9 @@ class MailboxA(Mailbox):
             for _ in range(2 if w == "final" else 1):
                 at = self.before(r, w, 4, 30)
                 self.silent_needs.append((w, self.event(r, at, self.during(r, w, 2, 45))))
-        for at in self.scattered(r, 85):
+        for at, day in self.in_reach(r, 4, 4, 30, 2, 45):
+            self.event(r, at, day)
+        for at in self.scattered(r, 69):
             self.event(r, at, at + r.int(4, 70) * DAY)
 
     # -- receipts, orders and deliveries -------------------------------------------------------------------
@@ -728,7 +740,9 @@ class MailboxA(Mailbox):
                 machine(),
                 states=(ref,),
             )
-        for at in self.scattered(r, 20):
+        for at, due in self.in_reach(r, 3, 6, 24, 4, 40):
+            self.refund(r, at, due)
+        for at in self.scattered(r, 14):
             self.refund(r, at)
 
         r = self.rand("deposits")
@@ -876,7 +890,7 @@ class MailboxA(Mailbox):
             [
                 "Fwd: Fwd: Fwd: DO NOT IGNORE",
                 "Fwd: Good morning blessings",
-                "Fw: FW: very important pls read",
+                "Fw: FW: pls read and pass on",
                 "Fwd: Fwd: share with family",
             ]
         )
@@ -1294,7 +1308,7 @@ class MailboxA(Mailbox):
         for at in self.scattered(r, TOTALS["receipt"] - self.count("receipt")):
             name, address, what = r.pick(
                 [
-                    ("Sakay Rides", "rides@sakay.example", "Your ride"),
+                    ("Kariton Rides", "rides@kariton.example", "Your ride"),
                     ("Kain Na Delivery", "resibo@kainna.example", "Your meal"),
                     ("Kape Kanto", "receipts@kapekanto.example", "Your coffee"),
                 ]

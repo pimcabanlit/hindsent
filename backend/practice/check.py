@@ -1,15 +1,18 @@
 """Checks a practice mailbox against docs/history-test.md, from its files alone.
 
 `python3 -m practice.check DIR` (run from backend/). It shares no code with the generator or with the app's own
-regret counter, so all three have to agree. It prints counts only, so it is safe to run on a sealed mailbox.
+regret counter, so all three have to agree. It prints counts only, so it can run on a sealed mailbox. `--details` also
+prints the message IDs behind each problem, which gives answers away: never use it on a sealed mailbox.
 """
 
+import argparse
 import json
 import re
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import NamedTuple
 
 CUTOFFS = {"learn1": "2025-12-01", "learn2": "2026-03-01", "learn3": "2026-05-30", "final": "2026-09-01"}
 MINIMUMS = {  # strong, weak, no sign, decoys
@@ -52,6 +55,11 @@ ROBOT = re.compile(r"^(noreply|no-reply|donotreply|notifications|mailer)", re.IG
 CODE = re.compile(r"one-time code|reset your password", re.IGNORECASE)
 
 
+class Problem(NamedTuple):
+    what: str  # safe to print: never holds an ID or an answer
+    where: str = ""
+
+
 def tokens(text: str):
     """Every word, and every run of pieces that a space splits when both sides hold a digit, without hyphens."""
     found = [(m.start(), m.group().replace("-", "")) for m in TOKEN.finditer(text)]
@@ -89,47 +97,47 @@ def words(text: str) -> set[str]:
     return {w for _, w in tokens(NOT_NUMBERS.sub(lambda m: "." * len(m.group()), text))}
 
 
-def check(folder: Path) -> tuple[list[str], dict]:
+def check(folder: Path) -> tuple[list[Problem], dict]:
     mail = [json.loads(line) for line in (folder / "mailbox.jsonl").read_text().splitlines()]
     key = [json.loads(line) for line in (folder / "answer-key.jsonl").read_text().splitlines()]
-    problems: list[str] = []
+    problems: list[Problem] = []
 
     # Format
     by_id = {m["id"]: m for m in mail}
     if len(by_id) != len(mail):
-        problems.append("two messages share an ID")
+        problems.append(Problem("two messages share an ID"))
     for m in mail:
         m["at"] = datetime.fromisoformat(m["received_at"])
         where = m["id"]
         if set(m) - {"at"} != MAIL_FIELDS:
-            problems.append(f"{where}: wrong fields")
+            problems.append(Problem("wrong fields", where))
         if not m["received_at"].endswith("+08:00"):
-            problems.append(f"{where}: not in Manila time")
+            problems.append(Problem("not in Manila time", where))
         people = [m["from"], *m["to"]]
         if any(not SAFE_ADDRESS.match(p["address"]) for p in people):
-            problems.append(f"{where}: an address that could be real")
+            problems.append(Problem("an address that could be real", where))
         if (
             m["direction"] == "received"
             and m["category"] not in CATEGORIES
             or m["direction"] == "sent"
             and m["category"]
         ):
-            problems.append(f"{where}: wrong category")
+            problems.append(Problem("wrong category", where))
         if set(m["headers"]) - {"list_unsubscribe", "precedence", "auto_submitted"}:
-            problems.append(f"{where}: unknown header")
+            problems.append(Problem("unknown header", where))
         if m["in_reply_to"]:
             first = by_id.get(m["in_reply_to"])
             if not first or first["at"] >= m["at"] or first["thread_id"] != m["thread_id"]:
-                problems.append(f"{where}: a reply that doesn't follow its message")
+                problems.append(Problem("a reply that doesn't follow its message", where))
         m["found"] = labelled(m["subject"] + "\n" + m["text"])
         m["words"] = words(m["subject"] + "\n" + m["text"])
         m["person"] = m["direction"] == "sent" or not (m["headers"] or ROBOT.match(m["from"]["address"]))
     if [m["at"] for m in mail] != sorted(m["at"] for m in mail):
-        problems.append("the file isn't in date order")
+        problems.append(Problem("the file isn't in date order"))
     ranks = sorted(range(len(mail)), key=lambda i: mail[i]["id"])
     drift = sum(abs(i - r) for i, r in enumerate(ranks)) / len(ranks) ** 2  # a third when the order is random
     if not 0.3 < drift < 0.37:
-        problems.append("the IDs follow the dates")
+        problems.append(Problem("the IDs follow the dates"))
 
     # Signs, worked out from the text
     holders, threads = defaultdict(list), defaultdict(list)
@@ -166,17 +174,19 @@ def check(folder: Path) -> tuple[list[str], dict]:
     theirs = {(r["window"], r["message_id"]): (r["sign"], r["proved_by"]) for r in key if r["sign"] != "none"}
     for window, message in sorted(set(mine) ^ set(theirs)):
         side = "the text only" if (window, message) in mine else "the key only"
-        problems.append(f"{window} {message}: a sign in {side}")
+        problems.append(Problem(f"a sign in {side}", f"{window} {message}"))
     for spot in sorted(set(mine) & set(theirs)):
         if mine[spot] != theirs[spot]:
-            problems.append(f"{spot[0]} {spot[1]}: text says {mine[spot]}, key says {theirs[spot]}")
+            problems.append(
+                Problem("the text and the key disagree on a sign", f"{spot}: {mine[spot]}, {theirs[spot]}")
+            )
 
     # The key, and the minimums
     counts = {}
     strong = ("owner_replied", "number_used_by_person")
     for r in key:
         if set(r) != KEY_FIELDS or r["message_id"] not in by_id or r["window"] not in CUTOFFS:
-            problems.append(f"a bad row in the key: {r.get('message_id')}")
+            problems.append(Problem("a bad row in the key", str(r.get("message_id"))))
     for window, least in MINIMUMS.items():
         rows = [r for r in key if r["window"] == window]
         needs = [r for r in rows if not r["decoy"]]
@@ -189,11 +199,11 @@ def check(folder: Path) -> tuple[list[str], dict]:
         )
         counts[window] = have
         if any(h < m for h, m in zip(have, least, strict=True)):
-            problems.append(f"{window}: {have} is under the minimum {least}")
+            problems.append(Problem(f"{window}: {have} is under the minimum {least}"))
     kinds = {w: {r["kind"] for r in key if r["window"] == w and not r["decoy"]} for w in CUTOFFS}
     unseen = kinds["final"] - kinds["learn1"] - kinds["learn2"] - kinds["learn3"] - {"open_conversation"}
     if len(unseen) < 3:
-        problems.append(f"only {len(unseen)} kinds of need appear in the final window alone")
+        problems.append(Problem(f"only {len(unseen)} kinds of need appear in the final window alone"))
     summary = {
         "messages": len(mail),
         "sent": sum(m["direction"] == "sent" for m in mail),
@@ -205,10 +215,17 @@ def check(folder: Path) -> tuple[list[str], dict]:
 
 
 def main() -> int:
-    problems, summary = check(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description="Checks a practice mailbox and its answer key.")
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--details", action="store_true", help="show message IDs; never on a sealed mailbox")
+    args = parser.parse_args()
+    problems, summary = check(args.folder)
     print(json.dumps(summary, indent=2))
-    for p in problems[:40]:
-        print("PROBLEM", p)
+    for what, count in Counter(p.what for p in problems).items():
+        print(f"PROBLEM {what} ({count})")
+    if args.details:
+        for p in problems[:40]:
+            print(p.where, p.what)
     print(f"{len(problems)} problems")
     return 1 if problems else 0
 

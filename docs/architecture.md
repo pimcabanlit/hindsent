@@ -304,7 +304,10 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 - `owner` sits on its own private Fly address. Fly checks the visitor before the request arrives (tested Dec 26).
 - Every request that changes something must also come from our own page: jobs are created only by a `POST` with a
   matching origin and a one-time form token.
-- Only our own add-on may show the owner's page inside a frame, and only the add-on may ask for the 8 AM note (spike 5).
+- Only our own add-on may show the owner's page inside a frame, and no other website can read the 8 AM note: the note
+  carries no CORS header, so only a page on Fleur's own address, or the add-on once the owner allows it, can read it
+  (spike 5). The add-on's ID comes from a public key in its settings file, so anyone can load a copy with the same ID:
+  the ID keeps other websites out, not other people. Fly's sign-in is still the gate.
 - The iPhone web app is the owner site itself, added to the Home Screen and signed in through Fly inside it (spike 8).
 - There is one owner. Before a second person uses Fleur she needs real accounts, and this page has to change first
   (build plan, open decision 2).

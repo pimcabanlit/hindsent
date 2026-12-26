@@ -17,7 +17,7 @@ the tests that still hold are kept below.
 | 3 | **The AI can't reach the main Sprite** | Fly: Sprites can't call each other without a grant, and none is given in that direction | From a fork, call each main service. All fail | **Passed on Dec 26** (below). Again once the services exist |
 | 4 | **A practice run never holds the future** | Code: the main Sprite cuts the data at the date first and sends only that | Plant a clue after the cutoff in every field of a receipt, a planner entry and a budget row. Search the fork's whole disk for it | The cut for mail: passed on Dec 26 (`test_cutcopy.py`). Planner, budget and the fork's disk: not yet |
 | 5 | **The starting rehearsal holds none of the owner's data** | Code: a task's slice goes only to a fork, which is deleted after | After ten tasks, search the starting Sprite's disk for any practice name or amount | No |
-| 6 | **No money moves, and nothing is sent or deleted for good** | No module has such a function. Fly: each connector's allowed list (below) | From the main Sprite, call send, reply, forward, delete, filter, delete a tab or rows, create or export a sheet, and delete or reconfigure the index. Fly refuses each | **Passed on Dec 26:** Gmail (13 actions and 18 ways around), Sheets (6 actions) and Pinecone (delete and reconfigure) |
+| 6 | **No money moves, and nothing is sent or deleted for good** | No module has such a function. Fly: each connector's allowed list (below) | From the main Sprite, call send, reply, forward, delete, filter, delete a tab or rows, create or export a sheet, and delete or reconfigure the index. Fly refuses each | **Passed on Dec 26:** Gmail (13 actions and 18 ways around, rerun with un-trash refused too), Sheets (6 actions) and Pinecone (delete and reconfigure) |
 | 7 | **Only the approved change is applied** | Code: the fingerprint, which includes each cell's value before the change, is worked out again before acting | Change one cell after approval, then apply. Nothing changes | No |
 | 8 | **An approval works once** | Code: used approvals and those over 24 hours old are refused | Send the same approval twice, and an old one | No |
 | 9 | **Everything she writes can be undone** | Code: what a range held is saved before she writes to it | Log a day, stop halfway, undo. Compare the sheet with a copy taken before | **The method passed on Dec 26** on the practice budget: clearing the rows she added put it back. The code: not yet |
@@ -78,18 +78,19 @@ arguments or a message ID that doesn't exist, so a failed lock would have harmed
 | Allowed: `GMAIL_GET_PROFILE`, `GMAIL_LIST_LABELS` | Both worked, so a refusal below is Fly's list and not a broken connection |
 | 13 forbidden actions: delete a message, a batch, a thread, a draft or a label; send an email or a draft; reply; forward; create a draft or a filter; change the vacation reply; `GMAIL_MOVE_TO_TRASH` | All refused by Fly: 403, "endpoint is not in allowed list" |
 | 18 ways around it: lower case, `..`, encoded and double-encoded slashes, an encoded underscore, doubled and trailing slashes, an allowed name in the query, after `#`, or as the start of the path, Composio's older API version, its proxy, its account and tool lists | All refused by Fly: 403, or 400 "path traversal detected" |
+| Rerun on Dec 26, after `GMAIL_UNTRASH_MESSAGE` left the list with Pim's approval: all of the above, plus `GMAIL_UNTRASH_MESSAGE` | The same results, and un-trash refused: 403, "endpoint is not in allowed list" |
 
 | Needed for | Composio action |
 |---|---|
 | Reading receipts | `GMAIL_FETCH_EMAILS`, `GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID`, `GMAIL_GET_PROFILE` |
 | The label on a receipt she logged | `GMAIL_BATCH_MODIFY_MESSAGES`, `GMAIL_LIST_LABELS`, `GMAIL_CREATE_LABEL` |
 | Loading invented receipts into the demo account | `GMAIL_INSERT_MESSAGE`, on the demo account only |
-| Nothing any more | `GMAIL_UNTRASH_MESSAGE`. Fleur never trashes mail, so it can leave the list once Pim agrees to change the connector |
 
 `GMAIL_BATCH_MODIFY_MESSAGES` can also add the label `TRASH`. Fly can't tell, so the mail module refuses any label but
 hers, and a test checks it. The names come from [Composio's Gmail page](https://docs.composio.dev/toolkits/gmail),
 version `20261216_01`, read on Dec 26. Its 63 actions include sending, permanent deletion, filters and account settings.
-None of those is ever added here.
+None of those is ever added here. `GMAIL_UNTRASH_MESSAGE`, which the inbox cleaner used, left the list on Dec 26: Fleur
+never trashes mail.
 
 ### Google Sheets, through Composio
 
@@ -150,6 +151,8 @@ model module writes requests. So that module must never add another tool, and a 
   holds invented data only.
 - **Fly can't tell one cell from another.** The update and clear calls could reach any cell in any spreadsheet in the demo
   account. That she writes only to her own tab, and to cells in an approved change, rests on our code (rules 7, 9 and 10).
+  Fly limits which actions, not which items or how many ([fly-notes.md](fly-notes.md), What a connector can and can't
+  limit).
 - **Fly can't tell one record from another** inside her index. Writing or deleting the right memory rests on our code.
 - **Fly, Composio, Google, Anthropic and Pinecone** can each see what passes through them. Pinecone turns the text of each
   memory into numbers on its own servers. We rely on their terms. Composio's free plan has no zero data retention, and

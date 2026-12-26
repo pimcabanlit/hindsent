@@ -223,6 +223,9 @@ Rules for every phase:
 3. **Tidy what's open.** PR 21 (connector limits) and PR 22 (model module) are useful as they are; rebase and merge or
    close them. Ask Pim before deleting the fork `hindsent-rehearsal-fork-learn` and the unfinished Composio connection.
    Done when: no open PR or leftover Sprite is waiting without a reason.
+   **Status:** on Dec 26, with Pim's approval, the fork and the unfinished connection were deleted and
+   `GMAIL_UNTRASH_MESSAGE` left the Gmail connector's list (lock test rerun). PRs 21 and 22 are brought up to date
+   with main; merging both finishes the task.
 
 ### Phase 1: Spikes
 
@@ -416,7 +419,6 @@ One step at a time.
 | Step | Holds up |
 |---|---|
 | Merge this plan, or comment on an open decision | Phase 0 |
-| Say yes or no to deleting the leftover fork and the unfinished Composio connection | Phase 0, task 3 |
 | A spend limit in the Claude Console | Phase 3, task 4 |
 | A card on Fly, with a spend limit | Phase 9. The welcome credit ends during the contest |
 | Load the Chrome add-on in Chrome for testing | Phase 1, task 5 |

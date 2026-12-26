@@ -114,7 +114,9 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
   names its data set. The final test uses a period she hasn't seen, with her notes frozen first. If learning doesn't
   help, publish that.
 - **Honest claims.** Expense trackers that read receipts exist (AutoSpendTracker; Grandma Knits Your Receipts is another
-  Hack-mas entry). Never write "first" or "only". Say what she does.
+  Hack-mas entry). Never write "first" or "only". Say what she does. Never write that Fly can't limit what she does: it
+  limits the actions, not which cells, emails or records, or how many (`docs/fly-notes.md`, What a connector can and
+  can't limit).
 - **The agent can't see the answers.** The practice data's answer key, and anything after a cutoff, never reach a
   rehearsal Sprite.
 

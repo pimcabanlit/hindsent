@@ -357,6 +357,7 @@ The rules for every phase:
 2. **Sealed mailbox B.** A different person, senders and traps, written before the agent. Its hash is committed, and nobody
    runs anything on it until Phase 7.
    Done when: the hash is in the repo with its date.
+   **Status:** done on Dec 26. The hashes are in [history-test.md](history-test.md), Mailbox B.
 3. **Skeleton.** `backend/` and `frontend/` with their checks, the database tables, and a page that lists the practice inbox.
    Done when: one command runs every check, and `CLAUDE.md` and `checks.yml` list it.
 4. **Mail module.** The only code that calls Composio: copy, trash, restore, and insert for loading the demo mailbox. Reads

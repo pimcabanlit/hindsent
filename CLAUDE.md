@@ -2,10 +2,12 @@
 
 Guidance for Claude Code when working in this repo.
 
-**Hindsent** (hindsight + sent) is an inbox agent that has to prove itself on your past mail before it can touch
-today's. The agent is a character called **Fleur** (build plan, Who Fleur is). It is Pim's entry in [Fly.io Hack-mas 2026](https://fly.io/hackmas/), and it is separate from Pim's
-other projects (CleanTape, Overnight): copy no code, design or data from them. Setup files adapted from
-CleanTape are fine, and say so.
+**Fleur** is a personal finance agent who knows your plans. She reads your planner beside your budget sheet, logs what
+you spend from receipts in Gmail, asks about spending she can't see, and tells you each morning what's coming and what
+it will cost (`docs/build-plan.md`, The idea in one paragraph, and Who Fleur is). The repo is still called `hindsent`,
+from the inbox cleaner it started as on Dec 26, until the product's name is settled (build plan, open decision 1). It is
+Pim's entry in [Fly.io Hack-mas 2026](https://fly.io/hackmas/), and it is separate from Pim's other projects
+(CleanTape, Overnight): copy no code, design or data from them. Setup files adapted from CleanTape are fine, and say so.
 
 ## The contest
 
@@ -21,83 +23,97 @@ Read on Dec 26, 2026. The page changes daily, so check it again before relying o
 
 ## Status
 
-**Change of direction (Dec 26):** Fleur is now a personal finance agent: budgeting, tracking, and context from the
-owner's planner. `docs/build-plan.md` describes it. The rest of this file and the other docs still describe the inbox
-cleaner until Phase 0, task 2 of the plan rewrites them. Where they differ, the build plan wins.
-
-Documents, the code that writes practice mailbox A (`backend/practice/`), and the start of the app: a page that lists the practice inbox (`frontend/`) and the public service behind it (`backend/hindsent/`), and the mail module, the one part that can reach the demo inbox (`backend/hindsent/infrastructure/mail.py`), and the history test: the cut copy, the rules and the count of regrets (`backend/hindsent/domain/`). `docs/build-plan.md` holds the order of work and the status of each task;
+Pim changed the product from an inbox cleaner to a personal finance agent on Dec 26. The repo still holds the inbox
+cleaner's code, kept until the finance agent replaces it: practice mailbox A (`backend/practice/`), the history test
+(`backend/hindsent/domain/`), a page that lists the practice inbox (`frontend/`) and the public service behind it
+(`backend/hindsent/`). The mail module (`backend/hindsent/infrastructure/mail.py`) is the one part that reaches the demo
+account through Composio, and it carries over. `docs/build-plan.md` holds the order of work and the status of each task;
 update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
+
+`architecture.md`, `safety.md`, `setup.md` and `history-test.md` still describe the inbox cleaner until the second half
+of Phase 0, task 2 rewrites them. Where they differ from the build plan, the build plan wins.
 
 ## Key documents
 
 | Document | What it holds |
 |---|---|
-| `docs/build-plan.md` | The finance agent: decisions, open questions, how it maps to a persistent agent, who Fleur is, phases, budget, risks, submission checklist, spike log. It wins over the build spec and the other docs |
-| [Build spec](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s) (private Claude Doc) | What Hindsent is and why |
-| `docs/history-test.md` | The history test in full: periods, the cut copy, the rules format, regrets, passing, baselines, both practice mailboxes |
-| `docs/architecture.md` | Sprites, services, code layout, tables, the plan and its fingerprint, the main flows, limits |
-| `docs/look-and-feel.md` | The chosen main screen, colours with their contrast, how Fleur writes, and every line Fleur says |
+| `docs/build-plan.md` | Decisions, open questions, how Fleur maps to a persistent agent, who Fleur is, phases, budget, risks, submission checklist, spike log. It wins over every other doc |
+| `docs/architecture.md` | Sprites, services, code layout, tables, approvals and their fingerprint, the main flows, limits |
 | `docs/safety.md` | Every safety promise, what enforces it, its live test and whether it has passed |
+| `docs/history-test.md` | The inbox cleaner's history test and its results on mailbox A. Its method becomes the practice test |
+| `docs/look-and-feel.md` | The chosen main screen, colours with their contrast, how Fleur writes, and every line Fleur says |
 | `docs/setup.md` | Accounts, connectors, one-time steps and what is in this repo |
 | `docs/fly-notes.md` | How Sprites, forks, connectors and tokens behave, with sources |
 | `REVIEW.md` | What a reviewer must report, and the risk tiers |
+| [Build spec](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s) (private Claude Doc) | The inbox cleaner's spec. Kept for history only |
 
 Docs are the source of truth. A change that makes one untrue updates it in the same PR.
 
 ## How it works
 
-1. **Check the past.** The agent cleans a copy of the mailbox as it stood on a past date and can't see later mail.
-   Plain code then counts **regrets**: messages it would have trashed that the owner went on to need.
-2. **Check the present.** With the lessons from the first check, it cleans a copy of today's inbox. The owner
-   reviews, corrects and approves the plan.
-3. **Apply.** Ordinary code with no AI in it applies the approved list, and can undo all of it for 30 days, until
-   Gmail empties its Trash.
-
-4. **Stay on the job.** The main Sprite is the agent's permanent home. It wakes every hour, compares new mail with what was
-   trashed, puts back what is needed after all, and learns. On its own it may only put mail back, never trash it.
+1. **Look ahead.** She reads the next two months of the owner's planner and lists the costs coming that have no budget
+   line, each with a suggested amount from similar past expenses.
+2. **Track.** She logs spending from receipts in Gmail to her own tab of the budget sheet, with an undo, and asks the
+   owner about spending that never reaches email.
+3. **Plan.** A change to the budget or the plan is a proposal. The owner approves that exact change, and plain code with
+   no AI in it applies it, with an undo.
+4. **Stay on the job.** The main Sprite is her permanent home. She wakes every hour, tidies her memory each night, sends a
+   note at 8 AM each day, books her own follow-ups and reaches out after quiet days. On her own she may only log, ask and
+   remember, never change the plan.
+5. **Prove it.** The practice test runs her on past months of invented data and counts with plain code what she missed,
+   logged twice, logged wrong or left unbudgeted, then again on a period she hasn't seen.
 
 | Sprite | Label | Job | Can reach |
 |---|---|---|---|
-| Main | `ct-main` | Copies mail, serves the site, counts regrets, applies and undoes | Mail and Box connectors |
-| Starting rehearsal, and its forks | `ct-rehearsal` | The agent works on a mailbox copy | Claude connector only; all other traffic denied |
+| Main | `ct-main` | Reads mail and sheets, keeps her memory, serves the site, logs, applies and undoes | Gmail and Sheets (Composio), Pinecone |
+| Starting rehearsal, and its forks | `ct-rehearsal` | The agent thinks on the slice of data a task needs | Claude connector only; all other traffic denied |
 
 **Stack:** FastAPI and Pydantic (Python 3.11+), SQLite on the Sprite, a Next.js static export with Tailwind and
-shadcn/ui, Claude through Fly's connector, and a Fly automation for the hourly wake-up. SQLite and the Fly automation
-are deliberate exceptions to Pim's `my-stack` skill; the build spec gives the reasons. Flag anything else that is
-off that stack before adding it. A small Chrome add-on shows Fleur beside Gmail (Pim's choice, Dec 26). App code goes in
-`backend/`, `frontend/` and `extension/`.
+shadcn/ui, Claude through Fly's connector, Pinecone through Fly's connector, and a Fly automation for the wake-ups.
+SQLite, the Fly automation and Pinecone are deliberate exceptions to Pim's `my-stack` skill: SQLite and the automation
+live on the Sprite itself, and Pinecone is the contest's partner (build plan, Decisions). Flag anything else that is off
+that stack before adding it. A small Chrome add-on shows Fleur in Chrome's side panel and sends the 8 AM notification, and
+she has her own website (Pim's choices, Dec 26). App code goes in `backend/`, `frontend/` and `extension/`.
 
 ## Guardrails
 
 These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer to Pim's `security-basics` skill.
 
-- **The AI never reaches the mailbox (S18).** The mail connector accepts only `ct-main`. A fork keeps its source's
-  labels, secrets, automations and network policy, so the starting rehearsal Sprite never has mail access and never
-  holds any mail, and nothing that holds a mail credential is ever forked.
-- **Nothing is sent or deleted forever (S19).** The mail connector's *allowed* list holds only the calls we use.
-  Trash and labels only, each with a recorded way back.
-- **Only the approved plan is applied.** It is fingerprinted at approval, and any change cancels it. The one thing the
-  agent does without asking is put a trashed message back.
-- **The Chrome add-on is only a window.** It asks for the side panel and Fleur's own address, never for access to Gmail. It holds
-  no key and no mail, and an approval in it goes through the same check as on Fleur's page.
+- **The AI never reaches the owner's data (S18).** The Gmail, Sheets and Pinecone connectors accept only `ct-main`. A
+  fork keeps its source's labels, secrets, automations and network policy, so the starting rehearsal Sprite never has
+  a data connector and never holds the owner's data beyond the slice a task needs, and nothing that holds a credential
+  is ever forked.
+- **No money moves, and nothing is sent or deleted forever (S19).** She has no tool that pays, transfers, cancels or
+  sends email. Each connector's *allowed* list holds only the calls we use: Gmail reads and labels, Sheets reads and
+  writes to her own rows, Pinecone her one index, which Fly won't let anyone delete. Every write has a recorded way back.
+- **Only the approved change is applied.** It is fingerprinted at approval, and any change cancels it. What she does
+  without asking is log an expense to her own tab (with an undo), ask a question and keep a note.
+- **The Chrome add-on is only a window.** It asks for the side panel, notifications and Fleur's own address, never for
+  access to Gmail or Sheets. It holds no key and no data, and an approval in it goes through the same check as on her
+  website.
 - **Fleur's words are templates in code,** filled with counted numbers. No jokes on approval, undo, error or safety screens.
-- **One-time codes and password-reset mail** never go to a rehearsal, to Claude or to Box.
-- **Email can't write to memory (S16).** Lessons come only from counted regrets and the owner's corrections, as fixed fields.
-- **Email is untrusted text (S15, S16).** It goes to the model as quoted, length-capped data. The model's only output
-  is a plan in a fixed format, limited to the messages it was given (S20). The site shows mail as plain text.
-- **One mail module and one model module.** Nothing else calls Composio or Claude. Every call has a limit on size,
-  steps and spend (S13, S17).
-- **When a check can't finish, apply nothing (S23).** Show the reason. Never report a half-run check as passed.
-- **No real mail in the repo.** Fixtures and screenshots use invented people at `example.com`, `.example` or `.test`
-  addresses. Logs hold counts and IDs, never content or addresses (S7, S22).
-- **No keys in the repo, chat, logs or prompts (S1).** Composio and Claude keys live only in Fly's connectors. A Fly
-  token that can create or delete Sprites never goes inside a rehearsal Sprite.
-- **Honest numbers.** Show counts ("2 regrets in 1,140 trashed"), never a safety score. Every number comes from a real
-  run and names its mailbox. The final test uses a period the agent hasn't seen, with its rules frozen first. If
-  learning doesn't help, publish that.
-- **Honest claims.** Testing on past mail is not new: SetJoin, nullbox and Aide replay rules on it. Never write "first"
-  or "only". Say what the agent does.
-- **The agent can't see the answers.** The practice mailbox's answer key, and any mail after the cutoff, never reach a
+- **Sensitive numbers stay out.** One-time codes, password-reset mail and full card or account numbers never go to a
+  rehearsal, to Claude, to Pinecone or to a log.
+- **Email and sheets can't write to memory (S16).** Notes come only from the owner's answers and corrections, counted
+  outcomes and the planner, stored as fixed fields. Text from an email is never saved as a note or followed as an
+  instruction.
+- **Email and sheet text is untrusted (S15, S16).** It goes to the model as quoted, length-capped data. The model's only
+  output is a proposal in a fixed format, limited to the items it was given (S20). The site shows it as plain text.
+- **One mail module, one model module, one memory module.** Nothing else calls Composio, Claude or Pinecone. Every call
+  has a limit on size, steps and spend (S13, S17).
+- **When a check can't finish, change nothing (S23).** Show the reason. Never report a half-run check as passed.
+- **No real data in the repo.** No real mail, planner or budget anywhere in the repo, the demo, fixtures or screenshots:
+  invented people at `example.com`, `.example` or `.test` addresses. Pim's own planner and budget never appear in a
+  commit, a log or the public site. Logs hold counts and IDs, never content or addresses (S7, S22).
+- **No keys in the repo, chat, logs or prompts (S1).** Composio, Claude and Pinecone keys live only in Fly's connectors.
+  A Fly token that can create or delete Sprites never goes inside a rehearsal Sprite.
+- **No financial advice.** She explains numbers that plain code worked out, and gives no investing advice.
+- **Honest numbers.** Show counts ("3 missed in 412 expenses"), never a score. Every number comes from a real run and
+  names its data set. The final test uses a period she hasn't seen, with her notes frozen first. If learning doesn't
+  help, publish that.
+- **Honest claims.** Expense trackers that read receipts exist (AutoSpendTracker; Grandma Knits Your Receipts is another
+  Hack-mas entry). Never write "first" or "only". Say what she does.
+- **The agent can't see the answers.** The practice data's answer key, and anything after a cutoff, never reach a
   rehearsal Sprite.
 
 ## AI development toolkit (use it, don't work from memory)
@@ -115,7 +131,8 @@ What loads depends on where Claude Code runs:
 |---|---|
 | Sprites, forks, connectors, tokens | `docs/fly-notes.md`, then https://docs.fly.io/sprites/ or a clone of `superfly/sprites-docs` |
 | Create or inspect Sprites | The `fly` plugin or `fly sprites` on Pim's computer; `https://api.sprites.dev/v1` in cloud threads |
-| Composio's Gmail tools | `composio-docs`, or https://docs.composio.dev/llms.txt |
+| Composio's Gmail and Sheets tools | `composio-docs`, or https://docs.composio.dev/llms.txt |
+| Pinecone | Fly's Pinecone connector page, then https://docs.pinecone.io |
 | Claude models, prices, the Messages API | The `claude-api` skill |
 | Next.js | The docs inside the installed package, `node_modules/next/dist/docs/`; `next-devtools` for a running dev server |
 | shadcn/ui components | The `shadcn` server, or https://ui.shadcn.com/docs |
@@ -125,18 +142,20 @@ What loads depends on where Claude Code runs:
 Check the current docs for any API, flag or limit before writing it. Say so if a tool is missing instead of guessing.
 
 **Needs Pim's go-ahead:** deleting or restoring a Sprite, changing a connector, its access policy or a network policy
-on a live Sprite, making a Sprite's URL public, anything that raises spending, and touching any mailbox other than
-the demo one. Pim's request for the step is the go-ahead. Creating a Sprite for a task, reading state and working in
+on a live Sprite, making a Sprite's URL public, anything that raises spending, and touching any Google account,
+mailbox or sheet other than the demo one, Pim's own planner and budget included (reading them needs Pim's ask; writing
+to them, Pim's go-ahead). Pim's request for the step is the go-ahead. Creating a Sprite for a task, reading state and working in
 a rehearsal copy are fine, within the plan's three Sprites.
 
 ### UI tools
 
 `ui-ux-pro-max` (`.claude/skills/ui-ux-pro-max/`, MIT) is a local design search: Python standard library only, no
 network. Explore with
-`python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --design-system -p "Hindsent"`, and add guidance per
+`python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --design-system -p "Fleur"`, and add guidance per
 stack with `--stack shadcn` or `--stack nextjs` in a separate search. Run its checklist
 (`references/pro-rules.md`, `references/quick-reference.md`) before every UI PR. Don't use `--persist` or `--force`
-without Pim's go-ahead. The theme is Santa's list: Nice stays, Naughty goes, and each check gets a stamp.
+without Pim's go-ahead. The theme is Santa's list for money: Nice is planned and funded, Naughty is unplanned or over (build plan, open
+decision 6).
 
 ## Working with Pim
 
@@ -159,8 +178,7 @@ Pim's standing instructions (carried over from CleanTape):
   it. The highest tier touched wins; when unsure, go one tier up.
 - Code Review reads `REVIEW.md` from `main`, so merge a change to it before relying on it.
 - For a High-tier PR, run `/security-review` before asking Pim to merge, and answer every finding in the PR.
-- A change to the history test, the regret rules or the agent pastes its results on the practice mailbox, before and
-  after.
+- A change to the practice test or the agent pastes its results on the practice data, before and after.
 - Ship in small PRs, one build-plan task or less each. Pim merges.
 - **GitHub Actions can't run for now.** Pim's Actions allowance is used up (Dec 26), so every check shows red without
   starting. Don't wait for it, re-run it or treat it as a fault in the PR. Run every command in `checks.yml` by hand

@@ -20,7 +20,7 @@ What that means here:
 - A fork of the main Sprite would carry the `ct-main` label, and so the mail connector. Rehearsals fork from their own
   starting Sprite, which never had mail access.
 - Lock down the starting Sprite's network before the first fork.
-- The monthly automation belongs on the main Sprite only.
+- The hourly automation belongs on the main Sprite only.
 
 Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/internal-network.mdx`.
 
@@ -52,6 +52,24 @@ Source: `concepts/connectors.mdx`, `sprites-2/connectors.mdx`.
   allow only that and run the safety tests again.
 
 Source: `sprites-2/egress-policies.mdx`.
+
+## Reaching a Sprite
+
+- Each service has its own URL. It is private until made public, one service at a time. A private URL sends a browser to
+  Fly's sign-in and admits only organization admins by default.
+- Sprites can't reach each other by default. A **service grant** lets Sprites with one label use one named service on
+  Sprites with another, at `http://SERVICE--SPRITE.sprite.internal/`. The call can wake a sleeping Sprite.
+
+Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
+
+## Sleeping, waking and memory
+
+- A Sprite sleeps after 30 seconds with nothing connected, even if a background job is running. Take a keep-awake lease (up to
+  an hour, renewable) for a long run. Its files survive every kind of stop.
+- An **automation** wakes it on a schedule, at most once a minute, and can put it back to sleep after. There are 10 per Sprite
+  by default. A run more than an hour late is skipped, so catch up from the last thing handled.
+
+Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
 
 ## Tokens and the API
 

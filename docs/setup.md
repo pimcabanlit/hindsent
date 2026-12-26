@@ -31,7 +31,10 @@ These need Pim's own sign-ins. Never paste a key or a password in chat.
    credit.
 5. **Fly token.** Create one on the Sprites tokens page in the Fly dashboard. In the Claude project's settings, under
    the environment, save it as a network secret for `api.sprites.dev`.
-6. **Fly billing.** Adding a card gives $5 of usage a month on the Free plan. If you add one, set a spend limit.
+6. **Box** (needed in Phase 5). Sign up for the
+   [free developer plan](https://developer.box.com/guides/getting-started/free-developer-plan), then add the **Box** connector in
+   Fly with the label `ct-main`.
+7. **Fly billing.** Adding a card gives $5 of usage a month on the Free plan. If you add one, set a spend limit.
 
 After steps 3 to 5, Claude sets the mail connector's allowed list through the Connectors API, because the dashboard can't
 ([fly-notes.md](fly-notes.md)), and runs the safety tests.
@@ -50,6 +53,7 @@ The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`cla
 | File | What it does |
 |---|---|
 | `CLAUDE.md` | Project context, guardrails, tools and working rules, read at the start of each session |
+| `docs/build-plan.md` | The order of work, open decisions, budget, risks and the submission checklist |
 | `REVIEW.md` | What an AI reviewer must report, and the risk tiers |
 | `.claude/settings.json` | Permissions, the hook, the MCP servers it approves and Fly's plugin |
 | `.claude/hooks/block-secrets.mjs` | Blocks a write or command that holds a key, and a real mailbox address in the repo. Also scans the whole repo |

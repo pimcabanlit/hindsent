@@ -5,14 +5,13 @@ still open, the order of work with a test for when each task is done, the budget
 judge's walkthrough and the submission checklist. The spike log at the end holds what was measured, with dates.
 
 - **Submission deadline:** **Sat Jan 2, 2027, 4:00 PM Manila** (midnight PST at the end of Fri Jan 1), from the
-  [contest page](https://fly.io/hackmas/). **Target: submit on Fri Jan 1, by 9 PM Manila.** Saturday is the buffer.
+  [contest page](https://fly.io/hackmas/). It is the only deadline in this plan.
 - **Start:** Sat Dec 26, 4:00 PM Manila (midnight PST), as we read "built during Hack-mas". No app code before then.
   Docs and setup are fine.
 - **Judging:** no criteria are published. What the page does say: the agent must run on a Sprite and use at least one
   connector, a video doesn't affect the score, and one prize goes to the tackiest agent. So we build for a judge who
   opens the link cold, has a minute, and asks "is this real, and is it more than a wrapper?"
-- **On hold:** Pim asked on Dec 26 not to start building at 4 PM. Nothing starts until Pim says so, and the days below move with
-  it.
+- **On hold:** Pim asked on Dec 26 not to start building at 4 PM. Nothing starts until Pim says so.
 - **Where it stands (Sat Dec 26, 4 PM Manila):** the repo is configured and this plan is merged (PRs 1 to 3).
   Fleur's look is chosen. The Fly.io account exists. No
   Sprite, connector, demo Gmail or app code yet. No submission form or daily partner challenge had been posted when
@@ -58,7 +57,7 @@ the agent working at a past cutoff, scored by what you later needed, and tested 
 | Partner (Dec 26) | **Box**, for the attic: a copy of each message before it is trashed, so undo can outlive Gmail's 30 days |
 | Checks (Dec 26) | GitHub Actions can't run for now, so every check is run by hand and pasted in the PR |
 | Commits (Dec 26) | Authored as Pim with the Claude co-author trailer. Pim merges |
-| Depth over speed (Dec 26) | Pim: "we can go deep", "just to win this". When a day slips, cut stretch goals and keep the tests |
+| Depth over speed (Dec 26) | Pim: "we can go deep", "just to win this". The phases have an order and no dates (Pim, Dec 26). If time runs short, cut stretch goals and keep the tests |
 
 ## Open decisions (Pim)
 
@@ -263,7 +262,7 @@ searched for. Both limits go on the results page.
 ## Phases
 
 Each task has a **Done when** line: the check that proves it, not a description of the work. A phase is done when every
-task in it is. Days are Manila time and are a guide; the order and the checks matter more. Deleting a Sprite, changing a
+task in it is. The phases have an order, not dates: the next one starts when the checks pass. Deleting a Sprite, changing a
 live connector, public URLs and spending wait for Pim's go-ahead (see `CLAUDE.md`). **Plan very carefully, understand
 deeply, absorb thoroughly and review/test accordingly.**
 
@@ -276,7 +275,7 @@ The rules for every phase:
 - **Record every run.** Date, model, rules, counts, tokens and cost, never mail content. Results pages read those records.
 - **Every morning:** read the contest page for new rules, the submission form and the day's challenge.
 
-### Phase 1: Foundations and spikes (Sat Dec 26)
+### Phase 1: Foundations and spikes
 
 1. **Docs.** `history-test.md` (cutoffs, regret signs, what the cut copy keeps, passing, baselines), `architecture.md` (the
    Sprites, services, modules, tables and the plan format) and `safety.md` (each safety rule, what enforces it, and its live
@@ -303,7 +302,7 @@ The rules for every phase:
    theme, all with this Fleur, for Pim to pick. Then `look-and-feel.md`, with Fleur's lines for every moment.
    Done when: Pim has picked one, and its text and controls meet WCAG AA contrast.
 
-### Phase 2: Practice mailboxes and the skeleton (Sat Dec 26, evening, to Sun Dec 27)
+### Phase 2: Practice mailboxes and the skeleton
 
 1. **Practice mailbox A.** About 5,000 messages from Jan 2025 to Dec 1, 2026, for one invented person in Manila, made by a
    script with a fixed seed. It has realistic newsletters, promotions, receipts, threads and family mail. Planted traps look
@@ -321,7 +320,7 @@ The rules for every phase:
    Done when: tests on recorded responses cover paging, a missing message, a refusal and a rate limit, and a partial copy
    stops the run and says so.
 
-### Phase 3: The history test (Mon Dec 28)
+### Phase 3: The history test
 
 1. **Cut copies.** Cut at a date and keep only what was fixed on arrival: sender, subject, body, date and Gmail's category.
    Read marks, stars, labels added later, thread totals and later replies are dropped. One-time codes and password-reset mail are left out.
@@ -335,7 +334,7 @@ The rules for every phase:
 4. **Baselines and results.** The simple rule, the 90-day preview, and a table of cleared against regrets for each period.
    Done when: both baselines have results on every period, and the numbers match a count made by hand on 20 messages.
 
-### Phase 4: The agent and the forks (Mon Dec 28 to Tue Dec 29)
+### Phase 4: The agent and the forks
 
 1. **Model module.** The only code that calls Claude, with the model name, step limit, token limit and spend limit in one
    settings file. A refusal, a cut-off answer or a badly formed one is an error, never an empty plan.
@@ -354,7 +353,7 @@ The rules for every phase:
    Done when: the results are written up whatever they show. If learning doesn't help, stop and fix the design or change the
    claim before Phase 5.
 
-### Phase 5: Review, apply and undo (Tue Dec 29 to Wed Dec 30)
+### Phase 5: Review, apply and undo
 
 1. **Present check.** The frozen rules on a copy of today's inbox, with the agent proposing exceptions. The review page groups
    messages by rule, shows why, and asks about a random sample ("Would you have missed this?").
@@ -380,7 +379,7 @@ The rules for every phase:
    Done when: a message deleted for good comes back from Box with its date, subject and body. Check first that Fly's Box
    connector can upload files, and that Composio can read a message in full.
 
-### Phase 6: The site and judge mode (Wed Dec 30 to Thu Dec 31)
+### Phase 6: The site and judge mode
 
 1. **The story page.** What Hindsent did on the practice mailbox, told through one message: it looked like junk, it was
    trashed, here is the later message, here is the new rule, here is the unseen period. Then the numbers.
@@ -397,7 +396,7 @@ The rules for every phase:
    page, phones, keyboard, reduced motion, and empty, waiting and failed states.
    Done when: screenshots at 375px and 1280px show no overflow, and an automated accessibility check passes.
 
-### Phase 7: Proof (Thu Dec 31)
+### Phase 7: Proof
 
 1. **Live safety tests.** Every rule in `safety.md`, on the live Sprites: a mail call and a web request from a rehearsal, each
    blocked Gmail action, a changed plan, the hidden-instructions email, a malformed plan, a visitor approving, every limit.
@@ -408,16 +407,16 @@ The rules for every phase:
    Done when: every finding is fixed or answered.
 4. **Pim's real inbox**, only if Pim chooses it (open decision 4). Counts only, and the copy is deleted afterwards.
 
-**Feature freeze: Thu Dec 31, 6 PM.** After it, only fixes and the launch.
+**Feature freeze: when Phase 9 starts.** After it, only fixes and the launch.
 
-### Phase 8: Stretch goals (only if Phases 1 to 6 are done before the freeze)
+### Phase 8: Stretch goals (only if Phases 1 to 6 are done)
 
 - **Attempts side by side:** several forks at once, if Pim moves to pay as you go.
 - **The rehearsal kit as its own package**, so any agent can be tested on a past copy of its data.
 - **A written proposal to Fly** for quantity and approval rules on connectors.
 - **Voice from Lola**, or another partner's service, if it earns its place.
 
-### Phase 9: Launch and submission (Fri Jan 1; buffer to Sat Jan 2, 4 PM)
+### Phase 9: Launch and submission
 
 1. **Make the repo public.** License, README, and a last scan of the full history. The checks in `checks.yml` should then run
    for the first time.
@@ -478,7 +477,7 @@ are planned, not casual. Before Phase 4, Pim sets a monthly spend limit in the C
 | Denying all traffic also cuts off Claude | Spike 3. Allow only the gateway address, then repeat the safety tests |
 | Composio's shared Google sign-in doesn't allow Trash | Create our own Google app. In test mode, access expires after seven days, so reconnect just before judging |
 | Service grants can't create forks | A Fly token limited to rehearsal Sprites, held by the main Sprite only and never sent to a fork |
-| The history test doesn't make the agent better | We find out on Dec 29, not at the end. Publish it, and change the claim to what the test shows |
+| The history test doesn't make the agent better | We find out in Phase 4, not at the end. Publish it, and change the claim to what the test shows |
 | Too few regrets to mean anything | Several cutoffs, three runs, and counts rather than percentages. Say how many traps were planted |
 | "You wrote the mailbox, so of course it works" | Sealed mailbox B, its hash committed before the agent existed, and results published as they are |
 | Something from the future leaks into the past copy | The planted-clue test in Phase 3, task 1, and a starting Sprite that holds no mail |
@@ -488,7 +487,7 @@ are planned, not casual. Before Phase 4, Pim sets a monthly spend limit in the C
 | Judges think it is another sandbox or inbox cleaner | Lead with the one message it got wrong and the later proof. Isolation comes second |
 | A spend limit stops the site during judging | Separate limits for visitor runs and for the site. The recorded run needs neither Claude nor a fork |
 | The contest page changes its rules | Read it every morning, and record changes in `CLAUDE.md` |
-| New Year's Eve falls on the freeze | Phases 1 to 5 come first. If time runs short, drop the stretch goals, then the weekly lesson, then the visitor's own typed request, then the attic. The hourly wake-up stays: it is what makes the agent persistent |
+| Time runs short before the deadline | Phases 1 to 5 come first. Drop the stretch goals, then the weekly lesson, then the visitor's own typed request, then the attic. The hourly wake-up stays: it is what makes the agent persistent |
 | Phase 5 is now the largest phase | The hourly wake-up reuses the regret counter and the undo, so build those two as shared code from the start |
 | An automation that runs more than an hour late is skipped by Fly | Each wake-up starts from the last message handled, not from the clock |
 

@@ -191,6 +191,21 @@ several colours, the older ones at the rim. A flower that changes with what happ
 | [Got one wrong](design/fleur/got-one-wrong.svg) | A regret was found, or a message was put back | `#FFB3C1` `#F0568F` `#C2216A` | `#F9C6D5` | "I trashed your flight booking. It is back in your inbox." |
 | [Needs your yes](design/fleur/needs-your-yes.svg) | A plan is waiting for approval | `#FFC93C` `#FF8A2B` `#EE5522` | `#FFD3A8` | "212 letters to trash. Nothing moves until you say so." |
 
+**Fleur moves.** Pim approved the movement on Dec 26. Each mood has its own loop, so the movement says what is going on too:
+
+| Mood | Movement |
+|---|---|
+| All clear | Blinks, looks around, a small hop now and then. The flowers sway |
+| Asleep | Slow breathing, and Zs float up |
+| Sorting | The eyes read from side to side while letters fly into the envelope |
+| Got one wrong | The flowers droop, and the trashed letter pops back out |
+| Needs your yes | Two little hops, waving the letter |
+
+When the mood changes, the new colour opens in the middle of the bloom and spreads to the rim. **Fleur can always be still:** there
+is a "Keep Fleur still" button, and Fleur doesn't move for anyone whose computer is set to reduce motion. The files in
+`docs/design/fleur/` move by themselves with plain CSS and no library. Put them in the page as inline SVG, because in our
+test Chrome ignored the reduced-motion setting when they were loaded as images.
+
 **The wool never changes:** `#F1E6D3`, with `#CDB792` for the ribbing and feet and `#94805E` inside. It is quiet on purpose, so
 the flowers stand out. Ink is `#1E1B2E`. Titles are in Grandstander and text in Nunito Sans.
 

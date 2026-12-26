@@ -21,6 +21,10 @@ Read on Dec 26, 2026. The page changes daily, so check it again before relying o
 
 ## Status
 
+**Change of direction (Dec 26):** Fleur is now a personal finance agent: budgeting, tracking, and context from the
+owner's planner. `docs/build-plan.md` describes it. The rest of this file and the other docs still describe the inbox
+cleaner until Phase 0, task 2 of the plan rewrites them. Where they differ, the build plan wins.
+
 Documents, the code that writes practice mailbox A (`backend/practice/`), and the start of the app: a page that lists the practice inbox (`frontend/`) and the public service behind it (`backend/hindsent/`), and the mail module, the one part that can reach the demo inbox (`backend/hindsent/infrastructure/mail.py`), and the history test: the cut copy, the rules and the count of regrets (`backend/hindsent/domain/`). `docs/build-plan.md` holds the order of work and the status of each task;
 update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
@@ -28,7 +32,7 @@ update it in the same PR that finishes one. Pim's accounts and connectors: `docs
 
 | Document | What it holds |
 |---|---|
-| `docs/build-plan.md` | Decisions, open questions, the history test's periods, phases, budget, risks, submission checklist, spike log. It wins over the build spec |
+| `docs/build-plan.md` | The finance agent: decisions, open questions, how it maps to a persistent agent, who Fleur is, phases, budget, risks, submission checklist, spike log. It wins over the build spec and the other docs |
 | [Build spec](https://claude.ai/artifact/SfVHdu463fRLgs2u4YxR7s) (private Claude Doc) | What Hindsent is and why |
 | `docs/history-test.md` | The history test in full: periods, the cut copy, the rules format, regrets, passing, baselines, both practice mailboxes |
 | `docs/architecture.md` | Sprites, services, code layout, tables, the plan and its fingerprint, the main flows, limits |

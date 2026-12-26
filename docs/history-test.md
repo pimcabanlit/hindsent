@@ -227,6 +227,25 @@ All on the same periods, counted by the same code.
 
 If Fleur with the test isn't better than Fleur without it, the page says that.
 
+### Results on mailbox A
+
+From `python -m practice.results`, Dec 26. Moved here from the build plan when the plan changed to the finance agent.
+`tests/test_regrets.py` checks every row.
+
+| Period | Rule | Candidates | Cleared | Strong regrets | Weak regrets | Needed, but no sign shows it |
+|---|---|---|---|---|---|---|
+| Learn 1 | Simple rule | 2,224 | 0 | 0 | 0 | 0 |
+| | 90-day look-back | 2,224 | 1,273 | 0 | 2 | 1 |
+| Learn 2 | Simple rule | 2,839 | 197 | 0 | 0 | 0 |
+| | 90-day look-back | 2,839 | 1,769 | 0 | 1 | 0 |
+| Learn 3 | Simple rule | 3,487 | 492 | 0 | 0 | 0 |
+| | 90-day look-back | 3,487 | 2,261 | 0 | 1 | 2 |
+| Final | Simple rule | 4,158 | 807 | 0 | 0 | 0 |
+| | 90-day look-back | 4,158 | 2,827 | 2 | 2 | 0 |
+
+The look-back is a strong rival: it clears a lot, and only the final period shows its strong regrets. Mailbox A starts on Jan 1,
+2025, so the simple rule has nothing to clear in Learn 1.
+
 ## Practice mailboxes
 
 Both owners are invented. Every address ends in `.example`, `.test` or `example.com`, and every company is made up.

@@ -313,8 +313,8 @@ class MailboxA(unittest.TestCase):
             self.assertEqual((n.strong, n.weak, n.separate_needs), ((), (), 0))
 
     def test_the_results_table(self):
-        """Every row of the table in docs/build-plan.md. A change to the rules, the signs or the mailbox shows here."""
-        plan = (Path(__file__).parents[2] / "docs" / "build-plan.md").read_text()
+        """Every row of the table in docs/history-test.md. A change to the rules, the signs or the mailbox shows here."""
+        plan = (Path(__file__).parents[2] / "docs" / "history-test.md").read_text()
         rows = re.findall(
             r"\| (Simple rule|90-day look-back) \| ([\d,]+) \| ([\d,]+) \| (\d+) \| (\d+) \| (\d+) \|", plan
         )

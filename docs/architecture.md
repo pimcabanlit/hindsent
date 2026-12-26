@@ -49,15 +49,16 @@ Three Sprites is the Free plan's limit, so there is one fork at a time.
 | `public` | Public, once Pim allows it | The story, results, live runs on the practice mailbox, Fleur's current mood | Open `owner.db`, load the mail module, accept an owner action |
 | `owner` | Private: Fly's sign-in lets in only the organization's admin | Review, approve, undo, diary, memory, the pause switch, and the narrow view for the Chrome panel | Call Composio or Claude. It writes a job, and the worker does the work |
 | `worker` | None | Runs jobs one at a time: copy, test, apply, undo, wake-up | Take a request from outside |
-| `rehearsal` | Private network only, from `ct-main` (spike 6) | Takes a cut copy, lets Fleur work, returns rules | Call the main Sprite, or anything but Claude's connector |
+| `rehearsal` | Private network only, from `ct-main` | Takes a cut copy, lets Fleur work, returns rules | Call the main Sprite, or anything but Claude's connector |
 
 **The main Sprite always makes the call.** The rehearsal answers and never starts a conversation. What it returns is treated as
 untrusted: the main Sprite checks the rules again before using them.
 
-**One gap to close early.** On a Sprite, any program can reach that Sprite's connectors, whichever service it belongs to. So keeping
-the mail module out of `public` stops our own code, not someone who breaks into it. Spike 11 tries to run `public` as a separate
-system user that can't reach the connector address. If that can't be done, the live run and results move to an address
-with no owner data behind it, and the choice comes to Pim before anything is public.
+**`public` has no network of its own** (spike 11, tested Dec 26). On a Sprite, any program can reach that Sprite's connectors, so
+leaving the mail module out of `public` would stop only our own code, not someone who breaks into it. So systemd listens on the
+public port and hands the connection to `public`, which runs as its own user with `PrivateNetwork`, `ProtectHome`,
+`NoNewPrivileges`, no capabilities and no sight of Fly's socket in `/.sprite`. It can answer a visitor and read `practice.db`, and it can't call out to
+anything. A visitor's live run is a row in a table that the worker picks up.
 
 ## Code layout
 
@@ -137,7 +138,8 @@ What the owner approves is an exact list, not the rules that made it.
 ### A learning run
 
 1. The worker cuts the copy in plain code and hashes it.
-2. It forks the starting rehearsal, saves a checkpoint and sends the copy.
+2. It forks the starting rehearsal, saves a checkpoint of the fork and sends the copy. The checkpoint must be the fork's own: it
+   can't be reset to one of the starting Sprite's. All of this takes about four seconds (spike 6).
 3. Fleur works: up to 30 steps with four read-only tools (`summary`, `search`, `read_message`, `try_rules`) and one to hand in its
    rules. Each result is capped, and email arrives as quoted data.
 4. The worker checks the rules, runs them and counts regrets.
@@ -190,7 +192,7 @@ All in one settings file, with a test for each.
 
 ## Signing in
 
-- `owner` sits on its own private Fly address. Fly checks the visitor before the request arrives (spike 7).
+- `owner` sits on its own private Fly address. Fly checks the visitor before the request arrives (tested Dec 26).
 - Every request that changes something must also come from our own page: the worker's jobs are created only by a `POST` with a
   matching origin and a one-time form token.
 - Only our own add-on may show the owner's page inside a frame (spike 10).
@@ -200,11 +202,5 @@ All in one settings file, with a test for each.
 
 | Question | Spike |
 |---|---|
-| Does Claude's connector answer when all other traffic is denied? | 3 |
-| Can the main Sprite make and delete forks with no token? | 4 |
 | Does the hourly wake-up finish and let the Sprite sleep? | 5 |
-| Can the main Sprite call a fork, and not the other way round? | 6 |
-| Does the private address hold inside Fly's network too? | 7 |
-| Does the Claude SDK stream through Fly's gateway? | 9 |
 | Does the owner's page work in Chrome's side panel? | 10 |
-| Can the public service be kept from the connectors on its own Sprite? | 11 |

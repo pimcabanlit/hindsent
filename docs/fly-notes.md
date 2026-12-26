@@ -58,8 +58,9 @@ Source: `concepts/connectors.mdx`, `sprites-2/connectors.mdx`.
 - With no rules a Sprite can reach the whole internet. With rules, anything not allowed is refused, and nothing inside
   the Sprite can get around it. Deny everything with `{"rules":[{"domain":"*","action":"deny"}]}`.
 - Adding the first rules, or removing them all, restarts the Sprite.
-- **To test:** whether `sprite.internal` still answers when everything is denied. The docs don't say. If it doesn't,
-  allow only that and run the safety tests again.
+- `sprite.internal`, and so the connectors, still answers when everything is denied (tested Dec 26). It needs no exception.
+- **Claude can fetch web pages for you.** A request to Claude that asks for its web fetch tool brings back a public page, even from a Sprite with
+  everything denied (tested Dec 26). Fly's list checks the address, not the request, so only our code keeps those tools out.
 
 Source: `sprites-2/egress-policies.mdx`.
 
@@ -68,7 +69,9 @@ Source: `sprites-2/egress-policies.mdx`.
 - Each service has its own URL. It is private until made public, one service at a time. A private URL sends a browser to
   Fly's sign-in and admits only organization admins by default.
 - Sprites can't reach each other by default. A **service grant** lets Sprites with one label use one named service on
-  Sprites with another, at `http://SERVICE--SPRITE.sprite.internal/`. The call can wake a sleeping Sprite.
+  Sprites with another, at `http://SERVICE--SPRITE.sprite.internal/`. The call can wake a sleeping Sprite, and carries the caller's name in a
+  `sprite-name` header (tested Dec 26).
+- A Sprite runs systemd, and its units come back after a full stop (tested Dec 26).
 
 Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
 
@@ -86,8 +89,13 @@ Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
 - Base URL `https://api.sprites.dev/v1`, with the header `Sprites-Api-Version: 2026-12-01` on every request.
 - Tokens begin with `fm2_`. A dashboard token has full access. From it, `POST /tokens` makes child tokens limited by
   Sprite name, action, label, count and lifetime. A child can be cancelled by itself.
-- A Sprite can create or fork others without holding a token if a **service grant** allows it (`sprite.create`,
-  `sprite.fork`, `sprite.destroy`). This may be the safest way for the main Sprite to start rehearsals. To test.
+- A Sprite can fork, reset and delete others without holding a token if a **service grant** allows it (tested Dec 26). Grants are made with
+  `POST /service-grants`, one for each of `sprite.checkpoint`, `sprite.fork`, `sprite.restore`, `sprite.start` and `sprite.destroy`, from
+  `ct-main` to `ct-rehearsal`. `http` lets the main Sprite call the rehearsal's service.
+- `sprite-env` has commands for all of these but the fork. For that, post `{"id": "<checkpoint>"}` to
+  `http://sprite-env/v1/sprites/<name>/control/fork` over `/.sprite/api.sock`. The fork's name is chosen by Fly.
+- `sprite.destroy` also covers the starting rehearsal, because labels match both. Our code deletes only names that contain `-fork-`.
+- With three Sprites, a new fork is refused until the last one has finished deleting, a few seconds later.
 
 Source: `sprites-2/scoped-tokens.mdx`, `sprites-2/internal-network.mdx`.
 

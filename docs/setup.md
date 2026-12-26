@@ -16,7 +16,9 @@ The accounts, connectors and files Hindsent needs. No key, password or email add
 | Mail connector in Fly | Done: a **Custom API** connector named `hindsent-gmail`, limited to `ct-main` and eight actions. It passed the lock test ([safety.md](safety.md), rule 6) |
 | Fly token | Done: a network secret for `api.sprites.dev`. It expires 30 days after Dec 26, so after the contest |
 | Main Sprite | Done: `hindsent-main`, label `ct-main`, private URL. Suspended when not in use, to save credit |
-| Claude and Box connectors, billing | The steps below |
+| Claude connector in Fly | Done: limited to `ct-rehearsal`, and to messages and token counts. It uses $86.85 of promotional credit that expires on Jan 15, 2027 |
+| Starting rehearsal Sprite | Done: `hindsent-rehearsal`, label `ct-rehearsal`, all traffic denied. Still empty |
+| Box connector, billing | The steps below |
 
 ## One-time steps (Pim)
 
@@ -36,7 +38,7 @@ These need Pim's own sign-ins. Never paste a key or a password in chat.
    - Base URL `https://backend.composio.dev/api/v3.1/tools/execute`, so it can reach nothing else at Composio
    - A custom header named `x-api-key`, with the key pasted as its value
    - Test URL `https://backend.composio.dev/api/v3.1/tools/GMAIL_GET_PROFILE`
-4. **Claude in Fly.** Add the **Claude** connector with the label `ct-rehearsal`. It needs a Claude API account with
+4. **Claude in Fly.** Done on Dec 26. Add the **Claude** connector with the label `ct-rehearsal`. It needs a Claude API account with
    credit.
 5. **Fly token.** Done on Dec 26. Create one on the Sprites tokens page in the Fly dashboard. In the Claude project's settings, under
    the environment, save it as a network secret for `api.sprites.dev`.

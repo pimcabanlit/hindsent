@@ -410,6 +410,30 @@ Those 504 calls in one job are more than the 500 an ordinary job may make (`arch
 module allowed 3,000 then; it now allows 500, as the docs say, so a load names its own limit in the settings file it is
 given: `"calls_max": 600` for set A.
 
+## Her reading of set A
+
+Her first reading, Dec 27, before her log writer or memory existed: all 489 emails of set A's demo Gmail, read back
+through the mail module, then screened by plain code and read by her on the locked rehearsal Sprite (`receipts.py`,
+`rehearsal read`), 20 to a task, with Opus 5.6. Counted by plain code against the key (`test_receipts_set_a.py`
+replays her answers). Before this, she logged nothing.
+
+| | Count |
+|---|---|
+| Held back before she read anything | 10: 6 codes, 2 resets, the full card number and the account number |
+| Sent again, caught by plain code | 5 of 5 planted duplicates |
+| Read by her | 474 in 24 tasks, $1.33 |
+| **Missed** | 0 of 387 expenses |
+| **Logged twice** | 0 |
+| **Wrong amount** (or currency) | 0 |
+| **Not an expense**, logged | 0 of 87: 35 bills, 25 payslips, 14 paybacks, 6 scams, 6 refunds and the notice |
+| Refused by the checks, so asked about | 0 |
+| **Wrong line** | 22 of 387: 12 rent paid to the landlord by her name, which nothing in the email ties to Rent until her memory holds it, and 10 she could have read either way |
+
+What this doesn't show: set A is the set the instruction and the checks were written against, so these counts are
+not a test on unseen data; that is set B's job. It reads the whole year at once rather than period by period with a
+cutoff, and nothing was logged to a sheet. July alone, run first, gave 32 of 32 logged and one wrong line (the rent),
+for $0.13.
+
 ## Set B
 
 A different owner, with different shops, plans, traps and ways of writing receipts, in the same files as set A: the

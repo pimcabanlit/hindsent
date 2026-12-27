@@ -186,6 +186,25 @@ Repeat each lock test after any change to a connector, its key or its list.
 locked rehearsal, because Anthropic fetched it. Fleur can't ask for that: her output is a fixed format, she picks only from tools of ours, and only the
 model module writes requests. So that module must never add another tool, and a test has to prove it.
 
+## Against the OWASP Top 10 for LLM applications
+
+Pim asked for the guardrails to follow the [OWASP Top 10 for LLM applications, 2025](https://genai.owasp.org/llm-top-10/)
+(read Dec 27). Each risk, what it would mean for Fleur, and which rule above holds it. A risk counts as covered only as
+far as its rule's Tested column says.
+
+| OWASP risk | For Fleur, it would be | Held by | Where it stands |
+|---|---|---|---|
+| LLM01 Prompt injection | An email or a planner cell telling her to log, change or send something | Her only output is fixed fields that plain code checks, limited to the items she was given; she has no tool that writes; the AI's Sprite has no data connector (rules 1, 11, 13) | Rule 1 passed. Her receipt readings are refused if any word of a shop or of what was bought isn't in the email (`test_receipts.py`). Rule 11's planted email: not yet |
+| LLM02 Sensitive information disclosure | A one-time code, a reset link or a full card or account number reaching Claude, Pinecone or a log | Plain code holds them back before any task (rule 14), and logs take counts and IDs only (rule 23) | On set A's mail, all 10 were held and none is in any task file (`test_receipts_set_a.py`). Claude's and Pinecone's requests: not yet searched |
+| LLM03 Supply chain | A package or model that isn't what we think | Locked packages (`uv.lock`, `package-lock.json`), the key scans, and Claude only through Fly's connector, with the model named in settings | No live test of its own |
+| LLM04 Data and model poisoning | Her memory learning a rule from an email | Notes come only from the owner's answers and corrections, counted outcomes and the planner, as fixed fields (rule 12) | SQLite refuses any other source. The live test: not yet |
+| LLM05 Improper output handling | Her words run as a sheet formula or as HTML | Every write is raw text (rule 24), shown as plain text (rule 19), and a shop or a description that starts like a formula is refused | Rule 24 passed on Dec 26. Rule 19: not yet |
+| LLM06 Excessive agency | Her trashing mail, changing the plan, paying or sending on her own | No tool pays, sends or changes an email (rule 6; email read-only since Dec 27); alone she only appends to her own tab (rule 10); a plan change needs the owner's yes on the exact cells (rules 7, 8) | Gmail, Sheets and Pinecone locks passed (rule 6). Rules 7, 8 and 10: not yet |
+| LLM07 System prompt leakage | Her instructions giving away a key or a way in | Her instructions hold no key or secret; keys live only in Fly's connectors, apart from the web push key on the main Sprite (rule 22) | The scans find no key in the repo. Leaking her instructions would show nothing that opens anything |
+| LLM08 Vector and embedding weaknesses | Pinecone mixing in another index or being reached by the AI | One index, reached only from the main Sprite (rule 1), deleted from by ID only and rebuilt from `notes` | Rule 1 passed for Pinecone |
+| LLM09 Misinformation | A wrong amount or line shown as fact | Every number shown is plain code's; a reading is logged only if the email backs it; counts are published, never a score (Honest numbers) | Set A, her year: 0 wrong amounts and 22 lines other than the key's in 387 (`practice-test.md`) |
+| LLM10 Unbounded consumption | A task or a visitor running up the bill | Steps, time and money for each task, calls per job, and a daily spend (rule 20) | One task passed on Dec 26. A day and Fly's own limit: not yet |
+
 ## What these rules don't cover
 
 - **Composio could delete mail in the demo account for good,** because Google's permission allows it (above). The account

@@ -1,0 +1,4436 @@
+[
+ {
+  "task": 1,
+  "model": "claude-opus-5-6",
+  "dollars": 0.052916,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "353.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "259.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2600.37",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog",
+    "amount": "266.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "142.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "376.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Foot spa massager for Mama",
+    "amount": "3299.00",
+    "currency": "PHP",
+    "line": "Gifts"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Halo-halo",
+    "amount": "376.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 11,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Liwanag Power bill for November 2025",
+    "amount": "2516.59",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "379.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 13,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Agos Water statement",
+    "amount": "426.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Beef tapa",
+    "amount": "507.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Scented candle set",
+    "amount": "950.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "342.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "2516.59",
+    "currency": "PHP",
+    "line": "Electricity"
+   },
+   {
+    "number": 19,
+    "kind": "money_in",
+    "shop": "",
+    "what": "13th month pay",
+    "amount": "62000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 20,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Basic pay, half month",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   }
+  ]
+ },
+ {
+  "task": 2,
+  "model": "claude-opus-5-6",
+  "dollars": 0.054181,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "426.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "346.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "244.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Iced coffee",
+    "amount": "240.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2502.22",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "4860.50",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "221.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "188.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "220.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Leche flan",
+    "amount": "333.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Desk organiser",
+    "amount": "553.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "275.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "309.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "380.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 20,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   }
+  ]
+ },
+ {
+  "task": 3,
+  "model": "claude-opus-5-6",
+  "dollars": 0.048606,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "419.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 3,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for December 2025",
+    "amount": "14790.45",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "546.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "1884.84",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "158.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "e-Pasaporte Services",
+    "what": "",
+    "amount": "950.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Linen pillowcases",
+    "amount": "695.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Halo-halo",
+    "amount": "448.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 11,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Liwanag Power bill for December 2025",
+    "amount": "2413.04",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "382.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "144.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken inasal",
+    "amount": "361.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 15,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Agos Water statement - December 2025",
+    "amount": "515.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Desk organiser",
+    "amount": "1158.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "375.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "204.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "2413.04",
+    "currency": "PHP",
+    "line": "Electricity"
+   }
+  ]
+ },
+ {
+  "task": 4,
+  "model": "claude-opus-5-6",
+  "dollars": 0.049236,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "299.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "515.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "1843.21",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Tote bag for Bea",
+    "amount": "1390.00",
+    "currency": "PHP",
+    "line": "Gifts"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog",
+    "amount": "404.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "157.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "645.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Iced coffee",
+    "amount": "269.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "155.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "412.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 17,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "365.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "BOTIKA UNO MANDALUYONG",
+    "what": "",
+    "amount": "690.00",
+    "currency": "PHP",
+    "line": "Health"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Notebook set",
+    "amount": "2196.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   }
+  ]
+ },
+ {
+  "task": 5,
+  "model": "claude-opus-5-6",
+  "dollars": 0.059661,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pancit canton, Garlic rice, Beef tapa",
+    "amount": "306.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 3,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for January 2026",
+    "amount": "6713.24",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Sandals",
+    "amount": "899.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Iced coffee, Pork sisig",
+    "amount": "462.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "344.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "3104.58",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "625.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog, Chicken inasal",
+    "amount": "394.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 11,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Liwanag Power bill for January 2026",
+    "amount": "2347.08",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog",
+    "amount": "655.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Beef tapa, Pork sisig",
+    "amount": "238.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 14,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Agos Water statement",
+    "amount": "495.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "320.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 17,
+    "kind": "refund",
+    "shop": "",
+    "what": "Sandals",
+    "amount": "899.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "401.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 19,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "2347.08",
+    "currency": "PHP",
+    "line": "Electricity"
+   }
+  ]
+ },
+ {
+  "task": 6,
+  "model": "claude-opus-5-6",
+  "dollars": 0.056591,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Ilaw Bistro",
+    "what": "Dinner at Ilaw Bistro",
+    "amount": "3280.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "495.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "162.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2967.95",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "285.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pork sisig",
+    "amount": "281.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "569.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "143.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 14,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "193.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 17,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for February 2026",
+    "amount": "14383.65",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Beef tapa",
+    "amount": "401.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "251.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   }
+  ]
+ },
+ {
+  "task": 7,
+  "model": "claude-opus-5-6",
+  "dollars": 0.093102,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Byaheng Norte",
+    "what": "Bus tickets to Baguio, both ways",
+    "amount": "1560.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2211.10",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Pino Inn Baguio",
+    "what": "Three nights, Holy Week",
+    "amount": "4200.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 4,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Liwanag Power bill for February 2026",
+    "amount": "2732.02",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Phone stand",
+    "amount": "2084.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog",
+    "amount": "519.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 7,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Agos Water statement - February 2026",
+    "amount": "492.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip on Thursday, Mar 12",
+    "amount": "375.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 10,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "2732.02",
+    "currency": "PHP",
+    "line": "Electricity"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip on Monday, Mar 16",
+    "amount": "173.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "492.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 16,
+    "kind": "not_money",
+    "shop": "",
+    "what": "",
+    "amount": "",
+    "currency": "",
+    "line": ""
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "automatic payment",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip on Friday, Mar 20",
+    "amount": "343.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "302.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Watch for Paolo",
+    "amount": "1980.00",
+    "currency": "PHP",
+    "line": "Gifts"
+   }
+  ]
+ },
+ {
+  "task": 8,
+  "model": "claude-opus-5-6",
+  "dollars": 0.049721,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Iced coffee, Pancit canton",
+    "amount": "521.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "1879.66",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Leche flan",
+    "amount": "333.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Halo-halo",
+    "amount": "616.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Beef tapa",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "229.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 9,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken inasal",
+    "amount": "581.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "BOTIKA UNO MANDALUYONG",
+    "what": "",
+    "amount": "643.00",
+    "currency": "PHP",
+    "line": "Health"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog",
+    "amount": "235.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 14,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for March 2026",
+    "amount": "18194.86",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "259.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "1671.00",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Garlic rice",
+    "amount": "615.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Beef tapa",
+    "amount": "342.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "226.00",
+    "currency": "PHP",
+    "line": "Transport"
+   }
+  ]
+ },
+ {
+  "task": 9,
+  "model": "claude-opus-5-6",
+  "dollars": 0.053101,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Liwanag Power bill for March 2026",
+    "amount": "3402.31",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "148.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "257.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog",
+    "amount": "572.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 5,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Agos Water statement - March 2026",
+    "amount": "513.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "305.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Garlic rice",
+    "amount": "415.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "463.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "211.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "403.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "3402.31",
+    "currency": "PHP",
+    "line": "Electricity"
+   },
+   {
+    "number": 13,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "513.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Rice cooker liner",
+    "amount": "399.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "payment received for April",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "272.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2137.97",
+    "currency": "PHP",
+    "line": "Groceries"
+   }
+  ]
+ },
+ {
+  "task": 10,
+  "model": "claude-opus-5-6",
+  "dollars": 0.049856,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Pickup SM Megamall",
+    "amount": "157.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Pickup Ortigas Center",
+    "amount": "204.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Pickup BGC, Taguig",
+    "amount": "324.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 6,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken inasal",
+    "amount": "440.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Habi Atelier",
+    "what": "Dress for Lia's wedding",
+    "amount": "2650.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pork sisig",
+    "amount": "524.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 11,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for April 2026",
+    "amount": "4265.49",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Pickup Rockwell",
+    "amount": "236.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2172.30",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Pickup Kapitolyo, Pasig",
+    "amount": "203.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Pickup Shaw Blvd",
+    "amount": "173.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Pickup Pioneer St",
+    "amount": "307.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 18,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Liwanag Power bill for April 2026",
+    "amount": "3495.54",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Pickup Pioneer St",
+    "amount": "314.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Rice cooker liner",
+    "amount": "1403.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   }
+  ]
+ },
+ {
+  "task": 11,
+  "model": "claude-opus-5-6",
+  "dollars": 0.052576,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Water used 13 cu. m",
+    "amount": "385.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pork sisig",
+    "amount": "355.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "250.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "237.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "398.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "3495.54",
+    "currency": "PHP",
+    "line": "Electricity"
+   },
+   {
+    "number": 8,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "BOTIKA UNO MANDALUYONG",
+    "what": "",
+    "amount": "793.00",
+    "currency": "PHP",
+    "line": "Health"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "385.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "621.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "215.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "1757.25",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Beef tapa",
+    "amount": "594.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "306.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Lamp",
+    "amount": "611.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   }
+  ]
+ },
+ {
+  "task": 12,
+  "model": "claude-opus-5-6",
+  "dollars": 0.055646,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Halo-halo",
+    "amount": "530.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "321.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "324.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 5,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "408.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Lamp",
+    "amount": "2092.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 9,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for May 2026",
+    "amount": "12133.30",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Beef tapa",
+    "amount": "370.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2285.95",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "401.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pork sisig",
+    "amount": "462.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 15,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Liwanag Power bill for May 2026",
+    "amount": "3032.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "347.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "411.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 18,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Agos Water statement",
+    "amount": "408.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Lamp",
+    "amount": "560.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   }
+  ]
+ },
+ {
+  "task": 13,
+  "model": "claude-opus-5-6",
+  "dollars": 0.055216,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Silicon Bazaar",
+    "what": "Laptop",
+    "amount": "46990.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Leche flan",
+    "amount": "286.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "3032.00",
+    "currency": "PHP",
+    "line": "Electricity"
+   },
+   {
+    "number": 4,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "408.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "1721.01",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "397.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Leche flan",
+    "amount": "448.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "409.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "331.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "350.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 17,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pork sisig",
+    "amount": "571.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 20,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for June 2026",
+    "amount": "7662.67",
+    "currency": "PHP",
+    "line": ""
+   }
+  ]
+ },
+ {
+  "task": 14,
+  "model": "claude-opus-5-6",
+  "dollars": 0.059441,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Drop-off SM Megamall",
+    "amount": "400.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "1901.24",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Running shoes",
+    "amount": "1299.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Drop-off SM Megamall",
+    "amount": "268.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pancit canton",
+    "amount": "285.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 7,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Billing month June 2026",
+    "amount": "2819.08",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 8,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Period June 2026",
+    "amount": "473.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Beef tapa",
+    "amount": "617.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Mesa Reserve",
+    "what": "Barkada dinner at Sabaw House, for four",
+    "amount": "4800.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 12,
+    "kind": "money_in",
+    "shop": "",
+    "what": "",
+    "amount": "1200.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 13,
+    "kind": "money_in",
+    "shop": "",
+    "what": "",
+    "amount": "1200.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "615.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Drop-off Shaw Blvd",
+    "amount": "205.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 16,
+    "kind": "money_in",
+    "shop": "",
+    "what": "bayad ko",
+    "amount": "1200.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 17,
+    "kind": "refund",
+    "shop": "",
+    "what": "Running shoes",
+    "amount": "1299.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "2819.08",
+    "currency": "PHP",
+    "line": "Electricity"
+   },
+   {
+    "number": 19,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Lakas Gym",
+    "what": "Yearly membership",
+    "amount": "6500.00",
+    "currency": "PHP",
+    "line": "Health"
+   }
+  ]
+ },
+ {
+  "task": 15,
+  "model": "claude-opus-5-6",
+  "dollars": 0.068991,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "473.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Notebook set",
+    "amount": "1923.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 5,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "unpaid balance",
+    "amount": "6842.50",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "153.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2845.38",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Rice cooker liner",
+    "amount": "1981.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Air fryer for Kat",
+    "amount": "1850.00",
+    "currency": "PHP",
+    "line": "Gifts"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "308.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Garlic rice",
+    "amount": "486.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Leche flan",
+    "amount": "225.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "296.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Leche flan",
+    "amount": "430.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "400.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "406.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 20,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   }
+  ]
+ },
+ {
+  "task": 16,
+  "model": "claude-opus-5-6",
+  "dollars": 0.057096,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Phone stand",
+    "amount": "1666.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 3,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for July 2026",
+    "amount": "23659.81",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "1696.95",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "163.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 7,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Liwanag Power bill for July 2026",
+    "amount": "2848.58",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Habagat Air",
+    "what": "Flights to Hanoi, both ways",
+    "amount": "14860.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Habagat Air",
+    "what": "Seat selection",
+    "amount": "450.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 10,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Agos Water statement",
+    "amount": "422.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "154.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 13,
+    "kind": "refund",
+    "shop": "",
+    "what": "Seat selection",
+    "amount": "450.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "154.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 15,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "2848.58",
+    "currency": "PHP",
+    "line": "Electricity"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Mesa Reserve",
+    "what": "Movie and dinner with Migs",
+    "amount": "2640.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 20,
+    "kind": "money_in",
+    "shop": "",
+    "what": "",
+    "amount": "1320.00",
+    "currency": "PHP",
+    "line": ""
+   }
+  ]
+ },
+ {
+  "task": 17,
+  "model": "claude-opus-5-6",
+  "dollars": 0.054851,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "422.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "591.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2430.73",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "345.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "178.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "payment received for August",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Bedside table",
+    "amount": "1650.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 8,
+    "kind": "not_money",
+    "shop": "",
+    "what": "",
+    "amount": "",
+    "currency": "",
+    "line": ""
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "BOTIKA UNO MANDALUYONG",
+    "what": "",
+    "amount": "435.00",
+    "currency": "PHP",
+    "line": "Health"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Leche flan",
+    "amount": "486.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pancit canton",
+    "amount": "517.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "334.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 15,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "restore your service",
+    "amount": "3398.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken inasal",
+    "amount": "420.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pancit canton",
+    "amount": "487.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "220.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Rice cooker liner",
+    "amount": "1170.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 20,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   }
+  ]
+ },
+ {
+  "task": 18,
+  "model": "claude-opus-5-6",
+  "dollars": 0.054191,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 2,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for August 2026",
+    "amount": "28143.19",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2204.59",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "408.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Headphones for Paolo",
+    "amount": "1450.00",
+    "currency": "PHP",
+    "line": "Gifts"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Phone case",
+    "amount": "899.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Halo-halo",
+    "amount": "463.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "194.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "StayNest",
+    "what": "Hotel deposit, Hanoi",
+    "amount": "2450000",
+    "currency": "VND",
+    "line": ""
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Phone stand",
+    "amount": "659.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 12,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Liwanag Power bill for August 2026",
+    "amount": "2697.67",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 13,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Agos Water statement",
+    "amount": "425.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "329.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pancit canton",
+    "amount": "563.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "264.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2318.75",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken inasal",
+    "amount": "637.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "2697.67",
+    "currency": "PHP",
+    "line": "Electricity"
+   }
+  ]
+ },
+ {
+  "task": 19,
+  "model": "claude-opus-5-6",
+  "dollars": 0.058101,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "264.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 2,
+    "kind": "refund",
+    "shop": "",
+    "what": "Phone case",
+    "amount": "899.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 3,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog",
+    "amount": "336.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "425.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "303.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "VIDEOKE GALAXY",
+    "what": "",
+    "amount": "6000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 11,
+    "kind": "money_in",
+    "shop": "",
+    "what": "bayad ko",
+    "amount": "1000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 12,
+    "kind": "money_in",
+    "shop": "",
+    "what": "",
+    "amount": "1000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Lamp",
+    "amount": "629.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Halo-halo",
+    "amount": "364.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 15,
+    "kind": "money_in",
+    "shop": "",
+    "what": "my share",
+    "amount": "1000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2725.09",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 17,
+    "kind": "money_in",
+    "shop": "",
+    "what": "",
+    "amount": "1000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "358.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 20,
+    "kind": "money_in",
+    "shop": "",
+    "what": "",
+    "amount": "1000.00",
+    "currency": "PHP",
+    "line": ""
+   }
+  ]
+ },
+ {
+  "task": 20,
+  "model": "claude-opus-5-6",
+  "dollars": 0.047781,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "unpaid balance",
+    "amount": "2497.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "306.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 4,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "140.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Beef tapa",
+    "amount": "310.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 8,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for September 2026",
+    "amount": "23060.71",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Pancit canton",
+    "amount": "666.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "StayNest",
+    "what": "Ha Long Bay day tour",
+    "amount": "3250.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog",
+    "amount": "471.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "160.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "3145.36",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 15,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Liwanag Power bill for September 2026",
+    "amount": "2781.44",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "375.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 17,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Agos Water statement",
+    "amount": "518.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Iced coffee",
+    "amount": "636.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "2781.44",
+    "currency": "PHP",
+    "line": "Electricity"
+   }
+  ]
+ },
+ {
+  "task": 21,
+  "model": "claude-opus-5-6",
+  "dollars": 0.055006,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "518.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 5,
+    "kind": "refund",
+    "shop": "",
+    "what": "Ha Long Bay day tour",
+    "amount": "3250.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "161.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Notebook set",
+    "amount": "1185.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken inasal",
+    "amount": "652.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Costume",
+    "amount": "780.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Xe Nhanh",
+    "what": "chuy\u1ebfn \u0111i",
+    "amount": "280000",
+    "currency": "VND",
+    "line": "Transport"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2127.19",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "StayNest",
+    "what": "Hotel balance, Hanoi",
+    "amount": "4900000",
+    "currency": "VND",
+    "line": ""
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "276.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "OLD QUARTER FOOD TOUR",
+    "what": "FOOD TOUR",
+    "amount": "1250000",
+    "currency": "VND",
+    "line": ""
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "382.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Lamp",
+    "amount": "1861.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "BIA HOI STALL HANOI",
+    "what": "",
+    "amount": "3200000",
+    "currency": "VND",
+    "line": "Eating out"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   }
+  ]
+ },
+ {
+  "task": 22,
+  "model": "claude-opus-5-6",
+  "dollars": 0.053016,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "money_in",
+    "shop": "",
+    "what": "",
+    "amount": "1876.43",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 2,
+    "kind": "money_in",
+    "shop": "",
+    "what": "for dinner",
+    "amount": "1876.43",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "AIRPORT DUTY FREE HANOI",
+    "what": "",
+    "amount": "1150000",
+    "currency": "VND",
+    "line": "Shopping"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "566.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 5,
+    "kind": "money_in",
+    "shop": "",
+    "what": "",
+    "amount": "1876.43",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 6,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "customs fee",
+    "amount": "1250.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog",
+    "amount": "642.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 8,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "349.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "260.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "624.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Palabas+",
+    "what": "Standard plan",
+    "amount": "459.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 13,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Lakbay Card statement for October 2026",
+    "amount": "36287.46",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 14,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "253.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Floor lamp",
+    "amount": "1560.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "CORA VENTURA",
+    "what": "",
+    "amount": "18000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2408.92",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip",
+    "amount": "373.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 19,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "",
+    "amount": "12880.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Habi Atelier",
+    "what": "Outfit for Carlo and Nina's wedding",
+    "amount": "2980.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   }
+  ]
+ },
+ {
+  "task": 23,
+  "model": "claude-opus-5-6",
+  "dollars": 0.049911,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Energy used 197 kWh",
+    "amount": "2455.04",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 2,
+    "kind": "asks_to_pay",
+    "shop": "",
+    "what": "Water used 14 cu. m",
+    "amount": "416.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip on Tuesday, Nov 10",
+    "amount": "414.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Tugtog",
+    "what": "One month of music",
+    "amount": "169.00",
+    "currency": "PHP",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip on Wednesday, Nov 11",
+    "amount": "168.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Chicken adobo bowl",
+    "amount": "664.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip on Thursday, Nov 12",
+    "amount": "233.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 8,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Basic pay, half month",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 9,
+    "kind": "refund",
+    "shop": "",
+    "what": "Floor lamp",
+    "amount": "1560.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Your Sundo trip on Friday, Nov 13",
+    "amount": "369.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "3600.00",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 12,
+    "kind": "money_in",
+    "shop": "",
+    "what": "for dinner",
+    "amount": "1200.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Tapsilog",
+    "amount": "525.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 14,
+    "kind": "money_in",
+    "shop": "",
+    "what": "my share",
+    "amount": "1200.00",
+    "currency": "PHP",
+    "line": ""
+   },
+   {
+    "number": 15,
+    "kind": "expense",
+    "shop": "Liwanag Power",
+    "what": "",
+    "amount": "2455.04",
+    "currency": "PHP",
+    "line": "Electricity"
+   },
+   {
+    "number": 16,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Iced coffee",
+    "amount": "568.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 17,
+    "kind": "expense",
+    "shop": "LOURDES NAVARRO",
+    "what": "",
+    "amount": "5000.00",
+    "currency": "PHP",
+    "line": "Family"
+   },
+   {
+    "number": 18,
+    "kind": "expense",
+    "shop": "IPON BANK - ANDI NAVARRO",
+    "what": "",
+    "amount": "8000.00",
+    "currency": "PHP",
+    "line": "Emergency fund"
+   },
+   {
+    "number": 19,
+    "kind": "expense",
+    "shop": "Agos Water",
+    "what": "",
+    "amount": "416.00",
+    "currency": "PHP",
+    "line": "Water"
+   },
+   {
+    "number": 20,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Leche flan",
+    "amount": "653.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   }
+  ]
+ },
+ {
+  "task": 24,
+  "model": "claude-opus-5-6",
+  "dollars": 0.037516,
+  "readings": [
+   {
+    "number": 1,
+    "kind": "expense",
+    "shop": "Kidlat Fiber",
+    "what": "automatic payment",
+    "amount": "1699.00",
+    "currency": "PHP",
+    "line": "Internet"
+   },
+   {
+    "number": 2,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Notebook set",
+    "amount": "1508.00",
+    "currency": "PHP",
+    "line": "Shopping"
+   },
+   {
+    "number": 3,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "305.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 4,
+    "kind": "expense",
+    "shop": "Sulit Mobile",
+    "what": "Postpaid Plan 999",
+    "amount": "999.00",
+    "currency": "PHP",
+    "line": "Mobile"
+   },
+   {
+    "number": 5,
+    "kind": "expense",
+    "shop": "BasketPH",
+    "what": "groceries",
+    "amount": "2728.65",
+    "currency": "PHP",
+    "line": "Groceries"
+   },
+   {
+    "number": 6,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Lumpia, 6 pieces",
+    "amount": "648.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 7,
+    "kind": "expense",
+    "shop": "Ulap Drive",
+    "what": "100 GB plan",
+    "amount": "1.99",
+    "currency": "USD",
+    "line": "Subscriptions"
+   },
+   {
+    "number": 8,
+    "kind": "expense",
+    "shop": "BOTIKA UNO MANDALUYONG",
+    "what": "",
+    "amount": "663.00",
+    "currency": "PHP",
+    "line": "Health"
+   },
+   {
+    "number": 9,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Beef tapa",
+    "amount": "513.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 10,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Christmas gifts, first batch",
+    "amount": "2150.00",
+    "currency": "PHP",
+    "line": "Gifts"
+   },
+   {
+    "number": 11,
+    "kind": "expense",
+    "shop": "Tiangge Online",
+    "what": "Christmas gifts, second batch",
+    "amount": "1840.00",
+    "currency": "PHP",
+    "line": "Gifts"
+   },
+   {
+    "number": 12,
+    "kind": "expense",
+    "shop": "Sundo Rides",
+    "what": "Sundo trip",
+    "amount": "308.00",
+    "currency": "PHP",
+    "line": "Transport"
+   },
+   {
+    "number": 13,
+    "kind": "expense",
+    "shop": "Gutom Express",
+    "what": "Garlic rice",
+    "amount": "629.00",
+    "currency": "PHP",
+    "line": "Eating out"
+   },
+   {
+    "number": 14,
+    "kind": "money_in",
+    "shop": "",
+    "what": "Net pay",
+    "amount": "31000.00",
+    "currency": "PHP",
+    "line": ""
+   }
+  ]
+ }
+]

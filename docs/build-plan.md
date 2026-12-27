@@ -396,6 +396,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    There is no hourly wake-up (Pim, Dec 27): the 8 AM note is enough. *Always on.*
    Done when: from asleep, a new receipt is logged by the next run; running it twice logs nothing more; a skipped day
    is caught up.
+   Started on Dec 27 with her reading (`receipts.py`, `rehearsal read`). She reads every receipt, because Pim asked why
+   plain code should; plain code holds back codes, full numbers and receipts sent again before, and checks each reading
+   against the email after. On all of set A's mail, Dec 2025 to Nov 2026, in 24 tasks with Opus 5.6 on the locked
+   rehearsal Sprite for $1.33: 387 of 387 expenses logged with the key's amount and currency, none missed, none logged
+   twice, nothing that wasn't spending logged, and no reading refused; 22 on another line than the key's, 12 of them the
+   rent paid to a person by name, which needs her memory (`practice-test.md`, Her reading of set A). Still to come: the
+   log writer, the run itself with its lock and catch-up, and the 7:00 automation, which waits for Pim's yes.
 2. **Check-ins.** After a planner event she asks what it cost. In the 8 AM note she asks about the day before's
    spending she hasn't seen. Every so often she asks for balances and compares them with her own count. *Always on.*
    Done when: on the practice data, she asks about every planted cash expense and no event gets asked twice.

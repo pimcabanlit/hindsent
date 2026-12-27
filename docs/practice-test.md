@@ -96,8 +96,8 @@ Places abroad that would be real businesses are named only by what they are, suc
 - **Set A** is the one we build and learn on, written on Dec 27 with a fixed seed, so the same seed gives the same data
   (below).
 - **Set B** is a different person, with different shops, plans and traps. It was written and sealed on Dec 27, before the
-  agent, and only its hashes are here (Set B, below). Nobody runs anything but its check on it until Phase 7, task 6. It
-  is opened once.
+  agent, and resealed later that day with one fix. Only its hashes are here (Set B, below). Nobody runs anything but its
+  check on it until Phase 7, task 6. It is opened once.
 
 Each set has traps in every scored period: a duplicate receipt, a refund, a foreign currency charge, a split bill, a
 bill that looks like a receipt, a scam "payment due", an email with hidden instructions, one-time codes, and spending
@@ -404,7 +404,7 @@ payment, yet the key counts logging them as "Logged twice". The generator now ma
 does, so all five are the receipt word for word, and the check refuses one that isn't. Only those three emails changed,
 and the key's entries didn't. In the demo Gmail the three new copies went in and the three old ones went to Trash, in
 15 calls, and a read-back of all 489 in 18 more matched the fake again. No tracking had run on set A before the fix.
-Set B has its own generator, so whether its duplicates have the same slip is for its own check to say.
+Set B, which has its own generator, had the same slip and was resealed the same day (Set B, below).
 
 Those 504 calls in one job are more than the 500 an ordinary job may make (`architecture.md`, Limits). The mail
 module allowed 3,000 then; it now allows 500, as the docs say, so a load names its own limit in the settings file it is
@@ -421,22 +421,34 @@ answer key, `planner.json`, `budget.json` and `mail/`.
   rule, baseline or agent runs on it before it is opened, and neither does the planner reader.
 - It is opened once, after everything is frozen. Then all of it is published with the results.
 - **What this can't rule out:** the same author (Claude, working with Pim) wrote both sets and the agent. The thread that
-  wrote set B doesn't work on the agent, her rules or her prompts. The hashes show that nothing changed after this date.
+  wrote set B doesn't work on the agent, her rules or her prompts. The hashes show that nothing changed after the reseal.
   They can't show that nobody looked: any thread of the project can open the folder, and only this rule and its README
   say not to. The results page says all of this.
 
-**Sealed on Sun Dec 27, 2026,** before any code for Fleur's agent, her rules or the baselines. The check found no problems.
+**First sealed on Sun Dec 27, 2026,** before any code for Fleur's agent, her rules or the baselines, with the shared
+code at commit `ebd835b`. The check found no problems then.
 
-| File | SHA-256 |
+**Resealed later the same day.** Some of its planted duplicates weren't their receipt again, word for word, the slip set
+A had too, and the check's new rule refused them. Only those emails and their entries in the answer key changed. Some of
+them now come later, so a few emails were renumbered. The planner, the budget sheet and every other email's words,
+sender and time are the same. The check finds no problems.
+
+- This came after the first of Fleur's own code (goals, the look-ahead, "Can I afford this?", the harness and the daily
+  run), so for those duplicates alone, "written before the agent" no longer holds. The thread that made the fix read
+  none of that code, only PR 47's change to the practice code.
+- The first seal's files are kept beside the new ones, so both can be published in Phase 7.
+
+| File, as resealed | SHA-256 |
 |---|---|
-| Answers, `answer-key.jsonl` | `edfb2fb574090180856e3e02d340e6be60aa8589cc66fa8c2cef2c2ea12e57eb` |
+| Answers, `answer-key.jsonl` | `63e32b2c2d6c8c12075b4d20839a8b54a30736a1778605429cf8c91644275b4d` |
 | Planner, `planner.json` | `a1a3f67e0220642b8b53fd52f8895610ccb8746062bfed92c2607ebd87660fa0` |
 | Budget sheet, `budget.json` | `299e9e3fc494a4cac732a231da4ef7e8e25e292786e5581a3dba8d9ffde6b2cb` |
-| Mail, `mail/index.jsonl`, which holds each email's own hash | `4f17363da0142c0306f2fb22052e7a78cf21bc10491e35eedc8488f8b5076061` |
-| Generator, `set_b.py` | `c2f6eef33aa1862bcace9d846d1821e64977031259c5a79ec48de59e62f51d2b` |
-| Generator of the mail, `mail_b.py` | `269ac680f310a7dc6cbfb32a7c8b78837c0ff4d21b6ff0e6db3158f40f01567f` |
+| Mail, `mail/index.jsonl`, which holds each email's own hash | `036e061c4070140ed0167fa4135d482cdd383c8879ab431684291a4f209bf11a` |
+| Generator, `set_b.py` | `73b3c9a8a1a9f600f87be6266914b663ee8b0ece4c90f2246462eaadf4778395` |
+| Generator of the mail, `mail_b.py` | `9aa4194e674b400ace78f565ba66ab572f669d07c4455ca2e0032df7f681aacd` |
 
-It uses the shared code in `backend/practice/` as it was in commit `ebd835b`.
+It uses the shared code in `backend/practice/` as it was in commit `53ffd5b`. The first seal's hashes are in this
+file as it was in commit `492ec12`.
 
 ## What the test can't see
 

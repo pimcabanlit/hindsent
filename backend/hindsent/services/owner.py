@@ -819,6 +819,10 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         except correcting.NotAnAnswer as refusal:
             if "code, a password" in str(refusal):
                 return memory_answer(refused_page(fleur.CHECKIN_HELD, *asked_back), 400)
+            if "out of shape" in str(
+                refusal
+            ):  # the reason didn't fit her note: nothing kept, the question waits
+                return memory_answer(refused_page(fleur.CHECKIN_ODD, *asked_back), 400)
             return to_questions("changed")
         return to_questions("kept" if kept else "cleared")
 
@@ -830,10 +834,13 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         checkin = fields["checkin"]
         if not CHECKIN_ID.fullmatch(checkin):
             return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *asked_back), 400)
-        asked = Checkins(engine).get(checkin)
-        if asked is None or asked[0] not in NOTHING_KINDS:
+        now, quiet = datetime.now(UTC), Checkins(engine)
+        shown = {
+            c[0]: c[1] for c in quiet.waiting(now)
+        }  # only a question asked by now: one booked ahead waits
+        if shown.get(checkin) not in NOTHING_KINDS:
             return to_questions("changed")
-        done = Checkins(engine).answer(checkin, "nothing", None, datetime.now(UTC))
+        done = quiet.answer(checkin, "nothing", None, now)
         return to_questions("cleared" if done else "changed")
 
     @api.get("/diary")

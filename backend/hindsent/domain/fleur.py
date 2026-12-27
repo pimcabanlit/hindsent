@@ -488,6 +488,9 @@ CHECKIN_SAID = {
     "changed": "That question was already answered or cleared, so nothing changed.",
 }
 CHECKIN_HELD = "I never keep a reason that holds a code, a password or a long number, so nothing changed."
+CHECKIN_ODD = (
+    "I couldn't keep that reason with what I learned, so nothing changed and the question still waits."
+)
 CHECKIN_LONG = "A reason is at most 100 characters, so nothing changed."
 CHECKIN_BACK = "Back to my questions"
 

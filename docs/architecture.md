@@ -231,7 +231,7 @@ extension/        the Chrome add-on: a settings file, the side panel page, the 8
 - `mail.py`, `memory.py`, `model.py` and `sprites.py` each have a recorded version for tests. **The whole app runs
   without any account.**
 - **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
-  and nothing else: her email is read-only, Pim, Dec 27), `SheetReader` (reads ranges of the budget and the planner named in the settings), `LogWriter` (appends to her log tab and clears its own rows,
+  and nothing else: her email is read-only, Pim, Dec 27), `SheetReader` (reads ranges of the budget and the planner named in the settings), `LogWriter` (appends to her log tab and clears its own rows, gives that tab its look for a phone,
   nothing else: rows 2 and down, columns A to H, only after her tab was read with her heading), `ChangeApplier` (writes the cells of an approved change, for `apply` only) and `DemoLoader` (adds
   invented data, for the demo account only: text only, and every @ in any header or text followed by a reserved
   domain). Each first checks that the connected account is the one in the settings. Sheets has no call on the
@@ -652,6 +652,7 @@ values, changed only in a PR that says so.
 | Calls to Composio in one job | 500. The one-off load of a practice set into the demo Gmail names its own in its settings file: 600 for set A, whose load and read-back took 504 |
 | Calls to Pinecone in one job | 200 |
 | One write to her tab (`mail.py`) | 200 rows, of 8 cells, 200 characters at most in a cell. It starts only with two calls left, to read it back. Her tab: 20,000 rows, read whole or not at all |
+| Her tab's look (`mail.py`, `services/logbook.py`) | One read of its sizes and formats, rows 1 and 2 only and no value; at most 13 calls to set what it lacks, started only with one more left to read it back. Her tab only, and only the parts in `logbook.LOOK` |
 | Notes in memory | 2,000. A dream retires her own old lessons past 1,800, never the owner's notes |
 | The owner's corrections (`corrections.py`) | 50 rows noted in a run, the rest the next run; 10 budget line changes at once, more is a new plan with no note; 3 of her questions about corrections waiting, and one a shop or line; 3 notes given with one receipt; a reason of 100 characters |
 | A dream (`dreaming.py`) | One task a night, of at most 80 notes (40 new, 5 beside each, 10 that may be old) and $0.50, within the day's $5. Groups of at most 10 notes, 40 repeats and 40 clashes an answer |

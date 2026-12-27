@@ -124,6 +124,7 @@ spreadsheets and the email address, not Drive, but that covers **every spreadshe
 | Logging to her own tab | `GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND` |
 | Applying an approved change | `GOOGLESHEETS_VALUES_UPDATE` |
 | Undo | `GOOGLESHEETS_CLEAR_VALUES` |
+| Her tab's look on a phone: what stays on screen, column widths, a bold heading, how dates and amounts show | `GOOGLESHEETS_UPDATE_SHEET_PROPERTIES`, `GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES`, `GOOGLESHEETS_FORMAT_CELL`, added on Dec 27 with Pim's approval (build plan, Phase 6, task 4) |
 
 **The lock test (Dec 26, from the main Sprite, on an invented budget).** The five allowed calls worked: read the plan,
 appended an expense, the amount left went down, and clearing the rows put it back. Deleting a tab
@@ -141,6 +142,18 @@ returned the same answer as the plain call, and all four tabs were still there a
 
 The new call returns the spreadsheet's layout and formatting, and with `include_grid_data` its cell values too, so it
 reads nothing the values read can't already reach. Like every Sheets call, Fly can't limit it to one file.
+
+**Rerun on Dec 27, after the three calls for her tab's look joined the list (Pim's yes, Phase 6, task 4).** Fly's list
+was read back with all three. From the main Sprite, Fly still refused deleting a tab or rows, adding, creating or copying
+a sheet, the old batch update, putting in rows or columns, spreadsheet settings, find and replace, Gmail's send and
+trash, and a new name in lower case (403), and `/..` after a new name, plain or encoded (400, "path traversal
+detected"). The three calls change how cells look, never what they hold, but Fly checks only their names: they could
+restyle, resize, freeze, hide or rename **any** tab in the demo account. Only her code keeps them to her own tab and to
+her look (`LogWriter.dress`): the tab is named in each call, by the ID read back for her tab's title for what stays on
+screen and by her tab's name for the rest (never by its place, which Composio would fall back to), with fixed fields
+and nothing that hides or renames. `test_logbook.py` (PhoneLook) checks each call's arguments and that no other tab and
+no value changes. Live on Andi's budget sheet: every tab's values, as typed and as shown, and every tab's settings were
+the same before and after she set her look.
 
 ### Pinecone
 

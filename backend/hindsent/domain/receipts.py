@@ -372,44 +372,77 @@ def _renumbered(r: Receipt, n: int) -> Receipt:
     return Receipt(n, r.message_id, r.sender, r.name, r.day, r.subject, r.text, r.words)
 
 
-def opening(receipts: Sequence[Receipt], lines: Sequence[str], on: date) -> str:
-    """The first message of her task: today's date, the plan's line names and each receipt, quoted as data."""
-    return json.dumps(
-        {
-            "today": on.isoformat(),
-            "budget_lines": list(lines),
-            "receipts": [
-                {"number": r.number, "from": f"{r.name} <{r.sender}>", "day": r.day.isoformat(),
-                 "subject": r.subject, "text": r.text}
-                for r in receipts
-            ],
-        },
-        ensure_ascii=False,
-    )  # fmt: skip
+# What she remembers for a receipt: the owner's own notes from their corrections (domain/notes.py), found by her
+# memory's search and kept only when the note's shop is in the email (services/corrections.py, `remembered`)
+
+NOTES_A_RECEIPT = 3  # notes she is given for one receipt
+NOTE_MAX = 400  # characters of one note's sentence, as notes.TEXT_MAX
 
 
-def to_json(receipts: Sequence[Receipt], lines: Sequence[str], on: date) -> str:
-    """What the main Sprite writes for the rehearsal: the screened receipts and the line names, nothing else."""
+@dataclass(frozen=True)
+class Remembered:
+    """One of the owner's notes, given with the receipt it may be about. `text` is the note's sentence, in which every
+    word someone typed is in quotes (notes.text_of)."""
+
+    number: int  # the receipt's, in its task
+    note_id: str
+    text: str
+
+
+def _checked(receipts: Sequence[Receipt], remembered: Sequence[Remembered]) -> None:
     if not 1 <= len(receipts) <= BATCH_MAX or [r.number for r in receipts] != list(
         range(1, len(receipts) + 1)
     ):
         raise ValueError(f"a task holds 1 to {BATCH_MAX} receipts, numbered from 1")
-    return json.dumps(
-        {"on": on.isoformat(), "lines": list(lines),
-         "receipts": [[r.number, r.message_id, r.sender, r.name, r.day.isoformat(), r.subject, r.text, r.words]
-                      for r in receipts]},
-        ensure_ascii=False,
-    )  # fmt: skip
+    per = Counter(m.number for m in remembered)
+    if any(not 1 <= n <= len(receipts) for n in per) or any(c > NOTES_A_RECEIPT for c in per.values()):
+        raise ValueError(f"at most {NOTES_A_RECEIPT} notes for each receipt of the task")
+    if any(not m.text or len(m.text) > NOTE_MAX for m in remembered):
+        raise ValueError(f"a note's sentence is 1 to {NOTE_MAX} characters")
 
 
-def from_json(text: str) -> tuple[tuple[Receipt, ...], tuple[str, ...], date]:
+def opening(
+    receipts: Sequence[Receipt], lines: Sequence[str], on: date, remembered: Sequence[Remembered] = ()
+) -> str:
+    """The first message of her task: today's date, the plan's line names and each receipt, quoted as data, and, only
+    when there are any, the owner's notes, each with its receipt's number. With none it is as it was before her
+    memory, word for word."""
+    body: dict = {
+        "today": on.isoformat(),
+        "budget_lines": list(lines),
+        "receipts": [
+            {"number": r.number, "from": f"{r.name} <{r.sender}>", "day": r.day.isoformat(),
+             "subject": r.subject, "text": r.text}
+            for r in receipts
+        ],
+    }  # fmt: skip
+    if remembered:
+        body["owner_notes"] = [{"receipt": m.number, "note": m.text} for m in remembered]
+    return json.dumps(body, ensure_ascii=False)
+
+
+def to_json(
+    receipts: Sequence[Receipt], lines: Sequence[str], on: date, remembered: Sequence[Remembered] = ()
+) -> str:
+    """What the main Sprite writes for the rehearsal: the screened receipts, the line names and the owner's notes for
+    them, nothing else."""
+    _checked(receipts, remembered)
+    body: dict = {
+        "on": on.isoformat(), "lines": list(lines),
+        "receipts": [[r.number, r.message_id, r.sender, r.name, r.day.isoformat(), r.subject, r.text, r.words]
+                     for r in receipts],
+    }  # fmt: skip
+    if remembered:
+        body["notes"] = [[m.number, m.note_id, m.text] for m in remembered]
+    return json.dumps(body, ensure_ascii=False)
+
+
+def from_json(text: str) -> tuple[tuple[Receipt, ...], tuple[str, ...], date, tuple[Remembered, ...]]:
     j = json.loads(text)
     receipts = tuple(
         Receipt(n, i, s, name, date.fromisoformat(d), subject[:SUBJECT_MAX], cut(body), w)
         for n, i, s, name, d, subject, body, w in j["receipts"]
     )
-    if not 1 <= len(receipts) <= BATCH_MAX or [r.number for r in receipts] != list(
-        range(1, len(receipts) + 1)
-    ):
-        raise ValueError(f"a task holds 1 to {BATCH_MAX} receipts, numbered from 1")
-    return receipts, tuple(j["lines"]), date.fromisoformat(j["on"])
+    remembered = tuple(Remembered(int(n), str(i), str(t)) for n, i, t in j.get("notes", []))
+    _checked(receipts, remembered)
+    return receipts, tuple(j["lines"]), date.fromisoformat(j["on"]), remembered

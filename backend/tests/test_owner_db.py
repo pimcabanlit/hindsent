@@ -20,6 +20,7 @@ from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, NotADi
 from hindsent.infrastructure.db.owner.tables import (
     Base,
     CheckinRow,
+    CorrectionRow,
     CursorRow,
     DiaryRow,
     DreamRow,
@@ -33,6 +34,7 @@ from hindsent.infrastructure.db.owner.tables import (
     NoteMarkRow,
     NoteRow,
     PlannerEventRow,
+    PlanSeenRow,
     ScheduleRow,
     SheetCopyRow,
     SheetMapRow,
@@ -66,6 +68,9 @@ GOOD = {
                   "layout": "0" * 64, "fingerprint": "1" * 64, "lines": 11, "state": "waiting", "job_id": "j_1",
                   "made_at": NOW, "decided_at": None},
     MemoryRecordRow: {"note_id": "n_0123456789abcdef01234567", "namespace": "owner", "hash": "0" * 64, "sent_at": NOW},
+    CorrectionRow: {"id": "k_1", "about": "expense", "expense_id": "e1", "row_hash": "0" * 64, "subject": "Sundo Rides",
+                    "what": "line", "checkin_id": "c1", "job_id": "j_1", "seen_at": NOW},
+    PlanSeenRow: {"line": "Transport", "basis": "map_1", "centavos": 350_000, "seen_at": NOW},
     DreamRow: {"id": "d_1", "at": NOW, "through_at": NOW, "through_id": "n_0123456789abcdef01234567", "undone_at": None},
     NoteMarkRow: {"dream_id": "d_1", "note_id": "n_0123456789abcdef01234567", "mark": "merged",
                   "other": "n_1123456789abcdef01234567", "was": "kept", "made_at": NOW, "undone_at": None},
@@ -117,6 +122,8 @@ class OwnerDb(unittest.TestCase):
                 "briefs",
                 "push_subscriptions",
                 "memory_records",
+                "corrections",
+                "plan_seen",
                 "dreams",
                 "note_marks",
                 "form_tokens",
@@ -171,6 +178,20 @@ class OwnerDb(unittest.TestCase):
         self.refused(NoteRow, namespace="email")
         self.refused(NoteRow, source="email")  # an email can't write to memory
         self.refused(NoteRow, value="v" * 201)
+        # a correction: a row's names its expense and a hash, never the row's words
+        self.refused(CorrectionRow, row_hash="Kalapati Cafe on Transport")
+        self.refused(CorrectionRow, row_hash=None)
+        self.refused(CorrectionRow, about="plan_line")  # a budget line names no expense
+        self.refused(CorrectionRow, what="deleted")
+        self.refused(CorrectionRow, subject="")
+        self.refused(CorrectionRow, subject="S" * 81)
+        self.refused(CorrectionRow, expense_id="the receipt said")
+        self.add(CorrectionRow, id="k_2", about="plan_line", expense_id=None, row_hash=None, what="monthly")
+        self.add(CorrectionRow)
+        self.refused(CorrectionRow, id="k_3")  # the same change is recorded once
+        self.refused(PlanSeenRow, centavos=2500.5)
+        self.refused(PlanSeenRow, line="")
+        self.refused(PlanSeenRow, basis="Andi's map")
         self.refused(MemoryRecordRow, note_id="a note about rent")  # the index's rows hold no text
         self.refused(MemoryRecordRow, namespace="scratch")
         self.refused(MemoryRecordRow, hash="Rent to Ana")

@@ -254,11 +254,28 @@ class Files(unittest.TestCase):
         )
         text = R.to_json(given.receipts, LINES, date(2026, 7, 7))
         self.assertNotIn("123456", text)
-        self.assertEqual(R.from_json(text), (given.receipts, tuple(LINES), date(2026, 7, 7)))
+        self.assertEqual(R.from_json(text), (given.receipts, tuple(LINES), date(2026, 7, 7), ()))
         self.assertEqual(sorted(json.loads(R.opening(given.receipts, LINES, date(2026, 7, 7)))),
                          ["budget_lines", "receipts", "today"])  # fmt: skip
+        self.assertNotIn("notes", json.loads(text))  # with no notes, the task is as it was before her memory
         with self.assertRaises(ValueError):
             R.to_json((), LINES, date(2026, 7, 7))
+
+    def test_the_owners_notes_go_with_their_receipt(self):
+        given = R.screen([message(f"Total ₱35{n}.00", n=n) for n in (1, 2)]).receipts
+        said = 'The owner puts payments to "Shop" on the line "Transport", not "Eating out".'
+        notes = (R.Remembered(2, "n_1", said),)
+        text = R.to_json(given, LINES, date(2026, 7, 7), notes)
+        self.assertEqual(R.from_json(text)[3], notes)
+        opening = json.loads(R.opening(given, LINES, date(2026, 7, 7), notes))
+        self.assertEqual(opening["owner_notes"], [{"receipt": 2, "note": said}])
+        for wrong in (
+            (R.Remembered(3, "n_1", said),),  # no such receipt in the task
+            tuple(R.Remembered(1, f"n_{i}", said) for i in range(R.NOTES_A_RECEIPT + 1)),
+            (R.Remembered(1, "n_1", "x" * (R.NOTE_MAX + 1)),),
+        ):
+            with self.assertRaises(ValueError):
+                R.to_json(given, LINES, date(2026, 7, 7), wrong)
 
 
 if __name__ == "__main__":

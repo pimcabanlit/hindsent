@@ -29,7 +29,7 @@ from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.owner.repository import Briefs, Checkins, Notes
 from hindsent.infrastructure.mail import SheetReader, tab_range
 from hindsent.infrastructure.memory import Memory
-from hindsent.services import followups, reach_out
+from hindsent.services import corrections, followups, reach_out
 from hindsent.services import memory as remember
 
 RANGES_A_CALL = 20  # as SheetReader.values and .layout take
@@ -110,6 +110,9 @@ def asks(engine: Engine, the_planner: Planner | None, now: datetime) -> list[bri
     out = []
     for checkin, kind, about, about_id in Checkins(engine).waiting(now):
         if kind == NUDGE:
+            continue
+        if about == corrections.ABOUT:  # one of her questions about the owner's corrections
+            out.append(corrections.ask(engine, checkin, kind, about_id))
             continue
         entry = entries.get(about_id) if entries is not None and about == schedule.ABOUT else None
         if entry is None:

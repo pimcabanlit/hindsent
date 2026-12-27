@@ -116,7 +116,15 @@ class ThePage(Site):
         lesson = notes.make("month_end", "Groceries", {"month": "2026-11", "planned": 800_000, "spent": 912_000},
                             "outcome", "Groceries:2026-11", NOW)  # fmt: skip
         grab = line(HOSTILE, "Transport", "e_1")
-        self.book.add([lesson, grab])
+        budget = notes.make(
+            "line_amount",
+            "Eating out",
+            {"was": 300_000, "now": 350_000, "why": "Holidays"},
+            "correction",
+            "c_1",
+            NOW,
+        )  # corrections' kind, shown by its own sentence
+        self.book.add([lesson, grab, budget])
         page = self.client.get("/memory").text
         for n in self.book.kept():
             self.assertIn(f'id="t-{n.id}"', page)
@@ -124,7 +132,8 @@ class ThePage(Site):
         self.assertNotIn("<script>alert", page)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &#x27;Grab&#x27;", page)
         for words in ("About you", "My own lessons", "From your planner", "From a change you made",
-                      "From plain code&#x27;s count of a month", fleur.MEMORY_KINDS["month_end"]):  # fmt: skip
+                      "From plain code&#x27;s count of a month", fleur.MEMORY_KINDS["month_end"],
+                      fleur.MEMORY_KINDS["line_amount"]):  # fmt: skip
             self.assertIn(words, page)
         self.assertLess(page.index("About you"), page.index("My own lessons"))
         self.assertIn(f"{len(self.book.kept())} notes in use.", page)

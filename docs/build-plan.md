@@ -579,6 +579,20 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    name her memory, which is Pim's step on the main Sprite.
 2. **Corrections.** When you change a budget line or an amount she logged, she records why and applies it next time.
    *Learns.* Done when: a planted correction makes the next similar receipt right.
+   **Status:** done on Dec 27, on set A only (`domain/corrections.py`, `services/corrections.py`, and `corrections`
+   and `plan_seen` in `owner.db`, migration 0011). In the daily run, before she reads the day's mail, plain code
+   compares each row of her tab with the hash she wrote it with and with her expense: another line of the plan or
+   another amount becomes a note at once (`shop_line`, `shop_amount`), and each budget line's monthly amount is
+   compared with the plan as the last run read it (`line_amount`). Each correction gets one question, why, which the
+   8 AM note carries, at most three waiting; the owner's reason joins the same notes, and a reason holding a card
+   number is refused. A line the owner gave a shop is applied by plain code to the next expense from that shop; an
+   amount goes to her task as a quoted note. In code (`test_corrections.py`), with a fake Gmail and Sheets: a ride
+   moved from Eating out to Transport puts the next ride on Transport and leaves the café where it was, and an email
+   saying "remember" makes no note. **On set A** (`practice-test.md`, A correction on set A): with the first payment
+   to the landlord moved to Rent, the next 11 go to Rent, 0 of 11 before, and no other expense changes line. Live on
+   Dec 27 the note first went to her task: rent 11 of 11, but it took the line off two other bank transfers in one
+   task, 3 runs of 3, so the line moved to plain code. An amount note in her task has not been run live. Budget line
+   changes are noted and asked about; nothing reads those notes yet beyond the memory page and dreaming.
 3. **Dreaming.** A nightly run before the 8 AM note reads the day's diary, merges repeated notes and flags old or clashing
    ones. A change to how she works is proposed, never applied by itself. *Learns.*
    Done when: planted repeats are merged, a planted clash is flagged, and the number of notes stays within a limit.
@@ -623,7 +637,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    gone; settling did the same; a form on another site carrying a real token was refused (403); the same token sent
    again from her own page was refused; a frame on another site was blocked; and a form on a page with no referrer
    sent `Origin: null`, which is why the memory pages send theirs to the site only. Corrections' `line_amount` notes
-   show by their own sentence once that task merges.
+   show by their own sentence, under "Budget lines you changed".
 5. **Proof that she learns.** The practice test (Phase 7, task 2) before and after learning, then once on a period she
    hasn't seen, with her notes frozen first. *Learns, Observed.*
    Done when: the results are written up, whatever they show. If learning doesn't help, say so.

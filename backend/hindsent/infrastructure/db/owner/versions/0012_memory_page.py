@@ -2,14 +2,13 @@
 promise 17), and `memory_choices`, each note the owner forgot or settled there, with its state before. No text. The
 rules are copied here as they were on Dec 27, so a later change to tables.py can't change this step.
 
-Written beside corrections' 0011 (Phase 5, task 2), which comes before it. Until 0011 is on main, this one follows
-dreaming's 0010."""
+It follows corrections' 0011 (Phase 5, task 2)."""
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "0012"
-down_revision = "0010"
+down_revision = "0011"
 
 SHORT = 80
 TIME = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9][0-9][0-9][0-9]"

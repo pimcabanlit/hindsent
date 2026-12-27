@@ -95,9 +95,9 @@ backend/
     domain/       plain code, no network and no database
       money.py      amounts in centavos and currencies, never floats
       receipts.py   what a receipt says: shop, amount, date. Known shops are read without AI
-      budget.py     lines, the plan, what's spent and what's left
+      budget.py     reads the budget's plan: each line, what it gets a month and its tag. What's spent and left come later
       planner.py    reads a planner's calendar tabs and tables into dated entries, with problems it can't read
-      goals.py      money goals, their targets and their progress
+      goals.py      money goals from the planner: progress, what's left, what each needs a month and the line that feeds it
       lookahead.py  events with a cost and no line
       checkins.py   which questions to ask and when, and the quiet-days count
       schedule.py   her own follow-ups, with their cap

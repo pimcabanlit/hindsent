@@ -121,7 +121,19 @@ gifts ₱1,500, family ₱5,000 and ₱8,000 into her emergency fund: ₱58,698 
 for travel or for clothes for weddings, on purpose.
 
 **Her goals:** an emergency fund of ₱180,000 by the end of 2026, fed by its line, and ₱80,000 for a Japan trip by
-March 2027, which no line feeds.
+March 2027, which no line feeds. What Fleur's goal reader (`goals.py`) gives on set A, counted by hand in
+`tests/test_goals_set_a.py`:
+
+| On | Emergency fund: saved, progress, a month over the months left | Japan trip: a month over the months left |
+|---|---|---|
+| Jan 31 | ₱103,000, 57%, ₱7,000.00 over 11 | ₱5,714.29 over 14 |
+| Jun 30 | ₱143,000, 79%, ₱6,166.67 over 6 | ₱8,888.89 over 9 |
+| Jul 31 | ₱151,000, 83%, ₱5,800.00 over 5 | ₱10,000.00 over 8 |
+| Aug 31 | ₱159,000, 88%, ₱5,250.00 over 4 | ₱11,428.58 over 7 |
+| Sep 30 | ₱167,000, 92%, ₱4,333.34 over 3 | ₱13,333.34 over 6 |
+| Nov 30 | ₱183,000, 101%, reached | ₱20,000.00 over 4 |
+
+Her ₱8,000 line covers the fund every month, and no line feeds the trip, so the trip is short all it needs.
 
 **Her year:**
 

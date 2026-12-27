@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from . import ask as asking
 from .afford import Counted
 
 INVESTING = "I can't help with investing. I can tell you whether something fits your plan."
@@ -83,3 +84,57 @@ def afford(c: Counted) -> list[Said]:
         )
     out.append(Said("This is your plan's view. Spending isn't counted until I keep your log."))
     return out
+
+
+ASKED = {
+    "answered": "Here is what I found.",
+    "nothing_found": "I looked, and found nothing in your plan, planner or spending that answers this.",
+    "investing": INVESTING,
+    "not_money": "I can answer questions about your plan, your planner and your spending, and nothing else.",
+}
+
+
+def ask(reply: "asking.Reply", session: "asking.Session") -> list[Said]:
+    """Her reply to an open question, after `ask.check`: a fixed lead, then each row she pointed at, in her order,
+    said by a template. Every number is plain code's; every typed word is a quote beside a sentence."""
+    out = [Said(ASKED[reply.kind])]
+    by_n = {r.n: r for r in session.results}
+    for fact in reply.facts:
+        r = by_n[fact.result]
+        if r.kind == "afford":
+            out.extend(afford(r.summary))
+        elif r.kind == "spending" and fact.row is None:
+            count, total, first, last = r.summary
+            payments = "1 payment" if count == 1 else f"{count} payments"
+            out.append(Said(f"{payments} from {day(first)} to {day(last)} match, {pesos(total)} in all."))
+        else:
+            out.append(_row(r.kind, r.rows[fact.row - 1]))
+    return out
+
+
+def _row(kind: str, row) -> Said:
+    if kind == "line":
+        return Said(f"This line gets {pesos(row.monthly)} a month.", row.name)
+    if kind == "spending":
+        return Said(
+            f"On {day(row.day)} you paid {pesos(row.pesos)}.",
+            f"{row.shop} · {row.what}" if row.shop else row.what,
+        )
+    if kind == "planner":
+        when = day(row.day) if row.last_day == row.day else f"{day(row.day)} to {day(row.last_day)}"
+        price = "" if row.price is None else f", typed at {_typed(row.price)}"
+        crossed = ", crossed out" if row.crossed_out else ""
+        return Said(f"An entry in your planner on {when}{price}{crossed}.", row.title)
+    # a goal
+    if row.state == "reached":
+        return Said(f"This goal is reached: {pesos(row.saved)} of {pesos(row.target)}.", row.title)
+    short = (
+        f", and its line leaves it {pesos(row.short_a_month)} a month short" if row.short_a_month > 0 else ""
+    )
+    return Said(f"This goal has {pesos(row.saved)} of {pesos(row.target)}, {row.percent}%, and needs "
+                f"{pesos(row.a_month)} a month until {day(row.due)} {row.due.year}{short}.", row.title)  # fmt: skip
+
+
+def _typed(price) -> str:
+    text = pesos(price.low) if price.low == price.high else f"{pesos(price.low)} to {pesos(price.high)}"
+    return f"about {text}" if price.guess else text

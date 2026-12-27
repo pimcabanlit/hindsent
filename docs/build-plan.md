@@ -696,7 +696,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 3. **The iPhone web app.** Her website with a web app manifest and a service worker, so it can be added to an iPhone's
    Home Screen, and the 8 AM note sent there as a web push. It keeps no data on the phone beyond the page it shows. Done
    when: the note arrives at 8:00 Manila, a tap opens what it's about, and turning notifications off stops them.
-   **Status:** part done on Dec 27. The note arrives at 8:00 Manila (Phase 4, task 5, live on Pim's iPhone). **Off:** her
+   **Status:** done on Dec 27, live on Pim's iPhone at 21:17 Manila (below). The note arrives at 8:00 Manila (Phase 4, task 5, live on Pim's iPhone). **Off:** her
    page shows "Turn notifications off" once the phone is set up; a tap sends `POST /push/unsubscribe`, which deletes the
    phone's push address and keys on her Sprite, and only then does the phone drop its own, so the next 8:00 send has no
    phone to push to. If her Sprite doesn't answer, nothing changes and the switch stays. Notifications turned off in
@@ -709,8 +709,15 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    about, chosen by plain code (`brief.tap`): her questions, at the first one the note names (`/checkins#c_ID`), when
    any wait; the note's own page when costs are coming with no line, since it names them; the diary when something went
    wrong; her budget when she logged something; otherwise the note. The 8:00 sender sends only a path of her own site,
-   and the helper checks it again on the push and on the tap, opening the note for anything else. Still to do: both
-   tried on Pim's iPhone, and `/coming` in place of the note's page once task 1 adds it.
+   and the helper checks it again on the push and on the tap, opening the note for anything else. **Live, Dec 27, on
+   Pim's iPhone (iOS 18.7), with main at `67e9816` deployed to the main Sprite** (owner.db backed up first as
+   `owner.before-67e9816.db`, migration 0013, her site restarted, the old code kept as `hindsent.106ad77`): reopened
+   from the Home Screen, her page showed "This phone is set up" and "Turn notifications off", so the new helper had
+   taken over. That day's note, which hadn't gone out that morning, was sent at 21:17 (Apple answered, 1 pushed); it
+   was about her spending limit, and a tap on it opened "My diary". A tap on "Turn notifications off" said "Done. No
+   more notes come to this phone." and left no row in `push_subscriptions`, so no send had a phone to push to. A tap on
+   "Allow notifications" signed the phone up again ("Done. My next morning note comes to this phone.", 1 phone active).
+   Still to do: `/coming` in place of the note's page once task 1 adds it.
 4. **Inside the tools you already use.** Her log is a tab in your budget sheet. Done when: it shows on a phone without
    the add-on. Her email is read-only (Pim, Dec 27), so she puts no label on a receipt she logged.
    **Status:** done on Dec 27, 21:05 Manila, on Pim's iPhone in the Google Sheets app, with no add-on: her tab, with four

@@ -81,8 +81,12 @@ strict, the home folder read-only apart from `data/owner/`, no capabilities, and
 or `settings.json`. So far it serves `/note.json` for the add-on, her page for the iPhone (`/`, `/iphone`) with its
 helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's: the
 note and links to her pages, which open in a tab, with no script and no form) and `POST /push/subscribe`, the memory
-page (`/memory`) and the budget page (`/budget`, the month as the daily run last
-counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one). Her pages share one row of links
+page (`/memory`), the budget page (`/budget`, the month as the daily run last
+counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one), her questions (`/checkins`, each
+waiting question by its check-in ID, `#c_...`, answered there: a reason for a correction through
+`services/corrections.answer`, or "Nothing to add" for a nudge or a follow-up) and her diary (`/diary`, every line of
+the diary table by Manila day, newest first, 100 a page by `?page=N`: what started each, its outcome, a summary of
+its counts, its cost and tokens, and every count folded away; never content). Her pages share one row of links
 (`PAGES` in `owner.py`). The layers test keeps it from loading the mail, model, sprites, attic or push modules.
 
 ## Where the AI thinks
@@ -575,7 +579,10 @@ anyone send that phone a note, so neither is logged.
 ### Check-ins
 
 A question is a row in `checkins` with what it is about and when to ask. It shows in the 8 AM note, the side panel and
-the website, and an answer in any one clears it everywhere. An answer becomes an expense or a note in fixed fields. After
+the website, and an answer in any one clears it everywhere. An answer becomes an expense or a note in fixed fields.
+On her questions page (`/checkins`, since Dec 27) a correction's question takes a reason or none, and a nudge or a
+follow-up takes "Nothing to add", which clears it as `nothing`; an amount is, for now, a row the owner adds to her
+tab, which the next run counts. An answer as an expense, logged by the worker, is still to come. After
 the agreed quiet days with no sheet change and no answer, she adds one nudge, a check-in of kind `nudge` about
 nothing. One quiet stretch gets one; a change or an answer drops a nudge still waiting and starts the count again.
 Nothing else is sent unasked.
@@ -600,7 +607,7 @@ What the owner changes is how she learns (build plan, Phase 5, task 2; `domain/c
 3. **Notes at once, then why.** The notes are made without a reason, so the next receipt has them. Each
    correction gets one question, a check-in of kind `ask_why_row` or `ask_why_line` about it, which the 8 AM note
    counts and its page shows with the shop or line quoted; at most three wait, and one a shop or line. The owner's
-   answer (`corrections answer`, and the website with Phase 6) adds the reason to the same notes and clears the
+   answer (`corrections answer`, or her questions page, `/checkins`) adds the reason to the same notes and clears the
    question; a reason with a code, a password or a long number is refused and changes nothing.
 4. **Read back.** A line is plain code's: after she reads a task, each expense whose shop is, word for word, the shop
    of a kept `shop_line` note goes on that note's line, the newest note first, if the plan still has it
@@ -692,7 +699,7 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 - `owner` sits on its own private Fly address. Fly checks the visitor before the request arrives (tested Dec 26).
 - Every request that changes something must also come from our own page (safety promise 17). The push sign-up needs
   the site's own `Origin`, `Sec-Fetch-Site: same-origin` and a JSON body, which a form on another site can't send
-  without asking first. The memory page's forms, the first plain forms, need the site's own `Origin`,
+  without asking first. The memory page's forms, the first plain forms, and the questions page's since, need the site's own `Origin`,
   `Sec-Fetch-Site: same-origin` when the browser sends it, a form body of at most 512 bytes with exactly the fields
   the form has, and a one-time form token (`FormTokens`): 32 random bytes made with each page, kept only as a hash,
   good once and for an hour, at most 100 waiting. Anything else changes nothing and is refused in plain words. The

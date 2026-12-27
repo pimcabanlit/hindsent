@@ -462,3 +462,92 @@ def budget_pay(pay: Decimal, lines: Decimal) -> str:
 
 def budget_left(left: Decimal) -> str:
     return f"{pesos(-left)} over" if left < 0 else pesos(left)
+
+
+# Her questions page (services/owner.py, /checkins): each question waiting, in her words, with the owner's answer. An
+# answer here clears it everywhere: the note, the panel and the phone read the same table.
+
+CHECKINS_TITLE = "My questions"
+CHECKINS_TAG = "What I'd like to know from you"
+CHECKINS_NONE = "No questions are waiting. I ask when your email and your sheets can't tell me something."
+CHECKIN_NUDGE = (
+    "I hadn't seen a change in your sheets or heard from you for a few days. If you spent anything I can't see in "
+    "your email, I'd like to know."
+)
+CHECKIN_UNKNOWN = "One of my questions is waiting, but I can't show it until I can read your planner."
+CHECKIN_ADD_ROW = (
+    "To tell me an amount, add it as a row on my tab, Fleur, in your budget sheet. I count it at my next run."
+)
+CHECKIN_WHY_LABEL = "Your reason, in up to 100 characters"
+CHECKIN_KEEP = "Keep my reason"
+CHECKIN_NO_REASON = "No reason"
+CHECKIN_NOTHING = "Nothing to add"
+CHECKIN_SAID = {
+    "kept": "I kept your reason with what I learned, and cleared the question.",
+    "cleared": "I cleared that question.",
+    "changed": "That question was already answered or cleared, so nothing changed.",
+}
+CHECKIN_HELD = "I never keep a reason that holds a code, a password or a long number, so nothing changed."
+CHECKIN_LONG = "A reason is at most 100 characters, so nothing changed."
+CHECKIN_BACK = "Back to my questions"
+
+
+def checkins_count(n: int) -> str:
+    many = "1 question is waiting." if n == 1 else f"{n} questions are waiting."
+    return f"{many} An answer here clears it everywhere I'd ask it."
+
+
+# Her diary page (services/owner.py, /diary): every line of the trace, in counts and IDs, never content. A count's
+# name is a word of our code, shown as it is under "Every count".
+
+DIARY_TITLE = "My diary"
+DIARY_TAG = "Every run, in counts"
+DIARY_INTRO = "Each thing I did, when, what started it and what it cost. Counts only, never what an email or a sheet said."
+DIARY_EMPTY = "Nothing yet. My first line comes with my first run."
+DIARY_EVENTS = {
+    "wake_up": "My daily run",
+    "task": "A task on a fork",
+    "dream": "Dreaming",
+    "memory": "My memory's sync",
+    "note": "The 8 AM note",
+}
+DIARY_OUTCOMES = {
+    "done": "done",
+    "nothing_to_do": "nothing needed you",
+    "refused": "didn't start",
+    "couldnt_finish": "couldn't finish",
+    "crashed": "stopped on an error",
+}
+DIARY_STARTED = {"automation": "on its schedule", "owner": "by you", "schedule": "by a follow-up"}
+DIARY_TASKS = {"receipts": "receipt", "entries": "planner entry", "notes": "note", "tabs": "tab"}
+DIARY_COUNTS = "Every count"
+# The counts a line's summary names, in this order, with how she says each
+DIARY_SAYS = (
+    ("mail_new", "new email", "new emails"),
+    ("rows_written", "expense logged", "expenses logged"),
+    ("tasks", "task", "tasks"),
+    ("coming", "cost coming with no line", "costs coming with no line"),
+    ("followups_booked", "follow-up booked", "follow-ups booked"),
+    ("nudges", "nudge", "nudges"),
+    ("dream_changed", "note changed while dreaming", "notes changed while dreaming"),
+    ("pushed", "note sent to a phone", "notes sent to phones"),
+)
+
+
+def diary_summary(event: str, counts: dict[str, int]) -> str:
+    """The counts worth a sentence, in figures; a task names what it read."""
+    if event == "task":
+        for kind, one in DIARY_TASKS.items():
+            if kind in counts:
+                n = counts[kind]
+                many = "planner entries" if one == "planner entry" else one + "s"
+                return f"{n} {one if n == 1 else many}."
+        return ""
+    parts = [f"{counts[k]} {one if counts[k] == 1 else many}" for k, one, many in DIARY_SAYS if counts.get(k)]
+    return (", ".join(parts) + ".") if parts else ""
+
+
+def diary_cost(cost: int, tokens_in: int, tokens_out: int) -> str:
+    """A cost in millionths of a dollar, to the cent, with the tokens it came from."""
+    dollars = f"${cost / 1_000_000:,.2f}" if cost >= 5_000 else "Under $0.01"
+    return f"{dollars}, {tokens_in:,} tokens in and {tokens_out:,} out."

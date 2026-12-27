@@ -99,12 +99,21 @@ class Diary:
         with self.engine.begin() as db:
             return db.execute(insert(DiaryRow).values(**line.model_dump())).inserted_primary_key[0]
 
-    def recent(self, limit: int) -> list[DiaryLine]:
-        """The newest lines first."""
-        query = select(DiaryRow.__table__).order_by(DiaryRow.at.desc(), DiaryRow.id.desc()).limit(limit)
+    def recent(self, limit: int, offset: int = 0) -> list[DiaryLine]:
+        """The newest lines first, after the first `offset`."""
+        query = (
+            select(DiaryRow.__table__)
+            .order_by(DiaryRow.at.desc(), DiaryRow.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
         with self.engine.connect() as db:
             rows = db.execute(query).mappings().all()
         return [DiaryLine(**{k: v for k, v in row.items() if k != "id"}) for row in rows]
+
+    def count(self) -> int:
+        with self.engine.connect() as db:
+            return int(db.execute(select(func.count()).select_from(DiaryRow)).scalar_one())
 
     def cost_since(self, event: str, since: datetime) -> int:
         """What the lines of one event cost from `since` on, in millionths of a dollar."""

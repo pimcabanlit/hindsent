@@ -12,6 +12,10 @@ Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app
     POST /memory/forget         forgets a note: out of use at once, out of the index at the next sync, by ID
     POST /memory/settle         settles a clash: the note set aside goes back in use, or is forgotten
     GET  /budget                this month's standing as the daily run last counted it from the sheet (?month=YYYY-MM)
+    GET  /checkins              her questions waiting, each by its ID (#c_...), with a form to answer it
+    POST /checkins/answer       the owner's reason for a correction she asked about, or none: the question is cleared
+    POST /checkins/nothing      clears a nudge or a follow-up: nothing to add
+    GET  /diary                 every line of her diary, newest first, by Manila day, in counts (?page=N)
 
 A change comes only from her own page (safety promise 17): the site's own `Origin`, `Sec-Fetch-Site: same-origin` when
 the browser sends it, and a one-time form token that the page carried (`FormTokens`). The memory pages send their
@@ -47,15 +51,19 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from hindsent.core.settings import Settings
-from hindsent.domain import fleur
+from hindsent.domain import fleur, schedule
 from hindsent.domain import notes as notes_
 from hindsent.domain.brief import Brief
+from hindsent.domain.checkins import NUDGE
+from hindsent.domain.planner import Event
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import (
     Briefs,
+    Checkins,
     Clash,
+    Diary,
     FormTokens,
     MemoryPage,
     Notes,
@@ -63,6 +71,7 @@ from hindsent.infrastructure.db.owner.repository import (
     Standings,
 )
 from hindsent.infrastructure.db.owner.tables import PUSH_HOST
+from hindsent.services import corrections as correcting
 
 FILES = Path(__file__).with_name("owner_files")
 TYPES = {
@@ -98,11 +107,16 @@ BODY_MAX = 4096
 FORM_MAX = 512  # a memory form: a token, one or two note IDs and a choice
 PER_PAGE = 100
 NOTE_ID = re.compile(r"n_[0-9a-f]{24}")
+CHECKIN_ID = re.compile(r"c_[0-9a-f]{20}")
+ANSWER_MAX = 1024  # a token, a question's ID and a reason of WHY_MAX characters, each sent as up to 9 bytes
+TITLES_FROM = 14  # days of notes looked back through for a follow-up's planner entry
 MONTH = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])")
 # Her pages, in the order of the row of links on each: the address and its name
 PAGES = (
     ("/", "This morning's note"),
     ("/budget", fleur.BUDGET_TITLE),
+    ("/checkins", fleur.CHECKINS_TITLE),
+    ("/diary", fleur.DIARY_TITLE),
     ("/memory", fleur.MEMORY_TITLE),
 )
 
@@ -385,10 +399,10 @@ def forget_page(n: notes_.Note, token: str) -> bytes:
     return _shell("Forget a note", body)
 
 
-def refused_page(line: str) -> bytes:
+def refused_page(line: str, back: str = "/memory", label: str = "Back to my notes") -> bytes:
     return _shell(
         "Nothing changed",
-        f'<section><p>{html.escape(line)}</p><p><a href="/memory">Back to my notes</a></p></section>',
+        f'<section><p>{html.escape(line)}</p><p><a href="{back}">{html.escape(label)}</a></p></section>',
     )
 
 
@@ -458,6 +472,128 @@ def budget_page(standings: Standings, month: date | None, now: datetime) -> byte
     return _shell(fleur.BUDGET_TITLE, "".join(out), fleur.BUDGET_TAG, "/budget")
 
 
+# The questions page. A shop, a line or a planner entry's title is quoted beside her sentence, as text.
+
+CORRECTION_KINDS = (correcting.ASK_ROW, correcting.ASK_LINE)
+NOTHING_KINDS = (NUDGE, *schedule.KINDS.values())  # what "Nothing to add" may clear
+
+
+def _hidden(fields: dict[str, str]) -> str:
+    return "".join(f'<input type="hidden" name="{k}" value="{html.escape(v)}">' for k, v in fields.items())
+
+
+def _said(s: fleur.Said) -> str:
+    quote = "" if s.quote is None else f'<span class="quote">{html.escape(s.quote[:80])}</span>'
+    return f'<p class="text">{html.escape(s.text)}{quote}</p>'
+
+
+def checkins_page(engine, notes: Briefs, now: datetime, mint: Callable[[], str], said: str | None) -> bytes:
+    """Each question waiting by now, the oldest first, as the note words it. `mint` is called only when one waits."""
+    waiting = Checkins(engine).waiting(now)
+    titles: dict[str, tuple[str, date, date]] = {}
+    if any(kind in schedule.KINDS.values() for _, kind, _, _ in waiting):
+        today = now.astimezone(MANILA).date()
+        for back in range(TITLES_FROM):
+            row = notes.get(date.fromordinal(today.toordinal() - back))
+            for a in [] if row is None else Brief.from_row(row).asks_named:
+                if a.title is not None and a.first is not None and a.last is not None:
+                    titles.setdefault(a.checkin, (a.title, a.first, a.last))
+    token = mint() if waiting else ""
+    out = []
+    if said in fleur.CHECKIN_SAID:
+        out.append(f'<p class="said" role="status">{html.escape(fleur.CHECKIN_SAID[said])}</p>')
+    intro = fleur.checkins_count(len(waiting)) if waiting else fleur.CHECKINS_NONE
+    out.append(f"<section><p>{html.escape(intro)}</p></section>")
+    items = []
+    for checkin, kind, _, about_id in waiting:
+        hidden = {"token": token, "checkin": checkin}
+        if kind in CORRECTION_KINDS:
+            a = correcting.ask(engine, checkin, kind, about_id)
+            words = [fleur.why_changed(kind, a.title, a.first)]
+            field = f"w-{checkin}"
+            forms = (
+                f'<form method="post" action="/checkins/answer">{_hidden(hidden)}'
+                f'<label for="{field}">{html.escape(fleur.CHECKIN_WHY_LABEL)}</label>'
+                f'<input id="{field}" name="why" type="text" maxlength="{notes_.WHY_MAX}" autocomplete="off">'
+                f'<div class="row"><button type="submit" class="pill">{html.escape(fleur.CHECKIN_KEEP)}</button></div>'
+                "</form>"
+                f'<form method="post" action="/checkins/answer">{_hidden(hidden | {"why": ""})}'
+                f'<button type="submit" class="pill">{html.escape(fleur.CHECKIN_NO_REASON)}</button></form>'
+            )
+        elif kind in NOTHING_KINDS:
+            if kind == NUDGE:
+                words = [fleur.Said(fleur.CHECKIN_NUDGE)]
+            elif checkin in titles:
+                title, first, last = titles[checkin]
+                words = [fleur.follow_up(kind, Event("", "", first, last, title, None, (), None))]
+            else:
+                words = [fleur.Said(fleur.CHECKIN_UNKNOWN)]
+            words.append(fleur.Said(fleur.CHECKIN_ADD_ROW))
+            forms = (
+                f'<form method="post" action="/checkins/nothing">{_hidden(hidden)}'
+                f'<button type="submit" class="pill">{html.escape(fleur.CHECKIN_NOTHING)}</button></form>'
+            )
+        else:  # a kind this page doesn't know yet: shown, never answered here
+            words, forms = [fleur.Said(fleur.CHECKIN_UNKNOWN)], ""
+        items.append(f'<li id="{checkin}">{"".join(_said(w) for w in words)}{forms}</li>')
+    if items:
+        out.append(
+            f'<section aria-label="{html.escape(fleur.CHECKINS_TITLE)}"><ul class="notes asks">{"".join(items)}</ul></section>'
+        )
+    return _shell(fleur.CHECKINS_TITLE, "".join(out), fleur.CHECKINS_TAG, "/checkins")
+
+
+# The diary page: names of our code and numbers only, as the diary holds nothing else.
+
+DIARY_PAGE = 100  # lines a page
+
+
+def diary_page(diary: Diary, page: int) -> bytes | None:
+    """One page of the diary, or None past its last."""
+    total = diary.count()
+    pages = max(1, -(-total // DIARY_PAGE))
+    if page > pages:
+        return None
+    out = [f"<section><p>{html.escape(fleur.DIARY_INTRO if total else fleur.DIARY_EMPTY)}</p></section>"]
+    days: list[tuple[date, list[str]]] = []
+    for line in diary.recent(DIARY_PAGE, (page - 1) * DIARY_PAGE):
+        at = _manila(line.at)
+        if not days or days[-1][0] != at.date():
+            days.append((at.date(), []))
+        event = fleur.DIARY_EVENTS.get(line.event, line.event)
+        outcome = fleur.DIARY_OUTCOMES.get(line.outcome, line.outcome)
+        started = fleur.DIARY_STARTED.get(line.started_by, line.started_by)
+        head = f"{fleur.clock(at.hour, at.minute)} · {event}, {started}: {outcome}."
+        summary = fleur.diary_summary(line.event, line.counts)
+        parts = [f'<p class="text">{html.escape(head)}</p>']
+        if summary:
+            parts.append(f'<p class="meta">{html.escape(summary)}</p>')
+        if line.cost or line.tokens_in or line.tokens_out:
+            parts.append(
+                f'<p class="meta">{html.escape(fleur.diary_cost(line.cost, line.tokens_in, line.tokens_out))}</p>'
+            )
+        if line.counts:
+            rows = "".join(f"<dt>{html.escape(k)}</dt><dd>{v:,}</dd>" for k, v in sorted(line.counts.items()))
+            parts.append(
+                f"<details><summary>{html.escape(fleur.DIARY_COUNTS)}</summary><dl>{rows}</dl></details>"
+            )
+        days[-1][1].append(f"<li>{''.join(parts)}</li>")
+    for i, (day, items) in enumerate(days):
+        out.append(
+            f'<section aria-labelledby="d{i}"><h2 id="d{i}">{day:%A}, {fleur.day(day)}</h2>'
+            f'<ul class="notes">{"".join(items)}</ul></section>'
+        )
+    if pages > 1:
+        links = []
+        if page > 1:
+            links.append(f'<a href="/diary?page={page - 1}">Newer</a>')
+        links.append(f"<span>Page {page} of {pages}</span>")
+        if page < pages:
+            links.append(f'<a href="/diary?page={page + 1}">Older</a>')
+        out.append(f'<nav class="pages" aria-label="Pages of my diary">{"".join(links)}</nav>')
+    return _shell(fleur.DIARY_TITLE, "".join(out), fleur.DIARY_TAG, "/diary")
+
+
 def memory_form(raw: bytes, names: tuple[str, ...]) -> dict[str, str]:
     """A memory form's fields, each exactly once and nothing else. Raises ValueError."""
     fields = parse_qs(
@@ -475,7 +611,7 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     engine = open_db(path)
     notes, phones = Briefs(engine), PushSubscriptions(engine)
     tokens, memory, book = FormTokens(engine), MemoryPage(engine), Notes(engine)
-    standings = Standings(engine)
+    standings, diary = Standings(engine), Diary(engine)
     api = FastAPI(title="Fleur", docs_url=None, redoc_url=None, openapi_url=None)
 
     def answer(
@@ -514,23 +650,30 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         that push the owner's own out (FormTokens.MOST)."""
         return request.headers.get("sec-fetch-dest", "document") == "document"
 
-    async def form(request: Request, names: tuple[str, ...]) -> dict[str, str] | Response:
-        """The form's fields once it came from her page with a token good for it, or the answer that refuses it."""
+    async def form(
+        request: Request, names: tuple[str, ...], most: int = FORM_MAX, back: tuple[str, str] | None = None
+    ) -> dict[str, str] | Response:
+        """The form's fields once it came from her page with a token good for it, or the answer that refuses it.
+        Her forms share one kind of token, "memory", from when the memory page's were the only ones."""
+
+        def refused(line: str, status: int) -> Response:
+            return memory_answer(refused_page(line, *(back or ())), status)
+
         if not from_her_page(request):
-            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
+            return refused(fleur.MEMORY_NOT_OURS, 403)
         size = request.headers.get("content-length", "")
         kind = request.headers.get("content-type", "").split(";")[0].strip()
-        if kind != "application/x-www-form-urlencoded" or not size.isdigit() or not 0 < int(size) <= FORM_MAX:
-            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 400)
+        if kind != "application/x-www-form-urlencoded" or not size.isdigit() or not 0 < int(size) <= most:
+            return refused(fleur.MEMORY_NOT_OURS, 400)
         raw = await request.body()
         try:
-            if len(raw) > FORM_MAX:
+            if len(raw) > most:
                 raise ValueError("too big")
             fields = memory_form(raw, names)
         except (ValueError, UnicodeDecodeError):
-            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 400)
+            return refused(fleur.MEMORY_NOT_OURS, 400)
         if not tokens.use("memory", fields["token"], datetime.now(UTC)):
-            return memory_answer(refused_page(fleur.MEMORY_STALE), 403)
+            return refused(fleur.MEMORY_STALE, 403)
         return fields
 
     def back(said: str) -> Response:
@@ -611,6 +754,65 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
             return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
         wanted = None if found is None else date(int(found[1]), int(found[2]), 1)
         return memory_answer(budget_page(standings, wanted, datetime.now(UTC)))
+
+    def to_questions(said: str) -> Response:
+        return answer(b"", "text/plain", status=303, location=f"/checkins?{urlencode({'said': said})}")
+
+    asked_back = ("/checkins", fleur.CHECKIN_BACK)
+
+    @api.get("/checkins")
+    def questions(request: Request, said: str = "") -> Response:
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *asked_back), 403)
+        mint = lambda: tokens.make("memory", datetime.now(UTC))
+        return memory_answer(checkins_page(engine, notes, datetime.now(UTC), mint, said or None))
+
+    @api.post("/checkins/answer")
+    async def answer_why(request: Request) -> Response:
+        fields = await form(request, ("token", "checkin", "why"), ANSWER_MAX, asked_back)
+        if isinstance(fields, Response):
+            return fields
+        checkin = fields["checkin"]
+        if not CHECKIN_ID.fullmatch(checkin):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *asked_back), 400)
+        asked = Checkins(engine).get(checkin)
+        if asked is None or asked[0] not in CORRECTION_KINDS or asked[3] != "waiting":
+            return to_questions("changed")
+        if len(notes_.plain(fields["why"], 10_000)) > notes_.WHY_MAX:
+            return memory_answer(refused_page(fleur.CHECKIN_LONG, *asked_back), 400)
+        try:
+            kept = correcting.answer(engine, checkin, fields["why"], datetime.now(UTC))
+        except correcting.NotAnAnswer as refusal:
+            if "code, a password" in str(refusal):
+                return memory_answer(refused_page(fleur.CHECKIN_HELD, *asked_back), 400)
+            return to_questions("changed")
+        return to_questions("kept" if kept else "cleared")
+
+    @api.post("/checkins/nothing")
+    async def answer_nothing(request: Request) -> Response:
+        fields = await form(request, ("token", "checkin"), FORM_MAX, asked_back)
+        if isinstance(fields, Response):
+            return fields
+        checkin = fields["checkin"]
+        if not CHECKIN_ID.fullmatch(checkin):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *asked_back), 400)
+        asked = Checkins(engine).get(checkin)
+        if asked is None or asked[0] not in NOTHING_KINDS:
+            return to_questions("changed")
+        done = Checkins(engine).answer(checkin, "nothing", None, datetime.now(UTC))
+        return to_questions("cleared" if done else "changed")
+
+    @api.get("/diary")
+    def diary_list(request: Request, page: str = "1") -> Response:
+        number = int(page) if page.isdigit() and 0 < len(page) <= 4 else 0
+        if number < 1:
+            return answer(b"not found", "text/plain", status=404)
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
+        body = diary_page(diary, number)
+        if body is None:
+            return answer(b"not found", "text/plain", status=404)
+        return memory_answer(body)
 
     @api.get("/memory/forget")
     def memory_ask(request: Request, note: str = "") -> Response:

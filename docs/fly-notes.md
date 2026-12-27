@@ -95,6 +95,11 @@ Source: `sprites-2/egress-policies.mdx`.
   Sprites with another, at `http://SERVICE--SPRITE.sprite.internal/`. The call can wake a sleeping Sprite, and carries the caller's name in a
   `sprite-name` header (tested Dec 26).
 - A Sprite runs systemd, and its units come back after a full stop (tested Dec 26).
+- **From a Chrome add-on** that the owner has allowed to reach the Sprite's address, a request carries the owner's Fly
+  sign-in: Chrome sends it from the add-on's service worker and inside a frame in the add-on's side panel. Signed out,
+  a JSON request gets `401`. The request has no `Origin` header and says `Sec-Fetch-Site: none`. From an ordinary
+  website, Chrome doesn't send the sign-in: a script can't read the answer, and a frame lands on Fly's sign-in page,
+  which refuses to be framed (tested Dec 27 in Pim's Chrome, spike 5).
 
 Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
 

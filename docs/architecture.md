@@ -246,7 +246,7 @@ What the owner approves is an exact change to exact cells, not an idea.
 3. **The note:** plain code writes `briefs`: what she logged yesterday, what's coming, what waits for a yes, and any
    question. Every number comes from the tables.
 4. At 8:00 Manila the add-on, signed in through Fly, asks `owner` for the note and shows it as a Chrome notification
-   (spike 5). At 8:00 the worker also sends it to each iPhone that signed up, as a web push through Apple's push service
+   (spike 5, tested Dec 27 with a test page). At 8:00 the worker also sends it to each iPhone that signed up, as a web push through Apple's push service
    (spike 8). The Web Push standard encrypts the note for that phone, so Apple carries it without reading it. If neither
    is on, the note waits on the website.
 
@@ -322,6 +322,5 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 
 ## What is still open
 
-The build plan's Phase 1 spikes 3 to 8: reading a real planner's shape, reading receipts in full and what a day costs in
-Composio calls, the 8 AM notification from the add-on, a fixed-time automation and her own schedule, deleting one
-memory, and the iPhone web app's sign-in, push and signing key.
+From the build plan's Phase 1 spikes: the iPhone web app's sign-in, push and signing key (spike 8), and the add-on's
+8 AM note fetched while the Sprite is fully asleep (spike 5's last check, Monday 8:00). Spikes 3, 4, 6 and 7 are done.

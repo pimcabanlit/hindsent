@@ -27,7 +27,7 @@ It stores Fleur's address and the last 20 checks (time, outcome, how long it too
 | **Check now** | With Chrome's sign-in for that address | The note in the panel and as a notification |
 | **Check as signed out** | Without any sign-in | "not signed in (401)": Fly refuses before Fleur sees it |
 | **Test the alarm in 2 minutes** | With the sign-in, from an alarm | A notification two minutes later, with the panel closed |
-| **Try her page here** | Her `/panel` page in a frame | Either her page, or Fly's sign-in if Chrome keeps the frame's sign-in apart |
+| **Try her page here** | Her `/panel` page in a frame | Her page, still signed in (it was, on Dec 27) |
 | **Open her page in a tab** | Her `/panel` page in a tab | Her page |
 
 The real alarm is set for 8:00 Manila time each day. Chrome doesn't promise to keep an alarm through a restart, or to

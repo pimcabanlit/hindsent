@@ -710,7 +710,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    helper, the caches, IndexedDB, both storages and cookies were empty, and no request was answered by the helper.
    `test_iphone.py` and `tests/iphone.test.mjs` cover both. **Taps:** each note carries the page of her site it is
    about, chosen by plain code (`brief.tap`): her questions, at the first one the note names (`/checkins#c_ID`), when
-   any wait; the note's own page when costs are coming with no line, since it names them; the diary when something went
+   any wait; what's coming (`/coming`) when costs are coming with no line; the diary when something went
    wrong; her budget when she logged something; otherwise the note. The 8:00 sender sends only a path of her own site,
    and the helper checks it again on the push and on the tap, opening the note for anything else. **Live, Dec 27, on
    Pim's iPhone (iOS 18.7), with main at `67e9816` deployed to the main Sprite** (owner.db backed up first as
@@ -720,7 +720,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    was about her spending limit, and a tap on it opened "My diary". A tap on "Turn notifications off" said "Done. No
    more notes come to this phone." and left no row in `push_subscriptions`, so no send had a phone to push to. A tap on
    "Allow notifications" signed the phone up again ("Done. My next morning note comes to this phone.", 1 phone active).
-   Still to do: `/coming` in place of the note's page once task 1 adds it.
+   Since Dec 27, a tap on a note about costs coming opens `/coming` (task 1's page), not the note; that change is in
+   code and not yet deployed.
 4. **Inside the tools you already use.** Her log is a tab in your budget sheet. Done when: it shows on a phone without
    the add-on. Her email is read-only (Pim, Dec 27), so she puts no label on a receipt she logged.
    **Status:** done on Dec 27, 21:05 Manila, on Pim's iPhone in the Google Sheets app, with no add-on: her tab, with four

@@ -53,7 +53,9 @@ These need Pim's own sign-ins. Never paste a key or a password in chat.
 6. **Google Sheets in Composio.** Done on Dec 26. Under **Auth Configs**, a Google Sheets config with Composio's own sign-in,
    cut to `https://www.googleapis.com/auth/spreadsheets` and `userinfo.email` (no Drive). Then **Connect Account** with the
    demo account. Claude added the five Sheets actions to the Fly connector's allowed list through the Connectors API, and later
-   a sixth, the layout read `GOOGLESHEETS_GET_SPREADSHEET_INFO`, with Pim's approval (build plan, Spike log 14).
+   a sixth, the layout read `GOOGLESHEETS_GET_SPREADSHEET_INFO`, with Pim's approval (build plan, Spike log 14). On Dec 27, with
+   Pim's yes, three more for her own tab's look on a phone: `GOOGLESHEETS_UPDATE_SHEET_PROPERTIES`,
+   `GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES` and `GOOGLESHEETS_FORMAT_CELL` (build plan, Phase 6, task 4).
 7. **Pinecone.** Done on Dec 26. Sign up for the free Starter plan with the demo account. Pinecone makes a key named `default`:
    copy it with the copy button, without revealing it, and paste it into Fly's **Pinecone** connector with the label `ct-main`.
    Claude then made the index and limited the connector to it.

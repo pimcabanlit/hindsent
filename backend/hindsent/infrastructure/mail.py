@@ -9,6 +9,8 @@ no such function, and Fly's connector refuses those calls anyway (docs/safety.md
     SheetReader  reads ranges of the two spreadsheets in the settings, the budget and the planner, and no other.
     LogWriter    can also append rows to her own tab of the budget, and clear rows of it. Never row 1, never another
                  tab, never a column past H. Which of her rows are hers to clear is services/logbook.py's to check.
+                 It also gives her tab its look for a phone (logbook.LOOK): what stays on screen, widths, a bold
+                 heading and how dates and amounts show. Never a value, never another tab, and nothing but those.
 
 The daily run gets MailReader, SheetReader and LogWriter, and nothing that writes any other cell. A test checks who
 uses which. No error made here holds a subject, an address, a cell or any other part of a message or a sheet.
@@ -31,7 +33,17 @@ from typing import Any, Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from hindsent.domain.logbook import COLUMNS, LOG_HEADING, LOG_TAB, ROWS_MAX
+from hindsent.domain.logbook import (
+    AMOUNT_COLUMNS,
+    COLUMNS,
+    DATE_COLUMNS,
+    LOG_HEADING,
+    LOG_TAB,
+    LOOK,
+    LOOK_PARTS,
+    ROWS_MAX,
+    Look,
+)
 
 from .mail_shape import MailCopy, invented, read
 
@@ -488,6 +500,8 @@ class LogWriter(SheetReader):
     def __init__(self, settings: SheetSettings, send: Send, sleep: Callable[[float], None] = time.sleep):
         super().__init__(settings, send, sleep)
         self._heading_seen = False
+        self._sheet_id: int | None = None  # her tab's, and its rows, from look() in this job
+        self._grid_rows = 0
 
     def tab(self) -> list[list]:
         """Her whole tab as Sheets holds it, heading first. Longer than ROWS_MAX rows, it is read by no one."""
@@ -546,6 +560,108 @@ class LogWriter(SheetReader):
         ) != len(rows):
             raise WrongSheet("Sheets didn't say it wrote the rows where they were planned")
 
+    def look(self) -> Look:
+        """Her tab's look, from one read that asks for nothing but sizes and formats: no value comes back. Refused
+        unless the sheet has her tab once."""
+        data = self._call(
+            "GOOGLESHEETS_GET_SPREADSHEET_INFO",
+            {
+                "spreadsheet_id": self._settings.budget_id,
+                "includeGridData": True,
+                "ranges": [f"{LOG_TAB}!A1:H2"],
+                "fields": "sheets(properties(sheetId,title,gridProperties(rowCount,frozenRowCount,frozenColumnCount)),"
+                "data(startRow,startColumn,columnMetadata(pixelSize),"
+                "rowData(values(userEnteredFormat(numberFormat,textFormat(bold))))))",
+            },
+        )
+        parts = _list(data, "sheets")
+        if len(parts) != 1 or not isinstance(parts[0], dict):
+            raise WrongSheet("the look came back for more or less than her tab")
+        props = parts[0].get("properties") if isinstance(parts[0].get("properties"), dict) else {}
+        sheet_id, grid = props.get("sheetId"), props.get("gridProperties", {})
+        if props.get("title") != LOG_TAB:
+            raise WrongSheet("the look came back for another tab")
+        if not _count(sheet_id, 0) or not isinstance(grid, dict) or not _count(grid.get("rowCount"), 2):
+            raise Unavailable("her tab's look came back in a form we don't know")
+        grids = parts[0].get("data", [])
+        if not (
+            isinstance(grids, list)
+            and len(grids) == 1
+            and isinstance(grids[0], dict)
+            and grids[0].get("startRow", 0) == 0
+            and grids[0].get("startColumn", 0) == 0
+        ):
+            raise Unavailable("her tab's look came back in a form we don't know")
+        sizes = grids[0].get("columnMetadata", [])
+        rows = grids[0].get("rowData", [])
+        if not (
+            isinstance(sizes, list) and len(sizes) == COLUMNS and isinstance(rows, list) and len(rows) <= 2
+        ):
+            raise Unavailable("her tab's look came back in a form we don't know")
+        widths = tuple(m.get("pixelSize") if isinstance(m, dict) else None for m in sizes)
+        frozen = (grid.get("frozenRowCount", 0), grid.get("frozenColumnCount", 0))
+        if not all(_count(w) for w in widths) or not all(_count(n, 0) for n in frozen):
+            raise Unavailable("her tab's look came back in a form we don't know")
+        heading, first = (_formats(rows[n]) if n < len(rows) else [{}] * COLUMNS for n in (0, 1))
+        self._sheet_id, self._grid_rows = sheet_id, min(grid["rowCount"], ROWS_MAX + 1)
+        return Look(
+            frozen_rows=frozen[0],
+            frozen_columns=frozen[1],
+            widths=widths,
+            heading_bold=all(f.get("textFormat", {}).get("bold") is True for f in heading),
+            formats=tuple(_number_format(f) for f in first),
+        )
+
+    def dress(self, parts: Iterable[str]) -> None:
+        """Gives her tab those parts of its look (logbook.LOOK_PARTS), each with its own call and only those
+        properties. Her tab is named in each call, by its ID from look() in this job for what stays on screen, and
+        by its name for the rest, so a call never lands on another tab by its place. Each call can be sent again:
+        it sets, never adds. Dates and amounts reach the rows her tab's grid had when look() read it, 1,000 on a new
+        tab; whether rows Sheets adds past them keep the look is Sheets' to say, and look() checks row 2 only."""
+        parts = list(parts)
+        if not parts or len(set(parts)) != len(parts) or not set(parts) <= set(LOOK_PARTS):
+            raise ValueError(f"some of {', '.join(LOOK_PARTS)}, each once")
+        sheet_id = self._sheet_id
+        if sheet_id is None:
+            raise WrongSheet("her tab's look must be read in this job before it is set")
+        budget = self._settings.budget_id
+        calls = []
+        if "frozen" in parts:
+            calls.append(("GOOGLESHEETS_UPDATE_SHEET_PROPERTIES", {
+                "spreadsheetId": budget,
+                "updateSheetProperties": {
+                    "properties": {"sheetId": sheet_id, "gridProperties": {
+                        "frozenRowCount": LOOK.frozen_rows, "frozenColumnCount": LOOK.frozen_columns}},
+                    "fields": "gridProperties.frozenRowCount,gridProperties.frozenColumnCount",
+                },
+            }))  # fmt: skip
+        if "widths" in parts:
+            for first, last, width in _same(LOOK.widths):
+                calls.append(("GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES", {
+                    "spreadsheet_id": budget, "sheet_name": LOG_TAB, "dimension": "COLUMNS",
+                    "start_index": first, "end_index": last + 1, "pixel_size": width,
+                }))  # fmt: skip
+        grid_rows = self._grid_rows  # her whole tab: Sheets refuses a range past its grid
+        cells = {
+            "heading": [((0, 1, 0, COLUMNS), {"bold": True})],
+            "dates": [((1, grid_rows, c, c + 1), _pattern(LOOK.formats[c])) for c in DATE_COLUMNS],
+            "amounts": [((1, grid_rows, c, c + 1), _pattern(LOOK.formats[c])) for c in AMOUNT_COLUMNS],
+        }
+        for part in ("heading", "dates", "amounts"):
+            for (r1, r2, c1, c2), style in cells[part] if part in parts else []:
+                calls.append(("GOOGLESHEETS_FORMAT_CELL", {
+                    "spreadsheet_id": budget, "sheet_name": LOG_TAB,
+                    "start_row_index": r1, "end_row_index": r2, "start_column_index": c1, "end_column_index": c2,
+                    **style,
+                }))  # fmt: skip
+        if self.calls_left < len(calls) + 1:
+            raise TooMuch("not enough calls left to set her tab's look and read it back")
+        for action, arguments in calls:
+            data = self._call(action, arguments)
+            answer = data.get("response_data") if isinstance(data.get("response_data"), dict) else data
+            if answer.get("spreadsheetId") not in (None, budget):
+                raise WrongSheet("the answer came from another spreadsheet")
+
     def clear(self, first: int, last: int) -> None:
         """Empties rows `first` to `last` of her tab. Which rows are still hers is the caller's to check first."""
         _hers(first, last)
@@ -553,6 +669,47 @@ class LogWriter(SheetReader):
             "GOOGLESHEETS_CLEAR_VALUES",
             {"spreadsheet_id": self._settings.budget_id, "range": _cells(first, last)},
         )
+
+
+def _count(value: object, least: int = 1) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= least
+
+
+def _formats(row: object) -> list[dict]:
+    """A row of her tab's look, each cell's format as Sheets gives it, padded to her columns."""
+    cells = row.get("values", []) if isinstance(row, dict) else None
+    if not isinstance(cells, list) or len(cells) > COLUMNS:
+        raise Unavailable("her tab's look came back in a form we don't know")
+    out = [c.get("userEnteredFormat", {}) if isinstance(c, dict) else None for c in cells]
+    if not all(isinstance(f, dict) for f in out):
+        raise Unavailable("her tab's look came back in a form we don't know")
+    return out + [{}] * (COLUMNS - len(out))
+
+
+def _number_format(cell: dict) -> tuple[str, str] | None:
+    number = cell.get("numberFormat")
+    if not isinstance(number, dict):
+        return None
+    kind, pattern = number.get("type"), number.get("pattern", "")
+    if not (isinstance(kind, str) and isinstance(pattern, str) and len(kind) <= 20 and len(pattern) <= 100):
+        raise Unavailable("her tab's look came back in a form we don't know")
+    return kind, pattern
+
+
+def _pattern(number: tuple[str, str] | None) -> dict:
+    kind, pattern = number
+    return {"number_format_type": kind, "number_format_pattern": pattern}
+
+
+def _same(widths: tuple[int, ...]) -> list[tuple[int, int, int]]:
+    """Columns side by side with one width, as (first, last, width), from 0."""
+    out: list[tuple[int, int, int]] = []
+    for n, w in enumerate(widths):
+        if out and out[-1][1] == n - 1 and out[-1][2] == w:
+            out[-1] = (out[-1][0], n, w)
+        else:
+            out.append((n, n, w))
+    return out
 
 
 def _cells(first: int, last: int) -> str:

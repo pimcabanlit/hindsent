@@ -20,13 +20,59 @@ from decimal import Decimal, InvalidOperation
 from .receipts import AMOUNT_MAX, CURRENCIES, HOME, SHOP_MAX, WHAT_MAX
 from .standing import LOG_HEADING, LOG_TAB, ROWS_MAX
 
-__all__ = ["COLUMNS", "LOG_HEADING", "LOG_TAB", "ROWS_MAX", "LogRow", "NotARow"]
+__all__ = ["COLUMNS", "LOG_HEADING", "LOG_TAB", "LOOK", "ROWS_MAX", "LogRow", "Look", "NotARow"]
 
 COLUMNS = len(LOG_HEADING)  # A to H: Date, Shop, What, Amount, Currency, Pesos, Line, From
 LINE_MAX = 80
 SHEETS_EPOCH = date(1899, 12, 30)  # day 0 of a date in Sheets
 _SOURCE = re.compile(r"[A-Za-z0-9_.:!#-]{1,80}")  # a Gmail ID, as every ID in owner.db
 _STARTS_LIKE_A_FORMULA = ("=", "+", "-", "@", "'")  # ' too: Sheets hides a leading one when it is typed
+
+
+@dataclass(frozen=True)
+class Look:
+    """How her tab looks, as far as it matters on a phone, where the Sheets app shows about four columns of 100
+    pixels: what stays on screen when the owner scrolls, each column's width, whether the heading is bold, and how
+    the cells of row 2, the first of hers, show a number, as (type, pattern) or None for Sheets' own. Never a value."""
+
+    frozen_rows: int
+    frozen_columns: int
+    widths: tuple[int, ...]  # pixels, A to H
+    heading_bold: bool
+    formats: tuple[tuple[str, str] | None, ...]  # row 2, A to H
+
+
+# The look she gives her tab (Phase 6, task 4). The heading stays on screen, and so do the Date and Shop, in 204 of a
+# phone's 360 to 430 pixels, so a row scrolled to its Pesos and Line still says what it was. A date shows as
+# 2026-11-20 and an amount as 1,234.50. Values are untouched: she writes them raw, and reads them unformatted
+DATE_FORMAT = ("DATE", "yyyy-mm-dd")
+AMOUNT_FORMAT = ("NUMBER", "#,##0.00")
+LOOK = Look(
+    frozen_rows=1,
+    frozen_columns=2,
+    widths=(84, 120, 150, 84, 64, 84, 120, 96),
+    heading_bold=True,
+    formats=(DATE_FORMAT, None, None, AMOUNT_FORMAT, None, AMOUNT_FORMAT, None, None),
+)
+LOOK_PARTS = ("frozen", "widths", "heading", "dates", "amounts")  # what she sets, each on its own
+DATE_COLUMNS, AMOUNT_COLUMNS = (0,), (3, 5)  # A; D and F, from 0
+
+
+def missing(look: Look) -> tuple[str, ...]:
+    """The parts of her look that her tab doesn't have, in LOOK_PARTS' order. A format she doesn't set is left as
+    the owner made it."""
+    out = []
+    if (look.frozen_rows, look.frozen_columns) != (LOOK.frozen_rows, LOOK.frozen_columns):
+        out.append("frozen")
+    if look.widths != LOOK.widths:
+        out.append("widths")
+    if look.heading_bold != LOOK.heading_bold:
+        out.append("heading")
+    if any(look.formats[c] != DATE_FORMAT for c in DATE_COLUMNS):
+        out.append("dates")
+    if any(look.formats[c] != AMOUNT_FORMAT for c in AMOUNT_COLUMNS):
+        out.append("amounts")
+    return tuple(out)
 
 
 class NotARow(ValueError):

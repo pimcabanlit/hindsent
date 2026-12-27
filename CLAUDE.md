@@ -111,8 +111,8 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
   is ever forked.
 - **No money moves, and nothing is sent or deleted forever (S19).** She has no tool that pays, transfers, cancels or
   sends email. Each connector's *allowed* list holds only the calls we use: Gmail reads, and never changes an email (Pim,
-  Dec 27; the demo account can also be given invented mail), Sheets reads and writes to her own rows, Pinecone her one
-  index, which Fly won't let anyone delete. Every write has a recorded way back, apart from invented demo mail, which
+  Dec 27; the demo account can also be given invented mail), Sheets reads, writes to her own rows and sets her own
+  tab's look, Pinecone her one index, which Fly won't let anyone delete. Every write has a recorded way back, apart from invented demo mail, which
   her code can add and not remove (its IDs are kept in `loaded.json`).
 - **Only the approved change is applied.** It is fingerprinted at approval, and any change cancels it. What she does
   without asking is log an expense to her own tab (with an undo), ask a question and keep a note.
@@ -252,7 +252,8 @@ python -m practice.fleur.make --out DIR            # writes set A's key, planner
 python -m practice.fleur.check DIR                 # checks that key and its mail: every trap in every period, no real address
 python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
 python -m hindsent.services.logbook writes         # on the main Sprite only: her latest writes to her tab; finish settles one a crash
-                                                   # left open; undo ID clears the rows of one that still hold what she wrote
+                                                   # left open; undo ID clears the rows of one that still hold what she wrote;
+                                                   # look says what her tab lacks of its look for a phone, dress sets it
 python -m hindsent.services.wake --settings F run   # on the main Sprite only: her daily run, as the 7:00 automation starts it
                                                    # (--by automation); start --from TIME sets where her reading of mail
                                                    # starts, before any mail is handled; status prints the cursor and last run.

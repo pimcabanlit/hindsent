@@ -13,13 +13,15 @@ import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, ValidationError
-from sqlalchemy import Engine, insert, literal_column, select, update
+from sqlalchemy import Engine, and_, exists, func, insert, literal, literal_column, select, update
 
-from .tables import DiaryRow, ExpenseRow, LogWriteRow
+from hindsent.domain import schedule
+
+from .tables import CheckinRow, DiaryRow, ExpenseRow, LogWriteRow, ScheduleRow
 
 # a word from our code, never text from outside
 Name = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}$")]
@@ -222,6 +224,181 @@ class LogWrites:
         ).rowcount
         if moved != 1:
             raise ValueError("that write isn't in a state that can move this way")
+
+
+# Her own follow-ups and the questions they become (domain/schedule.py; architecture.md, The daily run, step 6)
+
+
+@dataclass(frozen=True)
+class Booked:
+    id: str
+    kind: str
+    about: str
+    about_id: str | None
+    due_at: datetime
+    booked_at: datetime
+
+    @property
+    def day(self) -> date:
+        return schedule.manila_day(self.due_at)
+
+
+class Checkins:
+    """Questions for the owner. A question is added once: a second waiting one of the same kind about the same thing
+    is refused, and about_id None counts as the same thing as None."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def add(self, kind: str, about: str, about_id: str | None, ask_at: datetime, db=None) -> str | None:
+        """The new check-in's ID, or None when the same question already waits. One statement, so two jobs can't both
+        add it."""
+        if db is None:
+            with self.engine.begin() as connection:
+                return self.add(kind, about, about_id, ask_at, connection)
+        checkin_id = f"c_{uuid.uuid4().hex[:20]}"
+        same = (CheckinRow.kind == kind, CheckinRow.about == about, CheckinRow.about_id.is_(about_id),
+                CheckinRow.state == "waiting")  # fmt: skip
+        values = {"id": checkin_id, "kind": kind, "about": about, "about_id": about_id, "ask_at": ask_at,
+                  "state": "waiting"}  # fmt: skip
+        added = db.execute(
+            insert(CheckinRow).from_select(
+                list(values), select(*_literals(CheckinRow, values)).where(~exists().where(*same))
+            )
+        ).rowcount
+        return checkin_id if added == 1 else None
+
+    def waiting(self) -> list[tuple[str, str, str, str | None]]:
+        """(id, kind, about, about_id) of each waiting question, the oldest first, then in the order added."""
+        query = (
+            select(CheckinRow.id, CheckinRow.kind, CheckinRow.about, CheckinRow.about_id)
+            .where(CheckinRow.state == "waiting")
+            .order_by(CheckinRow.ask_at, literal_column("checkins.rowid"))
+        )
+        with self.engine.connect() as db:
+            return [tuple(r) for r in db.execute(query)]
+
+
+class Schedule:
+    """Her follow-ups move booked, then done or cancelled. The cap (schedule.A_DAY) is counted here, from the table
+    itself, in the one statement that books, so no booking gets past it, whatever her answer said."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def taken(self, now: datetime) -> tuple[int, tuple[date, ...], dict[str, set[str]]]:
+        """For her look-ahead: how many more she may book today, the days that already hold their cap, and the
+        questions ("before", "after") each entry has, booked or done, by its key."""
+        start, end = _manila_day(now)
+        asks = {kind: ask for ask, kind in schedule.KINDS.items()}
+        with self.engine.connect() as db:
+            today = db.execute(
+                select(func.count()).where(ScheduleRow.booked_at >= start, ScheduleRow.booked_at < end)
+            ).scalar_one()
+            days = db.execute(
+                select(ScheduleRow.due_at)
+                .where(ScheduleRow.state != "cancelled", ScheduleRow.due_at >= start)
+                .group_by(ScheduleRow.due_at)
+                .having(func.count() >= schedule.A_DAY)
+            ).scalars()
+            full = tuple(sorted(schedule.manila_day(d) for d in days))
+            rows = db.execute(
+                select(ScheduleRow.about_id, ScheduleRow.kind).where(
+                    ScheduleRow.about == schedule.ABOUT, ScheduleRow.state.in_(["booked", "done"])
+                )
+            )
+            booked: dict[str, set[str]] = {}
+            for about_id, kind in rows:
+                if kind in asks:
+                    booked.setdefault(about_id, set()).add(asks[kind])
+        return max(0, schedule.A_DAY - today), full, booked
+
+    def book(self, kind: str, about: str, about_id: str, day: date, now: datetime) -> str | None:
+        """The new follow-up's ID, or None, with nothing written, when today already holds A_DAY bookings, its day
+        A_DAY follow-ups, or the same question about the same thing is booked or done."""
+        start, end = _manila_day(now)
+        due = schedule.due_at(day)
+        follow_up_id = f"f_{uuid.uuid4().hex[:20]}"
+        values = {"id": follow_up_id, "kind": kind, "about": about, "about_id": about_id, "due_at": due,
+                  "booked_at": now, "state": "booked"}  # fmt: skip
+        other = ScheduleRow.__table__.alias("other")
+        booked_today = (
+            select(func.count()).select_from(other).where(other.c.booked_at >= start, other.c.booked_at < end)
+        )
+        due_that_day = (
+            select(func.count()).select_from(other).where(other.c.due_at == due, other.c.state != "cancelled")
+        )
+        same = exists().select_from(other).where(
+            other.c.kind == kind, other.c.about == about, other.c.about_id == about_id,
+            other.c.state.in_(["booked", "done"]),
+        )  # fmt: skip
+        with self.engine.begin() as db:
+            added = db.execute(
+                insert(ScheduleRow).from_select(
+                    list(values),
+                    select(*_literals(ScheduleRow, values)).where(
+                        and_(
+                            booked_today.scalar_subquery() < schedule.A_DAY,
+                            due_that_day.scalar_subquery() < schedule.A_DAY,
+                            ~same,
+                        )
+                    ),
+                )
+            ).rowcount
+        return follow_up_id if added == 1 else None
+
+    def due(self, now: datetime) -> list[Booked]:
+        """Every booked follow-up due by now, the earliest due first."""
+        query = (
+            select(ScheduleRow.__table__)
+            .where(ScheduleRow.state == "booked", ScheduleRow.due_at <= now)
+            .order_by(ScheduleRow.due_at, ScheduleRow.booked_at, literal_column("schedule.rowid"))
+        )
+        with self.engine.connect() as db:
+            return [
+                Booked(r["id"], r["kind"], r["about"], r["about_id"], r["due_at"], r["booked_at"])
+                for r in db.execute(query).mappings()
+            ]
+
+    def run_today(self, now: datetime) -> int:
+        """How many follow-ups were run today, in Manila."""
+        start, end = _manila_day(now)
+        query = select(func.count()).where(
+            ScheduleRow.state == "done", ScheduleRow.done_at >= start, ScheduleRow.done_at < end
+        )
+        with self.engine.connect() as db:
+            return db.execute(query).scalar_one()
+
+    def done(self, follow_up: Booked, now: datetime) -> str | None:
+        """Runs it: its question joins `checkins`, and it is done, together or not at all. The check-in's ID, or None
+        when the same question already waited, which is still done."""
+        with self.engine.begin() as db:
+            self._move(follow_up.id, db, state="done", done_at=now)
+            return Checkins(self.engine).add(follow_up.kind, follow_up.about, follow_up.about_id, now, db)
+
+    def cancel(self, follow_up_id: str, now: datetime) -> None:
+        with self.engine.begin() as db:
+            self._move(follow_up_id, db, state="cancelled", done_at=now)
+
+    def _move(self, follow_up_id: str, db, **values) -> None:
+        moved = db.execute(
+            update(ScheduleRow)
+            .where(ScheduleRow.id == follow_up_id, ScheduleRow.state == "booked")
+            .values(**values)
+        ).rowcount
+        if moved != 1:
+            raise ValueError("that follow-up isn't booked")
+
+
+def _manila_day(now: datetime) -> tuple[datetime, datetime]:
+    """Where today, in Manila, starts and ends, as times in UTC."""
+    start = schedule.due_at(schedule.manila_day(now))
+    return start, start + timedelta(days=1)
+
+
+def _literals(row, values: dict) -> list:
+    """Each value as a bound literal of its column's type, so a time goes through UtcTime like any other."""
+    return [literal(v, row.__table__.c[k].type).label(k) for k, v in values.items()]
 
 
 def _hash(text: str) -> str:

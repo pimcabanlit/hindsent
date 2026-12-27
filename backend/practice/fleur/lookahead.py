@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 
-from hindsent.domain.lookahead import PastExpense, Unbudgeted, window_end
+from hindsent.domain.lookahead import Answer, PastExpense, Slice, Unbudgeted, window_end
 
 from .sheet import planner_at
 
@@ -95,11 +95,7 @@ class Score:
 
 def score(rows: list[dict], on: date, listed: list[Unbudgeted]) -> Score:
     """Matches what she listed to the key's plans by where each sits in the planner, which is the same in every copy."""
-    places: dict[tuple[str, str, str], set[str]] = {}
-    for name, tab in planner_at(rows, on).items():
-        for pid, spots in tab["places"].items():
-            for cell, first, _last in spots:
-                places.setdefault((name, cell, first), set()).add(pid)
+    places = entry_plans(rows, on)
     plans = {r["id"]: r for r in rows if r["kind"] == "plan"}
     wanted = [p["id"] for p in planted(rows, on)]
     found: dict[str, Unbudgeted] = {}
@@ -127,3 +123,62 @@ def score(rows: list[dict], on: date, listed: list[Unbudgeted]) -> Score:
 def as_json(s: Score) -> str:
     return json.dumps({"on": s.on.isoformat(), **s.counts(), "missed": s.missed, "also_listed": s.also_listed,
                        "suggestions": s.suggestions})  # fmt: skip
+
+
+@dataclass
+class Asked:
+    """Her follow-ups at one cutoff, against the key's spending on each entry she was given that never reaches email:
+    asking on a day catches what was paid before it."""
+
+    on: date
+    booked: int = 0
+    unseen: list[str] = field(
+        default_factory=list
+    )  # expense IDs: spent on an entry in her slice, never in email
+    caught: list[str] = field(default_factory=list)  # paid before the day she asks
+    too_soon: list[str] = field(default_factory=list)  # she asks, but before it was paid
+    not_asked: list[str] = field(default_factory=list)  # its entry has no follow-up
+    nothing_unseen: int = 0  # follow-ups about an entry with no spending hidden from email
+
+    def counts(self) -> dict:
+        return {"booked": self.booked, "unseen": len(self.unseen), "caught": len(self.caught),
+                "too_soon": len(self.too_soon), "not_asked": len(self.not_asked),
+                "nothing_unseen": self.nothing_unseen}  # fmt: skip
+
+
+def entry_plans(rows: list[dict], on: date) -> dict[tuple[str, str, str], set[str]]:
+    """The key's plans by where each sits in the planner on `on`: (tab, cell, first day)."""
+    places: dict[tuple[str, str, str], set[str]] = {}
+    for name, tab in planner_at(rows, on).items():
+        for pid, spots in tab["places"].items():
+            for cell, first, _last in spots:
+                places.setdefault((name, cell, first), set()).add(pid)
+    return places
+
+
+def follow_ups(rows: list[dict], on: date, the_slice: Slice, answer: Answer) -> Asked:
+    places = entry_plans(rows, on)
+    hidden: dict[str, list[dict]] = {}
+    for x in rows:
+        if x["kind"] == "expense" and x.get("plan") and not x["email"]:
+            hidden.setdefault(x["plan"], []).append(x)
+    by_n = {j.n: j for j in answer.entries}
+    out = Asked(on)
+    for c in the_slice.coming:
+        spent = [
+            x
+            for pid in sorted(places.get((c.tab, c.cell, c.day.isoformat()), ()))
+            for x in hidden.get(pid, [])
+        ]
+        f = by_n[c.n].follow_up if c.n in by_n else None
+        out.booked += f is not None
+        out.nothing_unseen += f is not None and not spent
+        for x in spent:
+            out.unseen.append(x["id"])
+            if f is None:
+                out.not_asked.append(x["id"])
+            elif _day(x["paid_at"]) < f.on:
+                out.caught.append(x["id"])
+            else:
+                out.too_soon.append(x["id"])
+    return out

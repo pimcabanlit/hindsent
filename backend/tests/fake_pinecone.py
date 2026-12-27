@@ -1,18 +1,21 @@
-"""A stand-in for her index behind Fly's Pinecone connector, shaped like the real one (API version 2026-10, tried on Dec
-27): records saved as NDJSON, searched by text, and deleted by ID. It refuses what Fly refuses (any call outside the
-index, listing or deleting a namespace) and, like Fly, lets a delete of everything through, so a test can see whether
-our code ever sends one. Its "embedding" counts shared words, so a search is the same for the same records, as
-Pinecone's own model is."""
+"""A stand-in for her index behind Fly's Pinecone connector, shaped like the real one: a document index on Pinecone's
+Documents API (version 2026-10, tried through Fly on Dec 28), with documents saved as JSON, searched by meaning, by
+words or by both fused, and deleted by ID. It refuses what Fly refuses (any call outside the index, listing or deleting
+a namespace) and what Pinecone refuses (a field the index doesn't have as text, two rankings without `fusion`), and,
+like Fly, lets a delete of everything or of a filter through, so a test can see whether our code ever sends one.
+
+Its "meaning" counts shared words of the sentence, and its "words" count shared words of the subject, so a search is
+the same for the same documents, as Pinecone's own are. Fusion is reciprocal rank fusion with Pinecone's constant."""
 
 import json
 import math
 import re
 from collections import Counter
 
-ALLOWED = re.compile(
-    r"^(?:records/namespaces/[A-Za-z0-9_-]+/(?:upsert|search)|vectors/delete|vectors/fetch)$"
-)
+ALLOWED = re.compile(r"^namespaces/[A-Za-z0-9_-]+/documents/(?:upsert|search|delete|fetch)$")
 WORD = re.compile(r"[a-z0-9]+")
+STOP = {"a", "an", "and", "the", "to", "of", "in", "on", "for"}
+RANK_CONSTANT = 60
 
 
 def words(text: str) -> Counter:
@@ -52,39 +55,85 @@ class FakePinecone:
         if self.fail:
             status = self.fail.pop(0)
             return status, {}, b'{"error":"could not resolve the upstream target"}'
-        if path.endswith("/upsert"):
-            assert content_type == "application/x-ndjson"
-            space = self.spaces.setdefault(path.split("/")[2], {})
-            for line in body.decode().split("\n"):
-                record = json.loads(line)
-                assert set(record) >= {"_id", "text"}
-                space[record["_id"]] = record
-            return 201, {}, b""
+        assert content_type == "application/json"
         request = json.loads(body)
+        space_name = path.split("/")[1]
+        if path.endswith("/upsert"):
+            space = self.spaces.setdefault(space_name, {})
+            documents = request["documents"]
+            assert 1 <= len(documents) <= 96, "96 at most when the index embeds text"
+            for document in documents:
+                assert isinstance(document.get("text"), str) and document["text"], (
+                    "the embedded field is needed"
+                )
+                space[document["_id"]] = document
+            tokens = sum(sum(words(d["text"]).values()) for d in documents)
+            return (
+                202,
+                {},
+                json.dumps(
+                    {"upserted_count": len(documents), "usage": {"embed_total_tokens": tokens}}
+                ).encode(),
+            )
         if path.endswith("/search"):
-            space = self.spaces.get(path.split("/")[2], {})
-            query = request["query"]
-            asked = words(query["inputs"]["text"])
-            scored = [
-                (round(cosine(asked, words(r["text"])), 9), i, r)
-                for i, r in space.items()
-                if matches(r, query.get("filter", {}))
-            ]
-            scored.sort(key=lambda s: (-s[0], s[1]))
-            hits = [
-                {"_id": i, "_score": score, "fields": {f: r[f] for f in request.get("fields", []) if f in r}}
-                for score, i, r in scored[: query["top_k"]]
-            ]
-            usage = {"read_units": 1, "embed_total_tokens": sum(asked.values())}
-            return 200, {}, json.dumps({"result": {"hits": hits}, "usage": usage}).encode()
-        if path == "vectors/delete":
-            space = self.spaces.get(request.get("namespace", "__default__"), {})
-            if request.get("deleteAll") or request.get("delete_all"):
+            return 200, {}, json.dumps(self._search(self.spaces.get(space_name, {}), request)).encode()
+        if path.endswith("/delete"):
+            space = self.spaces.get(space_name, {})
+            if request.get("delete_all"):
                 space.clear()  # Fly lets this through: only our code stops it
+            if "filter" in request:
+                for i in [i for i, d in space.items() if matches(d, request["filter"])]:
+                    space.pop(i)  # and this
             for i in request.get("ids", []):
                 space.pop(i, None)
-            return 200, {}, b"{}"
+            return 202, {}, b"{}"
         return 400, {}, b"{}"
 
+    def _search(self, space: dict, request: dict) -> dict:
+        clauses, top_k = request["score_by"], request["top_k"]
+        if len(clauses) > 1:
+            assert request.get("fusion") == {"type": "rrf"}, "two rankings need a fusion block"
+        assert set(request) <= {"score_by", "fusion", "top_k", "filter", "include_fields"}
+        pool = {i: d for i, d in space.items() if matches(d, request.get("filter", {}))}
+        rankings, tokens = [], 0
+        for c in clauses:
+            if c["type"] == "embed":
+                assert c["fields"] == ["text"], "only the sentence is embedded"
+                asked, field = words(c["query"]), "text"
+                tokens += sum(asked.values())
+            else:
+                assert c["type"] == "text" and c["fields"] == ["subject"], (
+                    "only the subject is searched by words"
+                )
+                asked, field = (
+                    Counter({w: n for w, n in words(c["query"]).items() if w not in STOP}),
+                    "subject",
+                )
+            scored = [(round(cosine(asked, words(d[field])), 9), i) for i, d in pool.items()]
+            if c["type"] == "text":
+                scored = [s for s in scored if s[0] > 0]  # words find only what shares a word
+            scored.sort(key=lambda s: (-s[0], s[1]))
+            rankings.append(scored)
+        if len(rankings) == 1:
+            best = rankings[0][:top_k]
+        else:
+            fused: Counter = Counter()
+            for ranking in rankings:
+                for rank, (_, i) in enumerate(ranking, 1):
+                    fused[i] += 1 / (RANK_CONSTANT + rank)
+            best = sorted(((round(s, 9), i) for i, s in fused.items()), key=lambda s: (-s[0], s[1]))[:top_k]
+        fields = request.get("include_fields", [])
+        hits = [
+            {"_id": i, "_score": score, **{f: pool[i][f] for f in fields if f in pool[i]}}
+            for score, i in best
+        ]
+        usage = {"read_units": 1} | ({"embed_total_tokens": tokens} if tokens else {})
+        return {"matches": hits, "namespace": "", "usage": usage}
+
     def deletes(self) -> list[dict]:
-        return [json.loads(body) for path, _, body in self.calls if path == "vectors/delete"]
+        """Each delete sent, with the namespace its address names."""
+        return [
+            {**json.loads(body), "namespace": path.split("/")[1]}
+            for path, _, body in self.calls
+            if path.endswith("/documents/delete")
+        ]

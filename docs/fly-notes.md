@@ -34,6 +34,11 @@ Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/inte
   exact path or a prefix ending in `*`. Blocks are checked first. Once an allowed list exists, everything else is
   refused, so **we use an allowed list for mail**, not a list of things to block.
 - `sprite-env connectors find <name>` inside a Sprite shows what it can use, and why not.
+- **The Pinecone connector serves Pinecone's Documents API** (read on the main Sprite, Dec 28): its description names
+  documents and hybrid search, and its sample call is `POST <gateway>/indexes/<name>/namespaces/<ns>/documents/search`
+  with `x-pinecone-api-version: 2026-10`. The gateway finds the index's own host from `/indexes/<name>/`, so one
+  allowed-list prefix per index covers its data calls. Creating an index (`POST /indexes`) goes through when the list
+  allows `/indexes`; deleting or reconfiguring one never does (build plan, Spike log 20).
 - A request body can be at most 32 MB.
 - **Setting a policy:** `PUT /v1/oauth/connections/<id>` with `{"access_policy": {"sprite_labels": [...], "allowed_endpoints": [...]}}`. It
   replaces the whole policy. The address for custom APIs, `/v1/oauth/connections/custom_api/<id>`, answers normally but **ignores the
@@ -63,7 +68,7 @@ limit what an agent does.** It can limit the actions, not the choices made insid
 | Two actions that share one address? | **No.** With an API that uses one address and tells reading from deleting by the method (GET or DELETE), our own list can't separate them. Fly's ready-made connectors can also fix the methods, but Fly writes those, not us | Tested: GET, PUT and DELETE on one allowed address all got past Fly's list, and Composio refused them. The policy has paths and no methods |
 | What is inside an allowed request? | **Not on our connector.** Some ready-made ones check a little: the built-in Composio one refused a body with `user_id` (spike 1) | Tested: one action, `GMAIL_BATCH_MODIFY_MESSAGES`, was let through both to trash and to put back. It left our list on Dec 27 |
 | Which emails? | **No.** The IDs are inside the request | Tested the same way, with made-up IDs. The policy has no field for it |
-| Delete one record but not all? | **No.** Pinecone's delete is one address, with the IDs or `deleteAll` in the body | Tested Dec 26 in a scratch area of our index: both were let through, while deleting the index or an area was refused |
+| Delete one record but not all? | **No.** Pinecone's delete is one address, with the IDs or `deleteAll` in the body (`delete_all` or a `filter` on a document index) | Tested Dec 26 in a scratch area of our index: both were let through, while deleting the index or an area was refused. Again on Dec 28 on `fleur-notes`: `delete_all` let through |
 | How many? | **No,** apart from 32 MB for one request | Tested: one request to trash 1,000 made-up IDs was let through |
 | Did the owner approve? | **No** | Read: the policy has five fields (`allow_all`, `name_prefix`, `sprite_labels`, `allowed_endpoints`, `blocked_endpoints`) and none is about approval |
 

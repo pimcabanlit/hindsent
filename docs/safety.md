@@ -162,7 +162,8 @@ pasted the key into Fly, and Claude never saw it.
 
 | Allowed | For |
 |---|---|
-| `/indexes/fleur-memory` and `/indexes/fleur-memory/*` | Reading, writing and searching her one index, `fleur-memory` |
+| `/indexes/fleur-notes` and `/indexes/fleur-notes/*` | Reading, writing and searching her index, `fleur-notes` (since Dec 28) |
+| `/indexes/fleur-memory` and `/indexes/fleur-memory/*` | Her first index, `fleur-memory`, which nothing reads since Dec 28 |
 
 **The lock test (Dec 26, from the main Sprite).** Saving and searching three invented memories worked. Listing every index,
 creating another index, reading another index and Pinecone's embed call were refused by Fly's list (403, "endpoint is not
@@ -177,6 +178,17 @@ the Pinecone connector"). **Deleting everything in one area was not refused:** i
 with `deleteAll` in its body, and Fly's list goes by the address, not the body. So `memory.py` sends a delete only with
 IDs, which `test_memory.py` checks, and `notes` in `owner.db` stays the source of truth the index can be
 rebuilt from ([architecture.md](architecture.md)).
+
+**The new index (Dec 28, with Pim's yes).** For her hybrid search, the list was opened to `/indexes` for about two
+minutes, `fleur-notes` was made from `memory.INDEX` (deletion protection on), and the list was set to the two indexes
+above, then read back. **The lock test again, from the main Sprite:** listing and creating indexes were refused by
+Fly's list again (403, "endpoint is not in allowed list"); deleting `fleur-notes`, turning off its deletion protection
+and deleting a namespace were refused by Fly itself (403, "endpoint is not supported by the Pinecone connector"); the
+rehearsal Sprite was refused (403, "sprite is missing required labels: ct-main"). Saving, searching by words, by
+meaning and by both fused, and deleting by ID worked in a test namespace. **A delete of everything is still let
+through** (`delete_all` in the body of the same address, tried on the emptied test namespace), and the Documents API
+also deletes by a filter, the same way, so `memory.py` still sends a delete with `ids` and nothing else
+(`test_memory.py`).
 
 Repeat each lock test after any change to a connector, its key or its list.
 

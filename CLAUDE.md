@@ -36,9 +36,9 @@ proposal (`proposal.py`), whether a month is in budget (`standing.py`), her read
 checks (`receipts.py`), and her log on the budget sheet, with its undo (`logbook.py`, with the writing in
 `services/logbook.py`), the quiet-days count with her one nudge (`checkins.py`, with its step in
 `services/reach_out.py`), her map of the owner's own sheet layout, which the owner confirms (`sheetmap.py`, with the
-run's plan and the owner's yes in `services/sheet_map.py`), her memory's notes, with Pinecone as the search over them
-(`notes.py`, with the one Pinecone module `infrastructure/memory.py` and the seed, sync and rebuild in
-`services/memory.py`), her dreaming, which merges repeated notes and flags clashing and old ones each night
+run's plan and the owner's yes in `services/sheet_map.py`), her memory's notes, with Pinecone as the search over
+them, by words and meaning fused (`notes.py`, with the one Pinecone module `infrastructure/memory.py` and the seed,
+sync and rebuild in `services/memory.py`), her dreaming, which merges repeated notes and flags clashing and old ones each night
 (`dreaming.py`, with the step and its undo in `services/dreaming.py`), what she learns from the owner's
 corrections, with her question about each and what she learned applied to the next receipts (`corrections.py`, with the
 run's step and the owner's answer in `services/corrections.py`), her daily run (`services/wake.py`, which reads in
@@ -260,6 +260,9 @@ python -m practice.fleur.run DIR --out F --her rules  # the practice test on tha
                                                    # (main Sprite only, with HINDSENT_REHEARSAL_CHECKPOINT) runs her tasks on
                                                    # forks and --record R keeps each answer; --her replay --answers R runs from
                                                    # one. --periods learn1 for July alone. Paste the table it prints in the PR
+python -m practice.fleur.recall --count tests/recall_set_a.json  # her memory's three ways of searching on set A's planner,
+                                                   # counted from a recorded run; --settings F --out R runs it live (main
+                                                   # Sprite only, with a test prefix), deleting every record after
 python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
 python -m hindsent.services.logbook writes         # on the main Sprite only: her latest writes to her tab; finish settles one a crash
                                                    # left open; undo ID clears the rows of one that still hold what she wrote;

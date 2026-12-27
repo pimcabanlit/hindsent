@@ -18,7 +18,7 @@ from hindsent.domain.planner import Event, Merge, read_planner
 from hindsent.infrastructure.db.owner.repository import Full, Notes
 from hindsent.infrastructure.db.owner.tables import MemoryRecordRow, NoteRow
 from hindsent.infrastructure.mail import LogWriter, MailReader, MailSettings, SheetSettings
-from hindsent.infrastructure.memory import Memory, MemorySettings, Refused, TooMuch, Unavailable
+from hindsent.infrastructure.memory import INDEX, Memory, MemorySettings, Refused, TooMuch, Unavailable
 from hindsent.services import memory as service
 from hindsent.services import overnight, wake
 from hindsent.services.wake import WakeSettings
@@ -53,18 +53,34 @@ class Index(unittest.TestCase):
         self.memory = Memory(settings(), self.index.send, self.index.slept.append)
         self.notes = [notes.from_planner(e, NOW) for e in PLANNER.events[:5]]
 
-    def test_a_save_is_ndjson_of_the_sentence_and_its_fields(self):
+    def test_a_save_is_documents_of_the_sentence_the_subject_and_its_fields(self):
         self.memory.put([notes.record(n) for n in self.notes])
         path, kind, body = self.index.calls[-1]
-        self.assertEqual((path, kind), ("records/namespaces/owner/upsert", "application/x-ndjson"))
-        lines = [json.loads(line) for line in body.decode().split("\n")]
-        self.assertEqual([set(line) for line in lines], [{"_id", "text", "kind", "source", "day"}] * 5)
-        self.assertEqual(lines[0]["text"], notes.text_of(self.notes[0]))
+        self.assertEqual((path, kind), ("namespaces/owner/documents/upsert", "application/json"))
+        documents = json.loads(body)["documents"]
+        self.assertEqual(
+            [set(d) for d in documents], [{"_id", "text", "subject", "kind", "source", "day"}] * 5
+        )
+        self.assertEqual(documents[0]["text"], notes.text_of(self.notes[0]))
+        self.assertEqual(documents[0]["subject"], self.notes[0].subject)
+
+    def test_the_index_it_writes_to_is_the_one_made_for_it(self):
+        """The fields a save and a search name are the index's, as the request that made it declared them."""
+        fields = INDEX["schema"]["fields"]
+        self.assertEqual(settings().index, INDEX["name"])
+        self.assertIn("embed", fields["text"])  # meaning, on the sentence
+        self.assertEqual(fields["text"]["embed"]["model"], "llama-text-embed-v2")
+        self.assertIn("full_text_search", fields["subject"])  # words, on the subject
+        self.assertEqual(INDEX["deletion_protection"], "enabled")
+        self.assertEqual(INDEX["deployment"]["region"], "us-east-1")  # the Starter plan's only region
 
     def test_a_delete_names_its_ids_and_nothing_else(self):
         self.memory.put([notes.record(n) for n in self.notes])
         self.memory.delete("owner", [self.notes[0].id])
         self.assertEqual(self.index.deletes(), [{"ids": [self.notes[0].id], "namespace": "owner"}])
+        self.assertEqual(
+            json.loads(self.index.calls[-1][2]), {"ids": [self.notes[0].id]}
+        )  # no filter, no delete_all
         self.assertEqual(len(self.index.spaces["owner"]), 4)
         for bad in ([], ["a b"], ["x"] * 1_001):
             with self.subTest(bad=bad[:2]), self.assertRaises((ValueError, TooMuch)):
@@ -78,6 +94,7 @@ class Index(unittest.TestCase):
             with self.subTest(path.name):
                 self.assertNotRegex(text, r"deleteAll|delete_all|delete_namespace")
                 if path.name != "memory.py" or path.parent.name != "infrastructure":
+                    self.assertNotIn("documents/delete", text)
                     self.assertNotIn("vectors/delete", text)
 
     def test_search_gives_ids_and_scores_best_first(self):
@@ -86,8 +103,31 @@ class Index(unittest.TestCase):
         self.assertEqual(hits[0].id, self.notes[2].id)
         self.assertGreaterEqual(hits[0].score, hits[-1].score)
         _, _, body = self.index.calls[-1]
-        self.assertEqual(json.loads(body), {"query": {"inputs": {"text": self.notes[2].subject}, "top_k": 3},
-                                            "fields": ["kind"]})  # fmt: skip
+        subject = self.notes[2].subject
+        self.assertEqual(json.loads(body), {
+            "score_by": [{"type": "text", "fields": ["subject"], "query": subject},
+                         {"type": "embed", "fields": ["text"], "query": subject}],
+            "fusion": {"type": "rrf"}, "top_k": 3, "include_fields": ["kind"]})  # fmt: skip
+
+    def test_a_search_can_ask_one_way_only_to_count_what_each_finds(self):
+        self.memory.put([notes.record(n) for n in self.notes])
+        for way, kind in (("meaning", "embed"), ("words", "text")):
+            with self.subTest(way):
+                memory = Memory(settings(search=way), self.index.send, self.index.slept.append)
+                memory.search("owner", self.notes[2].subject, 3)
+                request = json.loads(self.index.calls[-1][2])
+                self.assertEqual([c["type"] for c in request["score_by"]], [kind])
+                self.assertNotIn("fusion", request)
+        with self.assertRaises(ValueError):
+            settings(search="vectors")
+
+    def test_a_name_asked_for_comes_first_fused(self):
+        """Both rankings put the note named first, so fused it stays first."""
+        named = notes.make("shop_line", "Tita Nena's sari-sari", {"line": "Groceries"},
+                           "correction", "c_1", NOW)  # fmt: skip
+        self.memory.put([notes.record(n) for n in [*self.notes, named]])
+        hits = self.memory.search("owner", "Nena", 3)
+        self.assertEqual(hits[0].id, named.id)
 
     def test_a_search_can_keep_to_kinds_and_to_the_past(self):
         self.memory.put([notes.record(n) for n in self.notes])
@@ -96,7 +136,7 @@ class Index(unittest.TestCase):
         self.assertNotIn(first.id, [h.id for h in hits])
         self.assertEqual(self.memory.search("owner", first.subject, 10, ["shop_line"]), [])
         _, _, body = self.index.calls[-2]
-        where = json.loads(body)["query"]["filter"]
+        where = json.loads(body)["filter"]
         self.assertEqual(
             where, {"kind": {"$in": ["planner_entry"]}, "day": {"$lt": notes.day_number(first.day)}}
         )
@@ -147,7 +187,7 @@ class Index(unittest.TestCase):
         memory = Memory(settings(prefix="t1-"), self.index.send, self.index.slept.append)
         memory.put([notes.record(self.notes[0])])
         memory.delete("owner", [self.notes[0].id])
-        self.assertEqual(self.index.calls[0][0], "records/namespaces/t1-owner/upsert")
+        self.assertEqual(self.index.calls[0][0], "namespaces/t1-owner/documents/upsert")
         self.assertEqual(self.index.deletes(), [{"ids": [self.notes[0].id], "namespace": "t1-owner"}])
         with self.assertRaises(ValueError):
             settings(prefix="owner")  # a prefix ends with "-", so it can never be her own

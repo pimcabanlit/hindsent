@@ -1,0 +1,316 @@
+{
+ "about": "practice.fleur.recall on tests/planner_set_a.json, live through Fly, every record deleted after",
+ "on": "2026-12-27T22:56:41+00:00",
+ "index": "fleur-notes",
+ "notes": 37,
+ "found": {
+  "meaning": {
+   "gifts for my parents": [
+    "n_4534ed29a5fef7342fcdfafd",
+    "n_f13d4431fb022c5410b2edab",
+    "n_88c7c289deecbc4c7369fe43"
+   ],
+   "Mama & Papa": [
+    "n_4534ed29a5fef7342fcdfafd",
+    "n_f13d4431fb022c5410b2edab",
+    "n_60d7baee20e22eceff1fe34a"
+   ],
+   "wedding gift": [
+    "n_5a3c64646c162d1e6b90b560",
+    "n_88c7c289deecbc4c7369fe43",
+    "n_4d0d7e16423a74c2ef894b45"
+   ],
+   "Lia": [
+    "n_5a3c64646c162d1e6b90b560",
+    "n_224855e3009b630d66f1908b",
+    "n_2fad4b9d46d0fb2fa87062f6"
+   ],
+   "birthday gift for Bea": [
+    "n_4d0d7e16423a74c2ef894b45",
+    "n_965b2e19b873b6b5a84f658f",
+    "n_4534ed29a5fef7342fcdfafd"
+   ],
+   "Paolo": [
+    "n_2b6ffb6d7c2b49385c1524d9",
+    "n_a871dfc60eb2b6a7ab339f89",
+    "n_5ccb96ec6e852dcb5eb31ff4"
+   ],
+   "Kat": [
+    "n_72e9988215c629cd7ad7b73c",
+    "n_0b566fec1092afd44612497f",
+    "n_2fad4b9d46d0fb2fa87062f6"
+   ],
+   "trip abroad": [
+    "n_aefe4be4eedabb30cb1f1b67",
+    "n_2fad4b9d46d0fb2fa87062f6",
+    "n_5fbb5ab5e70978583749f960"
+   ],
+   "Hanoi": [
+    "n_5e696511109b60c8ea3e6a6f",
+    "n_2fad4b9d46d0fb2fa87062f6",
+    "n_da095b83e1c2d3395d1ed90f"
+   ],
+   "Holy Week": [
+    "n_5fbb5ab5e70978583749f960",
+    "n_3872f76de674e469dc2ebdce",
+    "n_224855e3009b630d66f1908b"
+   ],
+   "out of town family trip": [
+    "n_5fbb5ab5e70978583749f960",
+    "n_2fad4b9d46d0fb2fa87062f6",
+    "n_aefe4be4eedabb30cb1f1b67"
+   ],
+   "teeth": [
+    "n_c31d102705db84d0f2ac7758",
+    "n_9010c6f3ade83e2836d96ea6",
+    "n_f9265219a9f96eefd3dbe7b4"
+   ],
+   "new computer": [
+    "n_d51173b2ce93b545b90505ce",
+    "n_965b2e19b873b6b5a84f658f",
+    "n_05e2159fdafce49f10987a86"
+   ],
+   "Christmas Eve dinner groceries": [
+    "n_6f9dd7578597ed1f1a21c90a",
+    "n_05e2159fdafce49f10987a86",
+    "n_965b2e19b873b6b5a84f658f"
+   ],
+   "Migs": [
+    "n_6f4171cb392cd2e50e626e9d",
+    "n_3872f76de674e469dc2ebdce",
+    "n_83af5f832ea31e7b3e0ac8fd"
+   ],
+   "Lipa": [
+    "n_224855e3009b630d66f1908b",
+    "n_5a3c64646c162d1e6b90b560",
+    "n_4534ed29a5fef7342fcdfafd"
+   ],
+   "godchild's baptism": [
+    "n_f04d64fe0bc0f824bd02a02b",
+    "n_4534ed29a5fef7342fcdfafd",
+    "n_f13d4431fb022c5410b2edab"
+   ],
+   "gym membership": [
+    "n_be709507814d0e1544251b73",
+    "n_c31d102705db84d0f2ac7758",
+    "n_2505335e16a85856aba63779"
+   ],
+   "Batangas": [
+    "n_83af5f832ea31e7b3e0ac8fd",
+    "n_58a4f97b3f5b654e4a10d9c3",
+    "n_f9265219a9f96eefd3dbe7b4"
+   ],
+   "dinner with friends": [
+    "n_9010c6f3ade83e2836d96ea6",
+    "n_6f4171cb392cd2e50e626e9d",
+    "n_60d7baee20e22eceff1fe34a"
+   ]
+  },
+  "words": {
+   "gifts for my parents": [
+    "n_f13d4431fb022c5410b2edab",
+    "n_4534ed29a5fef7342fcdfafd",
+    "n_f73eeae5d92de735d3eb5277"
+   ],
+   "Mama & Papa": [
+    "n_f13d4431fb022c5410b2edab",
+    "n_4534ed29a5fef7342fcdfafd",
+    "n_60d7baee20e22eceff1fe34a"
+   ],
+   "wedding gift": [
+    "n_5a3c64646c162d1e6b90b560",
+    "n_5ccb96ec6e852dcb5eb31ff4",
+    "n_4534ed29a5fef7342fcdfafd"
+   ],
+   "Lia": [
+    "n_5a3c64646c162d1e6b90b560"
+   ],
+   "birthday gift for Bea": [
+    "n_4d0d7e16423a74c2ef894b45",
+    "n_2fad4b9d46d0fb2fa87062f6",
+    "n_4534ed29a5fef7342fcdfafd"
+   ],
+   "Paolo": [
+    "n_a871dfc60eb2b6a7ab339f89",
+    "n_2b6ffb6d7c2b49385c1524d9"
+   ],
+   "Kat": [
+    "n_0b566fec1092afd44612497f",
+    "n_72e9988215c629cd7ad7b73c",
+    "n_2fad4b9d46d0fb2fa87062f6"
+   ],
+   "trip abroad": [
+    "n_aefe4be4eedabb30cb1f1b67",
+    "n_5fbb5ab5e70978583749f960",
+    "n_3872f76de674e469dc2ebdce"
+   ],
+   "Hanoi": [
+    "n_5e696511109b60c8ea3e6a6f"
+   ],
+   "Holy Week": [
+    "n_5fbb5ab5e70978583749f960",
+    "n_3872f76de674e469dc2ebdce"
+   ],
+   "out of town family trip": [
+    "n_aefe4be4eedabb30cb1f1b67",
+    "n_5fbb5ab5e70978583749f960",
+    "n_3872f76de674e469dc2ebdce"
+   ],
+   "teeth": [],
+   "new computer": [
+    "n_d51173b2ce93b545b90505ce",
+    "n_965b2e19b873b6b5a84f658f"
+   ],
+   "Christmas Eve dinner groceries": [
+    "n_6f9dd7578597ed1f1a21c90a",
+    "n_9010c6f3ade83e2836d96ea6",
+    "n_965b2e19b873b6b5a84f658f"
+   ],
+   "Migs": [
+    "n_6f4171cb392cd2e50e626e9d"
+   ],
+   "Lipa": [
+    "n_224855e3009b630d66f1908b"
+   ],
+   "godchild's baptism": [
+    "n_f04d64fe0bc0f824bd02a02b"
+   ],
+   "gym membership": [
+    "n_be709507814d0e1544251b73"
+   ],
+   "Batangas": [
+    "n_58a4f97b3f5b654e4a10d9c3",
+    "n_83af5f832ea31e7b3e0ac8fd",
+    "n_f9265219a9f96eefd3dbe7b4"
+   ],
+   "dinner with friends": [
+    "n_9010c6f3ade83e2836d96ea6",
+    "n_60d7baee20e22eceff1fe34a",
+    "n_6f4171cb392cd2e50e626e9d"
+   ]
+  },
+  "both": {
+   "gifts for my parents": [
+    "n_4534ed29a5fef7342fcdfafd",
+    "n_f13d4431fb022c5410b2edab",
+    "n_88c7c289deecbc4c7369fe43"
+   ],
+   "Mama & Papa": [
+    "n_4534ed29a5fef7342fcdfafd",
+    "n_f13d4431fb022c5410b2edab",
+    "n_60d7baee20e22eceff1fe34a"
+   ],
+   "wedding gift": [
+    "n_5a3c64646c162d1e6b90b560",
+    "n_5ccb96ec6e852dcb5eb31ff4",
+    "n_88c7c289deecbc4c7369fe43"
+   ],
+   "Lia": [
+    "n_5a3c64646c162d1e6b90b560",
+    "n_224855e3009b630d66f1908b",
+    "n_2fad4b9d46d0fb2fa87062f6"
+   ],
+   "birthday gift for Bea": [
+    "n_4d0d7e16423a74c2ef894b45",
+    "n_4534ed29a5fef7342fcdfafd",
+    "n_2fad4b9d46d0fb2fa87062f6"
+   ],
+   "Paolo": [
+    "n_2b6ffb6d7c2b49385c1524d9",
+    "n_a871dfc60eb2b6a7ab339f89",
+    "n_5ccb96ec6e852dcb5eb31ff4"
+   ],
+   "Kat": [
+    "n_0b566fec1092afd44612497f",
+    "n_72e9988215c629cd7ad7b73c",
+    "n_2fad4b9d46d0fb2fa87062f6"
+   ],
+   "trip abroad": [
+    "n_aefe4be4eedabb30cb1f1b67",
+    "n_5fbb5ab5e70978583749f960",
+    "n_3872f76de674e469dc2ebdce"
+   ],
+   "Hanoi": [
+    "n_5e696511109b60c8ea3e6a6f",
+    "n_2fad4b9d46d0fb2fa87062f6",
+    "n_da095b83e1c2d3395d1ed90f"
+   ],
+   "Holy Week": [
+    "n_5fbb5ab5e70978583749f960",
+    "n_3872f76de674e469dc2ebdce",
+    "n_224855e3009b630d66f1908b"
+   ],
+   "out of town family trip": [
+    "n_5fbb5ab5e70978583749f960",
+    "n_aefe4be4eedabb30cb1f1b67",
+    "n_3872f76de674e469dc2ebdce"
+   ],
+   "teeth": [
+    "n_c31d102705db84d0f2ac7758",
+    "n_9010c6f3ade83e2836d96ea6",
+    "n_f9265219a9f96eefd3dbe7b4"
+   ],
+   "new computer": [
+    "n_d51173b2ce93b545b90505ce",
+    "n_965b2e19b873b6b5a84f658f",
+    "n_05e2159fdafce49f10987a86"
+   ],
+   "Christmas Eve dinner groceries": [
+    "n_6f9dd7578597ed1f1a21c90a",
+    "n_965b2e19b873b6b5a84f658f",
+    "n_9010c6f3ade83e2836d96ea6"
+   ],
+   "Migs": [
+    "n_6f4171cb392cd2e50e626e9d",
+    "n_3872f76de674e469dc2ebdce",
+    "n_83af5f832ea31e7b3e0ac8fd"
+   ],
+   "Lipa": [
+    "n_224855e3009b630d66f1908b",
+    "n_5a3c64646c162d1e6b90b560",
+    "n_4534ed29a5fef7342fcdfafd"
+   ],
+   "godchild's baptism": [
+    "n_f04d64fe0bc0f824bd02a02b",
+    "n_4534ed29a5fef7342fcdfafd",
+    "n_f13d4431fb022c5410b2edab"
+   ],
+   "gym membership": [
+    "n_be709507814d0e1544251b73",
+    "n_c31d102705db84d0f2ac7758",
+    "n_2505335e16a85856aba63779"
+   ],
+   "Batangas": [
+    "n_58a4f97b3f5b654e4a10d9c3",
+    "n_83af5f832ea31e7b3e0ac8fd",
+    "n_f9265219a9f96eefd3dbe7b4"
+   ],
+   "dinner with friends": [
+    "n_9010c6f3ade83e2836d96ea6",
+    "n_60d7baee20e22eceff1fe34a",
+    "n_6f4171cb392cd2e50e626e9d"
+   ]
+  }
+ },
+ "used": {
+  "meaning": {
+   "calls": 20,
+   "embed_tokens": 110,
+   "read_units": 20
+  },
+  "words": {
+   "calls": 20,
+   "embed_tokens": 0,
+   "read_units": 20
+  },
+  "both": {
+   "calls": 20,
+   "embed_tokens": 110,
+   "read_units": 20
+  }
+ },
+ "saved": {
+  "calls": 2,
+  "embed_tokens": 1639
+ }
+}

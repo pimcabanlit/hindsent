@@ -1,4 +1,6 @@
-// The side panel. Everything from Fleur's site is shown as plain text.
+// The side panel. When Fleur's site answers, it shows her /panel page in a frame and nothing else of its own but a
+// line at the foot. It never talks to that page and never sends anything to her site: a yes or an answer is made on
+// her page, which checks it as it checks every form. Everything the add-on writes itself is plain text.
 
 const ADDRESS = /^https:\/\/[a-z0-9-]+\.sprites\.app$/;
 const $ = (id) => document.getElementById(id);
@@ -10,10 +12,20 @@ const manila = new Intl.DateTimeFormat("en-PH", {
   minute: "2-digit",
 });
 
+// Her words when her page can't show (docs/look-and-feel.md, Every line Fleur says)
+const AWAY = {
+  "signed out": "Sign in on Fleur's page to see your list.",
+  "no answer": "I couldn't reach my page just now. Try again in a minute.",
+};
+
 const send = (message) => chrome.runtime.sendMessage(message);
 
-function say(id, text) {
-  $(id).textContent = text;
+// One view at a time: her page with the foot line, the setup, or why her page can't show
+function show(view) {
+  $("her-page").hidden = view !== "her-page";
+  $("foot").hidden = view !== "her-page";
+  $("setup").hidden = view !== "setup";
+  $("away").hidden = view !== "away";
 }
 
 function cleanAddress(typed) {
@@ -31,101 +43,63 @@ async function savedAddress() {
   return (await chrome.permissions.contains({ origins: [`${address}/*`] })) ? address : null;
 }
 
-function showNote(note) {
-  const box = $("note");
-  box.replaceChildren();
-  const title = document.createElement("strong");
-  title.textContent = note.title;
-  const body = document.createElement("p");
-  body.textContent = note.body;
-  box.append(title, body);
-  if (note.prepared_at) {
-    const when = document.createElement("small");
-    when.textContent = `Prepared ${note.prepared_at}`;
-    box.append(when);
-  }
-}
-
-function describe(entry) {
-  const at = manila.format(new Date(entry.at));
-  if (entry.shown) return `${at}, ${entry.how}: note shown (${entry.ms} ms)`;
-  const status = entry.status ? ` (${entry.status})` : "";
-  return `${at}, ${entry.how}: no note, ${entry.why ?? "unknown"}${status}`;
-}
-
-async function refresh() {
+async function footer() {
   const status = await send({ kind: "status" });
-  const next = status?.next ? manila.format(new Date(status.next)) : "not set";
-  say("next", status?.test ? `${next}. Test alarm ${manila.format(new Date(status.test))}` : next);
-  const list = $("checks");
-  list.replaceChildren(
-    ...(status?.checks ?? []).map((entry) => {
-      const item = document.createElement("li");
-      item.textContent = describe(entry);
-      return item;
-    }),
-  );
+  $("next").textContent = status?.next ? `Next note ${manila.format(new Date(status.next))}` : "";
+}
+
+async function load() {
+  const reached = await send({ kind: "reach" });
+  if (reached?.state === "no address" || !reached) {
+    const typed = await chrome.storage.local.get("address");
+    if (typeof typed.address === "string") $("address").value = typed.address;
+    return show("setup");
+  }
+  if (reached.state !== "ok") {
+    $("away-line").textContent = AWAY[reached.state] ?? AWAY["no answer"];
+    return show("away");
+  }
+  const frame = document.createElement("iframe");
+  frame.title = "Fleur";
+  frame.src = reached.url;
+  frame.referrerPolicy = "no-referrer";
+  frame.allow = "";
+  $("her-page").replaceChildren(frame);
+  show("her-page");
+  footer();
 }
 
 $("address-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const address = cleanAddress($("address").value);
   if (!address) {
-    say("address-state", "That isn't a Fly Sprite address. It looks like https://name.sprites.app");
+    $("address-state").textContent = "That isn't a Fly Sprite address. It looks like https://name.sprites.app";
     return;
   }
   // Asked from the button press, as Chrome requires. Only this one site.
   const granted = await chrome.permissions.request({ origins: [`${address}/*`] });
   if (!granted) {
-    say("address-state", "Chrome didn't allow it, so the add-on can't reach Fleur.");
+    $("address-state").textContent = "Chrome didn't allow it, so this add-on can't reach me.";
     return;
   }
   // A new address: give back the old one's permission, so the add-on reaches one site at most
   const { address: old } = await chrome.storage.local.get("address");
   if (typeof old === "string" && old !== address) await chrome.permissions.remove({ origins: [`${old}/*`] });
   await chrome.storage.local.set({ address });
-  say("address-state", `Saved. The add-on can reach ${address} and no other site.`);
+  $("address-state").textContent = "";
+  load();
 });
 
-async function runCheck(button, how) {
-  button.disabled = true;
-  say("result", "Asking Fleur…");
-  const entry = await send({ kind: "check", how });
-  button.disabled = false;
-  if (entry?.note) showNote(entry.note);
-  say("result", entry ? describe(entry) : "The check didn't finish.");
-  refresh();
-}
-
-$("check-now").addEventListener("click", (event) => runCheck(event.currentTarget, "now"));
-$("check-signed-out").addEventListener("click", (event) => runCheck(event.currentTarget, "signed out"));
-$("test-alarm").addEventListener("click", async () => {
-  const set = await send({ kind: "test alarm" });
-  say("result", set?.at ? `Test alarm set for ${manila.format(new Date(set.at))}. Leave Chrome open.` : "Not set.");
-  refresh();
-});
-
-$("try-frame").addEventListener("click", async () => {
+$("open-page").addEventListener("click", async () => {
   const address = await savedAddress();
-  if (!address) return say("result", "Save Fleur's address first.");
-  const frame = document.createElement("iframe");
-  frame.title = "Fleur's page";
-  frame.src = `${address}/panel`;
-  frame.referrerPolicy = "no-referrer";
-  $("frame-box").replaceChildren(frame);
+  if (address) chrome.tabs.create({ url: `${address}/` });
+});
+$("try-again").addEventListener("click", load);
+$("change").addEventListener("click", async () => {
+  $("address").value = (await savedAddress()) ?? "";
+  $("her-page").replaceChildren();
+  show("setup");
+  $("address").focus();
 });
 
-$("open-tab").addEventListener("click", async () => {
-  const address = await savedAddress();
-  if (!address) return say("result", "Save Fleur's address first.");
-  chrome.tabs.create({ url: `${address}/panel` });
-});
-
-say("add-on-id", chrome.runtime.id);
-savedAddress().then((address) => {
-  if (address) {
-    $("address").value = address;
-    say("address-state", `Saved: ${address}`);
-  }
-});
-refresh();
+load();

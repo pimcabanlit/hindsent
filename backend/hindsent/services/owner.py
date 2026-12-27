@@ -2,8 +2,9 @@
 Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app, and the iPhone's sign-up for it.
 
     GET  /note.json             today's note as {title, body, prepared_at}: what the add-on shows at 8:00
-    GET  /  /panel  /iphone     today's note as a page; /panel may sit in the add-on's side panel, nothing else may
-                                frame any page; /iphone also signs the phone up for notes
+    GET  /  /iphone             today's note as a page; /iphone also signs the phone up for notes
+    GET  /panel                 the add-on's side panel: the note and links to her pages, each opened in a tab. The
+                                only page that may sit in a frame, and only in our add-on's; it has no script and no form
     GET  the iPhone app's files its settings file (manifest), its helper (service worker), its script, styles and icons
     POST /push/subscribe        saves the phone's push address, only from this site's own page
     GET  /memory                every note she keeps, where it came from, and the clashes to settle (?page=N)
@@ -70,6 +71,7 @@ TYPES = {
     "/sw.js": "text/javascript; charset=utf-8",
     "/memory.css": "text/css; charset=utf-8",
     "/site.css": "text/css; charset=utf-8",
+    "/panel.css": "text/css; charset=utf-8",
     "/manifest.webmanifest": "application/manifest+json",
     "/icon-180.png": "image/png",
     "/icon-192.png": "image/png",
@@ -80,6 +82,12 @@ NONE = "default-src 'none'; frame-ancestors 'none'"
 PAGE = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; "
     "connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors {frame}"
+)
+# The add-on's panel: no script and no form; only the add-on may frame it. Its links open her pages in a tab, which
+# refuse every frame, so a yes is only ever given on her own page, with its own check
+PANEL = (
+    "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; "
+    "frame-ancestors {frame}"
 )
 # The memory pages: no script at all, and forms that post only to this site
 MEMORY = (
@@ -202,6 +210,27 @@ def page(brief: Brief | None, key: str, phone: bool) -> bytes:
         '<header><img src="/icon-180.png" alt=""><div><h1>Fleur</h1>'
         f'<p class="tag">This morning\'s note{html.escape(day)}</p></div></header>'
         f'<main><section class="note" aria-label="This morning\'s note">{_lines(brief)}</section>{setup}{memory}</main>'
+    ).encode()
+
+
+def panel_page(brief: Brief | None, links: tuple[tuple[str, str], ...] | None = None) -> bytes:
+    """The side panel's narrow view: the phone's layout, the note and links to her pages. Each link opens a tab
+    (`target="_blank"`), because her pages refuse to sit in a frame; the add-on's panel stays on this page."""
+    day = "" if brief is None else f" for {fleur.day(brief.day)}"
+    links = PAGES[1:] if links is None else links  # her pages but the note, which the panel shows itself
+    items = "".join(
+        f'<li><a href="{html.escape(route)}" target="_blank" rel="noopener">{html.escape(label)}</a></li>'
+        for route, label in links
+    )
+    return (
+        '<!doctype html><html lang="en"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<title>Fleur</title><link rel="stylesheet" href="/iphone.css"><link rel="stylesheet" href="/panel.css">'
+        '<header><img src="/icon-180.png" alt=""><div><h1>Fleur</h1>'
+        f'<p class="tag">This morning\'s note{html.escape(day)}</p></div></header>'
+        f'<main class="panel"><section class="note" aria-label="This morning\'s note">{_lines(brief)}</section>'
+        f'<nav aria-labelledby="pages"><h2 id="pages">My pages</h2><ul>{items}</ul>'
+        '<p class="small">Each opens in a new tab.</p></nav></main>'
     ).encode()
 
 
@@ -529,7 +558,7 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
 
     @api.get("/panel")
     def panel() -> Response:
-        return answer(page(today(), "", False), "text/html", PAGE.format(frame=config.add_on))
+        return answer(panel_page(today()), "text/html", PANEL.format(frame=config.add_on))
 
     def served(file: Path, kind: str):
         body = file.read_bytes()  # read once, at the start: they are part of the code

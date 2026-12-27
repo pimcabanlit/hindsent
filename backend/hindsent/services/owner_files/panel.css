@@ -1,0 +1,9 @@
+/* The add-on's side panel, on top of iphone.css. Colours from docs/look-and-feel.md; nothing under 16px. */
+body { padding: 14px 14px 20px; }
+.panel nav { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+.panel nav ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.panel nav li { border-top: 1px solid var(--line); }
+.panel nav li:first-child { border-top: 0; }
+.panel nav a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+.panel .small { font-size: 16px; margin: 0; }
+header .tag { font-size: 16px; }

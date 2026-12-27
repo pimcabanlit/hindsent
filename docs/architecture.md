@@ -79,8 +79,9 @@ read `practice.db`, and it can't call out to anything. A visitor's live demo is 
 replacing spike 8's test server). It runs as the data folder's owner, `sprite`, with `PrivateNetwork`, `ProtectSystem`
 strict, the home folder read-only apart from `data/owner/`, no capabilities, and no sight of `/.sprite`, the push key
 or `settings.json`. So far it serves `/note.json` for the add-on, her page for the iPhone (`/`, `/iphone`) with its
-helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's) and
-`POST /push/subscribe`, the memory page (`/memory`) and the budget page (`/budget`, the month as the daily run last
+helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's: the
+note and links to her pages, which open in a tab, with no script and no form) and `POST /push/subscribe`, the memory
+page (`/memory`) and the budget page (`/budget`, the month as the daily run last
 counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one). Her pages share one row of links
 (`PAGES` in `owner.py`). The layers test keeps it from loading the mail, model, sprites, attic or push modules.
 
@@ -218,7 +219,7 @@ backend/
                   hold the practice planner and budget sheet as they stood after every cutoff, and what the demo
                   Gmail gave back of set A's mail, as fields and hashes
 frontend/         Next.js, built to plain files that `public` and `owner` serve
-extension/        the Chrome add-on: a settings file, the side panel page, the 8 AM notification
+extension/        the Chrome add-on: a settings file, the side panel (her /panel page in a frame), the 8 AM notification
 ```
 
 - **The inbox cleaner's code stays until it is replaced:** `domain/` `mailbox.py`, `threads.py`, `numbers.py`,
@@ -558,7 +559,7 @@ next fork is tried again, at most five times, 2 s apart (measured Dec 27).
    fixed line for anything that went wrong. What waits for a yes comes with approvals. The notification holds counts
    only, in 300 characters; a planner title is shown on her page beside her sentence, as text.
 4. At 8:00 Manila the add-on, signed in through Fly, asks `owner` for the note and shows it as a Chrome notification
-   (spike 5, tested Dec 27 with a test page). At 8:00 the automation `fleur-note` also sends it to each iPhone that
+   (spike 5, tested Dec 27 with a test page). A click on it opens the side panel, or her page in a tab. At 8:00 the automation `fleur-note` also sends it to each iPhone that
    signed up, as a web push through Apple's push service (spike 8; live on Dec 27 with her own note on Pim's iPhone).
    It runs `note.sh send` as root, which reads the key and then becomes the data folder's owner. It takes the day's
    note once, so a second send is refused; with no run that morning it sends a note saying so. A phone that answers
@@ -701,7 +702,10 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 - Only our own add-on may show the owner's page inside a frame, and no other website can read the 8 AM note: the note
   carries no CORS header, so only a page on Fleur's own address, or the add-on once the owner allows it, can read it
   (spike 5). The add-on's ID comes from a public key in its settings file, so anyone can load a copy with the same ID:
-  the ID keeps other websites out, not other people. Fly's sign-in is still the gate.
+  the ID keeps other websites out, not other people. Fly's sign-in is still the gate. The add-on only reads, with
+  `GET`: in its side panel a yes is given on her page in the frame, and a form there sends the site's own `Origin`
+  and `Sec-Fetch-Site: same-origin` (Chromium, Dec 27), so it meets the same check. Her other pages refuse every
+  frame, so `/panel` links to them in a tab.
 - The iPhone web app is the owner site itself, added to the Home Screen. Fly's sign-in carried over from Safari when
   it was added (spike 8, tested Dec 27). Its helper (service worker) only shows notes: it keeps no page and no data.
 - There is one owner. Before a second person uses Fleur she needs real accounts, and this page has to change first

@@ -6,6 +6,7 @@ words in it that someone typed are a planner entry's title, capped, which the pa
 never inside one, and which the notification never holds.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -14,6 +15,11 @@ from typing import Literal
 COMING_MAX = 3  # as tables.COMING_MAX: coming costs one note names
 ASKS_MAX = 5  # as tables.ASKS_MAX: questions one note names
 TITLE_MAX = 80  # as tables.SHORT
+# The pages a tap on the note opens, on her own site (services/owner.py, PAGES); the iPhone's helper opens only a path
+NOTE_PAGE = "/iphone?from=note"
+CHECKINS, BUDGET, DIARY = "/checkins", "/budget", "/diary"
+# As owner.CHECKIN_ID: each question on /checkins is an anchor by its check-in's ID
+CHECKIN_ID = re.compile(r"c_[0-9a-f]{20}")
 Trouble = Literal["mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run"]
 
 
@@ -99,3 +105,19 @@ def centavos(pesos: Decimal | None) -> int | None:
     if pesos is None:
         return None
     return int((pesos * 100).to_integral_value(rounding="ROUND_CEILING"))
+
+
+def tap(b: Brief) -> str:
+    """The page a tap on the note opens: what most needs the owner. Her questions, at the first one the note names,
+    when any wait; the note's own page when costs are coming with no line, since it names them; the diary when
+    something went wrong; her budget when she logged something; otherwise the note."""
+    if b.asks:
+        first = next((a.checkin for a in b.asks_named if CHECKIN_ID.fullmatch(a.checkin)), None)
+        return CHECKINS if first is None else f"{CHECKINS}#{first}"
+    if b.looked_ahead and b.coming:
+        return NOTE_PAGE
+    if b.trouble:
+        return DIARY
+    if b.logged:
+        return BUDGET
+    return NOTE_PAGE

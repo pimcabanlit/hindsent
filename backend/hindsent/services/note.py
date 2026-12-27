@@ -21,6 +21,7 @@ from pathlib import Path
 from sqlalchemy import Engine
 
 from hindsent.core.settings import Settings
+from hindsent.domain import brief as brief_
 from hindsent.domain import fleur
 from hindsent.domain.brief import Brief
 from hindsent.domain.receipts import MANILA
@@ -50,12 +51,13 @@ def send(engine: Engine, pusher: Pusher, now: datetime) -> tuple[str, dict[str, 
     if not notes.claim(brief.day):
         return "refused", {"already_sent": 1}
     title, text = fleur.note(brief)
+    url = brief_.tap(brief)
     counts = {"phones": 0, "pushed": 0, "push_failed": 0, "phones_gone": 0, "no_answer": 0, "no_run": 0}
     counts["no_run"] = int(brief.trouble == "no_run")
     for phone in phones.active():
         counts["phones"] += 1
         try:
-            status = pusher.send(phone.endpoint, phone.p256dh, phone.auth, title, text)
+            status = pusher.send(phone.endpoint, phone.p256dh, phone.auth, title, text, url)
         except PushError:
             status = 0
         phones.answered(phone.id, status, now)

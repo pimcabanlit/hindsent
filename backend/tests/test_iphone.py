@@ -156,7 +156,7 @@ class ATapOpensWhatItsAbout(Case):
             ("/checkins#" + QUESTION, Brief(DAY, logged=2, looked_ahead=True, coming=1, coming_named=coming, asks=2,
                                             asks_named=(Ask("bad id", "after"), Ask(QUESTION, "after")))),
             ("/checkins", Brief(DAY, asks=1, nudge_days=3)),  # a nudge the note doesn't name
-            ("/iphone?from=note", Brief(DAY, logged=2, looked_ahead=True, coming=1, coming_named=coming)),
+            ("/coming", Brief(DAY, logged=2, looked_ahead=True, coming=1, coming_named=coming)),
             ("/diary", Brief(DAY, outcome="couldnt_finish", trouble="sheets", logged=1)),
             ("/budget", Brief(DAY, logged=3, centavos=120_000)),
             ("/iphone?from=note", Brief(DAY)),
@@ -168,7 +168,7 @@ class ATapOpensWhatItsAbout(Case):
 
     def test_every_page_it_opens_is_one_of_hers(self):
         pages = {address for address, _ in owner.PAGES} | {"/iphone"}
-        for url in (brief_.NOTE_PAGE, brief_.CHECKINS, brief_.BUDGET, brief_.DIARY):
+        for url in (brief_.NOTE_PAGE, brief_.CHECKINS, brief_.COMING, brief_.BUDGET, brief_.DIARY):
             with self.subTest(url):
                 self.assertIn(url.split("?")[0], pages)
                 self.assertEqual(self.client.get(url).status_code, 200)

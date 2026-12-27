@@ -337,7 +337,7 @@ Once a day, at 7:00 Manila, before the 8 AM note. There is no hourly wake-up (Pi
    follow-up becomes one waiting check-in, never two about the same entry, and is `done` in the same step; one whose
    planner entry was moved, renamed or crossed out since is `cancelled`. Its entry is named by a key made from its
    tab, cell and title (`schedule.py`), checked against the planner as read that morning; without it, nothing runs.
-   At most 5 run in a day, the earliest due first, and the rest wait for the next run.
+   At most one runs in a day, the earliest due first, and the rest wait for the next runs.
 7. It writes the diary, updates `public_status` and lets the Sprite sleep. A run longer than 30 seconds holds a
    keep-awake lease (spike 5).
 
@@ -414,7 +414,7 @@ values, changed only in a PR that says so.
 | Calls to Pinecone in one job | 200 |
 | One write to her tab (`mail.py`) | 200 rows, of 8 cells, 200 characters at most in a cell. It starts only with two calls left, to read it back. Her tab: 20,000 rows, read whole or not at all |
 | Notes in memory | 2,000 |
-| Her own follow-ups (`schedule.py`) | 5 booked in a day, 5 due on a day and 5 run in a day, each at the daily run on its day. A `before` question before the entry's first day, an `after` one within 14 days after its last; one of each for an entry, ever |
+| Her own follow-ups (`schedule.py`) | 1 a day (Pim, Dec 27): one booked in a day, one due on a day and one run in a day, each at the daily run on its day. A `before` question before the entry's first day, an `after` one within 14 days after its last; one of each for an entry, ever |
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days, once a quiet stretch |
 | One read of the owner's sheets (`mail.py`, `reach_out.py`) | 60 tabs a spreadsheet, 20 in one call; two calls a sheet a day when it has 20 tabs or fewer |
 | Cells in one proposal | 50 |

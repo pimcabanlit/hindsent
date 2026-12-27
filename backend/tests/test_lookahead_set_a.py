@@ -24,7 +24,7 @@ from hindsent.domain.planner import Merge, read_planner
 from hindsent.domain.schedule import due_at
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Checkins, Schedule
+from hindsent.infrastructure.db.owner.repository import Schedule
 from hindsent.services import followups
 from hindsent.services.rehearsal import slice_to_json
 from practice.fleur import budget, sheet
@@ -136,10 +136,10 @@ class SetALookAhead(unittest.TestCase):
         self.assertLess(sum(r["dollars"] for r in RUN["with_follow_ups"].values()), 1.0)
 
     def test_what_her_follow_ups_ask_in_time(self):
-        """Six payments on entries she was given never reach email, all in cash. Her follow-ups ask after five of them
-        were paid: the baptism's gift, and four days of the Vietnam trip. For the wedding she asks a week before, about
-        the outfit, and the cash on the day comes after. 9 of her 13 follow-ups are about entries with nothing hidden
-        from email."""
+        """Six payments on entries she was given never reach email, all in cash. With one follow-up a cutoff, her
+        questions come after five of them were paid: the baptism's gift, and four days of the Vietnam trip, which she
+        picks at two cutoffs. The wedding's cash, on the day, isn't asked about. 2 of her 5 follow-ups are about
+        entries with nothing hidden from email: the gym's renewal and the Batangas reunion."""
         totals, unseen, caught = {}, set(), set()
         for on, s in self.slices.items():
             asked = follow_ups(
@@ -151,14 +151,13 @@ class SetALookAhead(unittest.TestCase):
             caught |= set(asked.caught)
         self.assertEqual(sorted(unseen), ["x0352", "x0432", "x0435", "x0439", "x0442", "x0480"])
         self.assertEqual(sorted(caught), ["x0352", "x0432", "x0435", "x0439", "x0442"])
-        self.assertEqual(totals, {"booked": 13, "unseen": 10, "caught": 9, "too_soon": 1, "not_asked": 0,
-                                  "nothing_unseen": 9})  # fmt: skip
+        self.assertEqual(totals, {"booked": 5, "unseen": 10, "caught": 9, "too_soon": 0, "not_asked": 1,
+                                  "nothing_unseen": 2})  # fmt: skip
 
     def test_her_follow_ups_booked_and_run_day_by_day(self):
         """Her answers at each cutoff, booked at 3:00 that day as the main Sprite books them, then the daily run at 7:00
         on every day to the end of January, with the planner as it stood that day. The Vietnam trip's question, booked
-        at two cutoffs, is booked once. The Alon concert's, for Sep 12, is cancelled: Andi crossed the concert out on
-        Sep 2. Each other question is asked once, on the day she chose."""
+        at two cutoffs, is booked once. Each question is asked once, on the day she chose."""
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder)
         upgrade_owner(owner_db(folder))
@@ -173,7 +172,7 @@ class SetALookAhead(unittest.TestCase):
             for j in answer.entries:
                 if j.follow_up:
                     chosen.setdefault((s.coming[j.n - 1].key, j.follow_up.ask), j.follow_up.on)
-        self.assertEqual(booked, {"followups_booked": 12, "followups_refused": 1})
+        self.assertEqual(booked, {"followups_booked": 4, "followups_refused": 1})
         ran, day = {}, DAYS[0]
         while day <= date(2027, 1, 31):
             now = due_at(day) + timedelta(hours=7)
@@ -182,23 +181,22 @@ class SetALookAhead(unittest.TestCase):
                     ran[k] = ran.get(k, 0) + v
             day += timedelta(days=1)
         self.assertEqual(
-            ran, {"followups_run": 11, "followups_cancelled": 1, "followups_left": 0, "followups_unsure": 0}
+            ran, {"followups_run": 4, "followups_cancelled": 0, "followups_left": 0, "followups_unsure": 0}
         )
         with engine.connect() as db:
             asks = db.execute(text("SELECT about_id, kind, ask_at FROM checkins")).all()
-        self.assertEqual(len(asks), 11)
-        self.assertEqual(len({(a, k) for a, k, _ in asks}), 11, "no entry is asked the same question twice")
+        self.assertEqual(len(asks), 4)
+        self.assertEqual(len({(a, k) for a, k, _ in asks}), 4, "no entry is asked the same question twice")
         kinds = {"ask_before_event": "before", "ask_after_event": "after"}
         self.assertEqual(
             {(a, kinds[k]): (due_at(chosen[(a, kinds[k])]) + timedelta(hours=7)) for a, k, _ in asks},
             {(a, kinds[k]): datetime.fromisoformat(str(t)).replace(tzinfo=UTC) for a, k, t in asks},
             "each on the day she chose, at the 7:00 run",
         )
-        self.assertEqual(len(Checkins(engine).waiting()), 11)
-        concert = next(c for c in self.slices[date(2026, 8, 31)].coming if c.title.startswith("Alon concert"))
-        with engine.connect() as db:
-            gone = db.execute(text("SELECT about_id FROM schedule WHERE state = 'cancelled'")).scalars().all()
-        self.assertEqual(gone, [concert.key])
+        self.assertEqual(
+            sorted(str(t)[:10] for _, _, t in asks),
+            ["2026-07-15", "2026-08-22", "2026-10-27", "2026-12-28"],
+        )  # 7:00 in Manila is 23:00 UTC the day before
 
 
 if __name__ == "__main__":

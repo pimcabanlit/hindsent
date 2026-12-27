@@ -152,22 +152,23 @@ the next two months:
 her first run missed the wedding, so this is not an unseen result.
 
 **Her follow-ups on set A** (`tests/test_lookahead_set_a.py`, her answers under `with_follow_ups`). With the follow-up
-added to her instruction, the same five slices, each with five follow-ups left and none booked, Opus 5.6, $0.07:
+added to her instruction and a cap of one a day (Pim, Dec 27), the same five slices, each with one follow-up left and
+none booked, Opus 5.6, $0.59:
 
 | Counted by plain code | Before | With follow-ups |
 |---|---|---|
 | Planned costs with no line: planted, seen, missed | 7, 7, 0 | 7, 7, 0 |
 | Also listed, though a line covers it | 1 (the Alon concert) | 2 (the concert, and Joy's baby's baptism, on Gifts in the key) |
-| Follow-ups booked | | 13, for every entry but the HMO top-up |
-| Payments on those entries that never reach email | | 6, all cash |
-| Asked about after they were paid | | 5: the baptism's gift, and four days of the Vietnam trip |
-| Asked about before they were paid | | 1: the wedding, asked a week before about the outfit; the cash went on the day |
-| Follow-ups about an entry with nothing hidden from email | | 9 of 13 |
+| Follow-ups booked | | 5, one a cutoff |
+| Payments on her entries that never reach email | | 6, all cash |
+| Asked about after they were paid | | 5: the baptism's gift, and four days of the Vietnam trip (picked at two cutoffs) |
+| Not asked about | | 1: the wedding's cash, on the day |
+| Follow-ups about an entry with nothing hidden from email | | 2 of 5 (the gym's renewal, the Batangas reunion) |
 
 Booked and run day by day through `schedule` to the end of January, with the planner as it stood each day: the trip's
-question, booked at two cutoffs, was booked once; the concert's was cancelled, as Andi crossed the concert out on Sep 2
-before its day; the other 11 were each asked once, at 7:00 on the day she chose. She asks about nearly everything, so
-more questions than the hidden payments need: a cost for the owner's attention, held to five a day.
+question, booked at two cutoffs, was booked once, and the other 4 were each asked once, at 7:00 on the day she chose.
+A first run with five a day booked 13 and caught the same 5 payments, with 9 of the 13 about entries with nothing
+hidden: the cap of one made her pick, and lost nothing here.
 
 **Her year:**
 

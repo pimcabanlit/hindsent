@@ -18,7 +18,7 @@ import calendar
 from datetime import date, timedelta
 from decimal import Decimal
 
-from .engine import Book, Goal, Income, at, money
+from .engine import START, Book, Goal, Income, at, money
 
 SEED = "fleur-set-a"
 CARD, DEBIT, WALLET, CASH = "Lakbay Card", "Banko Silangan debit", "PayDali", "cash"
@@ -117,6 +117,7 @@ def build() -> Book:
     plans(b)
     traps(b)
     card_statements(b)
+    planner_tables(b)
     return b
 
 
@@ -812,3 +813,121 @@ def card_statements(b: Book) -> None:
             None,
             total,
         )
+
+
+def paid(b: Book, *found: tuple[str, str]) -> str:
+    """What she paid for the expenses named by (merchant, what), as she types it in a trip's Actual column: her own
+    share, less refunds, in whole pesos."""
+    total = Decimal(0)
+    for merchant, what in found:
+        e = next(x for x in b.expenses if x.merchant == merchant and x.what == what)
+        base = e.php if e.php is not None else e.amount
+        back = sum((t.amount for t in b.traps if t.type == "refund" and t.refers is e), Decimal(0))
+        total += (e.share if e.share is not None else base) - back * base / e.amount
+    return f"{total.quantize(Decimal(1)):,}"
+
+
+def day_text(day: date) -> str:
+    return f"{day:%a}, {day:%b} {day.day}"
+
+
+def planner_tables(b: Book) -> None:
+    """The planner's table tabs, in the shape of a real one: a tab for each trip, a wishlist and goals. Two of its
+    faults are planted on purpose, the kind people leave in their own sheets, and so are two prices the reader can't
+    read in the calendar. Each is a trap of type `sheet`, with what the planner reader should say."""
+    d = date
+    trip = ["Day", "What", "Est.", "Actual", "Notes"]
+    baguio = b.plans["p11"]
+    b.table(
+        "Baguio trip",
+        baguio.added,
+        ["BAGUIO TRIP (HOLY WEEK)", "Apr 2 - 5, 2026"],
+        trip,
+        [
+            (baguio.added, [day_text(d(2026, 4, 2)), "Bus, both ways", "1,600", "", "Byaheng Norte, 6am"],
+             [(3, baguio.cost_written, paid(b, ("Byaheng Norte", "Bus tickets to Baguio, both ways")))]),
+            (baguio.added, ["", "Inn, 3 nights", "4,500", "", "Pino Inn"],
+             [(3, baguio.cost_written, paid(b, ("Pino Inn Baguio", "Three nights")))]),
+            (baguio.added, ["", "Taxis", "500", "", ""],
+             [(3, baguio.cost_written, paid(b, ("Taxi in Baguio", "Taxi from the bus station")))]),
+            (baguio.added, [day_text(d(2026, 4, 3)), "Food + pasalubong", "2,500", "", "Session Road"],
+             [(3, baguio.cost_written, paid(b, ("Session Road", "Food and pasalubong")))]),
+            (baguio.added, [day_text(d(2026, 4, 4)), "Strawberry farm", "500", "", ""]),
+            (baguio.added, [day_text(d(2026, 4, 5)), "Extra", "400", "", "just in case"]),
+        ],
+        total=[2, 3],
+        plan="p11",
+    )  # fmt: skip
+    vietnam = b.plans["p20"]
+    late = vietnam.cost_written
+    b.table(
+        "Vietnam trip",
+        vietnam.added,
+        ["VIETNAM TRIP", "Oct 22 - 26, 2026, with Bea, Kat and Jules"],
+        trip,
+        [
+            (vietnam.added, [day_text(d(2026, 8, 8)), "Flights MNL-HAN, both ways", "15k", "", "book by Aug 8!"],
+             [(3, late, paid(b, ("Habagat Air", "Flights to Hanoi, both ways"), ("Habagat Air", "Seat selection"))),
+              (4, d(2026, 8, 8), "Habagat Air")]),
+            (vietnam.added, [day_text(d(2026, 9, 5)), "Hotel deposit", "5,000", "", "StayNest, 4 nights"],
+             [(3, late, paid(b, ("StayNest", "Hotel deposit, Hanoi"))), (4, d(2026, 9, 5), "paid in dong")]),
+            (d(2026, 10, 5), [day_text(d(2026, 10, 5)), "Ha Long Bay day tour", "3,250", "", ""],
+             [(3, late, paid(b, ("StayNest", "Ha Long Bay day tour"))), (4, d(2026, 10, 18), "cancelled, refunded")]),
+            (vietnam.added, [day_text(d(2026, 10, 22)), "Ride from the airport", "700", "", ""],
+             [(3, late, paid(b, ("Xe Nhanh", "Ride from the airport")))]),
+            (vietnam.added, ["", "Hotel balance", "10,000", "", ""],
+             [(3, late, paid(b, ("StayNest", "Hotel balance, Hanoi")))]),
+            (vietnam.added, ["", "Food", "4,000", "", "street food!!"],
+             [(3, late, paid(b, ("Street food, Hanoi", "Dinner, paid in cash"), ("Old Quarter food tour", "Food tour"),
+                             ("Egg coffee cafe, Hanoi", "Egg coffee, paid in cash"),
+                             ("Bia hoi stall, Hanoi", "Group dinner in Hanoi, for four")))]),
+            (vietnam.added, [day_text(d(2026, 10, 24)), "Water puppet show", "500", "", ""],
+             [(3, late, paid(b, ("Water puppet theatre, Hanoi", "Water puppet show, paid in cash")))]),
+            (vietnam.added, [day_text(d(2026, 10, 25)), "Pasalubong", "1,550", "", ""],
+             [(3, late, paid(b, ("Old Quarter market", "Gifts and snacks, paid in cash"),
+                             ("Airport duty free, Hanoi", "Pasalubong at the airport")))]),
+        ],
+        total=[2, 3],
+        plan="p20",
+    )  # fmt: skip
+    b.trap("sheet", at(vietnam.added, 21, 30), "The flights estimate is typed as 15k, so the trip's Total leaves it out",
+           vietnam, tab="Vietnam trip", fault="total_differs")  # fmt: skip
+    b.table(
+        "Wishlist",
+        d(2025, 12, 1),
+        [],
+        ["Item", "Price", "Priority", "Got it?"],
+        [
+            (d(2025, 12, 1), ["Air fryer", "[3.5k]", "High", "FALSE"]),
+            (d(2026, 1, 10), ["Noise-cancelling earbuds", "₱2,990", "Med", "FALSE"]),
+            (d(2026, 2, 3), ["E-reader", "around 7-8k", "Low", "FALSE"]),
+            (d(2026, 5, 20), ["Running shoes", "1,299", "Med", "FALSE"], [(3, d(2026, 7, 3), "TRUE"), (3, d(2026, 7, 14), "FALSE")]),
+            (d(2026, 6, 15), ["Laptop bag", "1.5k", "Low", "FALSE"]),
+        ],
+    )  # fmt: skip
+    saved, updates = money(95000), []
+    for y, m in months():
+        first = d(y, m, 1)
+        if first > START:
+            updates.append((2, first, f"{saved.quantize(Decimal(1)):,}"))
+        saved += sum((e.amount for e in b.expenses if e.line == "savings" and (e.paid_at.year, e.paid_at.month) == (y, m)),
+                     Decimal(0))  # fmt: skip
+    b.table(
+        "Goals",
+        d(2025, 12, 1),
+        [],
+        ["Goal", "Target", "Saved", "By when", "Progress"],
+        [
+            (d(2025, 12, 1), ["Emergency fund (6 months)", "180,000", "95,000", "Dec 2026", ""], updates),
+            (d(2025, 12, 1), ["Japan w/ Migs", "[80k]", "0", "Mar 2027", ""]),
+        ],
+        per_row={4: "=C{r}/B{r}"},
+    )  # fmt: skip
+    b.trap("sheet", at(d(2025, 12, 1), 20, 0), "The Japan target is typed as [80k], so its progress shows #VALUE!",
+           tab="Goals", fault="formula_error")  # fmt: skip
+    for plan, why in (
+        ("p10", "The graduation's price is typed as [2k gift]"),
+        ("p29", "The wedding's price is typed as [gift 3k]"),
+    ):
+        p = b.plans[plan]
+        b.trap("sheet", at(p.added, 20, 0), why, p, tab=p.tab, fault="unread_price")  # fmt: skip

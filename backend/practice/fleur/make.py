@@ -1,5 +1,8 @@
 """Writes a practice set's answer key: `python3 -m practice.fleur.make --out DIR` (run from backend/).
 
+It also writes `planner.json`, the planner as it stands when the data ends, laid out for Sheets: what goes into the
+demo account's planner. It holds no answers: where each entry sits is left out (`sheet.copy_at`).
+
 The key stays out of git, because it is the answers. `practice/fleur/set-a.json` holds its counts and hash, so a change
 to the set always shows in a pull request. It is written by plain code from the seed, and never sent to a rehearsal.
 """
@@ -8,8 +11,9 @@ import argparse
 import json
 from pathlib import Path
 
-from .engine import lines, sha256
+from .engine import END, lines, sha256
 from .set_a import build
+from .sheet import copy_at
 
 RECORD = Path(__file__).with_name("set-a.json")
 
@@ -18,7 +22,12 @@ def make() -> tuple[bytes, dict]:
     rows, facts = build().finish()
     key = lines(rows)
     facts["sha256"] = sha256(key)
+    facts["planner_sha256"] = sha256(planner(rows))
     return key, facts
+
+
+def planner(rows: list[dict]) -> bytes:
+    return (json.dumps(copy_at(rows, END), ensure_ascii=False, indent=1) + "\n").encode()
 
 
 def main() -> None:
@@ -31,6 +40,7 @@ def main() -> None:
     key, facts = make()
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "answer-key.jsonl").write_bytes(key)
+    (args.out / "planner.json").write_bytes(planner([json.loads(line) for line in key.decode().splitlines()]))
     text = json.dumps(facts, indent=2) + "\n"
     (args.out / "facts.json").write_text(text)
     if args.record:

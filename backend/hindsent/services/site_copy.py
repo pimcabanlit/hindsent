@@ -96,11 +96,14 @@ def centavos(pesos: Decimal) -> int:
 
 def kept(s: standing.Standing, now: datetime, job_id: str | None) -> KeptMonth:
     """The standing as her site keeps it. A plan with no line, or lines it can't keep one by one (more than
-    LINES_KEPT, or two names alike once cut to SHORT), make the month unsure, as a plan read in part does."""
+    LINES_KEPT, two names alike once cut to SHORT, or a name SQLite would refuse), make the month unsure, as a plan read in part does."""
     names = [x.name[:SHORT] for x in s.lines]
     problems = len(s.problems)
     if not problems and (
-        not names or len(names) > LINES_KEPT or len(set(names)) != len(names) or not all(names)
+        not names
+        or len(names) > LINES_KEPT
+        or len(set(names)) != len(names)
+        or not all(n and "\x00" not in n for n in names)
     ):
         problems = 1
     verdict = "unsure" if problems else s.verdict

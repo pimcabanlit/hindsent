@@ -92,6 +92,8 @@ class TheCount(Case):
         )
         self.count([], alike)
         self.assertEqual(self.standings.get(date(2026, 12, 1)).verdict, "unsure")
+        self.count([], Plan(None, [Line("Rent\x00", Decimal(1), "Need", 2)]))  # SQLite would refuse it
+        self.assertEqual(self.standings.get(date(2026, 12, 1)).verdict, "unsure")
 
     def test_her_tab_out_of_reach_changes_nothing(self):
         self.count([row(DEC, 185.0, "Eating out")])

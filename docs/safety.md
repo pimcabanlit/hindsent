@@ -86,10 +86,12 @@ arguments or a message ID that doesn't exist, so a failed lock would have harmed
 | The label on a receipt she logged | `GMAIL_BATCH_MODIFY_MESSAGES`, `GMAIL_LIST_LABELS`, `GMAIL_CREATE_LABEL` |
 | Loading invented receipts into the demo account | `GMAIL_INSERT_MESSAGE`, on the demo account only |
 
-Fly can't tell an invented address from a real one, so the loader does: `DemoLoader.insert_raw` refuses an email
-with any address outside `example.com`, `example.org`, `example.net`, `.example` and `.test`, in any header or text
-part, and one with no sender, recipient or date of its own, before anything is sent to Fly. A test plants a real
-address in each place.
+Fly can't tell an invented address from a real one, so the loader does, before anything is sent to Fly:
+`DemoLoader.insert_raw` refuses an email unless every @ in it is followed by `example.com`, `example.org`,
+`example.net` or a name ending in `.example` or `.test`. It looks in every header of every part and in every text part,
+with HTML's escaped characters such as `&#64;` read as what they stand for. It also refuses an email with an attachment
+or another email inside it, and one with no sender, recipient or date of its own. Tests plant a real address in each of
+these places, including a quoted name before the @ and an address in brackets.
 
 `GMAIL_BATCH_MODIFY_MESSAGES` can also add the label `TRASH`. Fly can't tell, so the mail module refuses any label but
 hers, and a test checks it. The names come from [Composio's Gmail page](https://docs.composio.dev/toolkits/gmail),

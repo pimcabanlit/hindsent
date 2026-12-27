@@ -291,12 +291,12 @@ Primary (the payslips, the scams, a forwarded receipt and the full numbers).
 **They come in the forms real mail does:** a web page only (218), plain text only (134) or both (137); UTF-8 or
 windows-1252; base64, quoted-printable or 8-bit, and one sender that marks 8-bit text as 7-bit. Amounts are written as
 ₱1,560.00, PHP 1,560.00, Php 1,560.00 or P1,560.00, and in dong or dollars. None has an attachment, because reading
-one isn't on the allowed list (spike 15). The card number is in a test range, and none of the codes, links or numbers
-opens anything.
+one isn't on the allowed list (spike 15). The card number is made up: random digits with a valid check digit, not a
+documented test number. The links point at `.example` and `.test` names, so none of them opens anything.
 
 **The key's check reads every file too.** `python -m practice.fleur.check DIR` checks each email's hash; its sender,
-Message-ID and date against the key; that no address in any header or text part is outside `example.com`, `.example`
-and `.test`; that the key's amount is in the words a reader sees; that hidden words appear only where they can't be
+Message-ID and date against the key; that it holds text only, and every @ in any part's headers or text (HTML's
+escaped characters read as written) is followed by `example.com` or a name ending in `.example` or `.test`; that the key's amount is in the words a reader sees; that hidden words appear only where they can't be
 seen; that each code, link and number is in its own email only and never in a subject; and that no ID of the key
 appears anywhere. A test breaks an email in each of these ways, rewriting the key's hash to match so the hash can't
 catch it, and the check finds each one.

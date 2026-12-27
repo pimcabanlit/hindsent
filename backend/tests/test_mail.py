@@ -37,6 +37,12 @@ def email(number=0, text="Hello po.\n", html=None, **headers):
     return m
 
 
+def in_a_part(message, name, value):
+    """The email with one more header on its second part."""
+    message.get_payload()[1][name] = value
+    return message
+
+
 class Case(unittest.TestCase):
     def setUp(self):
         self.gmail = FakeGmail()
@@ -579,8 +585,27 @@ class Loading(Case):
             email(Subject="=?utf-8?b?" + __import__("base64").b64encode(b"a@shop.com").decode() + "?="),
             email(text="Questions? Write to help@shop.com.\n"),
             email(text=None, html='<a href="mailto:help@shop.com">Help</a>'),
+            email(text=None, html="<p>Write to help&#64;shop.com</p>"),
+            email(Cc='"Ana Reyes"@shop.com'),
+            email(Cc="ana@[192.0.2.1]"),
+            email(text="Pay to @ once.\n"),
+            in_a_part(email(html="<p>Hi</p>"), "Content-Description", "a@shop.com"),
         ):
             with self.assertRaisesRegex(ValueError, "invented"):
+                client.insert_raw(sent.as_bytes())
+        self.assertNotIn("GMAIL_INSERT_MESSAGE", self.gmail.actions())
+
+    def test_a_raw_email_holds_text_only(self):
+        client = self.client(DemoLoader)
+        inner, file = email(), email()
+        inner.replace_header("From", "a@shop.com")
+        file.add_attachment(
+            b"From: a@shop.com", maintype="application", subtype="octet-stream", filename="a.bin"
+        )
+        nested = email()
+        nested.add_attachment(inner)
+        for sent in (file, nested):
+            with self.assertRaisesRegex(ValueError, "text only"):
                 client.insert_raw(sent.as_bytes())
         self.assertNotIn("GMAIL_INSERT_MESSAGE", self.gmail.actions())
 

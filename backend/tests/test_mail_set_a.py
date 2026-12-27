@@ -78,6 +78,12 @@ class SetAMail(unittest.TestCase):
 
             return rewrite
 
+        def attached(raw: bytes) -> bytes:
+            email = message_from_bytes(raw, policy=policy.default)
+            email.make_mixed()
+            email.add_attachment(b"%PDF-1.4", maintype="application", subtype="pdf", filename="receipt.pdf")
+            return email.as_bytes()
+
         def no_amount(text: str) -> str:
             for shown in check.written(paid["amount"], paid["currency"]):
                 text = text.replace(shown, "soon")
@@ -87,6 +93,8 @@ class SetAMail(unittest.TestCase):
             ("doesn't show the key's amount", receipt, texts(no_amount)),
             ("outside example.com", receipt, header("Cc", "a@shop.com")),
             ("outside example.com", receipt, texts(lambda t: t + "\nWrite to help@shop.com.")),
+            ("outside example.com", receipt, texts(lambda t: t + "\nWrite to help&#64;shop.com.")),
+            ("a part that isn't text", receipt, attached),
             ("names an entry", receipt, header("X-Ref", code["refers"])),
             ("names an entry", receipt, texts(lambda t: t + f"\nRef {paid['id']}")),
             ("date isn't the key's", receipt, header("Date", "Mon, 01 Jun 2026 09:00:00 +0800")),

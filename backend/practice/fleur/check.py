@@ -44,6 +44,7 @@ MAIL_ROLES = {"receipt", "payslip", "notice", *TRAP_MAIL.values()}
 SECRET_ROLES = {"code", "reset", "number"}
 HIDDEN = re.compile(r"<div style=\"display:none[^\"]*\">(.*?)</div>", re.DOTALL)
 ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+AT = re.compile(r"@([\w-]+(?:\.[\w-]+)*)?")  # each @ in an email, and the domain after it, if any
 
 
 def period(day: str) -> str:
@@ -319,18 +320,20 @@ def _mail_files(mail, expenses, traps, income, rows, folder: Path) -> list[str]:
             continue
         msg = email.message_from_bytes(raw, policy=policy.default)
         people = [a for _, a in getaddresses([str(msg["From"]), str(msg["To"])])]
-        parts = [
-            (p.get_content_type(), p.get_content()) for p in msg.walk() if p.get_content_maintype() == "text"
-        ]
-        anywhere = ADDRESS.findall("\n".join([*map(str, msg.values()), *(body for _, body in parts)]))
-        if len(people) < 2 or not all(SAFE_ADDRESS.match(a) for a in people + anywhere):
+        every = list(msg.walk())
+        if {p.get_content_maintype() for p in every} - {"multipart", "text"}:
+            found.append("an email with a part that isn't text")
+        parts = [(p.get_content_type(), p.get_content()) for p in every if p.get_content_maintype() == "text"]
+        headers = [str(v) for p in every for v in p.values()]
+        domains = AT.findall("\n".join(headers + [html.unescape(body) for _, body in parts]))
+        if len(people) < 2 or not all(SAFE_ADDRESS.match(a) for a in people + [f"x@{d}" for d in domains]):
             found.append("an email with an address outside example.com, .example and .test")
         if people[0] != m["sender"] or str(msg["Message-ID"]) != m["message_id"]:
             found.append("an email whose sender or Message-ID isn't the key's")
         if parsedate_to_datetime(str(msg["Date"])) != datetime.fromisoformat(m["at"]):
             found.append("an email whose date isn't the key's")
         texts[m["id"]] = (str(msg["Subject"]), parts)
-        everything = "\n".join([*map(str, msg.values()), *(body for _, body in parts)])
+        everything = "\n".join(headers + [body for _, body in parts])
         if id_word.search(everything):
             found.append("an email that names an entry of the key")
         trap = traps.get(m["refers"])

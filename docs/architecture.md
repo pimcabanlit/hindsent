@@ -139,8 +139,8 @@ extension/        the Chrome add-on: a settings file, the side panel page, the 8
 - **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
   and adds Fleur's own label), `SheetReader` (reads ranges), `LogWriter` (appends to her log tab and clears its own rows,
   nothing else), `ChangeApplier` (writes the cells of an approved change, for `apply` only) and `DemoLoader` (adds
-  invented data, for the demo account only, and refuses an email with any address outside the reserved ones, in any
-  header or text part). Each first checks that the connected account is the one in the settings.
+  invented data, for the demo account only: text only, and every @ in any header or text followed by a reserved
+  domain). Each first checks that the connected account is the one in the settings.
   The wake-up gets `MailReader`, `SheetReader` and `LogWriter`, and never `ChangeApplier`.
 - The rehearsal Sprite gets only `core`, `domain`, `model.py` and `rehearsal.py`.
 

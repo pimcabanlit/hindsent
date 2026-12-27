@@ -256,7 +256,7 @@ class _Writer:
         self.hidden_in = {t["refers"]: t for t in self.traps if t["type"] == "hidden" and t["in_receipt"]}
         r = self.rand("person")
         body = "400012" + "".join(str(r.int(0, 9)) for _ in range(9))
-        self.card = body + _luhn_digit(body)  # her Lakbay Card, in a test range
+        self.card = body + _luhn_digit(body)  # her Lakbay Card: made-up digits with a valid check digit
         self.account = "0" + "".join(
             str(r.int(0, 9)) for _ in range(11)
         )  # her Banko Silangan savings account

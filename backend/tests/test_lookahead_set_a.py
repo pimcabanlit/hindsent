@@ -1,0 +1,97 @@
+"""The look-ahead on practice set A (build plan, Phase 3, task 2): what she is given at each cutoff, and plain code's
+count of her answers. Done when she finds every planted unbudgeted event, and each suggestion names its sources.
+
+`lookahead_set_a.json` holds her answers from the real run on the locked rehearsal Sprite (numbers and line names only),
+so the count can be made again without calling Claude.
+"""
+
+import json
+import re
+import unittest
+from datetime import date, timedelta
+from decimal import Decimal
+from pathlib import Path
+
+from hindsent.domain.budget import read_plan
+from hindsent.domain.lookahead import Answer, make_slice, unbudgeted
+from hindsent.domain.planner import Merge, read_planner
+from hindsent.services.rehearsal import slice_to_json
+from practice.fleur import budget, sheet
+from practice.fleur.lookahead import past_from_receipts, planted, score
+from practice.fleur.make import make
+
+RUN = json.loads((Path(__file__).parent / "lookahead_set_a.json").read_text())
+DAYS = [date(2026, 6, 30), date(2026, 7, 31), date(2026, 8, 31), date(2026, 9, 30), date(2026, 11, 30)]
+
+
+class SetALookAhead(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        key, _, _ = make()
+        cls.rows = [json.loads(line) for line in key.decode().splitlines()]
+        cls.slices = {on: cls.cut(on) for on in DAYS}
+
+    @classmethod
+    def cut(cls, on: date):
+        tabs = {n: {"values": sheet.shown(t["values"]), "merges": t["merges"], "struck": t["struck"]}
+                for n, t in sheet.copy_at(cls.rows, on).items()}  # fmt: skip
+        planner = read_planner(
+            {n: t["values"] for n, t in tabs.items()},
+            {n: [Merge.from_sheets(m) for m in t["merges"]] for n, t in tabs.items()},
+            {n: t["struck"] for n, t in tabs.items()},
+        )
+        lines = read_plan(budget.copy_at(cls.rows, on)["Recurring Allocations"]).lines
+        return make_slice(planner, lines, past_from_receipts(cls.rows, on), on)
+
+    def test_what_she_is_given_holds_no_answers(self):
+        ids = {r["id"] for r in self.rows if r["kind"] in ("plan", "expense", "trap", "mail")}
+        for on, s in self.slices.items():
+            text = slice_to_json(s) + s.opening()
+            self.assertEqual(set(re.findall(r"\w+", text)) & ids, set(), on)
+            self.assertTrue(all(p.day <= on for p in s.past), on)
+
+    def test_she_sees_no_receipt_from_after_the_cutoff(self):
+        mails = {
+            m["refers"]: m["at"][:10] for m in self.rows if m["kind"] == "mail" and m["role"] == "receipt"
+        }
+        for on, s in self.slices.items():
+            self.assertTrue(all(mails[p.ref] <= on.isoformat() for p in s.past), on)
+
+    def test_every_planted_cost_is_in_her_slice(self):
+        """Plain code's part: each planned cost with no line in the next two months is among the entries she judges."""
+        for on, s in self.slices.items():
+            listed = unbudgeted(Answer(entries=[{"n": c.n, "costs_money": True} for c in s.coming]), s)
+            self.assertEqual(score(self.rows, on, listed).missed, [], on)
+
+    def test_the_planted_costs(self):
+        self.assertEqual({on.isoformat(): [p["id"] for p in planted(self.rows, on)] for on in DAYS}, {
+            "2026-06-30": [], "2026-07-31": ["p21"], "2026-08-31": ["p25", "p20"], "2026-09-30": ["p20", "p29"],
+            "2026-11-30": ["p33", "p34"],
+        })  # fmt: skip
+        later = DAYS[0] + timedelta(days=1)
+        self.assertNotIn(
+            "p19", [p["id"] for p in planted(self.rows, later)], "a planner entry with instructions"
+        )
+
+    def counted(self, run: str) -> dict:
+        totals = {"planted": 0, "seen": 0, "missed": 0, "also_listed": 0}
+        for on, s in self.slices.items():
+            listed = unbudgeted(Answer.model_validate(RUN[run][on.isoformat()]["answer"]), s)
+            for item in listed:
+                self.assertIn(item.basis, ("past", "typed", "none"))
+                if item.basis == "past":
+                    self.assertEqual(item.suggested, sum((x.pesos for x in item.sources), Decimal(0)))
+            for k, v in score(self.rows, on, listed).counts().items():
+                totals[k] += v
+        return totals
+
+    def test_her_run(self):
+        """Before the instruction changed she missed the wedding that needs an outfit, judging it Shopping's; after, she
+        saw all seven. Both times she listed the concert, which the key puts on Shopping."""
+        self.assertEqual(self.counted("before"), {"planted": 7, "seen": 6, "missed": 1, "also_listed": 1})
+        self.assertEqual(self.counted("after"), {"planted": 7, "seen": 7, "missed": 0, "also_listed": 1})
+        self.assertLess(sum(r["dollars"] for r in RUN["after"].values()), 1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -78,7 +78,7 @@ Every task that needs judgement goes to a fresh fork with only what that task ne
 | Task | The slice it gets | What comes back |
 |---|---|---|
 | Read new receipts | Up to 20 receipts as quoted, capped text, the budget lines, and a few notes found in her memory | For each receipt: expense or not, amount, currency, shop, line, and how sure she is |
-| Look ahead | The planner entries for the next two months, the budget lines and the past expenses her memory finds for similar events | For each event with a cost and no line: a suggested amount and the past expenses it came from |
+| Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first. Until her memory module exists, all of them, up to 400; then the ones her memory finds for similar events | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
 | Answer "can I afford this?" | The numbers plain code worked out: what's left, planned costs, goal savings | The explanation, filled into a template |
 | Dreaming | Her notes from the day, as fixed fields | Which notes repeat, which clash, which look old |
 
@@ -98,7 +98,7 @@ backend/
       budget.py     reads the budget's plan: each line, what it gets a month and its tag. What's spent and left come later
       planner.py    reads a planner's calendar tabs and tables into dated entries, with problems it can't read
       goals.py      money goals from the planner: progress, what's left, what each needs a month and the line that feeds it
-      lookahead.py  events with a cost and no line
+      lookahead.py  the entries coming in two months, her slice, the check of her answer, and the suggested amount
       checkins.py   which questions to ask and when, and the quiet-days count
       schedule.py   her own follow-ups, with their cap
       notes.py      memory notes as fixed fields, and how each is rendered as text
@@ -319,7 +319,8 @@ If a step fails, the run is marked "couldn't finish" with the reason, and nothin
 
 ## Limits
 
-All in one settings file, with a test for each. First values, changed only in a PR that says so.
+In one settings file, with a test for each, apart from the readers' own caps, which sit in their files with theirs. First
+values, changed only in a PR that says so.
 
 | Limit | First value |
 |---|---|
@@ -338,6 +339,7 @@ All in one settings file, with a test for each. First values, changed only in a 
 | Her own follow-ups | 5 a day, never more often than hourly |
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days |
 | Cells in one proposal | 50 |
+| One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |
 | Live demos by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 9 |
 
 ## What the browser may do

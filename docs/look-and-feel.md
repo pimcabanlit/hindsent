@@ -65,6 +65,14 @@ mockup had no faults in an automated check (axe) and nothing cut off at 1280 and
 - Icons are drawn as SVG in one line weight. No emoji.
 - Fleur is on every screen except errors, once. The knit belongs to Fleur's sweater, not to the page.
 
+## Her app icon
+
+A lantana cluster on oatmeal: magenta florets at the edge, coral inside them and a yellow middle, the way lantana opens
+from the edge in, with two leaves below. It is flat colour with no outline and no words, so it reads at Home Screen size.
+Pim saw it on an iPhone's Home Screen on Dec 27 and chose to keep it. The files are in `docs/design/icon/`: 1024, 512,
+192 and 180 pixels, all scaled from one drawing that `draw.py` makes again. The iPhone web app and the website's tab use it. The
+Chrome add-on's test icon is an earlier drawing, and moves to this one when the real add-on is built.
+
 ## How Fleur writes
 
 - First person, short, warm and a little dry. One or two sentences.

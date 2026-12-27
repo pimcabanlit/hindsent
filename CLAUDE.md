@@ -111,7 +111,8 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
   invented people at `example.com`, `.example` or `.test` addresses. Pim's own planner and budget never appear in a
   commit, a log or the public site. Logs hold counts and IDs, never content or addresses (S7, S22).
 - **No keys in the repo, chat, logs or prompts (S1).** Composio, Claude and Pinecone keys live only in Fly's connectors.
-  A Fly token that can create or delete Sprites never goes inside a rehearsal Sprite.
+  The web push signing key for iPhone notes lives only on the main Sprite, in a file only root can read. A Fly token
+  that can create or delete Sprites never goes inside a rehearsal Sprite.
 - **No financial advice.** She explains numbers that plain code worked out, and gives no investing advice.
 - **Honest numbers.** Show counts ("3 missed in 412 expenses"), never a score. Every number comes from a real run and
   names its data set. The final test uses a period she hasn't seen, with her notes frozen first. If learning doesn't

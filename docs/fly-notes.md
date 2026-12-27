@@ -100,6 +100,14 @@ Source: `sprites-2/egress-policies.mdx`.
   a JSON request gets `401`. The request has no `Origin` header and says `Sec-Fetch-Site: none`. From an ordinary
   website, Chrome doesn't send the sign-in: a script can't read the answer, and a frame lands on Fly's sign-in page,
   which refuses to be framed (tested Dec 27 in Pim's Chrome, spike 5).
+- **From an iPhone's Home Screen,** a website added from Safari kept the owner's Fly sign-in: opened from its icon, it
+  wasn't sent to the sign-in page, and its helper (service worker) and its requests were signed in. The web app
+  manifest's link said `crossorigin="use-credentials"`, and Safari sent the sign-in with it; when iOS fetched the icon
+  for the Home Screen, that carried the sign-in too (tested Dec 27 on Pim's iPhone, spike 8). Without that attribute, the
+  HTML standard has a browser leave the sign-in off the manifest, and Fly would send it to its sign-in page (read, not
+  tried). How long the sign-in lasts inside the Home Screen app is still to see.
+- **A web push needs no sign-in on the phone's side:** the Sprite sends it to Apple, and Apple wakes the phone. A
+  Sprite with no network policy reaches `web.push.apple.com` (spike 8); one with a policy would need it on the list.
 
 Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
 

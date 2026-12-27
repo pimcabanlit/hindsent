@@ -440,8 +440,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 3. **The iPhone web app.** Her website with a web app manifest and a service worker, so it can be added to an iPhone's
    Home Screen, and the 8 AM note sent there as a web push. It keeps no data on the phone beyond the page it shows. Done
    when: the note arrives at 8:00 Manila, a tap opens what it's about, and turning notifications off stops them.
-4. **Inside the tools you already use.** Her log is a tab in your budget sheet, and a receipt she logged gets a Gmail label
-   such as "Logged by Fleur". Done when: both show on a phone without the add-on.
+4. **Inside the tools you already use.** Her log is a tab in your budget sheet. Done when: it shows on a phone without
+   the add-on. Her email is read-only (Pim, Dec 27), so she puts no label on a receipt she logged.
 5. **One state, every surface.** A check-in started in a notification can be answered on the website, the iPhone or the
    panel. Done when: answering in one place clears it everywhere.
 6. **A second person** (only if Pim says yes to open decision 2). One shared budget line, their own sign-in, their own
@@ -547,7 +547,7 @@ One step at a time.
 | Too many notifications | One daily note, plus a nudge after quiet days. Nothing else unasked |
 | Apple's web push or Fly's sign-in fails in the iPhone web app | Spike 8 passed on Dec 27. Still to watch: how long Fly's sign-in lasts inside the Home Screen app. If it runs out, the app shows Fly's sign-in again and the notes keep arriving, because a push needs no sign-in |
 | Judges see "another expense tracker" | Lead with the planner: a cost she saw coming before it happened |
-| The phases are larger than the time left | Keep Phases 3, 4, 5, 8 and the website. Drop in this order: stretch goals, the second person, the weekly self-review, the live demo's typed questions, the Gmail label |
+| The phases are larger than the time left | Keep Phases 3, 4, 5, 8 and the website. Drop in this order: stretch goals, the second person, the weekly self-review, the live demo's typed questions |
 | A spend limit stops the site during judging | Separate limits for visitors and for her own work. The story page needs no model |
 | The contest page changes its rules | Read it every morning and record changes in `CLAUDE.md` |
 

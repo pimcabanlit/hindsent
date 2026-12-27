@@ -69,7 +69,8 @@ limit what an agent does.** It can limit the actions, not the choices made insid
 
 **The gap we may claim:** Fly decides which kinds of action an agent may take. It doesn't decide whether an allowed action is right for this cell
 or this email. With "update cells" allowed, nothing in our connector's settings stops a bad step from writing over any cell in any spreadsheet in
-the demo account, or labelling every email. Fleur covers that in code: she appends only to her own tab, a change to the plan needs the owner's
+the demo account. Gmail no longer has that gap for changes, because since Dec 27 its list holds no call that changes an
+email; it still can't limit which emails she reads. Fleur covers the rest in code: she appends only to her own tab, a change to the plan needs the owner's
 approval of those exact cells and their values before, every write keeps an undo, and the practice test counts her mistakes. This describes Fly's connectors on Dec 26, not every product: check it again before the
 submission.
 

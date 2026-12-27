@@ -1,11 +1,11 @@
 """The only code that calls Composio, and so the only code that touches a real mailbox.
 
-Three classes, each able to do what its job needs and no more (docs/safety.md). Nothing here can send or delete:
-there is no such function, and Fly's connector refuses the calls anyway.
+Fleur's mail is read-only (Pim, Dec 27): nothing here can send, delete, trash, archive or label a message. There is
+no such function, and Fly's connector refuses those calls anyway (docs/safety.md, What each connector allows).
 
-    MailReader   reads, and can put a trashed or archived message back. All that the hourly wake-up is ever given.
-    MailApplier  can also move mail to Trash or out of the inbox. Only services/apply.py may use it.
-    DemoLoader   can also add invented mail. Only services/load_demo.py may use it.
+    MailReader   reads. All that the daily run is ever given.
+    DemoLoader   can also add invented mail to the demo account, which can't remove or change any message. Only
+                 services/load_demo.py may use it.
 
 A test checks who uses which. No error made here holds a subject, an address or any other part of a message.
 """
@@ -19,7 +19,6 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
 from datetime import datetime
 from email import policy
 from email.parser import BytesParser
@@ -31,7 +30,6 @@ from hindsent.domain.mailbox import Message
 
 from .mail_shape import MailCopy, as_email, invented, read
 
-SYSTEM_LABELS_WE_CANNOT_SET = {"SENT", "DRAFT", "CHAT"}
 AT = re.compile(r"@([\w-]+(?:\.[\w-]+)*)?")  # each @, and the domain written after it, if any
 
 
@@ -50,7 +48,6 @@ class MailSettings(BaseSettings):
     ids_per_page: int = 500  # the most Composio takes
     messages_per_page: int = 100
     singles_max: int = 50  # messages read one by one when a page came back short
-    batch: int = 100
     tries: int = 3
     timeout_seconds: float = 60
     answer_bytes_max: int = 64_000_000
@@ -86,18 +83,6 @@ class TooMuch(MailError):
 
 class TooLarge(TooMuch):
     """One answer was larger than we take."""
-
-
-@dataclass(frozen=True)
-class Changed:
-    """What Gmail shows after a change, read back. `not_done` never means "probably fine"."""
-
-    done: frozenset[str]
-    not_done: frozenset[str]
-    left_alone: frozenset[str] = (
-        frozenset()
-    )  # already moved by the owner, or by an earlier run, so not touched
-    lost_labels: frozenset[str] = frozenset()  # deleted by the owner since, so they can't be put back
 
 
 Answer = tuple[int, Mapping[str, str], bytes]
@@ -180,89 +165,6 @@ class MailReader:
                     raise
                 size = max(1, size // 10)
 
-    def labels_now(self, ids: Iterable[str]) -> dict[str, frozenset[str]]:
-        """The labels each message has at this moment. A message that is gone is left out."""
-        wanted, found = set(ids), {}
-        if len(wanted) > self._settings.singles_max:
-            # A page holds many messages for one call. Stop when reading one by one would have been cheaper.
-            per_page = self._settings.messages_per_page
-            most = min(len(wanted) * per_page // 2, self._settings.messages_max - per_page)
-            search = {"include_payload": False, "include_spam_trash": True, "max_results": per_page}
-            for count, raw in enumerate(self._pages(search), 1):
-                if raw["messageId"] in wanted and isinstance(raw.get("labelIds"), list):
-                    found[raw["messageId"]] = frozenset(raw["labelIds"])
-                if len(found) == len(wanted) or count >= most:
-                    break
-        for message_id in sorted(wanted - found.keys()):
-            try:
-                found[message_id] = frozenset(self._read(message_id, "minimal")["labelIds"])
-            except Missing:
-                continue  # the caller sees that it isn't in the answer
-        return found
-
-    def label_names(self) -> dict[str, str]:
-        return {label["id"]: label["name"] for label in _list(self._call("GMAIL_LIST_LABELS", {}), "labels")}
-
-    def label(self, name: str) -> str:
-        """The ID of a label, made if it isn't there."""
-        return self._call("GMAIL_CREATE_LABEL", {"label_name": name})["id"]
-
-    # The changes the wake-up may make: only ever back to where a message was
-
-    def put_back(self, saved: Mapping[str, frozenset[str]]) -> Changed:
-        """Takes messages out of Trash and gives each the labels it had. One that isn't in Trash is left alone.
-
-        A message leaves Trash last, so after a crash halfway the same call finishes the job. Adding INBOX takes a
-        message out of Trash by itself, so INBOX waits for that last step too.
-        """
-        now = self.labels_now(saved)
-        ids = sorted(i for i in saved if "TRASH" in now.get(i, ()))
-        moved = frozenset(i for i in now if "TRASH" not in now[i])
-        gone = frozenset(saved.keys() - now.keys())
-        if not ids:
-            return Changed(frozenset(), gone, left_alone=moved)
-        back = {i: saved[i] - SYSTEM_LABELS_WE_CANNOT_SET - {"TRASH", "SPAM"} for i in ids}
-        per_label: dict[str, list[str]] = {}
-        for i in ids:
-            for label in back[i] - now[i] - {"INBOX"}:
-                per_label.setdefault(label, []).append(i)
-        inbox = [i for i in ids if "INBOX" in back[i]]
-        rest = [i for i in ids if "INBOX" not in back[i]]
-        self._room_for(
-            sum(map(self._batches, (*per_label.values(), inbox, rest))) + 2 * len(per_label),
-            read_back=len(ids),
-        )
-        lost = set()
-        for label, those in sorted(per_label.items()):
-            try:
-                self._modify(those, add={label})
-            except Refused:
-                if label in self.label_names():
-                    raise
-                lost.add(label)  # deleted by the owner. It mustn't keep the message in Trash
-        self._modify(inbox, add={"INBOX"}, remove={"TRASH"})
-        self._modify(rest, remove={"TRASH"})
-        return self._read_back(
-            ids,
-            lambda i, labels: "TRASH" not in labels and back[i] - lost <= labels,
-            gone,
-            moved,
-            frozenset(lost),
-        )
-
-    def put_back_in_inbox(self, ids: Iterable[str]) -> Changed:
-        """Undoes an archive. A message the owner has put in Trash or Spam since stays there."""
-        now = self.labels_now(ids := set(ids))
-        archived = sorted(i for i in now if not {"INBOX", "TRASH", "SPAM"} & now[i])
-        self._room_for(self._batches(archived), read_back=len(archived))
-        self._modify(archived, add={"INBOX"})
-        return self._read_back(
-            archived,
-            lambda _, labels: "INBOX" in labels,
-            frozenset(ids - now.keys()),
-            frozenset(now.keys() - set(archived)),
-        )
-
     # Inside
 
     def _check_mailbox(self) -> None:
@@ -293,36 +195,6 @@ class MailReader:
             if token in tokens:
                 raise PartialCopy("the same page of mail came back twice")
             tokens.add(token)
-
-    def _modify(self, ids: list[str], add: set[str] = frozenset(), remove: set[str] = frozenset()) -> None:
-        for start in range(0, len(ids), self._settings.batch):
-            change = {"messageIds": ids[start : start + self._settings.batch]}
-            if add:
-                change["addLabelIds"] = sorted(add)
-            if remove:
-                change["removeLabelIds"] = sorted(remove)
-            self._call("GMAIL_BATCH_MODIFY_MESSAGES", change)
-
-    def _batches(self, ids: list[str]) -> int:
-        return -(-len(ids) // self._settings.batch)
-
-    def _room_for(self, changes: int, *, read_back: int) -> None:
-        """Refuses before the first change if the calls left might not cover reading it all back."""
-        pages = self._settings.messages_max // self._settings.messages_per_page
-        worst = read_back + (pages if read_back > self._settings.singles_max else 0)
-        if self.calls + changes + worst > self._settings.calls_max:
-            raise TooMuch("this change needs more calls to the mail service than one job may make")
-
-    def _read_back(
-        self,
-        ids: list[str],
-        as_asked: Callable[[str, frozenset[str]], bool],
-        gone: frozenset[str] = frozenset(),
-        left_alone: frozenset[str] = frozenset(),
-        lost: frozenset[str] = frozenset(),
-    ) -> Changed:
-        done = frozenset(i for i, labels in self.labels_now(ids).items() if as_asked(i, labels))
-        return Changed(done, frozenset(ids) - done | gone, left_alone, lost)
 
     def _call(self, action: str, arguments: dict[str, Any], repeatable: bool = True) -> dict:
         """One action. A busy or silent service gets another try, a refusal never does."""
@@ -366,22 +238,6 @@ class MailReader:
         raise Unavailable(
             f"{action} didn't work after {self._settings.tries} tries ({status or 'no answer'})"
         )
-
-
-class MailApplier(MailReader):
-    """Moves an approved list. The caller has checked the approval and saved every label first."""
-
-    def trash(self, ids: Iterable[str]) -> Changed:
-        ids = sorted(set(ids))
-        self._room_for(self._batches(ids), read_back=len(ids))
-        self._modify(ids, add={"TRASH"})
-        return self._read_back(ids, lambda _, labels: "TRASH" in labels)
-
-    def archive(self, ids: Iterable[str]) -> Changed:
-        ids = sorted(set(ids))
-        self._room_for(self._batches(ids), read_back=len(ids))
-        self._modify(ids, remove={"INBOX"})
-        return self._read_back(ids, lambda _, labels: not {"INBOX", "TRASH"} & labels)
 
 
 class DemoLoader(MailReader):
@@ -429,11 +285,6 @@ class DemoLoader(MailReader):
         if not isinstance(data.get("id"), str):
             raise Unavailable("the message was added, but its ID didn't come back")
         return data["id"]
-
-    def add_labels(self, ids: Iterable[str], labels: Iterable[str]) -> None:
-        if {"TRASH", "SPAM"} & (labels := frozenset(labels)):
-            raise ValueError("loading never puts mail in Trash or Spam")
-        self._modify(sorted(set(ids)), add=labels)
 
 
 def _list(data: dict, name: str) -> list:

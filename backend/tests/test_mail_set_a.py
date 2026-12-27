@@ -12,7 +12,7 @@ from email import message_from_bytes, policy
 from pathlib import Path
 
 from hindsent.infrastructure.mail import DemoLoader, MailSettings
-from hindsent.infrastructure.mail_shape import invented
+from hindsent.infrastructure.mail_shape import CATEGORIES, invented
 from hindsent.services.load_demo import load, read_back
 from practice.fleur import check
 from practice.fleur.make import make, write_mail
@@ -140,7 +140,12 @@ class SetAMail(unittest.TestCase):
             client = DemoLoader(settings, gmail.send, gmail.slept.append)
             folder = Path(tempfile.mkdtemp())
             shutil.copytree(cls.folder / "mail", folder / "mail")
-            load(folder, client)
+            loaded = load(folder, client)
+            # The demo Gmail's emails got the inbox and their category on Dec 27, before the connector was made
+            # read-only. Fleur can't set a label any more, so the fake is given them here, as the real one has them
+            label = {category: name for name, category in CATEGORIES.items()}
+            for row in map(json.loads, (folder / "mail" / "index.jsonl").read_text().splitlines()):
+                gmail.mail[loaded[row["file"]]]["labels"] = {"INBOX", label[row["category"]]}
             cls.read, unreadable = read_back(folder, client)
             shutil.rmtree(folder)
             assert unreadable == [], unreadable

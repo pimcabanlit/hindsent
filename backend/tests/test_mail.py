@@ -10,13 +10,12 @@ from email.message import EmailMessage
 
 from hindsent.domain.mailbox import Attachment, Message, Person
 from hindsent.infrastructure import mail, mail_shape
-from hindsent.infrastructure.mail import DemoLoader, MailApplier, MailReader, MailSettings
+from hindsent.infrastructure.mail import DemoLoader, MailReader, MailSettings
 from hindsent.infrastructure.mail_shape import MailCopy
 
-from .fake_gmail import FLY_REFUSES, TOO_FAST, FakeGmail, failed, ok
+from .fake_gmail import FLY_ALLOWS, FLY_REFUSES, TOO_FAST, FakeGmail, failed, ok
 
 START = datetime(2026, 3, 1, 9, tzinfo=UTC)
-GONE = "00000000deadbeef"
 
 
 def email(number=0, text="Hello po.\n", html=None, **headers):
@@ -332,11 +331,10 @@ class Calls(Case):
 
     def test_a_refusal_after_silence_is_not_a_no(self):
         """The first try may have been carried out."""
-        (a,) = self.fill(1)
-        client = self.client(MailApplier)
+        client = self.client(DemoLoader)
         self.gmail.next = [TimeoutError(), FLY_REFUSES]
         with self.assertRaisesRegex(mail.Unavailable, "may or may not"):
-            client.trash([a])
+            client.insert_raw(email(1).as_bytes())
 
     def test_missing_settings_do_not_print_the_others(self):
         with self.assertRaises(ValueError) as caught:
@@ -373,10 +371,10 @@ class Calls(Case):
 
     def test_a_job_has_a_limit(self):
         self.assertEqual(mail.MailSettings.model_fields["calls_max"].default, 500)  # architecture.md, Limits
-        ids = self.fill(10)
-        client = self.client(calls_max=5)
+        self.fill(10)
+        client = self.client(calls_max=5, messages_per_page=2)
         with self.assertRaisesRegex(mail.TooMuch, "5 calls"):
-            client.labels_now(ids)
+            client.copy()
         self.assertEqual(len(self.gmail.asked), 5)
         with self.assertRaises(mail.TooMuch):
             self.client(messages_max=9).copy()
@@ -386,135 +384,43 @@ class Calls(Case):
     def test_another_mailbox_is_refused_before_anything_else(self):
         self.gmail.address = "someone.else@example.com"
         with self.assertRaises(mail.WrongMailbox) as caught:
-            self.client(MailApplier)
+            self.client(DemoLoader)
         self.assertNotIn("@", str(caught.exception))
         self.assertEqual(self.gmail.actions(), ["GMAIL_GET_PROFILE"])
 
 
-class Changing(Case):
-    def test_trash_then_back_returns_every_label(self):
-        a, b = self.fill(2, "INBOX", "UNREAD", "CATEGORY_PROMOTIONS")
-        self.gmail.mail[b]["labels"] = {"STARRED"}
-        client = self.client(MailApplier)
-        saved = client.labels_now([a, b])
-        changed = client.trash([a, b])
-        self.assertEqual((changed.done, changed.not_done), ({a, b}, set()))
-        self.assertIn("TRASH", self.gmail.mail[a]["labels"])
-        changed = client.put_back(saved)
-        self.assertEqual((changed.done, changed.not_done, changed.left_alone), ({a, b}, set(), set()))
-        self.assertEqual(client.labels_now([a, b]), saved)
-
-    def test_putting_back_leaves_what_the_owner_did_since(self):
-        a, b, c = self.fill(3, "INBOX", "UNREAD")
-        client = self.client(MailApplier)
-        saved = client.labels_now([a, b, c])
-        client.trash([a, b])
-        client.put_back(saved)
-        self.gmail.mail[a]["labels"] = set()  # read and archived by the owner
-        changed = client.put_back(saved)
-        self.assertEqual((changed.done, changed.left_alone), (set(), {a, b, c}))
-        self.assertEqual(self.gmail.mail[a]["labels"], set())
-        # An archive is undone too, but never out of the owner's own Trash
-        client.archive([b, c])
-        self.gmail.mail[c]["labels"] = {"TRASH"}
-        changed = client.put_back_in_inbox([a, b, c, GONE])
-        self.assertEqual((changed.done, changed.left_alone, changed.not_done), ({a, b}, {c}, {GONE}))
-        self.assertEqual(self.gmail.mail[c]["labels"], {"TRASH"})
-
-    def test_a_crash_at_any_step_of_putting_back_can_be_finished(self):
-        for step in range(1, 7):
-            with self.subTest(step):
-                self.setUp()
-                self.gmail.labels |= {"L1": "One", "L2": "Two"}
-                a, b = self.fill(2, "INBOX", "L1", "L2")
-                self.gmail.mail[b]["labels"] = {"L2"}
-                client = self.client(MailApplier, tries=1)
-                saved = client.labels_now([a, b])
-                client.trash([a, b])
-                for m in self.gmail.mail.values():
-                    m["labels"] -= {"L1", "L2"}
-                self.gmail.next = [None] * step + [TimeoutError()]
-                try:
-                    client.put_back(saved)
-                except mail.Unavailable:
-                    pass
-                self.gmail.next = []
-                client.put_back(saved)
-                self.assertEqual(client.labels_now([a, b]), saved)
-
-    def test_a_message_that_is_gone_is_never_called_done(self):
-        (a,) = self.fill(1)
-        client = self.client(MailApplier)
-        for changed in (
-            client.trash([a, GONE]),
-            client.put_back({a: frozenset({"INBOX"}), GONE: frozenset()}),
-            client.archive([a, GONE]),
-            client.put_back_in_inbox([a, GONE]),
-        ):
-            self.assertEqual((changed.done, changed.not_done), ({a}, {GONE}))
-        self.assertEqual(self.gmail.mail[a]["labels"], {"INBOX"})
-
-    def test_a_change_gmail_did_not_make_is_never_called_done(self):
-        (a,) = self.fill(1)
-        client = self.client(MailApplier)
-        self.gmail.next = [ok({"success": True})]
-        self.assertEqual(client.trash([a]).not_done, {a})
-        self.gmail.mail[a]["labels"] = {"TRASH"}
-        self.gmail.next = [None, ok({"success": True})]  # the label never arrives, though it leaves Trash
-        self.assertEqual(client.put_back({a: frozenset({"STARRED"})}).not_done, {a})
-        self.assertEqual(self.gmail.mail[a]["labels"], set())
-
-    def test_a_label_the_owner_deleted_does_not_block_putting_back(self):
-        (a,) = self.fill(1, "TRASH")
-        changed = self.client().put_back({a: frozenset({"INBOX", "Label_9", "SENT", "SPAM", "TRASH"})})
-        self.assertEqual((changed.done, changed.lost_labels), ({a}, {"Label_9"}))
-        self.assertEqual(self.gmail.mail[a]["labels"], {"INBOX"})
-
-    def test_one_deleted_label_does_not_hold_back_the_others(self):
-        self.gmail.labels |= {"L2": "Two", "L3": "Three"}
-        a, b, c = self.fill(3, "TRASH")
-        saved = {a: frozenset({"L1"}), b: frozenset({"L2"}), c: frozenset({"L3", "INBOX"})}
-        changed = self.client().put_back(saved)
-        self.assertEqual((changed.done, changed.lost_labels), ({a, b, c}, {"L1"}))
-        self.assertEqual([self.gmail.mail[i]["labels"] for i in (a, b, c)], [set(), {"L2"}, {"L3", "INBOX"}])
-
-    def test_a_change_that_could_run_out_of_calls_never_starts(self):
-        ids = self.fill(60)
-        client = self.client(MailApplier, calls_max=200, messages_max=15_000)
-        with self.assertRaises(mail.TooMuch):
-            client.trash(ids)
-        self.assertNotIn("GMAIL_BATCH_MODIFY_MESSAGES", self.gmail.actions())
-
-    def test_looking_for_a_few_stops_before_the_whole_mailbox(self):
-        ids = self.fill(120)
-        client = self.client(singles_max=1, messages_per_page=10)
-        self.assertEqual(set(client.labels_now(ids[:2])), set(ids[:2]))
-        self.assertEqual(client.calls, 1 + 1 + 2)  # one page, then one by one, because they are the oldest
-
-    def test_many_go_in_batches_and_are_read_back_by_the_page(self):
-        ids = self.fill(250)
-        client = self.client(MailApplier)
-        self.assertEqual(client.trash(ids).done, set(ids))
-        sizes = [len(a["messageIds"]) for n, a in self.gmail.asked if n == "GMAIL_BATCH_MODIFY_MESSAGES"]
-        self.assertEqual(sizes, [100, 100, 50])
-        self.assertEqual(client.calls, 1 + 3 + 3)
-
+class Allowed(Case):
     def test_who_can_do_what(self):
         def can(kind):
             return {n for n, _ in inspect.getmembers(kind, callable) if not n.startswith("_")}
 
-        reader = {"copy", "labels_now", "label_names", "label", "put_back", "put_back_in_inbox"}
-        self.assertEqual(can(MailReader), reader)
-        self.assertEqual(can(MailApplier), reader | {"trash", "archive"})
-        self.assertEqual(can(DemoLoader), reader | {"insert", "insert_raw", "add_labels"})
+        self.assertEqual(can(MailReader), {"copy"})
+        self.assertEqual(can(DemoLoader), {"copy", "insert", "insert_raw"})
+        self.assertFalse(hasattr(mail, "MailApplier"))
         used = set(__import__("re").findall(r"GMAIL_[A-Z_]+", inspect.getsource(mail)))
         self.assertEqual(
             used,
             {
-                "GMAIL_GET_PROFILE", "GMAIL_LIST_LABELS", "GMAIL_CREATE_LABEL", "GMAIL_FETCH_EMAILS",
-                "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID", "GMAIL_BATCH_MODIFY_MESSAGES", "GMAIL_INSERT_MESSAGE",
+                "GMAIL_GET_PROFILE", "GMAIL_FETCH_EMAILS", "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID", "GMAIL_INSERT_MESSAGE",
             },
         )  # fmt: skip
+        self.assertLessEqual(used, FLY_ALLOWS)
+
+    def test_a_change_to_a_message_is_refused_by_fly_too(self):
+        """Even if code that changes mail came back, the connector refuses it, as on the main Sprite on Dec 27."""
+        (a,) = self.fill(1)
+        client = self.client()
+        for action, arguments in (
+            ("GMAIL_BATCH_MODIFY_MESSAGES", {"messageIds": [a], "addLabelIds": ["TRASH"]}),
+            ("GMAIL_MOVE_TO_TRASH", {"message_id": a}),
+            ("GMAIL_DELETE_MESSAGE", {"message_id": a}),
+            ("GMAIL_ADD_LABEL_TO_EMAIL", {"message_id": a, "add_label_ids": ["TRASH"]}),
+            ("GMAIL_CREATE_LABEL", {"label_name": "Logged"}),
+            ("GMAIL_SEND_EMAIL", {"recipient_email": "a@example.com", "body": "x"}),
+        ):
+            with self.assertRaises(mail.Refused):
+                client._call(action, arguments)
+        self.assertEqual(self.gmail.mail[a]["labels"], {"INBOX"})
 
 
 class Loading(Case):
@@ -535,9 +441,11 @@ class Loading(Case):
         client = self.client(DemoLoader)
         sent = self.message()
         number = client.insert(sent)
-        client.add_labels([number], ["INBOX", "CATEGORY_PROMOTIONS"])
         (got,) = client.copy().messages
-        self.assertEqual(got.message, sent.model_copy(update={"id": number, "thread_id": number}))
+        # Gmail gives a message no category unless a label is set, and Fleur can't set one
+        self.assertEqual(
+            got.message, sent.model_copy(update={"id": number, "thread_id": number, "category": ""})
+        )
 
     def test_real_addresses_never_go_in(self):
         client = self.client(DemoLoader)
@@ -553,17 +461,10 @@ class Loading(Case):
             client.insert(self.message())
         self.assertEqual(self.gmail.actions().count("GMAIL_INSERT_MESSAGE"), 1)
 
-    def test_labels(self):
-        client = self.client(DemoLoader)
-        self.assertEqual(client.label("Receipts"), client.label("Receipts"))
-        with self.assertRaises(ValueError):
-            client.add_labels(["a"], ["TRASH"])
-
     def test_a_raw_email_goes_in_as_written(self):
         client = self.client(DemoLoader)
         sent = email(3, text=None, html="<p>Total <b>₱1,560.00</b></p>", Reply_To="help@kalapati.example")
-        number = client.insert_raw(sent.as_bytes())
-        client.add_labels([number], ["INBOX", "CATEGORY_UPDATES"])
+        client.insert_raw(sent.as_bytes())
         (got,) = client.copy().messages
         (asked,) = [a for action, a in self.gmail.asked if action == "GMAIL_INSERT_MESSAGE"]
         self.assertEqual(__import__("base64").urlsafe_b64decode(asked["raw"]), sent.as_bytes())
@@ -571,9 +472,7 @@ class Loading(Case):
             (got.message.sender.address, got.message.subject),
             ("hello@kalapati.example", "Secret subject 3 ₱"),
         )
-        self.assertEqual(
-            (got.message.received_at, got.message.category), (START + timedelta(hours=3), "updates")
-        )
+        self.assertEqual((got.message.received_at, got.message.category), (START + timedelta(hours=3), ""))
         self.assertIn("₱1,560.00", got.message.text)
 
     def test_a_raw_email_with_a_real_address_anywhere_never_goes_in(self):

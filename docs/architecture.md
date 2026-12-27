@@ -164,7 +164,8 @@ backend/
       checkins.py   which questions to ask and when, and the quiet-days count: three whole days in Manila with no
                     sheet change and no answer give one nudge a quiet stretch
       schedule.py   her own follow-ups: the two questions, the rules for their day, an entry's key, and the cap
-      notes.py      memory notes as fixed fields, and how each is rendered as text
+      notes.py      her memory's notes as fixed fields: four kinds, where each may come from, the one way to make
+                    one, and the sentence each is searched by
       proposal.py   a proposed change to the plan's lines, its check and its fingerprint
       standing.py   whether a month is in budget, from every row of her tab; changes waiting for a yes, never counted
       codes.py      finds one-time codes, resets, and card or account numbers
@@ -176,7 +177,7 @@ backend/
     infrastructure/
       mail.py       the only code that calls Composio, for Gmail and Sheets
       mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
-      memory.py     the only code that calls Pinecone
+      memory.py     the only code that calls Pinecone: save, search, and delete by ID only
       model.py      the only code that calls Claude
       sprites.py    the only code that creates, forks, restores or deletes a Sprite. So far: a fork of the rehearsal
                     Sprite's checkpoint for one task, the task run in it, the fork deleted after, and the keep-awake lease
@@ -195,6 +196,8 @@ backend/
       followups.py  books the follow-ups her look-ahead asks for, and runs the ones due, for the daily run
       reach_out.py  the quiet-days count's step in the daily run: reads the owner's sheets as typed, keeps a hash,
                     books or drops her nudge. On the main Sprite only
+      memory.py     her notes and the index in step: the planner seed, sync, rebuild and recall. On the main
+                    Sprite only
       sheet_map.py  which plan the run reads, her map of the sheet in a fork when it needs one, and the owner's yes.
                     On the main Sprite only
       pages.py   hands out the built pages, with the browser rules below
@@ -238,7 +241,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -256,7 +259,8 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   and whether the owner or a run put it there. Her map of the sheet added `sheet_maps`: for each map she made, the tab,
   the places of its cells as JSON (never what they hold), a hash of the tab's layout, the fingerprint the owner says
   yes to, how many lines, and its state (waiting, confirmed, replaced or declined); SQLite lets one wait and one be
-  confirmed at a time. `public` opens `practice.db`
+  confirmed at a time. Her memory added `memory_records`: which notes the index holds, and the hash of each as it
+  was sent, with no text, so a sync cut short is finished by the next. `public` opens `practice.db`
   read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
@@ -294,13 +298,40 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 ## Her memory
 
 - **`notes` in `owner.db` is the source of truth.** A person can read it on the memory page, and so can a test.
-- **Pinecone is the search over it.** Each note becomes one record in the index `fleur-memory`: its ID, the note rendered
-  as a sentence by a template in `notes.py`, and its kind and dates as metadata. Pinecone's own embedding model
-  (`llama-text-embed-v2`) turns the sentence into numbers, so no other service is needed.
-- **Two namespaces:** `owner` for what she knows about the owner (past expenses, answers, corrections), and `fleur` for
-  her own lessons about the job (a shop that belongs on a line). A second person, if added, gets their own.
-- **The index can be rebuilt** from `notes` at any time, and a test checks that a rebuild finds the same things.
-- **Forgetting** deletes the note and its record (spike 7). The index itself can't be deleted through Fly.
+- **A note is fixed fields** (`domain/notes.py`): a kind, a subject (80 characters), the kind's own fields as short
+  JSON (200 characters), its source and where in that source, when it was made and last used, and its state. Its ID
+  comes from its namespace, kind, source and place, so a note made again from the same place is the same note, and
+  one the owner forgot stays forgotten. `notes.make` is the only way to one, and each kind names the sources it may
+  come from. None is an email:
+
+  | Kind | Namespace | Source | Subject, and fields |
+  |---|---|---|---|
+  | `planner_entry` | `owner` | `planner` | The entry's title; its first and last day, and its price as typed |
+  | `shop_line` | `owner` | `correction`, `answer` | A shop as she logged it; the line the owner put it on, the line before, and the owner's reason |
+  | `shop_amount` | `owner` | `correction` | A shop; the amount she logged, the owner's amount, the currency and the reason |
+  | `month_end` | `fleur` | `outcome` | A budget line; the month, what was planned and what was spent, as plain code counted them |
+
+  "Things she finds" are counted outcomes: plain code's counts, never her own words. A note whose text holds a code,
+  a password or PIN, a login, or a number of 9 digits or more is never made. She keeps 2,000 notes at most.
+- **Pinecone is the search over it.** Each kept note is one record in the index `fleur-memory`: its ID, its sentence
+  (a template in `notes.py`, with text from outside in quotes) and its kind, source and day to filter by. The index
+  was made for Pinecone's own embedding model (`llama-text-embed-v2`), so `memory.py` uses Pinecone's records calls
+  (API version 2026-10): upsert and search by text, and delete by ID.
+- **Two namespaces:** `owner` for what she knows about the owner (the planner, answers, corrections), and `fleur` for
+  her own lessons about the job (how a month ended). A second person, if added, gets their own. A live test puts a
+  prefix before each (`t1-owner`), so it never touches hers.
+- **A search gives back IDs.** The notes are read from `owner.db`, and only kept ones in that namespace are used, so a
+  record the index still holds after its note was forgotten is never used, and the words she sees are the notes'.
+- **The planner seeds it** (`services/memory.py`, `seed`): each entry that isn't crossed out becomes a note, keyed by
+  where it sits and what it says. Read again, only new entries are added and a changed price updates its note. An
+  entry that leaves the planner stays in her memory, because a planner often loses its past months and the past is
+  what she remembers it for; only the owner forgets a note (the memory page, Phase 5, task 4).
+- **Sync** deletes, by ID, each record whose note isn't kept, and saves each kept note the index doesn't hold as it is
+  now, 96 to a call. `memory_records` moves only after Pinecone says yes.
+- **The index can be rebuilt** from `notes` at any time: every note that isn't kept is deleted by its ID and every kept
+  one saved again under its own. A test checks that a rebuild finds the same things, and it did live (Phase 5, task 1).
+- **Forgetting** deletes the note's record by its ID (spike 17). `memory.py` has no way to send a delete without IDs,
+  because Fly lets a delete of a whole namespace through. The index itself can't be deleted through Fly.
 
 ## The proposal
 

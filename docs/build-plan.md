@@ -550,6 +550,23 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    (discovery). Your notes and her own lessons are kept apart. Text from an email is never saved as a note. *Learns.*
    Done when: rebuilding the index from the notes gives the same search results, and an email saying "remember this"
    leaves no note.
+   **Status:** the notes and the index started on Dec 27 (`domain/notes.py`, `infrastructure/memory.py`,
+   `services/memory.py`, and `memory_records` in `owner.db`). Four kinds of note, each with fixed fields and the
+   sources it may come from: an entry of the planner (`planner`), the line the owner puts a shop on and an amount the
+   owner changed (`correction`, and `answer` for the line), and how a month ended on a line (`outcome`, her own
+   lessons, in the `fleur` namespace). None may come from an email, and a note that holds a code, a password or a long
+   number is never made. A search gives back IDs, and the notes are read from `owner.db`. The index is kept in step by
+   a sync that deletes by ID only, and can be rebuilt from the notes. In code, with a fake index shaped like
+   Pinecone's: a rebuild after a lost index gives the same ten searches; a sync cut short is finished by the next; a
+   forgotten note is deleted, never used and never comes back from the planner; and a daily run reading two receipts
+   that say "remember this" leaves the notes and the index as they were. **Live on Dec 27**, through Fly, in a test
+   namespace (`t1-owner`) away from hers: set A's planner as the demo sheet gave it seeded 37 notes (one crossed-out
+   entry left out), searchable at once; "wedding gift" found "Lia's wedding! gift + dress" first and "trip to Baguio"
+   the Holy Week trip; with every record deleted by ID the searches came back empty, and after a rebuild the same 10
+   searches found the same notes; a forgotten note was deleted and no search found it. The seed, its sync and ten searches
+   took 13 calls and 58 embedding tokens, and every test record was deleted after. Still to come in this task: the daily run seeds
+   the planner and syncs, and her look-ahead gets the past expenses around the past entries her memory finds, in
+   place of all 400.
 2. **Corrections.** When you change a budget line or an amount she logged, she records why and applies it next time.
    *Learns.* Done when: a planted correction makes the next similar receipt right.
 3. **Dreaming.** A nightly run before the 8 AM note reads the day's diary, merges repeated notes and flags old or clashing

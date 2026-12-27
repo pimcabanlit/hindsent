@@ -32,15 +32,17 @@ account through Composio, and it carries over, as does the model module, the one
 reader (`budget.py`), the goal reader (`goals.py`), the look-ahead (`lookahead.py`, with her step in
 `services/rehearsal.py`), her own follow-ups and their cap (`schedule.py`, booked and run by `services/followups.py`),
 "can I afford this?" (`afford.py`, with her lines in `fleur.py`), her read-only tools for any question (`ask.py`), the
-proposal (`proposal.py`), whether a month is in budget (`standing.py`), her reading of
-receipts, with plain code's checks (`receipts.py`), and her log on the budget sheet, with its undo (`logbook.py`, with
-the writing in `services/logbook.py`), the quiet-days count with her one nudge (`checkins.py`, with its step in
+proposal (`proposal.py`), whether a month is in budget (`standing.py`), her reading of receipts, with plain code's
+checks (`receipts.py`), and her log on the budget sheet, with its undo (`logbook.py`, with the writing in
+`services/logbook.py`), the quiet-days count with her one nudge (`checkins.py`, with its step in
 `services/reach_out.py`), her map of the owner's own sheet layout, which the owner confirms (`sheetmap.py`, with the
-run's plan and the owner's yes in `services/sheet_map.py`), her daily run (`services/wake.py`, which reads in forks
-of the rehearsal Sprite through `infrastructure/sprites.py`, reads the planner and looks ahead through
-`services/overnight.py`, set as the 7:00 Manila automation `fleur-daily`), and the 8 AM note (`domain/brief.py`, with
-her words in `fleur.py`, sent by `services/note.py` through `infrastructure/push.py` as the 8:00 automation
-`fleur-note`, and shown by her own site, `services/owner.py`), are new, written for Fleur.
+run's plan and the owner's yes in `services/sheet_map.py`), her memory's notes, with Pinecone as the search over them
+(`notes.py`, with the one Pinecone module `infrastructure/memory.py` and the seed, sync and rebuild in
+`services/memory.py`), her daily run (`services/wake.py`, which reads in forks of the rehearsal Sprite through
+`infrastructure/sprites.py`, reads the planner and looks ahead through `services/overnight.py`, set as the 7:00 Manila
+automation `fleur-daily`), and the 8 AM note (`domain/brief.py`, with her words in `fleur.py`, sent by
+`services/note.py` through `infrastructure/push.py` as the 8:00 automation `fleur-note`, and shown by her own site,
+`services/owner.py`), are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -259,6 +261,9 @@ python -m hindsent.services.rehearsal ask F         # on the rehearsal Sprite on
 python -m hindsent.services.rehearsal keep F        # on the rehearsal Sprite only: the changes she suggests to keep a month in budget
 python -m hindsent.services.rehearsal read F        # on the rehearsal Sprite only: her reading of up to 20 receipts, from a task file
 python -m hindsent.services.rehearsal map F         # on the rehearsal Sprite only: her map of a budget sheet, from the tabs she is shown
+python -m hindsent.services.memory --settings F seed  # on the main Sprite only: the planner's entries as notes, then a sync;
+                                                   # sync puts the index in step with the notes, rebuild makes it again
+                                                   # from them, search NAMESPACE TEXT gives note IDs; status counts notes
 python -m hindsent.services.sheet_map show          # on the main Sprite only: the map waiting for the owner's yes and the plan read by it
                                                    # (--confirmed for the one in use); map maps the sheet now in a fork;
                                                    # confirm MAP_ID FINGERPRINT is the owner's yes, decline MAP_ID their no

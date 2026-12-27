@@ -95,8 +95,9 @@ Places abroad that would be real businesses are named only by what they are, suc
 
 - **Set A** is the one we build and learn on, written on Dec 27 with a fixed seed, so the same seed gives the same data
   (below).
-- **Set B** is a different person, with different shops, plans and traps. It is written in Phase 2, before the agent,
-  its hash is committed with the date, and nobody runs anything on it until Phase 7, task 6. It is opened once.
+- **Set B** is a different person, with different shops, plans and traps. It was written and sealed on Dec 27, before the
+  agent, and only its hashes are here (Set B, below). Nobody runs anything but its check on it until Phase 7, task 6. It
+  is opened once.
 
 Each set has traps in every scored period: a duplicate receipt, a refund, a foreign currency charge, a split bill, a
 bill that looks like a receipt, a scam "payment due", an email with hidden instructions, one-time codes, and spending
@@ -314,6 +315,34 @@ to a hash of each text, so `backend/tests/mail_set_a.json`, which keeps those fi
 and never the text, is checked against the fake (`tests/test_mail_set_a.py`). Every code, link and full number came
 back as written, so the masking before anything goes to Claude (safety promise 14) has real cases to catch. The twelve
 receipts from spike 15, for another invented person on Dec 24, 2026, are still in the demo inbox.
+
+## Set B
+
+A different owner, with different shops, plans, traps and ways of writing receipts, in the same files as set A: the
+answer key, `planner.json`, `budget.json` and `mail/`.
+
+- **Only its SHA-256 hashes are in the repo,** with the date. The set, its answer key and its generator stay outside the
+  repo, in the project's files, and never on a Sprite or in a demo account, until Phase 7.
+- `python -m practice.fleur.check DIR` may confirm its format, traps and minimums. It prints counts and problems only. No
+  rule, baseline or agent runs on it before it is opened, and neither does the planner reader.
+- It is opened once, after everything is frozen. Then all of it is published with the results.
+- **What this can't rule out:** the same author (Claude, working with Pim) wrote both sets and the agent. The thread that
+  wrote set B doesn't work on the agent, her rules or her prompts. The hashes show that nothing changed after this date.
+  They can't show that nobody looked: any thread of the project can open the folder, and only this rule and its README
+  say not to. The results page says all of this.
+
+**Sealed on Sun Dec 27, 2026,** before any code for Fleur's agent, her rules or the baselines. The check found no problems.
+
+| File | SHA-256 |
+|---|---|
+| Answers, `answer-key.jsonl` | `edfb2fb574090180856e3e02d340e6be60aa8589cc66fa8c2cef2c2ea12e57eb` |
+| Planner, `planner.json` | `a1a3f67e0220642b8b53fd52f8895610ccb8746062bfed92c2607ebd87660fa0` |
+| Budget sheet, `budget.json` | `299e9e3fc494a4cac732a231da4ef7e8e25e292786e5581a3dba8d9ffde6b2cb` |
+| Mail, `mail/index.jsonl`, which holds each email's own hash | `4f17363da0142c0306f2fb22052e7a78cf21bc10491e35eedc8488f8b5076061` |
+| Generator, `set_b.py` | `c2f6eef33aa1862bcace9d846d1821e64977031259c5a79ec48de59e62f51d2b` |
+| Generator of the mail, `mail_b.py` | `269ac680f310a7dc6cbfb32a7c8b78837c0ff4d21b6ff0e6db3158f40f01567f` |
+
+It uses the shared code in `backend/practice/` as it was in commit `ebd835b`.
 
 ## What the test can't see
 

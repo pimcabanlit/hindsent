@@ -18,9 +18,8 @@ TITLE_MAX = 80  # as tables.SHORT
 # The pages a tap on the note opens, on her own site (services/owner.py, PAGES); the iPhone's helper opens only a path
 NOTE_PAGE = "/iphone?from=note"
 CHECKINS, BUDGET, DIARY = "/checkins", "/budget", "/diary"
-CHECKIN_ID = re.compile(
-    r"c_[0-9a-f]{20}"
-)  # as owner.CHECKIN_ID: each question on /checkins is an anchor by it
+# As owner.CHECKIN_ID: each question on /checkins is an anchor by its check-in's ID
+CHECKIN_ID = re.compile(r"c_[0-9a-f]{20}")
 Trouble = Literal["mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run"]
 
 

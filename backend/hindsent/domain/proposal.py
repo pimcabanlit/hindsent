@@ -10,17 +10,20 @@ proposal changes no count: plain code goes on counting the plan as the sheet hol
 import hashlib
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from .budget import PLAN_TAB, amount_cell, read_plan
+from .budget import Plan, amount_cell, read_plan
 
 CELLS_MAX = 50  # cells in one proposal (architecture.md, Limits)
 AMOUNT_MAX = Decimal(10_000_000)  # a monthly amount above this is a slip, not a plan
 KINDS = ("budget_change",)
 _AMOUNT = re.compile(r"\d{1,8}(\.\d{1,2})?")
 _WHY = re.compile(r"[a-z_]{1,20}:[a-z0-9_-]{1,40}")  # a reference, such as over:2026-11, never words to show
+# How the plan is read from the plan tab's values: by the fixed layout (budget.read_plan), or by the owner's confirmed
+# map (sheetmap.read). Either way each line says where its amount sits
+PlanOf = Callable[[Sequence[Sequence[object]]], Plan]
 
 
 class NotAProposal(ValueError):
@@ -70,10 +73,12 @@ def budget_change(
     why: str,
     proposal_id: str,
     made_at: str,
+    plan_of: PlanOf = read_plan,
 ) -> Proposal:
     """A proposal that sets each named line's monthly amount, from the plan tab as it was read. Each line by its exact
-    name, once; an amount that is already the line's is no change and is refused."""
-    plan = read_plan(values)
+    name, once; an amount that is already the line's is no change and is refused, and so is a line whose month adds
+    up several cells, as one cell can't say what each would hold."""
+    plan = plan_of(values)
     if plan.problems:
         raise NotAProposal("the plan tab has problems, so no change to it can be proposed")
     if not changes:
@@ -93,27 +98,30 @@ def budget_change(
         if new == line.monthly:
             raise NotAProposal(f"change {n}: the line already gets that amount")
         cell = amount_cell(values, line)
-        items.append(Item(PLAN_TAB, cell, line.name, _text(values, cell), _plain(new), why))
+        if cell is None:
+            raise NotAProposal(f"change {n}: that line's month adds up more than one cell")
+        items.append(Item(plan.tab, cell, line.name, _text(values, cell), _plain(new), why))
     proposal = Proposal(proposal_id, made_at, "budget_change", tuple(items))
-    check(proposal, values)
+    check(proposal, values, plan_of)
     return proposal
 
 
-def check(proposal: Proposal, values: Sequence[Sequence[object]]) -> None:
+def check(proposal: Proposal, values: Sequence[Sequence[object]], plan_of: PlanOf = read_plan) -> None:
     """Refuses a proposal that isn't a change to monthly amounts of this plan's lines. A proposal read back from
     storage goes through this again, so an item for any other cell, such as a row of her log, can't come in."""
     if proposal.kind not in KINDS:
         raise NotAProposal("that kind of proposal is not one plain code applies")
     if not 1 <= len(proposal.items) <= CELLS_MAX:
         raise NotAProposal(f"a proposal holds 1 to {CELLS_MAX} cells")
-    plan = read_plan(values)
+    plan = plan_of(values)
     if plan.problems:
         raise NotAProposal("the plan tab has problems, so no change to it can be checked")
     cells = {amount_cell(values, line): line.name for line in plan.lines}
+    cells.pop(None, None)
     if len({i.range for i in proposal.items}) != len(proposal.items):
         raise NotAProposal("a cell is changed twice")
     for n, item in enumerate(proposal.items, 1):
-        if item.sheet != PLAN_TAB or item.range not in cells:
+        if item.sheet != plan.tab or item.range not in cells:
             raise NotAProposal(f"item {n}: only a line's monthly amount in the plan tab can be changed")
         if cells[item.range] != item.line:
             raise NotAProposal(f"item {n}: that cell is not that line's amount now")

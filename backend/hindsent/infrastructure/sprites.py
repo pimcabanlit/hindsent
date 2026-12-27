@@ -36,7 +36,9 @@ PIECE = 8_000  # characters in one argument: Fly refuses one over 8,192 bytes (m
 PIECES_MAX = 60  # 480,000 characters: measured working at 64 arguments of 8,000
 TASK_FILE = "/tmp/task.json"  # on the fork, which is deleted after the task
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
-Task = Literal["read"]
+Task = Literal[
+    "read", "map"
+]  # her receipts' reading (wake.py) and her map of the budget sheet (sheet_map.py)
 
 
 class RehearsalSettings(BaseSettings):
@@ -120,7 +122,7 @@ class Rehearsals:
     def task(self, task: Task, text: str, dollars: float) -> tuple[int, str]:
         """Runs one of her tasks on a fresh fork: the exit code of `rehearsal TASK FILE` and what it printed. The fork
         is deleted whatever happened. `dollars` is the most the task may spend on Claude."""
-        if task != "read":
+        if task not in ("read", "map"):
             raise ValueError("an unknown task")
         if not 0 < dollars <= 10:
             raise ValueError("a task's spend is more than 0 and at most $10")

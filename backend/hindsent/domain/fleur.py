@@ -210,3 +210,22 @@ def nudge(quiet_days: int, waiting: int) -> list[Said]:
                         else f"{waiting} of my questions are waiting for you."))  # fmt: skip
     out.append(Said("If you spent anything I can't see in your email, tell me and I'll log it."))
     return out
+
+
+def sheet_mapped(lines: int, has_pay: bool, again: bool) -> list[Said]:
+    """Her words on the morning she maps the owner's budget sheet (sheetmap.py): how many lines she found, whether
+    the pay, and that nothing is read by the map until the owner says yes. `again` when it replaces a map the owner
+    confirmed before, whose layout changed."""
+    many = "one line" if lines == 1 else f"{lines} lines"
+    found = f"your pay and {many}" if has_pay else f"{many}, and no pay"
+    out = []
+    if again:
+        out.append(
+            Said(
+                "Your budget sheet's layout changed, so I count your plan as unsure until you check my new map."
+            )
+        )
+    out.append(
+        Said(f"I've mapped your budget sheet: {found}. Please check that I read it right and say yes.")
+    )
+    return out

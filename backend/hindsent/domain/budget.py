@@ -31,12 +31,14 @@ KINDS = {
 
 @dataclass(frozen=True)
 class Line:
-    """A budget line: its name as typed, what it gets a month in pesos, its tag, and the row it sits on (from 1)."""
+    """A budget line: its name as typed, what it gets a month in pesos, its tag, the row it sits on (from 1), and the
+    cell its amount sits in: "" for a line whose month adds up several cells (sheetmap.py), None when not known."""
 
     name: str
     monthly: Decimal
     tag: str
     row: int
+    cell: str | None = field(default=None, compare=False)  # where it sits, not what the line is
 
 
 @dataclass
@@ -44,6 +46,7 @@ class Plan:
     pay: Decimal | None = None  # the rows with an amount and no type, added up
     lines: list[Line] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
+    tab: str = PLAN_TAB  # where its amounts sit
 
 
 def words(text: str) -> tuple[str, ...]:
@@ -62,7 +65,10 @@ def columns(values: Sequence[Sequence[object]]) -> tuple[int | None, int | None]
 
 
 def amount_cell(values: Sequence[Sequence[object]], line: Line) -> str | None:
-    """Where a line's monthly amount sits in the plan tab, such as B14."""
+    """Where a line's monthly amount sits in the plan tab, such as B14: the line's own cell when it was read with one
+    (by `read_plan` or by a map), else from the tab's Amount column. None when it sits in no one cell."""
+    if line.cell is not None:
+        return line.cell or None
     amount, _ = columns(values)
     return None if amount is None else cell_name(line.row - 1, amount)
 
@@ -98,7 +104,7 @@ def read_plan(values: Sequence[Sequence[object]], tab: str = PLAN_TAB) -> Plan:
             plan.problems.append(Problem(tab, cell_name(r, 0), "same_name", name))
             seen[words(name)] = None
             continue
-        seen[words(name)] = Line(name, amount.low, tag, r + 1)
+        seen[words(name)] = Line(name, amount.low, tag, r + 1, cell_name(r, amount_col))
     plan.lines = [line for line in seen.values() if line is not None]
     plan.pay = pay if pay else None
     return plan

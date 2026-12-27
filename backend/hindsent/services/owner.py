@@ -6,6 +6,16 @@ Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app
                                 frame any page; /iphone also signs the phone up for notes
     GET  the iPhone app's files its settings file (manifest), its helper (service worker), its script, styles and icons
     POST /push/subscribe        saves the phone's push address, only from this site's own page
+    GET  /memory                every note she keeps, where it came from, and the clashes to settle (?page=N)
+    GET  /memory/forget         asks once more before a note is forgotten (?note=ID)
+    POST /memory/forget         forgets a note: out of use at once, out of the index at the next sync, by ID
+    POST /memory/settle         settles a clash: the note set aside goes back in use, or is forgotten
+
+A change comes only from her own page (safety promise 17): the site's own `Origin`, `Sec-Fetch-Site: same-origin` when
+the browser sends it, and a one-time form token that the page carried (`FormTokens`). The memory pages send their
+referrer to this site only, because a browser sends `Origin: null` for a form on a page that sends none. Forgetting
+and settling change notes in owner.db and nothing else: the next sync of her memory, in her daily run, deletes the
+records from Pinecone by ID (`services/memory.py`), so this site never calls Pinecone.
 
 It reads and writes owner.db and nothing else: it never loads the mail, model, sprites or push modules, and it can't
 read the push signing key, so it can't send a note itself; the 8:00 sender does (`services/note.py`). On the Sprite it
@@ -20,8 +30,10 @@ import binascii
 import html
 import json
 import re
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode
 
 from fastapi import FastAPI, Request
 from fastapi.responses import Response
@@ -30,11 +42,19 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from hindsent.core.settings import Settings
 from hindsent.domain import fleur
+from hindsent.domain import notes as notes_
 from hindsent.domain.brief import Brief
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Briefs, PushSubscriptions
+from hindsent.infrastructure.db.owner.repository import (
+    Briefs,
+    Clash,
+    FormTokens,
+    MemoryPage,
+    Notes,
+    PushSubscriptions,
+)
 from hindsent.infrastructure.db.owner.tables import PUSH_HOST
 
 FILES = Path(__file__).with_name("owner_files")
@@ -42,6 +62,7 @@ TYPES = {
     "/iphone.js": "text/javascript; charset=utf-8",
     "/iphone.css": "text/css; charset=utf-8",
     "/sw.js": "text/javascript; charset=utf-8",
+    "/memory.css": "text/css; charset=utf-8",
     "/manifest.webmanifest": "application/manifest+json",
     "/icon-180.png": "image/png",
     "/icon-192.png": "image/png",
@@ -53,7 +74,15 @@ PAGE = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; "
     "connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors {frame}"
 )
+# The memory pages: no script at all, and forms that post only to this site
+MEMORY = (
+    "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; "
+    "frame-ancestors 'none'"
+)
 BODY_MAX = 4096
+FORM_MAX = 512  # a memory form: a token, one or two note IDs and a choice
+PER_PAGE = 100
+NOTE_ID = re.compile(r"n_[0-9a-f]{24}")
 
 
 class OwnerSettings(BaseSettings):
@@ -140,6 +169,7 @@ def page(brief: Brief | None, key: str, phone: bool) -> bytes:
         else ""
     )
     script = '<script src="/iphone.js" defer></script>' if phone else ""
+    memory = '<p class="back"><a href="/memory">What I remember</a></p>' if phone else ""
     return (
         f'<!doctype html><html lang="en" data-key="{html.escape(key)}"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
@@ -151,8 +181,164 @@ def page(brief: Brief | None, key: str, phone: bool) -> bytes:
         f"{script}"
         '<header><img src="/icon-180.png" alt=""><div><h1>Fleur</h1>'
         f'<p class="tag">This morning\'s note{html.escape(day)}</p></div></header>'
-        f'<main><section class="note" aria-label="This morning\'s note">{_lines(brief)}</section>{setup}</main>'
+        f'<main><section class="note" aria-label="This morning\'s note">{_lines(brief)}</section>{setup}{memory}</main>'
     ).encode()
+
+
+# The memory page. Every text a note holds is escaped; its sentence quotes what the owner typed (notes.text_of).
+
+
+def _when(moment: datetime) -> str:
+    d = _manila(moment).date()
+    return f"{d:%b} {d.day}, {d.year}"
+
+
+def _note_item(n: notes_.Note, repeats: int, old: bool, token: str | None = None, button: str = "") -> str:
+    meta = [fleur.MEMORY_SOURCES.get(n.source, "From somewhere I can't name"), f"made {_when(n.made_at)}"]
+    if n.used_at is not None:
+        meta.append(f"last used {_when(n.used_at)}")
+    extra = ""
+    if repeats:
+        extra += f'<p class="meta">{html.escape(fleur.memory_repeats(repeats))}</p>'
+    if old:
+        extra += f'<p class="meta">{html.escape(fleur.MEMORY_OLD)}</p>'
+    return (
+        f'<p class="text" id="t-{n.id}">{html.escape(notes_.text_of(n))}</p>'
+        f'<p class="meta">{html.escape(" · ".join(meta))}</p>{extra}{button}'
+    )
+
+
+def _forget_link(n: notes_.Note) -> str:
+    return (
+        f'<p><a class="pill" href="/memory/forget?{urlencode({"note": n.id})}" aria-describedby="t-{n.id}">'
+        "Forget</a></p>"
+    )
+
+
+def _settle_form(token: str, clash: Clash, use_it: bool, label: str, about: str) -> str:
+    fields = {"token": token, "note": clash.set_aside.id,
+              "current": "" if clash.current is None else clash.current.id, "keep": "use" if use_it else "drop"}  # fmt: skip
+    hidden = "".join(f'<input type="hidden" name="{k}" value="{html.escape(v)}">' for k, v in fields.items())
+    return (
+        f'<form method="post" action="/memory/settle">{hidden}'
+        f'<button type="submit" class="pill" aria-describedby="t-{about}">{html.escape(label)}</button></form>'
+    )
+
+
+def _shell(title: str, body: str) -> bytes:
+    return (
+        '<!doctype html><html lang="en"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+        f"<title>{html.escape(title)} · Fleur</title>"
+        '<meta name="theme-color" content="#f4efe6"><link rel="apple-touch-icon" href="/icon-180.png">'
+        '<link rel="stylesheet" href="/iphone.css"><link rel="stylesheet" href="/memory.css">'
+        f'<header><img src="/icon-180.png" alt=""><div><h1>{html.escape(title)}</h1>'
+        '<p class="tag">Fleur\'s notes</p></div></header>'
+        f'<main class="memory">{body}<p class="back"><a href="/">This morning\'s note</a></p></main>'
+    ).encode()
+
+
+def memory_page(
+    book: MemoryPage, old: set[str], mint: Callable[[], str], page: int, said: str | None
+) -> bytes:
+    """`mint` makes the page's one-time token, called only when the page holds a form."""
+    states = book.states()
+    kept_n = states.get("kept", 0)
+    shown = book.kept((page - 1) * PER_PAGE, PER_PAGE)
+    repeats = book.repeats([n.id for n in shown])
+    clashes = book.clashes() if page == 1 else []
+    token = mint() if clashes else ""
+    out = []
+    if said in fleur.MEMORY_SAID:
+        out.append(f'<p class="said" role="status">{html.escape(fleur.MEMORY_SAID[said])}</p>')
+    totals = fleur.memory_counts(kept_n, states.get("forgotten", 0), states.get("merged", 0),
+                                 states.get("clashing", 0))  # fmt: skip
+    intro = fleur.MEMORY_INTRO if kept_n or states.get("clashing") else fleur.MEMORY_EMPTY
+    out.append(f'<section><p>{html.escape(intro)}</p><p class="meta">{html.escape(totals)}</p></section>')
+    if clashes:
+        items = []
+        for c in clashes:
+            a = c.set_aside
+            if c.current is None:
+                items.append(
+                    f'<li class="clash"><p>{html.escape(fleur.MEMORY_CLASH_ALONE)}</p>'
+                    f'<div class="pick">{_note_item(a, 0, False)}'
+                    f'<div class="row">{_settle_form(token, c, True, "Use it again", a.id)}'
+                    f"{_settle_form(token, c, False, 'Forget it', a.id)}</div></div></li>"
+                )
+                continue
+            k = c.current
+            items.append(
+                f'<li class="clash"><p>{html.escape(fleur.MEMORY_CLASH)}</p>'
+                f'<div class="pick"><p class="label">In use, the newer</p>{_note_item(k, 0, k.id in old)}'
+                f"{_settle_form(token, c, False, 'Keep this one', k.id)}</div>"
+                f'<div class="pick"><p class="label">Set aside, the older</p>{_note_item(a, 0, False)}'
+                f"{_settle_form(token, c, True, 'Use this one instead', a.id)}</div></li>"
+            )
+        out.append(
+            f'<section aria-labelledby="settle"><h2 id="settle">To settle</h2><ul class="notes">{"".join(items)}</ul></section>'
+        )
+    sections: list[tuple[str, list[str]]] = []
+    for n in shown:
+        heading = "About you" if n.namespace == "owner" else "My own lessons"
+        if not sections or sections[-1][0] != heading:
+            sections.append((heading, []))
+        kind = fleur.MEMORY_KINDS.get(n.kind, fleur.MEMORY_OTHER_KIND)
+        group = sections[-1][1]
+        if not group or group[-1][0] != kind:
+            group.append((kind, []))
+        group[-1][1].append(
+            f"<li>{_note_item(n, repeats.get(n.id, 0), n.id in old, button=_forget_link(n))}</li>"
+        )
+    for i, (heading, groups) in enumerate(sections):
+        parts = "".join(
+            f'<h3>{html.escape(kind)}</h3><ul class="notes">{"".join(items)}</ul>' for kind, items in groups
+        )
+        out.append(
+            f'<section aria-labelledby="s{i}"><h2 id="s{i}">{html.escape(heading)}</h2>{parts}</section>'
+        )
+    pages = max(1, -(-kept_n // PER_PAGE))
+    if pages > 1:
+        links = []
+        if page > 1:
+            links.append(f'<a href="/memory?page={page - 1}">Previous {PER_PAGE}</a>')
+        links.append(f"<span>Page {page} of {pages}</span>")
+        if page < pages:
+            links.append(f'<a href="/memory?page={page + 1}">Next {PER_PAGE}</a>')
+        out.append(f'<nav class="pages" aria-label="Pages of notes">{"".join(links)}</nav>')
+    return _shell(fleur.MEMORY_TITLE, "".join(out))
+
+
+def forget_page(n: notes_.Note, token: str) -> bytes:
+    form = (
+        '<form method="post" action="/memory/forget">'
+        f'<input type="hidden" name="token" value="{html.escape(token)}">'
+        f'<input type="hidden" name="note" value="{html.escape(n.id)}">'
+        f'<div class="row"><button type="submit" class="solid">Forget it</button>'
+        '<a class="pill" href="/memory">Keep it</a></div></form>'
+    )
+    body = (
+        f'<section aria-labelledby="ask"><h2 id="ask">{html.escape(fleur.MEMORY_FORGET)}</h2>'
+        f'<div class="pick">{_note_item(n, 0, False)}</div>{form}</section>'
+    )
+    return _shell("Forget a note", body)
+
+
+def refused_page(line: str) -> bytes:
+    return _shell(
+        "Nothing changed",
+        f'<section><p>{html.escape(line)}</p><p><a href="/memory">Back to my notes</a></p></section>',
+    )
+
+
+def memory_form(raw: bytes, names: tuple[str, ...]) -> dict[str, str]:
+    """A memory form's fields, each exactly once and nothing else. Raises ValueError."""
+    fields = parse_qs(
+        raw.decode("ascii"), keep_blank_values=True, strict_parsing=True, max_num_fields=len(names)
+    )
+    if set(fields) != set(names) or any(len(v) != 1 for v in fields.values()):
+        raise ValueError("fields")
+    return {k: v[0] for k, v in fields.items()}
 
 
 def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> FastAPI:
@@ -161,14 +347,66 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     upgrade_owner(path)
     engine = open_db(path)
     notes, phones = Briefs(engine), PushSubscriptions(engine)
+    tokens, memory, book = FormTokens(engine), MemoryPage(engine), Notes(engine)
     api = FastAPI(title="Fleur", docs_url=None, redoc_url=None, openapi_url=None)
 
-    def answer(body: bytes, kind: str, policy: str = NONE, status: int = 200) -> Response:
-        return Response(
-            body, status, media_type=kind,
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
-                     "Content-Security-Policy": policy, "Cross-Origin-Opener-Policy": "same-origin"},
-        )  # fmt: skip
+    def answer(
+        body: bytes,
+        kind: str,
+        policy: str = NONE,
+        status: int = 200,
+        referrer: str = "no-referrer",
+        location: str | None = None,
+    ) -> Response:
+        headers = {
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": referrer,
+            "Content-Security-Policy": policy,
+            "Cross-Origin-Opener-Policy": "same-origin",
+        }
+        if location is not None:
+            headers["Location"] = location
+        return Response(body, status, media_type=kind, headers=headers)  # fmt: skip
+
+    def memory_answer(body: bytes, status: int = 200) -> Response:
+        # A form sends the site's own Origin only from a page whose referrer policy lets it (Fetch, Origin header)
+        return answer(body, "text/html; charset=utf-8", MEMORY, status, referrer="same-origin")
+
+    def from_her_page(request: Request) -> bool:
+        """The site's own Origin, and, when the browser says, a request from this site's own page."""
+        return (
+            bool(config.site)
+            and request.headers.get("origin") == config.site
+            and request.headers.get("sec-fetch-site", "same-origin") == "same-origin"
+        )
+
+    def a_page(request: Request) -> bool:
+        """Opened as a page, not loaded by another site as an image, script or frame, which would only make tokens
+        that push the owner's own out (FormTokens.MOST)."""
+        return request.headers.get("sec-fetch-dest", "document") == "document"
+
+    async def form(request: Request, names: tuple[str, ...]) -> dict[str, str] | Response:
+        """The form's fields once it came from her page with a token good for it, or the answer that refuses it."""
+        if not from_her_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
+        size = request.headers.get("content-length", "")
+        kind = request.headers.get("content-type", "").split(";")[0].strip()
+        if kind != "application/x-www-form-urlencoded" or not size.isdigit() or not 0 < int(size) <= FORM_MAX:
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 400)
+        raw = await request.body()
+        try:
+            if len(raw) > FORM_MAX:
+                raise ValueError("too big")
+            fields = memory_form(raw, names)
+        except (ValueError, UnicodeDecodeError):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 400)
+        if not tokens.use("memory", fields["token"], datetime.now(UTC)):
+            return memory_answer(refused_page(fleur.MEMORY_STALE), 403)
+        return fields
+
+    def back(said: str) -> Response:
+        return answer(b"", "text/plain", status=303, location=f"/memory?{urlencode({'said': said})}")
 
     def todays_row() -> dict | None:
         return notes.get(datetime.now(UTC).astimezone(MANILA).date())
@@ -225,6 +463,49 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         except (ValueError, KeyError, TypeError, binascii.Error):
             return answer(b"not a push address", "text/plain", status=400)
         return answer(b"", "text/plain", status=204)
+
+    @api.get("/memory")
+    def memory_list(request: Request, page: str = "1", said: str = "") -> Response:
+        number = int(page) if page.isdigit() and 0 < len(page) <= 4 else 0
+        if number < 1:
+            return answer(b"not found", "text/plain", status=404)
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
+        mint = lambda: tokens.make("memory", datetime.now(UTC))
+        return memory_answer(memory_page(memory, book.marked_old(), mint, number, said or None))
+
+    @api.get("/memory/forget")
+    def memory_ask(request: Request, note: str = "") -> Response:
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
+        found = book.get([note]).get(note) if NOTE_ID.fullmatch(note) else None
+        if found is None or found.state == "forgotten":
+            return back("changed")
+        return memory_answer(forget_page(found, tokens.make("memory", datetime.now(UTC))))
+
+    @api.post("/memory/forget")
+    async def memory_forget(request: Request) -> Response:
+        fields = await form(request, ("token", "note"))
+        if isinstance(fields, Response):
+            return fields
+        if not NOTE_ID.fullmatch(fields["note"]):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 400)
+        return back("forgot" if memory.forget(fields["note"], datetime.now(UTC)) else "changed")
+
+    @api.post("/memory/settle")
+    async def memory_settle(request: Request) -> Response:
+        fields = await form(request, ("token", "note", "current", "keep"))
+        if isinstance(fields, Response):
+            return fields
+        note, current, keep = fields["note"], fields["current"], fields["keep"]
+        if (
+            not NOTE_ID.fullmatch(note)
+            or not (current == "" or NOTE_ID.fullmatch(current))
+            or keep not in ("use", "drop")
+        ):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 400)
+        done = memory.settle(note, current or None, keep == "use", datetime.now(UTC))
+        return back(("used" if keep == "use" else "dropped") if done else "changed")
 
     @api.exception_handler(Exception)
     async def our_fault(request: Request, error: Exception):

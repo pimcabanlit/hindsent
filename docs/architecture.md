@@ -247,7 +247,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -272,7 +272,10 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   list) and her question's ID; and `plan_seen`, each line of the plan with its monthly amount as the last run read it,
   and by which map. Dreaming added `dreams`, each night's dream and the last new note it looked at, where the next one
   starts, and `note_marks`, each change a dream made to a note (merged into another, clashing with another, looking
-  old, or retired) with the note's state before, IDs only, so a dream can be undone. `public` opens `practice.db`
+  old, or retired) with the note's state before, IDs only, so a dream can be undone. The memory page added
+  `form_tokens`, the hash of each one-time token her site's forms carry, the page it is for, and when it was made and
+  used, and `memory_choices`, each note the owner forgot or settled there, with its state before and after, IDs only,
+  kept apart from `note_marks` so undoing a dream never puts back what the owner chose. `public` opens `practice.db`
   read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
@@ -375,8 +378,19 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
   Nothing she hands in can write a note, change its words or change how she works: it is note numbers, and the only
   changes are the states above, made by plain code. A dream reads no email.
-- **Forgetting** deletes the note's record by its ID (spike 17). `memory.py` has no way to send a delete without IDs,
-  because Fly lets a delete of a whole namespace through. The index itself can't be deleted through Fly.
+- **The memory page** (`services/owner.py`, `/memory`; build plan, Phase 5, task 4) shows every kept note as its own
+  sentence, with where it came from, when it was made and last used, how many repeats a dream folded into it, and
+  whether a dream thinks it looks old; the owner's notes first, then her own lessons, 100 to a page. At the top are
+  the clashes to settle: the note in use beside the one set aside. The page has no script; its forms post to the site
+  itself (Signing in, below).
+- **Forgetting** is the owner's: the note becomes `forgotten` at once, so no search uses it, and the next sync deletes
+  its record by its ID (spike 17), in her daily run. The site itself never calls Pinecone. The repeats a dream merged
+  into the note are forgotten with it, so undoing that dream can't bring its words back, and a planner read again
+  can't either. **Settling a clash** keeps one of the two: the set-aside note goes back in use and the other is
+  forgotten, or the set-aside note is forgotten. If either changed since the page was opened, nothing changes. Each is
+  written in `memory_choices`, never in `note_marks`, and a dream's undo puts back only a note still as the dream left
+  it, so it leaves what the owner chose. `memory.py` has no way to send a delete without IDs, because Fly lets a delete
+  of a whole namespace through. The index itself can't be deleted through Fly.
 
 ## The proposal
 
@@ -665,10 +679,15 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 ## Signing in
 
 - `owner` sits on its own private Fly address. Fly checks the visitor before the request arrives (tested Dec 26).
-- Every request that changes something must also come from our own page: jobs are created only by a `POST` with a
-  matching origin and a one-time form token. The one change so far, the push sign-up, needs the site's own `Origin`,
-  `Sec-Fetch-Site: same-origin` and a JSON body, which a form on another site can't send without asking first; the
-  form token comes with the first job.
+- Every request that changes something must also come from our own page (safety promise 17). The push sign-up needs
+  the site's own `Origin`, `Sec-Fetch-Site: same-origin` and a JSON body, which a form on another site can't send
+  without asking first. The memory page's forms, the first plain forms, need the site's own `Origin`,
+  `Sec-Fetch-Site: same-origin` when the browser sends it, a form body of at most 512 bytes with exactly the fields
+  the form has, and a one-time form token (`FormTokens`): 32 random bytes made with each page, kept only as a hash,
+  good once and for an hour, at most 100 waiting. Anything else changes nothing and is refused in plain words. The
+  memory pages send `Referrer-Policy: same-origin`, because a browser sends `Origin: null` for a form on a page that
+  sends no referrer (tried in Chromium on Dec 27), and their policy allows no script at all and forms that post only
+  to the site. Jobs and approvals will use the same check.
 - Only our own add-on may show the owner's page inside a frame, and no other website can read the 8 AM note: the note
   carries no CORS header, so only a page on Fleur's own address, or the add-on once the owner allows it, can read it
   (spike 5). The add-on's ID comes from a public key in its settings file, so anyone can load a copy with the same ID:

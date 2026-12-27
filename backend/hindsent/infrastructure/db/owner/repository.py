@@ -9,7 +9,9 @@ A line is made by calling DiaryLine(...), whose refusal names only the fields it
 key of `counts`, never an unknown field's name, and with no error chained to it that could.
 """
 
+import hashlib
 import re
+import secrets
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -35,8 +37,10 @@ from .tables import (
     DiaryRow,
     DreamRow,
     ExpenseRow,
+    FormTokenRow,
     LogWriteRow,
     MailSeenRow,
+    MemoryChoiceRow,
     MemoryRecordRow,
     NoteMarkRow,
     NoteRow,
@@ -1423,3 +1427,202 @@ class Corrections:
                     insert(PlanSeenRow),
                     [{"line": n, "basis": basis, "centavos": c, "seen_at": now} for n, c in amounts.items()],
                 )
+
+
+# The memory page (services/owner.py, build plan Phase 5, task 4): its one-time form tokens, and the owner's own changes
+
+
+class FormTokens:
+    """One-time form tokens for her site's forms (safety promise 17). Only a token's hash is kept. A token is good
+    once, for LIFETIME, for the page it was made for. At most MOST wait at once, and past that the oldest goes."""
+
+    LIFETIME = timedelta(hours=1)
+    MOST = 100
+    SHAPE = re.compile(r"[A-Za-z0-9_-]{43}")
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def make(self, purpose: str, now: datetime) -> str:
+        token = secrets.token_urlsafe(32)
+        with self.engine.begin() as db:
+            db.execute(FormTokenRow.__table__.delete().where(
+                FormTokenRow.used_at.is_not(None) | (FormTokenRow.made_at <= now - self.LIFETIME)
+            ))  # fmt: skip
+            waiting = db.execute(
+                select(FormTokenRow.hash).order_by(FormTokenRow.made_at, FormTokenRow.hash)
+            ).scalars()
+            waiting = list(waiting)
+            if len(waiting) >= self.MOST:
+                gone = waiting[: len(waiting) - self.MOST + 1]
+                db.execute(FormTokenRow.__table__.delete().where(FormTokenRow.hash.in_(gone)))
+            db.execute(insert(FormTokenRow).values(hash=_token_hash(token), purpose=purpose, made_at=now))
+        return token
+
+    def use(self, purpose: str, token: object, now: datetime) -> bool:
+        """True once for a token this site made for `purpose` within LIFETIME; False for anything else, and after."""
+        if not isinstance(token, str) or not self.SHAPE.fullmatch(token):
+            return False
+        with self.engine.begin() as db:
+            return db.execute(
+                update(FormTokenRow)
+                .where(
+                    FormTokenRow.hash == _token_hash(token), FormTokenRow.purpose == purpose,
+                    FormTokenRow.used_at.is_(None), FormTokenRow.made_at > now - self.LIFETIME,
+                    FormTokenRow.made_at <= now,
+                )
+                .values(used_at=now)
+            ).rowcount == 1  # fmt: skip
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Clash:
+    """A note a dream set aside (`clashing`, out of use), and the kept note it lost to. `current` is None once that
+    note isn't kept any more, so only the set-aside note is left to settle."""
+
+    set_aside: Note
+    current: Note | None
+
+
+class MemoryPage:
+    """What the memory page shows, and the owner's two changes to her notes: forget one, or settle a clash. Each change
+    is written in `memory_choices` with each note's state before, never in a dream's `note_marks`, so undoing a dream
+    leaves a note the owner settled as the owner left it (Notes.restore puts back only a note still as the dream left
+    it). A note's repeats, merged into it by a dream, go with it, so undoing that dream can't bring its words back."""
+
+    CLASHES_MAX = 50
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def kept(self, start: int, most: int) -> list[Note]:
+        """Kept notes, the owner's first, then by kind, newest first."""
+        query = (
+            select(NoteRow.__table__).where(NoteRow.state == "kept")
+            .order_by(NoteRow.namespace.desc(), NoteRow.kind, NoteRow.made_at.desc(), NoteRow.id)
+            .offset(start).limit(most)
+        )  # fmt: skip
+        with self.engine.connect() as db:
+            return [_note(r) for r in db.execute(query).mappings()]
+
+    def states(self) -> dict[str, int]:
+        query = select(NoteRow.state, func.count()).group_by(NoteRow.state)
+        with self.engine.connect() as db:
+            return {state: n for state, n in db.execute(query)}
+
+    def repeats(self, ids: Sequence[str]) -> dict[str, int]:
+        """How many repeats a dream merged into each of these notes, and are still merged."""
+        query = (
+            select(NoteMarkRow.other, func.count(func.distinct(NoteMarkRow.note_id)))
+            .join(NoteRow, NoteRow.id == NoteMarkRow.note_id)
+            .where(NoteMarkRow.mark == "merged", NoteMarkRow.undone_at.is_(None), NoteRow.state == "merged",
+                   NoteMarkRow.other.in_(list(ids)))
+            .group_by(NoteMarkRow.other)
+        )  # fmt: skip
+        with self.engine.connect() as db:
+            return {other: n for other, n in db.execute(query)}
+
+    def clashes(self) -> list[Clash]:
+        """Each note set aside in a clash, newest first, with the kept note it lost to."""
+        with self.engine.connect() as db:
+            rows = db.execute(
+                select(NoteRow.__table__).where(NoteRow.state == "clashing")
+                .order_by(NoteRow.made_at.desc(), NoteRow.id).limit(self.CLASHES_MAX)
+            ).mappings().all()  # fmt: skip
+            out = []
+            for row in rows:
+                other = self._current(db, row["id"])
+                found = None if other is None else db.execute(
+                    select(NoteRow.__table__).where(NoteRow.id == other)
+                ).mappings().first()  # fmt: skip
+                out.append(Clash(_note(row), None if found is None else _note(found)))
+        return out
+
+    def forget(self, note_id: str, now: datetime) -> list[str]:
+        """Forgets a note that isn't forgotten yet, with its repeats. Gives the IDs forgotten: none if there was
+        nothing to forget. Their records leave the index at the next sync, by ID."""
+        with self.engine.begin() as db:
+            if self._state(db, note_id) in (None, "forgotten"):
+                return []
+            return self._set(db, self._with_repeats(db, [note_id]), "forgotten", "forgot", _choice(), now)
+
+    def settle(self, set_aside: str, current: str | None, use_it: bool, now: datetime) -> list[str]:
+        """Settles a clash as the owner chose. `use_it`: the set-aside note goes back in use, and the note it lost to,
+        if still kept, is forgotten. Otherwise the set-aside note is forgotten. `current` is the note the page showed
+        it beside; if that isn't the note it lost to now, or the note isn't set aside any more, nothing changes and
+        this gives no IDs. Otherwise the IDs changed."""
+        with self.engine.begin() as db:
+            if self._state(db, set_aside) != "clashing" or self._current(db, set_aside) != current:
+                return []
+            choice = _choice()
+            if not use_it:
+                return self._set(db, self._with_repeats(db, [set_aside]), "forgotten", "settled", choice, now)
+            changed = self._set(db, [set_aside], "kept", "settled", choice, now)
+            if current is not None:
+                changed += self._set(
+                    db, self._with_repeats(db, [current]), "forgotten", "settled", choice, now
+                )
+            return changed
+
+    def choices(self) -> list[tuple[str, str, str, str]]:
+        """(note ID, what the owner did, state before, state after), oldest first."""
+        query = select(MemoryChoiceRow.note_id, MemoryChoiceRow.act, MemoryChoiceRow.was, MemoryChoiceRow.now)
+        with self.engine.connect() as db:
+            return [
+                tuple(r) for r in db.execute(query.order_by(MemoryChoiceRow.made_at, MemoryChoiceRow.note_id))
+            ]
+
+    @staticmethod
+    def _state(db, note_id: str) -> str | None:
+        return db.execute(select(NoteRow.state).where(NoteRow.id == note_id)).scalar()
+
+    @staticmethod
+    def _current(db, set_aside: str) -> str | None:
+        """The kept note a clashing note lost to, from the dream that set it aside and wasn't undone."""
+        other = db.execute(
+            select(NoteMarkRow.other)
+            .where(NoteMarkRow.note_id == set_aside, NoteMarkRow.mark == "clashing", NoteMarkRow.undone_at.is_(None))
+            .order_by(NoteMarkRow.made_at.desc()).limit(1)
+        ).scalar()  # fmt: skip
+        if other is None:
+            return None
+        return (
+            other if db.execute(select(NoteRow.state).where(NoteRow.id == other)).scalar() == "kept" else None
+        )
+
+    @staticmethod
+    def _with_repeats(db, ids: list[str]) -> list[str]:
+        """These notes, and every note a dream merged into them that is still merged, and so on."""
+        found, frontier = list(ids), list(ids)
+        while frontier:
+            more = db.execute(
+                select(NoteMarkRow.note_id).distinct()
+                .join(NoteRow, NoteRow.id == NoteMarkRow.note_id)
+                .where(NoteMarkRow.mark == "merged", NoteMarkRow.undone_at.is_(None), NoteRow.state == "merged",
+                       NoteMarkRow.other.in_(frontier))
+            ).scalars()  # fmt: skip
+            frontier = sorted(set(more) - set(found))
+            found += frontier
+        return found
+
+    @staticmethod
+    def _set(db, ids: list[str], state: str, act: str, choice_id: str, now: datetime) -> list[str]:
+        changed = []
+        for note_id in ids:
+            was = db.execute(select(NoteRow.state).where(NoteRow.id == note_id)).scalar()
+            if was is None or was == state:
+                continue
+            db.execute(update(NoteRow).where(NoteRow.id == note_id, NoteRow.state == was).values(state=state))
+            db.execute(insert(MemoryChoiceRow).values(
+                choice_id=choice_id, note_id=note_id, act=act, was=was, now=state, made_at=now
+            ))  # fmt: skip
+            changed.append(note_id)
+        return changed
+
+
+def _choice() -> str:
+    return f"mc_{uuid.uuid4().hex[:12]}"

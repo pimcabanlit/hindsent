@@ -162,6 +162,11 @@ Approval, undo, errors, limits and safety. No joke, no mood on an error, and the
 | A visitor in the queue | "One check runs at a time. {n} ahead of you." |
 | A recorded run | "Live checks are off for now: {reason}. This run was recorded on {date}." |
 | Forget a lesson | "Forget this lesson? The rule it changed goes back to how it was, and the history test runs again." |
+| The memory page (`fleur.MEMORY_*`) | Title "What I remember". "Everything I remember is here, as I use it. If you forget a note, I stop using it at once." Then "{n} notes in use, {n} set aside, {n} repeats folded in, {n} forgotten." (each part only when it isn't 0). With no notes: "I have no notes yet. They come from your planner, the changes you make to what I log, and how each month ends." Each note is its own sentence (`notes.text_of`), with what the owner typed in quotes, then where it came from ("From your planner", "From a change you made", "From your answer", "From plain code's count of a month"), when it was made and last used, "{n} repeats of this note are folded into it." and "I haven't used this one in a while." |
+| A clash to settle | "These two say different things. I'm using the newer one until you choose." Buttons "Keep this one" and "Use this one instead". When the other is gone: "I set this note aside because it said something different from another note, which is gone now." with "Use it again" and "Forget it" |
+| Forget a note | "Forget this note? I stop using it now, and it leaves my search at my next run. Reading your planner again won't bring it back." Buttons "Forget it" and "Keep it" |
+| After a change | "Forgotten. I've stopped using it, and it leaves my search at my next run, at 7:00." · "Settled. I'm using the note you chose, and I've forgotten the other." · "Settled. I've forgotten that note, and I keep using the other." · "That note changed after you opened the page, so nothing changed. Here is how it is now." |
+| A form refused | "This didn't come from my page, so nothing changed." · "This page was open too long, or was sent twice, so nothing changed. Please try again." |
 | Signed out in the panel | "Sign in on Fleur's page to see your list." |
 
 **In Gmail:** nothing is ever written there. Her email is read-only (Pim, Dec 27).

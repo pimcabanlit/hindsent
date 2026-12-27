@@ -20,10 +20,12 @@ from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, NotADi
 from hindsent.infrastructure.db.owner.tables import (
     Base,
     CheckinRow,
+    CursorRow,
     DiaryRow,
     ExpenseRow,
     GoalRow,
     LogWriteRow,
+    MailSeenRow,
     NoteRow,
     PlannerEventRow,
     ScheduleRow,
@@ -48,6 +50,9 @@ GOOD = {
     LogWriteRow: {"id": "w_1", "place": "Fleur!A2:H3", "first_row": 2, "rows": 2, "hashes": "0" * 64 + "a" * 64,
                   "sources": ["19b2c3d4e5f60718", "19b2c3d4e5f60719"], "state": "planned", "kept": 0,
                   "planned_at": NOW, "sent_at": None, "done_at": None, "undone_at": None},
+    MailSeenRow: {"message_id": "19b2c3d4e5f60718", "received_at": NOW, "words": "0" * 64, "outcome": "logged",
+                  "job_id": "j_1", "handled_at": NOW},
+    CursorRow: {"name": "mail", "since": NOW, "set_by": "run", "job_id": "j_1", "moved_at": NOW},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -86,6 +91,8 @@ class OwnerDb(unittest.TestCase):
                 "notes",
                 "diary",
                 "log_writes",
+                "mail_seen",
+                "cursors",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing
@@ -181,6 +188,15 @@ class OwnerDb(unittest.TestCase):
         self.refused(LogWriteRow, sources=["a", 1])
         self.refused(LogWriteRow, sources=["", "a"])
         self.refused(LogWriteRow, sources=[["a"], "b"])
+        # what the daily run handled: an ID, a time, a hash and an outcome from our code, never words
+        self.refused(MailSeenRow, message_id="ana@example.com")
+        self.refused(MailSeenRow, outcome="Logged it for you")
+        self.refused(MailSeenRow, words="Kalapati Cafe")
+        self.refused(MailSeenRow, words="0" * 63 + "g")
+        self.refused(MailSeenRow, words=64)
+        self.refused(MailSeenRow, job_id="job for Ana")
+        self.refused(CursorRow, name="planner")
+        self.refused(CursorRow, set_by="email")
 
     def test_a_nul_hides_nothing(self):
         """SQLite's length() and GLOB stop at the first NUL, so each rule on text refuses one."""

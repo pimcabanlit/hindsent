@@ -22,7 +22,7 @@ OUTSIDE = {
 OWNER_WAYS = ("owner_db", "importlib", "import_module", "__import__")
 
 # The one way to change a mailbox, adding invented mail to the demo account, has one owner. Writing to her log has
-# two: the log's own code, and the daily run (still to come), which hands it on.
+# two: the log's own code, and the daily run, which hands it on.
 ONE_USER = {"DemoLoader": "hindsent.services.load_demo"}
 FEW_USERS = {"LogWriter": {"hindsent.services.logbook", "hindsent.services.wake"}}
 # Fleur's mail is read-only (Pim, Dec 27). The inbox cleaner's ways to change mail are gone, and stay gone everywhere

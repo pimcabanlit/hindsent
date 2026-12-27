@@ -15,7 +15,7 @@ import json
 import logging
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import anthropic
@@ -61,8 +61,32 @@ class Tool:
 
 
 @dataclass
+class ToolUse:
+    """One of her tool calls in a step: our tool's name (never a name she made up) and how it went."""
+
+    name: str
+    outcome: Literal["done", "refused", "handed_in", "failed"]
+
+
+@dataclass
+class Call:
+    """One call to Claude, a step of the attempt: what it used and how it ended, for the diary (build plan, Phase 7,
+    task 1). `stop` is the API's stop reason, or our word for a step that got no answer. Counts and names only."""
+
+    step: int
+    stop: str = ""
+    tokens_new: int = 0
+    tokens_saved: int = 0
+    tokens_cached: int = 0
+    tokens_out: int = 0
+    dollars: float = 0.0
+    seconds: float = 0.0
+    tools: list[ToolUse] = field(default_factory=list)
+
+
+@dataclass
 class Used:
-    """What an attempt used. Counts only, so it can be logged and shown."""
+    """What an attempt used, in all and for each call. Counts only, so it can be logged and shown."""
 
     steps: int = 0
     tokens_new: int = 0
@@ -73,6 +97,7 @@ class Used:
     seconds: float = 0.0
     refused_input: int = 0
     last_step_uncounted: bool = False  # the connection broke, so what that step cost isn't known
+    calls: list[Call] = field(default_factory=list)  # one for each step, in order
 
 
 class _WholeAnswer(httpx2.SyncByteStream):
@@ -160,8 +185,18 @@ def _work(claude, settings, instruction, opening, tools, used, clock, sleep, end
             raise ModelFault("too_expensive", used)
 
         used.steps += 1
-        answer = _ask(claude, _body(settings, instruction, tools, messages, room), used, clock, sleep, ends)
-        prompt = _add(settings, used, answer)
+        step, began = Call(used.steps), clock()
+        used.calls.append(step)
+        try:
+            answer = _ask(
+                claude, _body(settings, instruction, tools, messages, room), used, clock, sleep, ends
+            )
+        except ModelFault as fault:
+            step.stop, step.seconds = fault.reason, clock() - began
+            raise
+        step.seconds = clock() - began
+        prompt = _add(settings, used, answer, step)
+        step.stop = answer.stop_reason or ""
         if answer.stop_reason == "refusal":
             raise ModelFault("refused", used)
         if answer.stop_reason in ("max_tokens", "model_context_window_exceeded"):
@@ -184,12 +219,17 @@ def _work(claude, settings, instruction, opening, tools, used, clock, sleep, end
         results = []
         for call in calls:
             tool = by_name.get(call.name)
+            # Her tool by our name for it: a name she made up is never kept, as it could be words from an email
+            use = ToolUse(tool.name if tool is not None else "unknown", "refused")
+            step.tools.append(use)
             if tool is not None and tool.ends and len(calls) > 1:
                 # Handed in beside other calls, it could point at results she hasn't been shown yet
                 used.refused_input += 1
                 ended, result, refused = False, ALONE, True
             else:
+                use.outcome = "failed"
                 ended, result, refused = _use(tool, call.input, used)
+                use.outcome = "handed_in" if ended else "refused" if refused else "done"
             if clock() >= ends:
                 raise ModelFault("too_slow", used)
             if ended:
@@ -313,17 +353,19 @@ def _seconds(header: str | None) -> float:
         return 0
 
 
-def _add(settings: ModelSettings, used: Used, answer) -> int:
-    """Adds what this answer cost, and returns how long the conversation now is."""
+def _add(settings: ModelSettings, used: Used, answer, step: Call | None = None) -> int:
+    """Adds what this answer cost, to the attempt and to its step, and returns how long the conversation now is."""
     new, out = answer.usage.input_tokens, answer.usage.output_tokens
     saved = answer.usage.cache_creation_input_tokens or 0
     cached = answer.usage.cache_read_input_tokens or 0
     price = price_of(settings.name, new + saved + cached)
-    used.tokens_new += new
-    used.tokens_saved += saved
-    used.tokens_cached += cached
-    used.tokens_out += out
-    used.dollars += (new * price.new + saved * price.saved + cached * price.cached + out * price.out) / 1e6
+    dollars = (new * price.new + saved * price.saved + cached * price.cached + out * price.out) / 1e6
+    for each in (used, step) if step is not None else (used,):
+        each.tokens_new += new
+        each.tokens_saved += saved
+        each.tokens_cached += cached
+        each.tokens_out += out
+        each.dollars += dollars
     return new + saved + cached + out
 
 

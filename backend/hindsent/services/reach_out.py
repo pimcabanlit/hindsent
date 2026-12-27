@@ -59,7 +59,7 @@ def step(engine, sheets: SheetReader, now: datetime) -> Reached:
         ),
         now,
     )
-    dropped = quiet.drop_nudges(before=decision.last_active) if decision.drop_waiting else []
+    dropped = quiet.drop_nudges(before=decision.last_active, now=now) if decision.drop_waiting else []
     nudge = quiet.add_nudge(now) if decision.nudge else None  # None too when one already waits
     booked = [nudge] if nudge else []
     return Reached(

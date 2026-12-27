@@ -19,7 +19,9 @@ holds her log (`logbook.held`); a second one writes one diary line and ends. The
    latest of them, in one step after the write. A crash before it means the next run reads them again, and the log
    writer skips what is already in her tab, so nothing is logged twice.
 6. **Diary.** One `task` line for each of her tasks, with its tokens and cost, and one `wake_up` line for the run:
-   counts and IDs only, never words of an email (safety promise 23).
+   counts and IDs only, never words of an email (safety promise 23). On the way, a `step` line as each step starts;
+   the run is the current job for its whole length (`repository.job`), so each call through its traced gateways
+   (`services/trace.py`, set up in `main`) and each question booked has its own line under the run's job.
 
 A step that can't finish stops the run where it is and changes nothing after it (safety promise 21): the diary says
 `couldnt_finish` and names the step. Readings that failed a check, or that she didn't hand in, are kept as `asked`,
@@ -77,6 +79,7 @@ from hindsent.infrastructure.db.owner.repository import (
     MailSeen,
     Notes,
     SheetMaps,
+    job,
 )
 from hindsent.infrastructure.mail import (
     LogWriter,
@@ -88,7 +91,7 @@ from hindsent.infrastructure.mail import (
 )
 from hindsent.infrastructure.memory import Memory, MemoryFault, MemorySettings
 from hindsent.infrastructure.memory import sprite_gateway as memory_gateway
-from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
+from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError, post_here, run_here
 from hindsent.services import (
     corrections,
     dreaming,
@@ -101,6 +104,7 @@ from hindsent.services import (
 )
 from hindsent.services import memory as remember
 from hindsent.services.logbook import Busy, Stuck
+from hindsent.services.trace import Tracer
 
 OVERLAP = timedelta(hours=1)  # mail is read from an hour before the last message handled
 WORDS_DAYS = 40  # receipts sent again are looked for among this many days of handled mail; screen uses 10
@@ -278,6 +282,14 @@ class Ran:
     memory: Memory | None = (
         None  # her memory this morning; None when the settings name none or it couldn't be reached
     )
+    steps: Callable[[str], None] | None = None  # writes a step's diary line as it starts
+
+
+def _step(ran: Ran, name: str) -> None:
+    """The run reached a step: counted for its own line, and a `step` line now, so the run can be followed."""
+    ran.counts[f"step_{name}"] = 1
+    if ran.steps is not None:
+        ran.steps(name)
 
 
 Clock = Callable[[], datetime]
@@ -299,9 +311,22 @@ def wake(
     dreamer: dreaming.Dreamer | None = None,
 ) -> Ran:
     """One daily run, holding her log. Whatever happens, it ends with one diary line, and, unless another job held the
-    log, with the morning's note (`overnight.write_note`)."""
-    diary = Diary(engine)
+    log, with the morning's note (`overnight.write_note`). Every line written meanwhile names its job (`trace`)."""
     ran = Ran(f"j_{uuid.uuid4().hex[:20]}")
+    with job(ran.job_id, started_by):
+        return _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper,
+                     memory, dreamer)  # fmt: skip
+
+
+def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory,
+          dreamer) -> Ran:  # fmt: skip
+    diary = Diary(engine)
+
+    def step(name: str) -> None:
+        diary.write(DiaryLine(at=clock(), event="step", started_by=started_by, job_id=ran.job_id,
+                              counts={f"step_{name}": 1}, outcome="started"))  # fmt: skip
+
+    ran.steps = step
     try:
         with logbook.held(path):
             if lease is not None:
@@ -384,7 +409,7 @@ def _run(
         return
 
     # 1. Settle what a crash left open, before anything is read or paid for
-    counts["step_settle"] = 1
+    _step(ran, "settle")
     settled = logbook.finish(writer, book, clock())
     counts["settled_done"], counts["settled_not_written"] = len(settled.done), len(settled.not_written)
     ran.ids += [*settled.done, *settled.not_written]
@@ -403,13 +428,13 @@ def _run(
 
     # 2. Her line names, by the owner's confirmed map of their sheet, and her map when it needs one
     # (services/sheet_map.py). Then the mail since the cursor
-    counts["step_plan"] = 1
+    _step(ran, "plan")
     for_run = sheet_map.plan(engine, writer)
     plan = for_run.plan
     counts["plan_lines"], counts["plan_problems"] = len(plan.lines), len(plan.problems)
     counts[f"plan_by_{for_run.by}"] = 1
     if mapper is not None and not sheet_map.sure(for_run):
-        counts["step_map"] = 1
+        _step(ran, "map")
         day_start = datetime.combine(clock().astimezone(MANILA).date(), time(0), MANILA)
         room = (
             diary.cost_since("task", day_start) + settings.task_dollars * MILLION
@@ -428,13 +453,13 @@ def _run(
 
     # 2b. What the owner changed since the last run, in her rows and in the plan: noted now, so today's receipts are
     # read with it, and asked about in the note (services/corrections.py). Her tab can't be read: the run stops here
-    counts["step_corrections"] = 1
+    _step(ran, "corrections")
     basis = {"map": _confirmed(engine), "layout": "layout"}.get(for_run.by)
     corrected = corrections.step(engine, writer.tab(), plan, basis, clock(), ran.job_id)
     counts.update(corrected.counts)
     ran.ids += corrected.ids
 
-    counts["step_mail"] = 1
+    _step(ran, "mail")
     since = cursor.since - OVERLAP if cursor.set_by == "run" else cursor.since
     reader_of_mail = mail()
     try:
@@ -448,7 +473,7 @@ def _run(
     counts["mail_listed"], counts["mail_new"], counts["unreadable"] = len(listed), len(new), len(unreadable)
 
     # 3. Plain code screens, she reads, plain code checks
-    counts["step_read"] = 1
+    _step(ran, "read")
     now = clock()
     last = {
         w: at.astimezone(MANILA).date()
@@ -516,7 +541,7 @@ def _run(
 
     # 4. Her expenses to her tab
     if rows:
-        counts["step_log"] = 1
+        _step(ran, "log")
         written = logbook.write(rows, writer, book, clock())
         for message_id in written.skipped:
             outcome[message_id] = "already_logged"
@@ -524,7 +549,7 @@ def _run(
         ran.ids += list(written.writes)
 
     # 5. Record what is done, and move the cursor
-    counts["step_record"] = 1
+    _step(ran, "record")
     handled = [Handled(m.id, m.received_at, words.get(m.id), outcome[m.id]) for m in done]
     handled += [Handled(i, None, None, "unreadable") for i in unreadable]
     seen.record(handled, ran.job_id, clock())
@@ -532,7 +557,7 @@ def _run(
 
     # 6. The planner, read whole with its layout, for her follow-ups and the look-ahead. One that can't be read changes
     # nothing: no follow-up runs or is cancelled, and there is no look-ahead (services/overnight.py)
-    counts["step_planner"] = 1
+    _step(ran, "planner")
     try:
         ran.planner = overnight.planner(writer)
     except MailError as fault:
@@ -549,13 +574,13 @@ def _run(
     _remember(ran, engine, clock)
 
     # 7. Her follow-ups that are due, checked against the planner as read this morning (services/followups.py)
-    counts["step_followups"] = 1
+    _step(ran, "followups")
     due = followups.run_due(engine, clock(), ran.planner)
     counts.update(due)
 
     # 8. Did the owner touch their sheets? The quiet-days count, and her one nudge after three (services/reach_out.py).
     # A sheet it can't read changes nothing there, and the run says it couldn't finish
-    counts["step_reach_out"] = 1
+    _step(ran, "reach_out")
     try:
         reached = reach_out.step(engine, writer, clock())
     finally:
@@ -567,7 +592,7 @@ def _run(
 
     # 8a. This month's standing for her site, counted from her tab after today's logging and the plan read above
     # (services/site_copy.py). Her tab out of reach is counted and changes nothing, and the run goes on
-    counts["step_site_copy"] = 1
+    _step(ran, "site_copy")
     try:
         counts.update(site_copy.step(engine, writer.tab, plan, clock(), ran.job_id))
     finally:
@@ -604,7 +629,7 @@ def _remember(ran: Ran, engine: Engine, clock: Clock) -> None:
     counts = ran.counts
     if ran.memory is None:
         return
-    counts["step_memory"] = 1
+    _step(ran, "memory")
     index = ran.memory
     book = Notes(engine)
     try:
@@ -629,7 +654,7 @@ def _dream(ran, engine, clock, started_by, settings, lease, dreamer) -> int:
     counts = ran.counts
     if not settings.dream or ran.outcome != "done":
         return 0
-    counts["step_dream"] = 1
+    _step(ran, "dream")
     now = clock()
     day_start = datetime.combine(now.astimezone(MANILA).date(), time(0), MANILA)
     room = (
@@ -702,7 +727,7 @@ def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, l
     counts, diary = ran.counts, Diary(engine)
     if looker is None or not settings.look_ahead or ran.planner is None:
         return 0
-    counts["step_look_ahead"] = 1
+    _step(ran, "look_ahead")
     now = clock()
     day_start = datetime.combine(now.astimezone(MANILA).date(), time(0), MANILA)
     try:
@@ -848,18 +873,24 @@ def main(argv: list[str] | None = None) -> int:
     def from_file(kind, name):
         return kind(_env_file=None, **given[name]) if name in given else kind()
 
+    # Every gateway the run calls through writes a diary line for each call (services/trace.py)
+    trace = Tracer(engine)
     mail_settings, sheet_settings = from_file(MailSettings, "mail"), from_file(SheetSettings, "sheets")
-    rehearsals = Rehearsals(from_file(RehearsalSettings, "rehearsal"), ledger=path.parent / "forks")
+    run, post = trace.sprites(run_here, post_here)
+    rehearsals = Rehearsals(
+        from_file(RehearsalSettings, "rehearsal"), run, post, ledger=path.parent / "forks"
+    )
     wake_settings = from_file(WakeSettings, "wake")
     memory_settings = from_file(MemorySettings, "memory") if "memory" in given else None
     ran = wake(
         path, engine,
-        lambda: MailReader(mail_settings, sprite_gateway(mail_settings)),
-        LogWriter(sheet_settings, sprite_gateway(sheet_settings)),
+        lambda: MailReader(mail_settings, trace.composio(sprite_gateway(mail_settings))),
+        LogWriter(sheet_settings, trace.composio(sprite_gateway(sheet_settings))),
         fork_reader(rehearsals, wake_settings.task_dollars), lambda: datetime.now(UTC), args.by, wake_settings,
         rehearsals, fork_looker(rehearsals, wake_settings.task_dollars),
         fork_mapper(rehearsals, wake_settings.task_dollars),
-        None if memory_settings is None else lambda: Memory(memory_settings, memory_gateway(memory_settings)),
+        None if memory_settings is None
+        else lambda: Memory(memory_settings, trace.pinecone(memory_gateway(memory_settings))),
         dreaming.fork_dreamer(rehearsals, wake_settings.dream_dollars),
     )  # fmt: skip
     print(ran.job_id, ran.outcome, json.dumps(dict(ran.counts), sort_keys=True))

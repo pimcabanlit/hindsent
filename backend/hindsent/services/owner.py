@@ -17,7 +17,9 @@ Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app
     GET  /checkins              her questions waiting, each by its ID (#c_...), with a form to answer it
     POST /checkins/answer       the owner's reason for a correction she asked about, or none: the question is cleared
     POST /checkins/nothing      clears a nudge or a follow-up: nothing to add
-    GET  /diary                 every line of her diary, newest first, by Manila day, in counts (?page=N)
+    GET  /diary                 every line of her diary, newest first, by Manila day, in counts (?page=N), a run's
+                                steps and calls aside
+    GET  /diary/run             one run, step by step: every line of its job in the order written (?job=ID)
 
 A change comes only from her own page (safety promise 17): the site's own `Origin`, `Sec-Fetch-Site: same-origin` when
 the browser sends it, and a one-time form token that the page carried (`FormTokens`). The memory pages send their
@@ -62,10 +64,12 @@ from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import (
+    DETAIL,
     Briefs,
     Checkins,
     Clash,
     Diary,
+    DiaryLine,
     FormTokens,
     Looks,
     MemoryPage,
@@ -110,6 +114,7 @@ BODY_MAX = 4096
 FORM_MAX = 512  # a memory form: a token, one or two note IDs and a choice
 PER_PAGE = 100
 NOTE_ID = re.compile(r"n_[0-9a-f]{24}")
+JOB_ID = re.compile(r"[A-Za-z0-9_.:!#-]{1,80}")  # as a diary line's job
 CHECKIN_ID = re.compile(r"c_[0-9a-f]{20}")
 ANSWER_MAX = 1024  # a token, a question's ID and a reason of WHY_MAX characters, each sent as up to 9 bytes
 TITLES_FROM = 14  # days of notes looked back through for a follow-up's planner entry
@@ -595,36 +600,57 @@ def coming_page(looks: Looks) -> bytes:
 DIARY_PAGE = 100  # lines a page
 
 
+def _diary_item(line: DiaryLine, follow: bool = False, in_run: bool = False) -> str:
+    """One diary line: its time, what it was, what started it and how it ended, a summary, its cost and every count.
+    `follow` links a run to its own page, where its steps can be followed. `in_run` leaves out what started a step or
+    a call, which the run's own line says."""
+    at = _manila(line.at)
+    event = fleur.DIARY_EVENTS.get(line.event, line.event)
+    calls = fleur.DIARY_CALL_OUTCOMES if line.event in DETAIL else {}
+    outcome = calls.get(line.outcome) or fleur.DIARY_OUTCOMES.get(line.outcome, line.outcome)
+    started = fleur.DIARY_STARTED.get(line.started_by, line.started_by)
+    if in_run and line.event in DETAIL:
+        head = f"{fleur.clock(at.hour, at.minute)} · {event}: {outcome}."
+    else:
+        head = f"{fleur.clock(at.hour, at.minute)} · {event}, {started}: {outcome}."
+    summary = fleur.diary_summary(line.event, line.counts)
+    parts = [f'<p class="text">{html.escape(head)}</p>']
+    if summary:
+        parts.append(f'<p class="meta">{html.escape(summary)}</p>')
+    if line.cost or line.tokens_in or line.tokens_out:
+        parts.append(
+            f'<p class="meta">{html.escape(fleur.diary_cost(line.cost, line.tokens_in, line.tokens_out))}</p>'
+        )
+    if follow and line.job_id:
+        link = f"/diary/run?{urlencode({'job': line.job_id})}"
+        parts.append(
+            f'<p class="meta"><a href="{html.escape(link)}">{html.escape(fleur.DIARY_FOLLOW)}</a></p>'
+        )
+    if line.counts:
+        rows = "".join(f"<dt>{html.escape(k)}</dt><dd>{v:,}</dd>" for k, v in sorted(line.counts.items()))
+        parts.append(
+            f"<details><summary>{html.escape(fleur.DIARY_COUNTS)}</summary><dl>{rows}</dl></details>"
+        )
+    return f"<li>{''.join(parts)}</li>"
+
+
 def diary_page(diary: Diary, page: int) -> bytes | None:
-    """One page of the diary, or None past its last."""
-    total = diary.count()
+    """One page of the diary, or None past its last. A run's steps and calls are on its own page (`diary_run`)."""
+    total = diary.count(details=False)
     pages = max(1, -(-total // DIARY_PAGE))
     if page > pages:
         return None
     out = [f"<section><p>{html.escape(fleur.DIARY_INTRO if total else fleur.DIARY_EMPTY)}</p></section>"]
+    lines = diary.recent(DIARY_PAGE, (page - 1) * DIARY_PAGE, details=False)
+    followed = diary.jobs_with_details(
+        [line.job_id for line in lines if line.event == "wake_up" and line.job_id]
+    )
     days: list[tuple[date, list[str]]] = []
-    for line in diary.recent(DIARY_PAGE, (page - 1) * DIARY_PAGE):
+    for line in lines:
         at = _manila(line.at)
         if not days or days[-1][0] != at.date():
             days.append((at.date(), []))
-        event = fleur.DIARY_EVENTS.get(line.event, line.event)
-        outcome = fleur.DIARY_OUTCOMES.get(line.outcome, line.outcome)
-        started = fleur.DIARY_STARTED.get(line.started_by, line.started_by)
-        head = f"{fleur.clock(at.hour, at.minute)} · {event}, {started}: {outcome}."
-        summary = fleur.diary_summary(line.event, line.counts)
-        parts = [f'<p class="text">{html.escape(head)}</p>']
-        if summary:
-            parts.append(f'<p class="meta">{html.escape(summary)}</p>')
-        if line.cost or line.tokens_in or line.tokens_out:
-            parts.append(
-                f'<p class="meta">{html.escape(fleur.diary_cost(line.cost, line.tokens_in, line.tokens_out))}</p>'
-            )
-        if line.counts:
-            rows = "".join(f"<dt>{html.escape(k)}</dt><dd>{v:,}</dd>" for k, v in sorted(line.counts.items()))
-            parts.append(
-                f"<details><summary>{html.escape(fleur.DIARY_COUNTS)}</summary><dl>{rows}</dl></details>"
-            )
-        days[-1][1].append(f"<li>{''.join(parts)}</li>")
+        days[-1][1].append(_diary_item(line, line.event == "wake_up" and line.job_id in followed))
     for i, (day, items) in enumerate(days):
         out.append(
             f'<section aria-labelledby="d{i}"><h2 id="d{i}">{day:%A}, {fleur.day(day)}</h2>'
@@ -639,6 +665,21 @@ def diary_page(diary: Diary, page: int) -> bytes | None:
             links.append(f'<a href="/diary?page={page + 1}">Older</a>')
         out.append(f'<nav class="pages" aria-label="Pages of my diary">{"".join(links)}</nav>')
     return _shell(fleur.DIARY_TITLE, "".join(out), fleur.DIARY_TAG, "/diary")
+
+
+def diary_run(diary: Diary, job_id: str) -> bytes | None:
+    """Every line of one run in the order it was written, or None when it has none (build plan, Phase 7, task 1)."""
+    lines = diary.of_job(job_id)
+    if not lines:
+        return None
+    first = _manila(lines[0].at)
+    body = (
+        f"<section><p>{html.escape(fleur.DIARY_RUN_INTRO)}</p>"
+        f'<p class="meta"><a href="/diary">{html.escape(fleur.DIARY_BACK)}</a></p></section>'
+        f'<section aria-labelledby="r0"><h2 id="r0">{first:%A}, {fleur.day(first.date())}</h2>'
+        f'<ol class="notes">{"".join(_diary_item(line, in_run=True) for line in lines)}</ol></section>'
+    )
+    return _shell(fleur.DIARY_RUN_TITLE, body, fleur.DIARY_RUN_TAG, "/diary")
 
 
 def memory_form(raw: bytes, names: tuple[str, ...]) -> dict[str, str]:
@@ -889,6 +930,17 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         if not a_page(request):
             return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
         body = diary_page(diary, number)
+        if body is None:
+            return answer(b"not found", "text/plain", status=404)
+        return memory_answer(body)
+
+    @api.get("/diary/run")
+    def diary_of_a_run(request: Request, job: str = "") -> Response:
+        if not JOB_ID.fullmatch(job):
+            return answer(b"not found", "text/plain", status=404)
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
+        body = diary_run(diary, job)
         if body is None:
             return answer(b"not found", "text/plain", status=404)
         return memory_answer(body)

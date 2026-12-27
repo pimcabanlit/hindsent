@@ -50,7 +50,9 @@ settles a clash, behind the site's cross-site check (`MemoryPage` and `FormToken
 budget page on that site, the month as her daily run counted it from the sheet (`services/site_copy.py`, `Standings` in
 the owner repository), and her Chrome add-on (`extension/`), which shows the site's `/panel` page in Chrome's side
 panel and her 8 AM note as a notification, and only ever reads, and her questions page, where the owner answers her
-(`/checkins`), her diary (`/diary`), every line of her trace in counts, and what's coming (`/coming`), her last
+(`/checkins`), her diary (`/diary`), every line of her trace in counts, with each run step by step
+(`/diary/run`) from her trace of every step, tool call, call to Claude and check-in (`services/trace.py`, with its
+scan of the diary), and what's coming (`/coming`), her last
 look-ahead kept for her site by `services/site_copy.py`, are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
@@ -269,7 +271,8 @@ python -m hindsent.services.note send               # on the main Sprite only, a
                                                    # show prints it; add-phone FILE signs up a phone from a push address file
 uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page, its push sign-up,
                                                    # its off switch, the memory page (/memory), the budget page (/budget),
-                                                   # her questions (/checkins), her diary (/diary) and what's coming (/coming).
+                                                   # her questions (/checkins), her diary (/diary, a run at /diary/run)
+                                                   # and what's coming (/coming).
                                                    # HINDSENT_OWNER_SITE names its address; on the main Sprite it is fleur-owner
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 python -m hindsent.services.rehearsal look-ahead F  # on the rehearsal Sprite only: her look-ahead on a slice file, through the model module
@@ -279,6 +282,9 @@ python -m hindsent.services.rehearsal keep F        # on the rehearsal Sprite on
 python -m hindsent.services.rehearsal read F        # on the rehearsal Sprite only: her reading of up to 20 receipts, from a task file
 python -m hindsent.services.rehearsal map F         # on the rehearsal Sprite only: her map of a budget sheet, from the tabs she is shown
 python -m hindsent.services.rehearsal dream F       # on the rehearsal Sprite only: which of the notes she is shown repeat, clash or look old
+python -m hindsent.services.trace scan              # on the main Sprite only: every diary line against its shape and the
+                                                   # owner's words in owner.db, as counts and line IDs; show JOB_ID
+                                                   # prints one run's lines in order
 python -m hindsent.services.memory --settings F seed  # on the main Sprite only: the planner's entries as notes, then a sync;
                                                    # sync puts the index in step with the notes, rebuild makes it again
                                                    # from them, search NAMESPACE TEXT gives note IDs; status counts notes

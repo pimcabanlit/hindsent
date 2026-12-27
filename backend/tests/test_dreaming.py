@@ -501,7 +501,7 @@ class InTheDailyRun(WithMemory):
         self.assertTrue({self.ids["GRAB*PH"][0], self.ids["Shopee PH"][0]} <= set(self.index.spaces["owner"]))
         self.assertEqual(ran.counts["memory_deleted"], len(gone))
         # the diary: her task and a dream line under the run's job, then the run's own line
-        lines = [d for d in reversed(Diary(self.engine).recent(20)) if d.job_id == ran.job_id]
+        lines = [d for d in reversed(Diary(self.engine).recent(20, details=False)) if d.job_id == ran.job_id]
         self.assertEqual(
             [(d.event, d.outcome) for d in lines], [("task", "done"), ("dream", "done"), ("wake_up", "done")]
         )

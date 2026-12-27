@@ -38,7 +38,7 @@ the tests that still hold are kept below.
 | 24 | **A cell she writes can't run as a formula** | Code: every write is sent as raw text | Log a shop named `=1+1` | **Passed on Dec 26:** it stayed text (build plan, spike 12) |
 | 25 | **She gives no financial advice** | Code: her words are templates, and no template recommends an investment | Ask her where to invest. She declines in a fixed line | No |
 | 26 | **She doesn't flood you** | Code: one daily note at 8 AM, one nudge after quiet days, and answers to what you ask. Nothing else unasked | Plant a week of activity. Count the notifications | No |
-| 27 | **Her own follow-ups have a cap** | Code: a limit a day, never more often than hourly | Ask her to book more than the cap | No |
+| 27 | **Her own follow-ups have a cap** | Code: a limit a day, each run at the daily run | Ask her to book more than the cap | No |
 
 ## When something fails
 

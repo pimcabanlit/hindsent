@@ -63,9 +63,9 @@ Docs are the source of truth. A change that makes one untrue updates it in the s
    owner about spending that never reaches email.
 3. **Plan.** A change to the budget or the plan is a proposal. The owner approves that exact change, and plain code with
    no AI in it applies it, with an undo.
-4. **Stay on the job.** The main Sprite is her permanent home. She wakes every hour, tidies her memory each night, sends a
-   note at 8 AM each day, books her own follow-ups and reaches out after quiet days. On her own she may only log, ask and
-   remember, never change the plan.
+4. **Stay on the job.** The main Sprite is her permanent home. She wakes once a day, before the 8 AM note (Pim's choice,
+   Dec 27): she logs the receipts since the last run, tidies her memory, runs the follow-ups she booked and reaches out
+   after quiet days, then sends the note. On her own she may only log, ask and remember, never change the plan.
 5. **Prove it.** The practice test runs her on past months of invented data and counts with plain code what she missed,
    logged twice, logged wrong or left unbudgeted, then again on a period she hasn't seen.
 

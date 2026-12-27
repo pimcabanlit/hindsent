@@ -20,7 +20,7 @@ What that means here:
 - A fork of the main Sprite would carry the `ct-main` label, and so the mail connector. Rehearsals fork from their own
   starting Sprite, which never had mail access.
 - Lock down the starting Sprite's network before the first fork.
-- The hourly automation belongs on the main Sprite only.
+- The daily automation belongs on the main Sprite only.
 
 Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/internal-network.mdx`.
 
@@ -120,7 +120,7 @@ Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
 - Each automation has its own time zone, such as `Asia/Manila`, which can't be changed later. Times in answers are UTC.
   Tested Dec 26: one set for 22:59 Manila was listed as 14:59 UTC and fired on the minute, from sleep.
 - Making an automation needs a token, and no Sprite holds one: from the main Sprite the API answered 401 (tested Dec 26).
-  So Fleur books her follow-ups in her own table, and the hourly wake-up runs the ones that are due.
+  So Fleur books her follow-ups in her own table, and the daily run runs the ones that are due.
 
 Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
 

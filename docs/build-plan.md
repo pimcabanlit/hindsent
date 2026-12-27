@@ -626,7 +626,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 4. **The memory page.** Every note, where it came from, and a button to forget it, which removes it from Pinecone too.
    *Learns, Governed.* Done when: a forgotten note no longer comes back in a search.
    **Status:** in code and tests on Dec 27 (`/memory` in `services/owner.py`, with `MemoryPage` and `FormTokens` in
-   the repository and `form_tokens` and `memory_choices` in `owner.db`); live on the main Sprite once Pim deploys it.
+   the repository and `form_tokens` and `memory_choices` in `owner.db`); live on the main Sprite since Dec 27, deployed
+   at main's `106ad77` with `owner.db` migrated to 0012 (a copy from before is `owner.before-0012.db`).
    The page shows every kept note as its own sentence, where it came from, when it was made and last used, the
    repeats folded into it and whether it looks old, and the clashes to settle at the top. Forget asks once more, then
    the note is out of use at once and out of Pinecone at the next sync, by ID; settling keeps the note set aside or
@@ -642,7 +643,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    gone; settling did the same; a form on another site carrying a real token was refused (403); the same token sent
    again from her own page was refused; a frame on another site was blocked; and a form on a page with no referrer
    sent `Origin: null`, which is why the memory pages send theirs to the site only. Corrections' `line_amount` notes
-   show by their own sentence, under "Budget lines you changed".
+   show by their own sentence, under "Budget lines you changed". **Live on Dec 27,** on invented notes in the main
+   Sprite's `owner.db`, signed in through Fly in Pim's Chrome: Forget it and then settling a clash from her page each
+   worked and were recorded in `memory_choices`. A form on example.com posting to `/memory/forget` was sent to Fly's
+   sign-in instead, because Chrome didn't send Fly's sign-in with another site's POST, so the request never reached
+   the page and the note stayed. Sent to the site on the Sprite itself, with no Fly sign-in in front, another
+   site's origin, a cross-site fetch with the site's own origin, `Origin: null`, and a GET of `/memory` as an image
+   were each refused (403). The invented notes are forgotten, and stay in `owner.db` as forgotten.
 5. **Proof that she learns.** The practice test (Phase 7, task 2) before and after learning, then once on a period she
    hasn't seen, with her notes frozen first. *Learns, Observed.*
    Done when: the results are written up, whatever they show. If learning doesn't help, say so.

@@ -663,8 +663,15 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    her logging, counts the month's standing from her tab and the plan (`services/site_copy.py`) and keeps it in
    owner.db (`month_standing`, `budget_lines`, migration 0013), since her site reads nothing else; the page shows each
    line, what was spent and what is left, the spending on no line, the pay, and when it was counted, with earlier months
-   by `?month=`. Tested on invented rows (`test_budget_page.py`, `test_wake.py`); not yet on the main Sprite. Still to
-   come: check-ins to answer, the diary, what's coming, approvals (shown as waiting until Phase 8, task 3), and the
+   by `?month=`. Tested on invented rows (`test_budget_page.py`, `test_wake.py`); not yet on the main Sprite. **Her
+   questions** (`/checkins`) are in code: each waiting question in the note's words, by its ID for a tap to open
+   (`#c_...`), a reason (or none) for a correction's question and "Nothing to add" for a nudge or a follow-up, behind the
+   same cross-site check as the memory page; an answer clears it everywhere (task 5's done-when, for the website). An
+   amount as an answer is, for now, a row on her tab; logging it from the page needs the worker. **Her diary**
+   (`/diary`) is in code: every line of the diary table by Manila day, newest first, 100 a page, each with what started
+   it, its outcome, its counts in a sentence, its cost and tokens, and every count folded away, so one wake-up can be
+   followed step by step (Phase 7, task 2's done-when, for the owner); it shows counts and IDs only, never content.
+   Still to come: what's coming, approvals (shown as waiting until Phase 8, task 3), and the
    judges' pages (after Phase 7, task 2). Every owner page is behind Fly's sign-in; the live test that each refuses a
    visitor comes with the last of them.
 2. **The Chrome add-on.** Fleur in the side panel beside your sheet or any page, and the 8 AM notification. It asks for
@@ -702,6 +709,19 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    her website's pages exist (task 1), and the off switch tried on Pim's iPhone.
 4. **Inside the tools you already use.** Her log is a tab in your budget sheet. Done when: it shows on a phone without
    the add-on. Her email is read-only (Pim, Dec 27), so she puts no label on a receipt she logged.
+   **Status:** built on Dec 27; Pim's look on a phone is to come. She gives her tab its look herself, through three
+   formatting calls added to Fly's Sheets list with Pim's yes (Pim first tapped "by hand" and said it should be the other
+   option): the heading and the Date and Shop stay on screen as the owner scrolls (204 of a phone's 360 to 430 pixels),
+   the heading is bold, widths fit (84 to 150 pixels, 802 for all eight), dates show as 2026-11-20 and amounts as
+   1,234.50 (`logbook.LOOK`). Her columns, heading and values are unchanged: she still writes raw and reads unformatted.
+   `logbook dress` reads the look (sizes and formats of rows 1 and 2, no value), sets only the parts it lacks, each
+   with its own call naming her tab, and reads it again; a part still missing is an error. `logbook look` only reads.
+   Live on Andi's budget sheet: it set the widths and amounts in 12 calls (the heading and frozen columns were set while
+   trying the calls), the next look found nothing missing, and every tab's values and settings were the same before
+   and after; Fly still refused the calls outside its list (`safety.md`, Google Sheets). `test_logbook.py` (PhoneLook)
+   covers a new tab, a dressed one, only what's missing, the owner's own formats, each call's arguments, a look that
+   doesn't take, the calls left and the answers refused. Not yet in the daily run: a new owner's tab is dressed by
+   running `logbook dress` once, and checking it each morning costs one call, for the run to add later.
 5. **One state, every surface.** A check-in started in a notification can be answered on the website, the iPhone or the
    panel. Done when: answering in one place clears it everywhere.
 6. **A second person** (only if Pim says yes to open decision 2). One shared budget line, their own sign-in, their own

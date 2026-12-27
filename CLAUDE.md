@@ -49,7 +49,8 @@ her words in `fleur.py`, sent by `services/note.py` through `infrastructure/push
 settles a clash, behind the site's cross-site check (`MemoryPage` and `FormTokens` in the owner repository), and her
 budget page on that site, the month as her daily run counted it from the sheet (`services/site_copy.py`, `Standings` in
 the owner repository), and her Chrome add-on (`extension/`), which shows the site's `/panel` page in Chrome's side
-panel and her 8 AM note as a notification, and only ever reads, are new, written for Fleur.
+panel and her 8 AM note as a notification, and only ever reads, and her questions page, where the owner answers her
+(`/checkins`), and her diary (`/diary`), every line of her trace in counts, are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -110,8 +111,8 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
   is ever forked.
 - **No money moves, and nothing is sent or deleted forever (S19).** She has no tool that pays, transfers, cancels or
   sends email. Each connector's *allowed* list holds only the calls we use: Gmail reads, and never changes an email (Pim,
-  Dec 27; the demo account can also be given invented mail), Sheets reads and writes to her own rows, Pinecone her one
-  index, which Fly won't let anyone delete. Every write has a recorded way back, apart from invented demo mail, which
+  Dec 27; the demo account can also be given invented mail), Sheets reads, writes to her own rows and sets her own
+  tab's look, Pinecone her one index, which Fly won't let anyone delete. Every write has a recorded way back, apart from invented demo mail, which
   her code can add and not remove (its IDs are kept in `loaded.json`).
 - **Only the approved change is applied.** It is fingerprinted at approval, and any change cancels it. What she does
   without asking is log an expense to her own tab (with an undo), ask a question and keep a note.
@@ -252,7 +253,8 @@ python -m practice.fleur.make --out DIR            # writes set A's key, planner
 python -m practice.fleur.check DIR                 # checks that key and its mail: every trap in every period, no real address
 python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
 python -m hindsent.services.logbook writes         # on the main Sprite only: her latest writes to her tab; finish settles one a crash
-                                                   # left open; undo ID clears the rows of one that still hold what she wrote
+                                                   # left open; undo ID clears the rows of one that still hold what she wrote;
+                                                   # look says what her tab lacks of its look for a phone, dress sets it
 python -m hindsent.services.wake --settings F run   # on the main Sprite only: her daily run, as the 7:00 automation starts it
                                                    # (--by automation); start --from TIME sets where her reading of mail
                                                    # starts, before any mail is handled; status prints the cursor and last run.
@@ -265,7 +267,8 @@ python -m hindsent.services.reach_out              # on the main Sprite only: re
 python -m hindsent.services.note send               # on the main Sprite only, as root (note.sh): today's note to each phone, once.
                                                    # show prints it; add-phone FILE signs up a phone from a push address file
 uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page, its push sign-up,
-                                                   # its off switch, the memory page (/memory) and the budget page (/budget).
+                                                   # its off switch, the memory page (/memory), the budget page (/budget)
+                                                   # and her questions (/checkins).
                                                    # HINDSENT_OWNER_SITE names its address; on the main Sprite it is fleur-owner
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 python -m hindsent.services.rehearsal look-ahead F  # on the rehearsal Sprite only: her look-ahead on a slice file, through the model module

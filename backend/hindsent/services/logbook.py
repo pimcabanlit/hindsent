@@ -13,6 +13,11 @@ and Approve, apply, undo). Run on the main Sprite only.
   read back empty. A row the owner changed since is left as it is, and counted. Undoing twice changes nothing more,
   and an undo stopped halfway finishes the next time.
 
+- **Look.** Her tab's look on a phone (`logbook.LOOK`, Phase 6, task 4): `dress` reads it, sets only the parts it
+  lacks, and reads it again; a part still missing after that is an error. It never touches a value, so it has no undo
+  of its own: what it set is a frozen heading, widths and number formats on her tab, which the owner can change back
+  in Sheets, and Sheets' version history holds the look before.
+
 She never moves, deletes or inserts a row, so a row number she saved stays the row she wrote. A row cleared in the
 middle stays empty: the next write goes after the last row that holds anything. What this prints is counts and IDs.
 - **One job at a time.** `held` locks her log for a job, and a write sent less than SETTLE_AFTER ago is never called
@@ -36,7 +41,14 @@ from hindsent.domain.logbook import LogRow, fingerprint, is_empty
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Expense, LogWrite, LogWrites
-from hindsent.infrastructure.mail import APPEND_MAX, LogWriter, SheetSettings, TooMuch, sprite_gateway
+from hindsent.infrastructure.mail import (
+    APPEND_MAX,
+    LogWriter,
+    SheetSettings,
+    TooMuch,
+    Unavailable,
+    sprite_gateway,
+)
 
 # A write sent this recently may still be on its way to the sheet, so empty rows don't yet mean it left nothing. Far
 # longer than the mail module's tries and waits for one call (3 tries of 60 seconds at most, and the waits between)
@@ -86,6 +98,24 @@ class Undone:
     empty: int  # rows that were empty already
     kept: int  # rows the owner changed since, left as they are
     again: bool = False  # the write was undone before: nothing more to do
+
+
+@dataclass(frozen=True)
+class Dressed:
+    set: tuple[str, ...]  # the parts of her look she set now, from logbook.LOOK_PARTS
+    calls: int
+
+
+def dress(writer: LogWriter) -> Dressed:
+    """Gives her tab its look for a phone, part by part, and checks it took. Nothing to set costs one call."""
+    before = writer.calls
+    lacking = logbook.missing(writer.look())
+    if lacking:
+        writer.dress(lacking)
+        still = logbook.missing(writer.look())
+        if still:
+            raise Unavailable(f"her tab still lacks {len(still)} parts of its look after they were set")
+    return Dressed(lacking, writer.calls - before)
 
 
 def write(rows: Sequence[LogRow], writer: LogWriter, book: LogWrites, now: datetime) -> Written:
@@ -177,6 +207,8 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("writes", help="her latest writes: ID, place, rows, state and rows kept")
     commands.add_parser("finish", help="settles any write a crash left open")
+    commands.add_parser("look", help="the parts of her tab's look for a phone that it lacks; changes nothing")
+    commands.add_parser("dress", help="gives her tab the parts of its look it lacks, and checks them")
     one = commands.add_parser("undo", help="clears the rows of one write that still hold what she wrote")
     one.add_argument("write_id")
     args = parser.parse_args()
@@ -193,9 +225,16 @@ def main() -> None:
         else SheetSettings()
     )
     writer = LogWriter(settings, sprite_gateway(settings))
+    if args.command == "look":
+        lacking = logbook.missing(writer.look())
+        print(f"lacks: {', '.join(lacking) or 'nothing'}, {writer.calls} calls")
+        return
     with held(path):
         now = datetime.now(UTC)
-        if args.command == "finish":
+        if args.command == "dress":
+            dressed = dress(writer)
+            print(f"set: {', '.join(dressed.set) or 'nothing'}, {dressed.calls} calls")
+        elif args.command == "finish":
             result = finish(writer, book, now)
             print(f"{len(result.done)} done, {len(result.not_written)} not written, {writer.calls} calls")
         else:

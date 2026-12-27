@@ -81,10 +81,14 @@ strict, the home folder read-only apart from `data/owner/`, no capabilities, and
 or `settings.json`. So far it serves `/note.json` for the add-on, her page for the iPhone (`/`, `/iphone`) with its
 helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's: the
 note and links to her pages, which open in a tab, with no script and no form), `POST /push/subscribe`, `POST
-/push/unsubscribe` (the iPhone's off switch, which deletes that phone's push address), the memory page (`/memory`)
-and the budget page (`/budget`, the month as the daily run last counted it, with the time it was counted;
-`?month=YYYY-MM` for an earlier one). Her pages share one row of links (`PAGES` in `owner.py`). The layers test keeps
-it from loading the mail, model, sprites, attic or push modules.
+/push/unsubscribe` (the iPhone's off switch, which deletes that phone's push address), the memory page (`/memory`),
+the budget page (`/budget`, the month as the daily run last
+counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one), her questions (`/checkins`, each
+waiting question by its check-in ID, `#c_...`, answered there: a reason for a correction through
+`services/corrections.answer`, or "Nothing to add" for a nudge or a follow-up) and her diary (`/diary`, every line of
+the diary table by Manila day, newest first, 100 a page by `?page=N`: what started each, its outcome, a summary of
+its counts, its cost and tokens, and every count folded away; never content). Her pages share one row of links
+(`PAGES` in `owner.py`). The layers test keeps it from loading the mail, model, sprites, attic or push modules.
 
 ## Where the AI thinks
 
@@ -235,7 +239,7 @@ extension/        the Chrome add-on: a settings file, the side panel (her /panel
 - `mail.py`, `memory.py`, `model.py` and `sprites.py` each have a recorded version for tests. **The whole app runs
   without any account.**
 - **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
-  and nothing else: her email is read-only, Pim, Dec 27), `SheetReader` (reads ranges of the budget and the planner named in the settings), `LogWriter` (appends to her log tab and clears its own rows,
+  and nothing else: her email is read-only, Pim, Dec 27), `SheetReader` (reads ranges of the budget and the planner named in the settings), `LogWriter` (appends to her log tab and clears its own rows, gives that tab its look for a phone,
   nothing else: rows 2 and down, columns A to H, only after her tab was read with her heading), `ChangeApplier` (writes the cells of an approved change, for `apply` only) and `DemoLoader` (adds
   invented data, for the demo account only: text only, and every @ in any header or text followed by a reserved
   domain). Each first checks that the connected account is the one in the settings. Sheets has no call on the
@@ -576,7 +580,10 @@ anyone send that phone a note, so neither is logged.
 ### Check-ins
 
 A question is a row in `checkins` with what it is about and when to ask. It shows in the 8 AM note, the side panel and
-the website, and an answer in any one clears it everywhere. An answer becomes an expense or a note in fixed fields. After
+the website, and an answer in any one clears it everywhere. An answer becomes an expense or a note in fixed fields.
+On her questions page (`/checkins`, since Dec 27) a correction's question takes a reason or none, and a nudge or a
+follow-up takes "Nothing to add", which clears it as `nothing`; an amount is, for now, a row the owner adds to her
+tab, which the next run counts. An answer as an expense, logged by the worker, is still to come. After
 the agreed quiet days with no sheet change and no answer, she adds one nudge, a check-in of kind `nudge` about
 nothing. One quiet stretch gets one; a change or an answer drops a nudge still waiting and starts the count again.
 Nothing else is sent unasked.
@@ -601,7 +608,7 @@ What the owner changes is how she learns (build plan, Phase 5, task 2; `domain/c
 3. **Notes at once, then why.** The notes are made without a reason, so the next receipt has them. Each
    correction gets one question, a check-in of kind `ask_why_row` or `ask_why_line` about it, which the 8 AM note
    counts and its page shows with the shop or line quoted; at most three wait, and one a shop or line. The owner's
-   answer (`corrections answer`, and the website with Phase 6) adds the reason to the same notes and clears the
+   answer (`corrections answer`, or her questions page, `/checkins`) adds the reason to the same notes and clears the
    question; a reason with a code, a password or a long number is refused and changes nothing.
 4. **Read back.** A line is plain code's: after she reads a task, each expense whose shop is, word for word, the shop
    of a kept `shop_line` note goes on that note's line, the newest note first, if the plan still has it
@@ -664,6 +671,7 @@ values, changed only in a PR that says so.
 | Calls to Composio in one job | 500. The one-off load of a practice set into the demo Gmail names its own in its settings file: 600 for set A, whose load and read-back took 504 |
 | Calls to Pinecone in one job | 200 |
 | One write to her tab (`mail.py`) | 200 rows, of 8 cells, 200 characters at most in a cell. It starts only with two calls left, to read it back. Her tab: 20,000 rows, read whole or not at all |
+| Her tab's look (`mail.py`, `services/logbook.py`) | One read of its sizes and formats, rows 1 and 2 only and no value; at most 13 calls to set what it lacks, started only with one more left to read it back. Her tab only, and only the parts in `logbook.LOOK` |
 | Notes in memory | 2,000. A dream retires her own old lessons past 1,800, never the owner's notes |
 | The owner's corrections (`corrections.py`) | 50 rows noted in a run, the rest the next run; 10 budget line changes at once, more is a new plan with no note; 3 of her questions about corrections waiting, and one a shop or line; 3 notes given with one receipt; a reason of 100 characters |
 | A dream (`dreaming.py`) | One task a night, of at most 80 notes (40 new, 5 beside each, 10 that may be old) and $0.50, within the day's $5. Groups of at most 10 notes, 40 repeats and 40 clashes an answer |
@@ -693,7 +701,7 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 - `owner` sits on its own private Fly address. Fly checks the visitor before the request arrives (tested Dec 26).
 - Every request that changes something must also come from our own page (safety promise 17). The push sign-up needs
   the site's own `Origin`, `Sec-Fetch-Site: same-origin` and a JSON body, which a form on another site can't send
-  without asking first. The memory page's forms, the first plain forms, need the site's own `Origin`,
+  without asking first. The memory page's forms, the first plain forms, and the questions page's since, need the site's own `Origin`,
   `Sec-Fetch-Site: same-origin` when the browser sends it, a form body of at most 512 bytes with exactly the fields
   the form has, and a one-time form token (`FormTokens`): 32 random bytes made with each page, kept only as a hash,
   good once and for an hour, at most 100 waiting. Anything else changes nothing and is refused in plain words. The

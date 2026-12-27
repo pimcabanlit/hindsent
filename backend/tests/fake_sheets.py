@@ -12,6 +12,8 @@ from .fake_gmail import FLY_REFUSES, failed, ok
 FLY_ALLOWS = {
     "GOOGLESHEETS_GET_SHEET_NAMES", "GOOGLESHEETS_BATCH_GET", "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND",
     "GOOGLESHEETS_VALUES_UPDATE", "GOOGLESHEETS_CLEAR_VALUES", "GOOGLESHEETS_GET_SPREADSHEET_INFO",
+    # her tab's look on a phone, with Pim's yes on Dec 27 (Phase 6, task 4)
+    "GOOGLESHEETS_UPDATE_SHEET_PROPERTIES", "GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES", "GOOGLESHEETS_FORMAT_CELL",
 }  # fmt: skip
 BUDGET = "1BudgetInventedAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 PLANNER = "1PlannerInventedAAAAAAAAAAAAAAAAAAAAAAAAAA"
@@ -55,6 +57,18 @@ class FakeSheets:
         self.on_append = None  # called with the rows as they are stored, to change them as Sheets would
         self.append_lands = 0  # rows to move an append down by, as if Sheets found another table
         self.silent_after: set[str] = set()  # carry out the action, then give no answer
+        # each tab's look, as a new tab has it: nothing frozen, 26 columns of 100 pixels, no format. Formats are kept
+        # by (tab, row from 0, column from 0). The IDs are like the demo sheet's, with her tab's last
+        self.ids = {
+            "Budget": 0,
+            "Recurring Allocations": 1021605168,
+            "Spent by month": 765328702,
+            "Fleur": 1933385192,
+        }
+        self.frozen = {t: (0, 0) for t in self.ids}
+        self.widths = {t: [100] * 26 for t in self.ids}
+        self.formats: dict[tuple[str, int, int], dict] = {}
+        self.ignores: set[str] = set()  # actions that answer as if done, and change nothing
 
     def send(self, action, body):
         body = json.loads(body)
@@ -201,6 +215,30 @@ class FakeSheets:
         book = self.book(a.get("spreadsheet_id"))
         if book is None:
             return failed(404, "Spreadsheet not found (ID: ...)")
+        if "columnMetadata" in a.get("fields", ""):  # a tab's look, as it came back on Dec 27
+            sheets = []
+            for text in a["ranges"]:
+                got = self.place(text, book)
+                if got is None:
+                    return failed(400, f"Unable to parse range: {text}")
+                tab, c1, r1, c2, r2 = got
+                rows, frozen = [], self.frozen[tab]
+                for r in range(r1 - 1, r2):
+                    cells = [{"userEnteredFormat": self.formats[(tab, r, c)]} if (tab, r, c) in self.formats else {}
+                             for c in range(c1, c2 + 1)]  # fmt: skip
+                    while cells and not cells[-1]:
+                        cells.pop()
+                    rows.append({"values": cells} if cells else {})
+                while rows and not rows[-1]:
+                    rows.pop()
+                grid = {"columnCount": 26, "rowCount": self.grid_rows}
+                grid.update({k: v for k, v in zip(("frozenRowCount", "frozenColumnCount"), frozen) if v})
+                sheets.append({
+                    "properties": {"sheetId": self.ids[tab], "title": tab, "gridProperties": grid},
+                    "data": [{"columnMetadata": [{"pixelSize": w} for w in self.widths[tab][c1 : c2 + 1]],
+                              "rowData": rows}],
+                })  # fmt: skip
+            return ok({"display_url": "https://docs.google.com/spreadsheets/d/x", "sheets": sheets})
         if not a.get("includeGridData") or "strikethrough" not in a.get("fields", ""):
             return ok(
                 {"spreadsheetId": a["spreadsheet_id"], "sheets": [{"properties": {"title": t}} for t in book]}
@@ -219,3 +257,68 @@ class FakeSheets:
                            "data": [{"rowData": rows}]})  # fmt: skip
         # as it came back through Fly on Dec 27, beside a link
         return ok({"display_url": "https://docs.google.com/spreadsheets/d/x", "sheets": sheets})
+
+    # Her tab's look, with the argument names that worked through Fly on Dec 27
+
+    def _tab_named(self, a):
+        return a.get("sheet_name") if a.get("sheet_name") in self.ids else None
+
+    def _done(self):
+        return self._answer(
+            {"spreadsheetId": BUDGET, "replies": [{}], "commentUpdateState": "NO_UPDATES_REQUESTED"}
+        )
+
+    def GOOGLESHEETS_UPDATE_SHEET_PROPERTIES(self, a):
+        update = a.get("updateSheetProperties", {})
+        props = update.get("properties", {})
+        tab = next((t for t, i in self.ids.items() if i == props.get("sheetId")), None)
+        if a.get("spreadsheetId") != BUDGET or tab is None:
+            return failed(400, "No grid with id")
+        if "GOOGLESHEETS_UPDATE_SHEET_PROPERTIES" not in self.ignores:
+            grid = props.get("gridProperties", {})
+            for field in update.get("fields", "").split(","):
+                if field == "gridProperties.frozenRowCount":
+                    self.frozen[tab] = (grid.get("frozenRowCount", 0), self.frozen[tab][1])
+                elif field == "gridProperties.frozenColumnCount":
+                    self.frozen[tab] = (self.frozen[tab][0], grid.get("frozenColumnCount", 0))
+                else:
+                    raise AssertionError(f"a field she never sets: {field}")
+        return self._done()
+
+    def GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES(self, a):
+        tab = self._tab_named(a)
+        if a.get("spreadsheet_id") != BUDGET or tab is None or a.get("dimension") != "COLUMNS":
+            return failed(400, "Bad request")
+        assert "hidden_by_user" not in a, "she never hides a column"
+        if "GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES" not in self.ignores:
+            for c in range(a["start_index"], a["end_index"]):
+                self.widths[tab][c] = a["pixel_size"]
+        return self._done()
+
+    def GOOGLESHEETS_FORMAT_CELL(self, a):
+        tab = self._tab_named(a)
+        if a.get("spreadsheet_id") != BUDGET or tab is None:
+            return failed(400, "Bad request")
+        if a["end_row_index"] > self.grid_rows or a["end_column_index"] > 26:
+            return failed(400, "Range exceeds grid limits")
+        style = {k: v for k, v in a.items() if k in ("bold", "number_format_type", "number_format_pattern")}
+        assert set(a) - set(style) == {
+            "spreadsheet_id",
+            "sheet_name",
+            "start_row_index",
+            "end_row_index",
+            "start_column_index",
+            "end_column_index",
+        }, "only the look she sets"
+        if "GOOGLESHEETS_FORMAT_CELL" not in self.ignores:
+            for r in range(a["start_row_index"], a["end_row_index"]):
+                for c in range(a["start_column_index"], a["end_column_index"]):
+                    f = self.formats.setdefault((tab, r, c), {})
+                    if "bold" in style:
+                        f["textFormat"] = {"bold": style["bold"]}
+                    if "number_format_type" in style:
+                        f["numberFormat"] = {
+                            "type": style["number_format_type"],
+                            "pattern": style["number_format_pattern"],
+                        }
+        return self._done()

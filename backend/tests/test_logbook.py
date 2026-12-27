@@ -142,7 +142,8 @@ class SheetPowers(Case):
 
         self.assertEqual(can(SheetReader), {"values", "tabs", "has", "layout"})
         self.assertEqual(
-            can(LogWriter), {"values", "tabs", "has", "layout", "tab", "rows", "append", "clear"}
+            can(LogWriter),
+            {"values", "tabs", "has", "layout", "tab", "rows", "append", "clear", "look", "dress"},
         )
         used = set(re.findall(r"GOOGLESHEETS_[A-Z_]+", inspect.getsource(mail)))
         # applying an approved change (VALUES_UPDATE) is a later task, with a power of its own
@@ -154,6 +155,10 @@ class SheetPowers(Case):
                 "GOOGLESHEETS_BATCH_GET",
                 "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND",
                 "GOOGLESHEETS_CLEAR_VALUES",
+                # her tab's look on a phone (Phase 6, task 4)
+                "GOOGLESHEETS_UPDATE_SHEET_PROPERTIES",
+                "GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES",
+                "GOOGLESHEETS_FORMAT_CELL",
             },
         )
         self.assertLessEqual(used, FLY_ALLOWS)
@@ -502,3 +507,137 @@ class Undoing(Case):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PhoneLook(Case):
+    """Her tab on a phone (build plan, Phase 6, task 4): a heading, the Date and the Shop that stay on screen, widths
+    that fit, a bold heading, and dates and amounts that read as 2026-11-20 and 1,234.50."""
+
+    def other_tabs(self):
+        return {
+            t: (self.sheets.frozen[t], list(self.sheets.widths[t])) for t in self.sheets.ids if t != "Fleur"
+        }
+
+    def test_a_new_tab_lacks_every_part_and_gets_them_all(self):
+        before, values = self.other_tabs(), self.sheets.snapshot()
+        writer = self.writer()
+        self.assertEqual(logbook.missing(writer.look()), logbook.LOOK_PARTS)
+        dressed = book_service.dress(writer)
+        self.assertEqual(dressed.set, logbook.LOOK_PARTS)
+        self.assertEqual(
+            dressed.calls, 1 + 13 + 1
+        )  # read, freeze, 8 widths, heading, dates, 2 amounts, read back
+        self.assertEqual(self.sheets.frozen["Fleur"], (1, 2))
+        self.assertEqual(self.sheets.widths["Fleur"][:8], [84, 120, 150, 84, 64, 84, 120, 96])
+        self.assertEqual(self.sheets.widths["Fleur"][8:], [100] * 18)
+        self.assertTrue(all(self.sheets.formats[("Fleur", 0, c)]["textFormat"]["bold"] for c in range(8)))
+        for c, (kind, pattern) in (
+            (0, logbook.DATE_FORMAT),
+            (3, logbook.AMOUNT_FORMAT),
+            (5, logbook.AMOUNT_FORMAT),
+        ):
+            for r in (1, 999):  # row 2 and the grid's last
+                self.assertEqual(
+                    self.sheets.formats[("Fleur", r, c)]["numberFormat"], {"type": kind, "pattern": pattern}
+                )
+        self.assertNotIn(("Fleur", 1, 1), self.sheets.formats)  # Shop: as the owner had it
+        self.assertEqual(self.other_tabs(), before)  # no other tab's look
+        self.assertFalse(any(t != "Fleur" for t, _, _ in self.sheets.formats))
+        self.assertEqual(self.sheets.snapshot(), values)  # and no value anywhere
+
+    def test_a_dressed_tab_costs_one_read(self):
+        book_service.dress(self.writer())
+        self.sheets.asked.clear()
+        again = book_service.dress(self.writer())
+        self.assertEqual((again.set, again.calls), ((), 1))
+        self.assertEqual(self.sheets.actions(), ["GOOGLESHEETS_GET_SPREADSHEET_INFO"])
+
+    def test_only_what_is_missing_is_set(self):
+        book_service.dress(self.writer())
+        self.sheets.frozen["Fleur"] = (0, 0)  # the owner unfroze it
+        self.sheets.widths["Fleur"][6] = 300  # and widened the Line
+        self.sheets.asked.clear()
+        dressed = book_service.dress(self.writer())
+        self.assertEqual(dressed.set, ("frozen", "widths"))
+        self.assertNotIn("GOOGLESHEETS_FORMAT_CELL", self.sheets.actions())
+
+    def test_the_owners_own_formats_elsewhere_are_kept(self):
+        self.sheets.formats[("Fleur", 1, 2)] = {"numberFormat": {"type": "TEXT", "pattern": "@"}}  # What
+        book_service.dress(self.writer())
+        self.assertEqual(
+            self.sheets.formats[("Fleur", 1, 2)], {"numberFormat": {"type": "TEXT", "pattern": "@"}}
+        )
+
+    def test_each_call_names_her_tab_and_only_her_look(self):
+        book_service.dress(self.writer())
+        for action, a in self.sheets.asked:
+            if action == "GOOGLESHEETS_UPDATE_SHEET_PROPERTIES":
+                self.assertEqual(
+                    a["updateSheetProperties"]["properties"]["sheetId"], self.sheets.ids["Fleur"]
+                )
+                self.assertEqual(
+                    a["updateSheetProperties"]["fields"],
+                    "gridProperties.frozenRowCount,gridProperties.frozenColumnCount",
+                )
+                self.assertEqual(set(a["updateSheetProperties"]["properties"]), {"sheetId", "gridProperties"})
+            elif action in ("GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES", "GOOGLESHEETS_FORMAT_CELL"):
+                self.assertEqual(a["sheet_name"], "Fleur")
+                self.assertNotIn("worksheet_id", a)  # Composio would fall back to a tab by its place
+                self.assertNotIn("sheet_id", a)
+            elif action == "GOOGLESHEETS_GET_SPREADSHEET_INFO":
+                self.assertEqual(a["ranges"], ["Fleur!A1:H2"])
+                self.assertNotIn("effectiveValue", a["fields"])
+                self.assertNotIn("formattedValue", a["fields"])
+                self.assertNotIn("userEnteredValue", a["fields"])
+            else:
+                self.fail(f"a call she doesn't make: {action}")
+
+    def test_a_look_that_doesnt_take_is_an_error(self):
+        self.sheets.ignores = {"GOOGLESHEETS_FORMAT_CELL"}
+        with self.assertRaises(Unavailable):
+            book_service.dress(self.writer())
+
+    def test_it_is_set_only_after_her_tab_was_read_in_this_job(self):
+        with self.assertRaises(WrongSheet):
+            self.writer().dress(["frozen"])
+        self.assertEqual(self.sheets.asked, [])
+
+    def test_only_the_parts_she_knows(self):
+        writer = self.writer()
+        writer.look()
+        for parts in ([], ["frozen", "frozen"], ["hidden"], ["title"]):
+            with self.assertRaises(ValueError):
+                writer.dress(parts)
+        self.assertEqual(self.sheets.actions(), ["GOOGLESHEETS_GET_SPREADSHEET_INFO"])
+
+    def test_it_stops_before_it_starts_without_calls_to_finish(self):
+        writer = self.writer(calls_max=10)
+        writer.look()
+        with self.assertRaises(TooMuch):
+            writer.dress(logbook.LOOK_PARTS)
+        self.assertEqual(len(self.sheets.asked), 1)
+
+    def test_a_dates_and_amounts_reach_a_grid_sheets_grew(self):
+        self.sheets.grid_rows = 1500
+        book_service.dress(self.writer())
+        self.assertIn(("Fleur", 1499, 3), self.sheets.formats)
+        self.assertNotIn(("Fleur", 1500, 3), self.sheets.formats)
+
+    def test_an_answer_that_isnt_her_tab_is_refused(self):
+        for shape in (
+            {"sheets": []},
+            {"sheets": [{"properties": {"title": "Budget", "sheetId": 0, "gridProperties": {"rowCount": 1000}}}]},
+            {"sheets": [{"properties": {"title": "Fleur", "sheetId": 7, "gridProperties": {"rowCount": 1000}},
+                         "data": [{"columnMetadata": [{"pixelSize": 100}] * 3, "rowData": []}]}]},
+            {"sheets": [{"properties": {"title": "Fleur", "sheetId": True, "gridProperties": {"rowCount": 1000}},
+                         "data": [{"columnMetadata": [{"pixelSize": 100}] * 8, "rowData": []}]}]},
+        ):  # fmt: skip
+            self.sheets.next = [ok(shape)]
+            with self.assertRaises((WrongSheet, Unavailable)):
+                self.writer().look()
+
+    def test_her_values_read_the_same_after(self):
+        self.write([row(1), row(2, currency="USD", amount=Decimal("12.50"), pesos=Decimal("731.25"))])
+        before = self.writer().tab()
+        book_service.dress(self.writer())
+        self.assertEqual(self.writer().tab(), before)

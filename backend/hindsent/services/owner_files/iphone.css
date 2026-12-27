@@ -38,6 +38,8 @@ button {
   padding: 10px 14px;
 }
 button:disabled { color: var(--small); background: var(--line); }
+button.quiet { color: var(--ink); background: var(--paper); border: 2px solid var(--ink); }  /* the off switch: not the page's main action */
+[hidden] { display: none !important; }
 button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 #said { min-height: 1.45em; margin: 10px 0 0; }
 .small { font-size: 14px; color: var(--small); }

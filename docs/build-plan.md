@@ -666,6 +666,17 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 3. **The iPhone web app.** Her website with a web app manifest and a service worker, so it can be added to an iPhone's
    Home Screen, and the 8 AM note sent there as a web push. It keeps no data on the phone beyond the page it shows. Done
    when: the note arrives at 8:00 Manila, a tap opens what it's about, and turning notifications off stops them.
+   **Status:** part done on Dec 27. The note arrives at 8:00 Manila (Phase 4, task 5, live on Pim's iPhone). **Off:** her
+   page shows "Turn notifications off" once the phone is set up; a tap sends `POST /push/unsubscribe`, which deletes the
+   phone's push address and keys on her Sprite, and only then does the phone drop its own, so the next 8:00 send has no
+   phone to push to. If her Sprite doesn't answer, nothing changes and the switch stays. Notifications turned off in
+   iOS's Settings do the same the next time her page opens, because Apple may keep answering 201 for such a phone (a
+   [WebKit bug report](https://bugs.webkit.org/show_bug.cgi?id=273063) and [Apple's forums](https://developer.apple.com/forums/thread/719990)).
+   **Nothing kept:** every answer of her site says `Cache-Control: no-store` and sets no cookie, the helper has no fetch
+   handler and touches no storage, and the page's script uses none; in Chromium, after the page loaded twice under its
+   helper, the caches, IndexedDB, both storages and cookies were empty, and no request was answered by the helper.
+   `test_iphone.py` and `tests/iphone.test.mjs` cover both. Still to do: a tap opening the page a note is about, once
+   her website's pages exist (task 1), and the off switch tried on Pim's iPhone.
 4. **Inside the tools you already use.** Her log is a tab in your budget sheet. Done when: it shows on a phone without
    the add-on. Her email is read-only (Pim, Dec 27), so she puts no label on a receipt she logged.
 5. **One state, every surface.** A check-in started in a notification can be answered on the website, the iPhone or the

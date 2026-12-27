@@ -6,6 +6,7 @@ Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app
                                 frame any page; /iphone also signs the phone up for notes
     GET  the iPhone app's files its settings file (manifest), its helper (service worker), its script, styles and icons
     POST /push/subscribe        saves the phone's push address, only from this site's own page
+    POST /push/unsubscribe      the off switch: deletes that phone's push address, so no note goes to it again
     GET  /memory                every note she keeps, where it came from, and the clashes to settle (?page=N)
     GET  /memory/forget         asks once more before a note is forgotten (?note=ID)
     POST /memory/forget         forgets a note: out of use at once, out of the index at the next sync, by ID
@@ -109,17 +110,22 @@ def _key(path: Path) -> str:
     return ""
 
 
-def subscription(raw: bytes) -> tuple[str, str, str]:
-    """The push address the phone gave, checked field by field: Apple's push service over https, and two keys of the
-    right size. Anything else in the body is dropped."""
-    data = json.loads(raw)
-    endpoint, keys = data["endpoint"], data["keys"]
+def _endpoint(endpoint: object) -> str:
+    """A push address of Apple's push service, over https, as the database would take it. Raises ValueError."""
     if not isinstance(endpoint, str) or not 30 <= len(endpoint) <= 1024:
         raise ValueError("endpoint")
     if not endpoint.startswith(f"https://{PUSH_HOST}/") or not re.fullmatch(
         r"[A-Za-z0-9_.~:/?#@!$&()*+,;=%-]+", endpoint
     ):
         raise ValueError("endpoint")
+    return endpoint
+
+
+def subscription(raw: bytes) -> tuple[str, str, str]:
+    """The push address the phone gave, checked field by field: Apple's push service over https, and two keys of the
+    right size. Anything else in the body is dropped."""
+    data = json.loads(raw)
+    endpoint, keys = _endpoint(data["endpoint"]), data["keys"]
     out = []
     for name, size in (("p256dh", 65), ("auth", 16)):
         value = keys[name]
@@ -130,6 +136,14 @@ def subscription(raw: bytes) -> tuple[str, str, str]:
             raise ValueError("keys")
         out.append(bare)
     return endpoint, out[0], out[1]
+
+
+def leaving(raw: bytes) -> str:
+    """The push address of a phone turning its notes off: `{"endpoint": ...}`, the one field. Raises ValueError."""
+    data = json.loads(raw)
+    if not isinstance(data, dict) or set(data) != {"endpoint"}:
+        raise ValueError("fields")
+    return _endpoint(data["endpoint"])
 
 
 def note_json(brief: Brief | None, made_at: datetime | None = None) -> dict | None:
@@ -161,10 +175,11 @@ def page(brief: Brief | None, key: str, phone: bool) -> bytes:
         "<section><h2>Notes on this phone</h2><dl>"
         '<dt>iOS</dt><dd id="ios">Checking…</dd><dt>Opened</dt><dd id="mode">Checking…</dd>'
         '<dt>Notes</dt><dd id="perm">Checking…</dd><dt>Set up</dt><dd id="sub">Checking…</dd></dl>'
-        '<p><button id="allow" type="button" disabled>Allow notifications</button></p>'
+        '<p><button id="allow" type="button" disabled>Allow notifications</button>'
+        '<button id="off" class="quiet" type="button" hidden>Turn notifications off</button></p>'
         '<p id="said" role="status"></p>'
-        '<p class="small">I save this phone\'s push address on my Sprite, and nothing else. '
-        "Removing the icon from the Home Screen stops the notes.</p></section>"
+        '<p class="small">I keep this phone\'s push address on my Sprite, and nothing else. Turning notifications '
+        "off here deletes it, so no note can come. Removing the icon from the Home Screen stops them too.</p></section>"
         if phone
         else ""
     )
@@ -443,9 +458,8 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     for name, kind in TYPES.items():
         api.get(name)(served(FILES / name.lstrip("/"), kind))
 
-    @api.post("/push/subscribe")
-    async def subscribe(request: Request) -> Response:
-        # Only her own page may save an address: same site, JSON, small
+    async def push_body(request: Request) -> bytes | Response:
+        """A push form's body once it came from her own page: same site, JSON, small. Or the answer that refuses it."""
         if not config.site or request.headers.get("origin") != config.site:
             return answer(b"not from her page", "text/plain", status=403)
         if request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
@@ -455,12 +469,32 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         if kind != "application/json" or not size.isdigit() or not 0 < int(size) <= BODY_MAX:
             return answer(b"not a push address", "text/plain", status=400)
         raw = await request.body()
+        if len(raw) > BODY_MAX:
+            return answer(b"not a push address", "text/plain", status=400)
+        return raw
+
+    @api.post("/push/subscribe")
+    async def subscribe(request: Request) -> Response:
+        raw = await push_body(request)
+        if isinstance(raw, Response):
+            return raw
         try:
-            if len(raw) > BODY_MAX:
-                raise ValueError("too big")
             endpoint, p256dh, auth = subscription(raw)
             phones.add(endpoint, p256dh, auth, datetime.now(UTC))
         except (ValueError, KeyError, TypeError, binascii.Error):
+            return answer(b"not a push address", "text/plain", status=400)
+        return answer(b"", "text/plain", status=204)
+
+    @api.post("/push/unsubscribe")
+    async def unsubscribe(request: Request) -> Response:
+        # The off switch: the phone's address is deleted, so the 8:00 sender has nowhere to send. Done, even if it
+        # was already gone, so the phone can always finish turning off.
+        raw = await push_body(request)
+        if isinstance(raw, Response):
+            return raw
+        try:
+            phones.remove(leaving(raw))
+        except (ValueError, TypeError):
             return answer(b"not a push address", "text/plain", status=400)
         return answer(b"", "text/plain", status=204)
 

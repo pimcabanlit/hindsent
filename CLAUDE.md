@@ -234,6 +234,7 @@ node .claude/hooks/block-secrets.mjs --scan        # no key and no real mailbox 
 gitleaks git --redact --no-banner .                # keys in the full history, as CI would check. To install:
                                                    # go install github.com/zricethezav/gitleaks/v8@v8.30.1
 node --test extension/*.test.mjs                   # the Chrome add-on's settings file and code, with Chrome faked
+node --test backend/tests/iphone.test.mjs          # her iPhone page's script and helper, with the browser faked
 ```
 
 From `backend/`, with [uv](https://docs.astral.sh/uv/) (`uv sync` installs the locked packages). Put `uv run` before each:
@@ -261,7 +262,7 @@ python -m hindsent.services.reach_out              # on the main Sprite only: re
                                                    # days, booking her one nudge after three. The daily run calls the same step
 python -m hindsent.services.note send               # on the main Sprite only, as root (note.sh): today's note to each phone, once.
                                                    # show prints it; add-phone FILE signs up a phone from a push address file
-uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page, its push sign-up
+uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page, its push sign-up, its off switch
                                                    # and the memory page (/memory).
                                                    # HINDSENT_OWNER_SITE names its address; on the main Sprite it is fleur-owner
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder

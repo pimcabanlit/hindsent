@@ -79,8 +79,8 @@ read `practice.db`, and it can't call out to anything. A visitor's live demo is 
 replacing spike 8's test server). It runs as the data folder's owner, `sprite`, with `PrivateNetwork`, `ProtectSystem`
 strict, the home folder read-only apart from `data/owner/`, no capabilities, and no sight of `/.sprite`, the push key
 or `settings.json`. So far it serves `/note.json` for the add-on, her page for the iPhone (`/`, `/iphone`) with its
-helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's) and
-`POST /push/subscribe`. The layers test keeps it from loading the mail, model, sprites, attic or push modules.
+helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's),
+`POST /push/subscribe`, and `POST /push/unsubscribe`, the iPhone's off switch, which deletes that phone's push address. The layers test keeps it from loading the mail, model, sprites, attic or push modules.
 
 ## Where the AI thinks
 
@@ -255,7 +255,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   row a Manila day: the counts it says, when it was made and by which run, up to three costs coming and five questions
   as fixed fields (a title of at most 80 characters, days, centavos), and whether it was sent and to how many phones;
   and `push_subscriptions`, a phone's push address (Apple's push service only), its two public keys, whether it is
-  still in use and the last answer. At most five are in use. No words of an email. The log writer added
+  still in use and the last answer. At most five are in use. Turning notifications off on the phone deletes its row. No words of an email. The log writer added
   `log_writes`: for each write, where it went, how many rows, a hash of each row as she wrote it and the receipt of
   each (Gmail IDs), its state and the rows an undo left. No words of an email. Reaching out first added
   `sheet_copies`: for the budget sheet and the planner, a hash of every tab but hers as typed, how many tabs, when she
@@ -693,7 +693,12 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   (spike 5). The add-on's ID comes from a public key in its settings file, so anyone can load a copy with the same ID:
   the ID keeps other websites out, not other people. Fly's sign-in is still the gate.
 - The iPhone web app is the owner site itself, added to the Home Screen. Fly's sign-in carried over from Safari when
-  it was added (spike 8, tested Dec 27). Its helper (service worker) only shows notes: it keeps no page and no data.
+  it was added (spike 8, tested Dec 27). Its helper (service worker) only shows notes: it has no fetch handler, so it
+  keeps no page and no data, and every answer of her site says `Cache-Control: no-store` and sets no cookie. The page's
+  script uses no storage. What stays on the phone is the page while it is shown, the helper, the push address iOS holds
+  for the notes and the last note on the lock screen (`test_iphone.py`, `tests/iphone.test.mjs`). Turning notifications
+  off on her page deletes the push address on her Sprite first, so no note can go to it, then on the phone. Turning them
+  off in iOS's Settings does the same the next time her page is opened, since Apple may keep accepting notes for that phone.
 - There is one owner. Before a second person uses Fleur she needs real accounts, and this page has to change first
   (build plan, open decision 2).
 

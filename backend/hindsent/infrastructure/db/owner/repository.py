@@ -872,6 +872,15 @@ class PushSubscriptions:
         with self.engine.connect() as db:
             return db.execute(query).scalar_one()
 
+    def remove(self, endpoint: str) -> bool:
+        """The owner turned notes off on a phone: its push address and keys are deleted, whatever state they were in,
+        so no note can go to it again. Signing up again makes a new row. True when there was one."""
+        with self.engine.begin() as db:
+            gone = db.execute(
+                PushSubscriptionRow.__table__.delete().where(PushSubscriptionRow.endpoint == endpoint)
+            )
+        return gone.rowcount > 0
+
     def answered(self, subscription_id: str, status: int, now: datetime) -> None:
         """What the push service said. 404 and 410 mean the phone has gone, so it gets no more notes."""
         values = {"sent_at": now, "last_status": max(0, min(status, 999))}

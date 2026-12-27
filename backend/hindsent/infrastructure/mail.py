@@ -45,7 +45,7 @@ class MailSettings(BaseSettings):
     user_id: str
     address: str  # the one mailbox we may touch. Any other is refused
 
-    calls_max: int = 3000  # for one job. Composio's free plan has 10,000 a month
+    calls_max: int = 500  # one job's (architecture.md, Limits). Composio's free plan has 10,000 a month
     messages_max: int = 20_000
     ids_per_page: int = 500  # the most Composio takes
     messages_per_page: int = 100

@@ -432,7 +432,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    main Sprite asleep: it woke, logged a second invented receipt in 25 s and let the Sprite sleep again, and no fork
    was left. Both rows were then undone, so her tab holds only its heading. A skipped day was caught up in the tests,
    not live. Sheet changes are read by the nudge's step (task 3). The follow-ups that are due (task 4) run inside the
-   same lock, after the log; the run doesn't read the planner yet, so each due one waits, counted as unsure.
+   same lock, after the log, with the planner the run reads since task 5.
 2. **Check-ins.** After a planner event she asks what it cost. In the 8 AM note she asks about the day before's
    spending she hasn't seen. Every so often she asks for balances and compares them with her own count. *Always on.*
    Done when: on the practice data, she asks about every planted cash expense and no event gets asked twice.
@@ -441,7 +441,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    **Status:** done on Dec 27, in code and tests; it runs once the daily run calls it. A quiet day is a whole day in
    Manila with no change to the owner's sheets and no answer to any of her questions (`domain/checkins.py`). After
    three (open decision 4), the daily run books one nudge, a check-in of kind `nudge` to ask now, which the 8 AM note
-   will carry (task 5); her words are a template in `fleur.py`: "I haven't seen a change in your sheets or heard from
+   carries (task 5); her words are a template in `fleur.py`: "I haven't seen a change in your sheets or heard from
    you in 3 days." One quiet stretch gets one nudge, and when the owner is active again a nudge still waiting is
    dropped. Each run reads every tab of the budget sheet but hers, and every tab of the planner when there is one, as
    typed, a formula as its formula, and keeps only a hash of it (`sheet_copies`); so her own logging, which moves the
@@ -473,14 +473,47 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    wasn't asked about; 2 of the 5 were about entries with nothing hidden from email. Replayed day by day through the
    schedule: the trip's second booking was refused, and the other 4 were each asked once, at 7:00 on the day she
    chose. A first version allowed five a day and she booked 13, 9 of them about entries with nothing hidden, for the
-   same 5 payments caught. Still to come: the daily run calls `run_due` (task 1), and the 8 AM note shows the
-   questions (task 5).
+   same 5 payments caught. The daily run calls `run_due` and books what her look-ahead asks for, and the 8 AM note
+   shows the questions that are due (task 5).
 5. **The 8 AM note.** After the overnight work, a daily notification: what she logged, what's coming, and what waits for
    your yes. *Always on, Surfaces.*
    Done when: it arrives at 8:00 Manila from a sleeping Sprite, once a day, and every number in it comes from the tables.
+   **Status:** built on Dec 27; the first 8:00 from a sleeping Sprite is on Dec 28. The daily run now reads the planner
+   (values and layout, so merges and crossed-out entries count, as in spike 14) and runs her look-ahead in a fork, at
+   most one task and within the day's spend; what's coming with no line goes to the note and the follow-ups she asks
+   for are booked (`services/overnight.py`, `wake.py`). Whatever happens, the run ends by writing the day's note to
+   `briefs` in `owner.db`, from counts the tables hold: what she logged since the last note, in pesos (rounded up) and
+   in other currencies, receipts she wasn't sure of, costs coming with no line (three named, the rest counted), her
+   questions that are due, the nudge, and one fixed line for what went wrong, such as the planner that couldn't be
+   read (`domain/brief.py`, with her words in `fleur.py`). A typed planner title is never inside her sentence: it is
+   shown beside it, as text. The notification holds counts only, in at most 300 characters; titles stay on her page.
+   At 8:00 the automation `fleur-note` (`0 8 * * *` in Asia/Manila, Pim's yes on Dec 27) runs `note.sh send` as root,
+   which reads the push signing key and then becomes the data folder's owner; it takes the day's note once, so a second
+   send that day is refused, and pushes it to each phone signed up, Apple's push service only, encrypted as RFC 8291
+   says and signed as RFC 8292 says (`infrastructure/push.py`, checked against RFC 8291's own example). A phone that
+   answers 404 or 410 is dropped. With no run that morning it sends a note saying so. Her site on the main Sprite,
+   `services/owner.py`, replaces spike 8's test server on port 8080 behind Fly's sign-in: `/note.json` for the Chrome
+   add-on, her page for the iPhone with its sign-up, and the add-on's panel; it has no network of its own, never sees
+   the push key or the settings, and keeps at most five phones. Approvals don't exist yet, so the note has no line for
+   what waits for the owner's yes; the check-ins it shows are the follow-ups and the nudge, until task 2.
+   **Live on Dec 27, with the demo planner "Planner shape test (invented)" and Andi's budget sheet:** the run read 27
+   planner entries and 2 of the sheet's own faults, sent 25 entries of the next two months to her look-ahead in one
+   task for $0.045, found 4 with no budget line and booked 1 follow-up, in 28 s. The note was pushed to Pim's iPhone,
+   which showed it; Apple answered 201, and a second send was refused. The automation was run once by hand after that
+   and refused, as the day's note was sent. `test_note.py` covers the planner read, the note's lines and limits, the
+   push encryption and signature, once a day, a missing run, a phone gone, and her site's rules.
 6. **Picks up where she left off.** Waiting approvals, check-ins and follow-ups are saved in SQLite, so a crash or a
    restart loses nothing. A lock stops two runs at once. *Designed.*
    Done when: a run stopped halfway finishes on the next run without logging anything twice.
+   **Status:** done on Dec 27 for her log, check-ins, follow-ups and the note, which are all in `owner.db`; approvals
+   will be saved there once they exist (Phase 6). Live, with invented receipts on the demo Gmail: a run killed 12 s in,
+   while her fork read the receipt, left the fork and no row; the next run deleted that fork, then logged the receipt
+   once. Fly still counts a deleted fork for about 2 s, so with three Sprites the next fork was refused at first; the
+   fork is now tried again, at most five times, 2 s apart, after a fork has just been deleted. A second run, cut off
+   after its write while her look-ahead ran, left its fork; the run after deleted it and logged nothing. A killed task
+   writes no line of what it spent, so a fork left behind now counts against the day's spend as the most a task may
+   cost. Her test row was then undone, so her tab holds only its heading. A crash after the write, before her log is
+   marked done, is covered in `test_note.py` and `test_wake.py`, not live.
 7. **Her map of the owner's sheet** (Pim, Dec 27). Any tracker's layout, not only the one `budget.py` reads now: she
    reads the sheet's tabs on the rehearsal Sprite and hands in a map in fixed fields (which tab and cells hold the
    pay, each line's name, its monthly amount and its tag); plain code checks every cell named against the sheet; the

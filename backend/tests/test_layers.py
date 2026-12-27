@@ -175,6 +175,26 @@ class Layers(unittest.TestCase):
         for service in ("public", "rehearsal"):  # the rehearsal is covered from the day its file appears
             self.assertEqual(forbidden(f"hindsent.services.{service}", GRAPH), set(), service)
 
+    def test_the_owners_site_reaches_no_mail_model_fork_or_push(self):
+        """Her site on the main Sprite reads her own tables and nothing else; only the 8:00 sender signs a push."""
+        cut = ("mail", "model", "sprites", "attic", "push")
+        loaded = reach("hindsent.services.owner", GRAPH)
+        self.assertIn("hindsent.infrastructure.db.owner.repository", loaded)
+        self.assertEqual({m for m in loaded if m.split(".")[-1] in cut and ".infrastructure." in m}, set())
+        users = {m for m, found in GRAPH.items() if "hindsent.infrastructure.push" in found}
+        self.assertEqual(users, {"hindsent.services.note"})
+        for line in (
+            "from hindsent.infrastructure import push",
+            "from hindsent.infrastructure.model import ask",
+        ):
+            with self.subTest(line=line), tempfile.TemporaryDirectory() as folder:
+                app = Path(folder) / "hindsent"
+                shutil.copytree(APP, app, ignore=shutil.ignore_patterns("__pycache__"))
+                with (app / "services/owner.py").open("a") as file:
+                    file.write("\n" + line + "\n")
+                found = reach("hindsent.services.owner", graph(app))
+                self.assertTrue({m for m in found if m.split(".")[-1] in cut and ".infrastructure." in m})
+
     def test_it_would_notice(self):
         """Each way in is tried on a copy of the app that has a mail module."""
         for where, line in (

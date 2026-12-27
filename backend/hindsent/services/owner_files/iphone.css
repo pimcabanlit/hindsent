@@ -1,0 +1,61 @@
+/* Colours from docs/look-and-feel.md. */
+:root {
+  --ink: #1e1b2e;
+  --small: #575266;
+  --line: #d8d3e3;
+  --focus: #a3195b;
+  --paper: #fbf7f0;
+  --oatmeal: #f4efe6;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: max(16px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+  font: 17px/1.45 system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background: var(--oatmeal);
+  -webkit-text-size-adjust: 100%;
+}
+header, main { max-width: 38rem; margin-inline: auto; }  /* short lines on a wide screen, as in the add-on's panel */
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+header img { width: 48px; height: 48px; border-radius: 12px; }
+h1 { font-size: 22px; margin: 0; }
+.tag { font-size: 13px; color: var(--small); margin: 0; }
+section { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+h2 { font-size: 15px; margin: 0 0 6px; }
+dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; }
+dt { color: var(--small); }
+dd { margin: 0; overflow-wrap: anywhere; }
+button {
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--paper);
+  background: var(--ink);
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+button:disabled { color: var(--small); background: var(--line); }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#said { min-height: 1.45em; margin: 10px 0 0; }
+.small { font-size: 14px; color: var(--small); }
+/* The note: Fleur's lines, and the planner entry each one is about, quoted as typed. */
+.note p { margin: 0 0 8px; }
+.note p:last-child { margin-bottom: 0; }
+.note .quote {
+  display: block;
+  margin: 2px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--line);
+  color: var(--small);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+a { color: var(--focus); }
+a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) {
+  /* The page keeps its light paper: Fleur's colours are drawn for it (look-and-feel.md). */
+  :root { color-scheme: light; }
+}

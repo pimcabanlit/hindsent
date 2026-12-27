@@ -51,8 +51,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
 from hindsent.core.settings import Settings
-from hindsent.domain import receipts, sheetmap
+from hindsent.domain import lookahead, receipts, sheetmap
 from hindsent.domain.logbook import LogRow, NotARow, from_outcome
+from hindsent.domain.planner import Planner
 from hindsent.domain.receipts import MANILA, Readings, Receipt
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
@@ -66,7 +67,7 @@ from hindsent.infrastructure.mail import (
     sprite_gateway,
 )
 from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
-from hindsent.services import followups, logbook, reach_out, sheet_map
+from hindsent.services import followups, logbook, overnight, reach_out, sheet_map
 from hindsent.services.logbook import Busy, Stuck
 
 OVERLAP = timedelta(hours=1)  # mail is read from an hour before the last message handled
@@ -92,6 +93,7 @@ class WakeSettings(BaseSettings):
         2.0, gt=0, le=10
     )  # what one task may cost: a task starts only with this much left
     lease_minutes: int = Field(30, ge=5, le=60)
+    look_ahead: bool = True  # her look-ahead, one task a run, when the settings name a planner
 
 
 @dataclass(frozen=True)
@@ -144,6 +146,43 @@ def fork_reader(rehearsals: Rehearsals, task_dollars: float) -> Reader:
     return read
 
 
+@dataclass(frozen=True)
+class Looked:
+    """Her look-ahead answer, untrusted until `lookahead.check` passes it again here, and what the task used."""
+
+    answer: lookahead.Answer
+    tokens_in: int = 0
+    tokens_out: int = 0
+    cost: int = 0
+
+
+Looker = Callable[[lookahead.Slice], Looked]
+
+
+def fork_looker(rehearsals: Rehearsals, task_dollars: float) -> Looker:
+    """Her look-ahead on a fresh fork, which may spend at most `task_dollars`. The slice that goes holds no tab,
+    cell or ref of ours (`lookahead.to_json`); her answer is checked against our own slice by the caller."""
+
+    def look(the_slice: lookahead.Slice) -> Looked:
+        code, printed = rehearsals.task("look-ahead", lookahead.to_json(the_slice), task_dollars)
+        try:
+            answer = json.loads(printed)
+        except ValueError:
+            answer = None
+        if not isinstance(answer, dict):
+            raise ReadFault("no_answer")
+        used, known = _used(answer.get("used")), isinstance(answer.get("used"), dict)
+        if code != 0 or "answer" not in answer:
+            fault = answer.get("fault")
+            raise ReadFault(fault if fault in FAULTS else "no_answer", *used, known=known)
+        try:
+            return Looked(lookahead.Answer.model_validate(answer["answer"]), *used)
+        except ValidationError:
+            raise ReadFault("rejected", *used, known=known) from None
+
+    return look
+
+
 def fork_mapper(rehearsals: Rehearsals, task_dollars: float) -> sheet_map.Mapper:
     """Her map of the budget sheet, on a fresh fork, which may spend at most `task_dollars` on Claude. What the fork
     printed is checked for its shape only: the map is checked against the sheet by the caller (`sheet_map.step`)."""
@@ -193,6 +232,11 @@ class Ran:
     outcome: Literal["done", "nothing_to_do", "refused", "couldnt_finish"] = "done"
     counts: Counter = field(default_factory=Counter)
     ids: list[str] = field(default_factory=list)
+    trouble: str | None = None  # for the note: the step that couldn't finish, as a word of brief.Trouble
+    planner: Planner | None = None  # as read this morning
+    coming: list[lookahead.Unbudgeted] | None = (
+        None  # from this morning's look-ahead; None when it didn't run
+    )
 
 
 Clock = Callable[[], datetime]
@@ -208,9 +252,11 @@ def wake(
     started_by: Literal["automation", "owner"],
     settings: WakeSettings,
     lease: Rehearsals | None = None,
+    looker: Looker | None = None,
     mapper: sheet_map.Mapper | None = None,
 ) -> Ran:
-    """One daily run, holding her log. Whatever happens, it ends with one diary line."""
+    """One daily run, holding her log. Whatever happens, it ends with one diary line, and, unless another job held the
+    log, with the morning's note (`overnight.write_note`)."""
     diary = Diary(engine)
     ran = Ran(f"j_{uuid.uuid4().hex[:20]}")
     try:
@@ -218,25 +264,58 @@ def wake(
             if lease is not None:
                 ran.counts["lease"] = int(lease.keep_awake(settings.lease_minutes))
             try:
-                _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, mapper)
+                _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper)
+            except (MailError, Stuck, SpriteError, NotARow, ReadFault) as fault:
+                ran.outcome = "couldnt_finish"
+                ran.counts[_name(fault)] = 1
+                ran.trouble = ran.trouble or _trouble(ran)
+            except Busy:
+                ran.trouble = ran.trouble or _trouble(ran)
+                raise
+            except Exception:
+                ran.outcome = "couldnt_finish"
+                ran.counts["crashed"] = 1
+                ran.trouble = ran.trouble or _trouble(ran)
+                raise
             finally:
+                _note(ran, engine, clock)
                 if lease is not None:
                     lease.release()
     except Busy:  # another job holds her log, or a write is too recent to settle: nothing was changed
         ran.outcome, ran.counts["busy"] = "refused", 1
-    except (MailError, Stuck, SpriteError, NotARow, ReadFault) as fault:
-        ran.outcome = "couldnt_finish"
-        ran.counts[_name(fault)] = 1
     except Exception:
-        ran.outcome = "couldnt_finish"
-        ran.counts["crashed"] = 1
         _diary(diary, ran, clock(), started_by)
         raise
     _diary(diary, ran, clock(), started_by)
     return ran
 
 
-def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, mapper) -> None:
+# The step a run had reached, to the word the note says it by
+STEPS = {
+    "step_settle": "log", "step_plan": "sheets", "step_map": "thinking", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
+    "step_record": "other", "step_planner": "planner", "step_followups": "other", "step_reach_out": "sheets",
+    "step_look_ahead": "thinking",
+}  # fmt: skip
+
+
+def _trouble(ran: Ran) -> str:
+    reached = [step for step in STEPS if ran.counts.get(step)]
+    return STEPS[reached[-1]] if reached else "other"
+
+
+def _note(ran: Ran, engine: Engine, clock: Clock) -> None:
+    """The morning's note, written whatever the run did. One that can't be written is counted, never raised: the
+    run's own fault, if any, is the one the diary keeps."""
+    if ran.counts.get("no_start"):
+        ran.trouble = "no_start"
+    try:
+        overnight.write_note(engine, clock(), ran.job_id, ran.outcome, ran.trouble, ran.coming, ran.planner)
+        ran.counts["note"] = 1
+    except Exception:  # noqa: BLE001 - counted; the note at 8:00 says no run made one
+        ran.counts["note_unwritten"] = 1
+
+
+def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper) -> None:
     seen, book, diary, counts = MailSeen(engine), LogWrites(engine), Diary(engine), ran.counts
     cursor = seen.cursor()
     if cursor is None:  # the owner hasn't said where her reading starts
@@ -248,6 +327,18 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, 
     settled = logbook.finish(writer, book, clock())
     counts["settled_done"], counts["settled_not_written"] = len(settled.done), len(settled.not_written)
     ran.ids += [*settled.done, *settled.not_written]
+
+    # A fork that a killed run left is deleted first. What its task spent was never written down, so it counts
+    # against the day's spend as the most a task may cost
+    if lease is not None:
+        try:
+            swept = lease.sweep()
+        except SpriteError as fault:
+            swept, counts[_name(fault)] = 0, 1
+        if swept:
+            counts["forks_swept"] = swept
+            _task(diary, ran, clock(), started_by, 0, 0, 0, swept * round(settings.task_dollars * MILLION),
+                  "couldnt_finish", "killed", True, kind="forks", size=swept)  # fmt: skip
 
     # 2. Her line names, by the owner's confirmed map of their sheet, and her map when it needs one
     # (services/sheet_map.py). Then the mail since the cursor
@@ -312,6 +403,7 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, 
             > settings.dollars_a_day * MILLION
         ):
             counts["spend_cap"], counts["tasks_left"] = 1, len(tasks) - n
+            ran.trouble = ran.trouble or "spend"
             break
         if lease is not None and clock() - lease_at > timedelta(minutes=settings.lease_minutes / 2):
             lease.keep_awake(settings.lease_minutes)
@@ -326,6 +418,7 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, 
                 used = (fault.tokens_in, fault.tokens_out, fault.cost)
             _task(diary, ran, clock(), started_by, len(batch), *used, "couldnt_finish", _name(fault), unknown)
             ran.outcome, counts["tasks_failed"], counts["tasks_left"] = "couldnt_finish", 1, len(tasks) - n
+            ran.trouble = ran.trouble or "thinking"
             counts[_name(fault)] = 1
             break
         _task(
@@ -364,13 +457,26 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, 
     seen.record(handled, ran.job_id, clock())
     counts.update(Counter(h.outcome for h in handled if h.outcome != "unreadable"))
 
-    # 6. Her follow-ups that are due, still inside the lock. The run doesn't read the planner yet, so each due one is
-    # counted as unsure and waits: without it nothing about them can be checked (services/followups.py)
+    # 6. The planner, read whole with its layout, for her follow-ups and the look-ahead. One that can't be read changes
+    # nothing: no follow-up runs or is cancelled, and there is no look-ahead (services/overnight.py)
+    counts["step_planner"] = 1
+    try:
+        ran.planner = overnight.planner(writer)
+    except MailError as fault:
+        counts["planner_unread"], counts[_name(fault)] = 1, 1
+        ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "planner"
+    if ran.planner is not None:
+        counts["planner_events"], counts["planner_problems"] = (
+            len(ran.planner.events),
+            len(ran.planner.problems),
+        )
+
+    # 7. Her follow-ups that are due, checked against the planner as read this morning (services/followups.py)
     counts["step_followups"] = 1
-    due = followups.run_due(engine, clock(), None)
+    due = followups.run_due(engine, clock(), ran.planner)
     counts.update(due)
 
-    # 7. Did the owner touch their sheets? The quiet-days count, and her one nudge after three (services/reach_out.py).
+    # 8. Did the owner touch their sheets? The quiet-days count, and her one nudge after three (services/reach_out.py).
     # A sheet it can't read changes nothing there, and the run says it couldn't finish
     counts["step_reach_out"] = 1
     try:
@@ -380,13 +486,78 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, 
     counts.update(reached.counts)
     ran.ids += reached.ids
     if reached.outcome != "done":
-        ran.outcome = "couldnt_finish"
+        ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "sheets"
+
+    # 9. The look-ahead: one task on a fork, within the day's spend, then her follow-ups booked under the cap
+    booked = _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker)
+    counts["sheet_calls"] = writer.calls
     acted = (
         due["followups_run"] or due["followups_cancelled"] or reached.counts.get("sheets_changed")
-        or reached.counts.get("nudges") or reached.counts.get("nudges_dropped")
+        or reached.counts.get("nudges") or reached.counts.get("nudges_dropped") or booked
     )  # fmt: skip
     if ran.outcome == "done" and not (new or unreadable or settled.done or settled.not_written or acted):
         ran.outcome = "nothing_to_do"
+
+
+def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker) -> int:
+    """Her look-ahead, when there is a planner: what's coming with no line goes to the note, and the follow-ups she
+    asks for are booked. Gives how many were booked."""
+    counts, diary = ran.counts, Diary(engine)
+    if looker is None or not settings.look_ahead or ran.planner is None:
+        return 0
+    counts["step_look_ahead"] = 1
+    now = clock()
+    day_start = datetime.combine(now.astimezone(MANILA).date(), time(0), MANILA)
+    try:
+        past, unread = overnight.past(writer.tab())
+    except MailError as fault:
+        counts["past_unread"], counts[_name(fault)] = 1, 1
+        ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "sheets"
+        return 0
+    counts["past_expenses"], counts["past_problems"] = len(past), unread
+    the_slice = overnight.make_slice(engine, ran.planner, plan.lines, past, now)
+    counts["coming_entries"] = len(the_slice.coming)
+    if not the_slice.coming:  # nothing in the next two months: nothing to judge, and nothing coming
+        ran.coming = []
+        return 0
+    if (
+        diary.cost_since("task", day_start) + settings.task_dollars * MILLION
+        > settings.dollars_a_day * MILLION
+    ):
+        counts["spend_cap"] = 1
+        ran.trouble = ran.trouble or "spend"
+        return 0
+    if lease is not None:
+        lease.keep_awake(settings.lease_minutes)
+    try:
+        looked = looker(the_slice)
+    except (ReadFault, SpriteError) as fault:
+        known = isinstance(fault, ReadFault) and fault.known
+        used = (
+            (fault.tokens_in, fault.tokens_out, fault.cost)
+            if known
+            else (0, 0, round(settings.task_dollars * MILLION))
+        )
+        _task(diary, ran, clock(), started_by, 0, *used, "couldnt_finish", _name(fault), not known, kind="entries",
+              size=len(the_slice.coming))  # fmt: skip
+        counts["look_ahead_failed"], counts[_name(fault)] = 1, 1
+        ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "thinking"
+        return 0
+    _task(diary, ran, clock(), started_by, 0, looked.tokens_in, looked.tokens_out, looked.cost, kind="entries",
+          size=len(the_slice.coming))  # fmt: skip
+    counts["tasks"] += 1
+    try:
+        booked = followups.book(engine, the_slice, looked.answer, clock())
+        ran.coming = lookahead.unbudgeted(looked.answer, the_slice)
+    except (
+        lookahead.NotAnAnswer
+    ):  # checked on the fork too, so this is an answer changed on its way: use none of it
+        counts["look_ahead_rejected"] = 1
+        ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "thinking"
+        return 0
+    counts.update(booked)
+    counts["coming"] = len(ran.coming)
+    return booked["followups_booked"]
 
 
 def _task(
@@ -401,9 +572,11 @@ def _task(
     outcome="done",
     why=None,
     unknown=False,
+    kind="receipts",
+    size=None,
 ) -> None:
     counts = {
-        "receipts": receipts_in,
+        kind: receipts_in if size is None else size,
         **({why: 1} if why else {}),
         **({"cost_unknown": 1} if unknown else {}),
     }
@@ -482,7 +655,8 @@ def main(argv: list[str] | None = None) -> int:
         lambda: MailReader(mail_settings, sprite_gateway(mail_settings)),
         LogWriter(sheet_settings, sprite_gateway(sheet_settings)),
         fork_reader(rehearsals, wake_settings.task_dollars), lambda: datetime.now(UTC), args.by, wake_settings,
-        rehearsals, fork_mapper(rehearsals, wake_settings.task_dollars),
+        rehearsals, fork_looker(rehearsals, wake_settings.task_dollars),
+        fork_mapper(rehearsals, wake_settings.task_dollars),
     )  # fmt: skip
     print(ran.job_id, ran.outcome, json.dumps(dict(ran.counts), sort_keys=True))
     return 0 if ran.outcome in ("done", "nothing_to_do") else 1

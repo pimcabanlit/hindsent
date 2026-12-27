@@ -60,6 +60,7 @@ delete (spike 6, Dec 26), which is fine for a job that runs in the background.
 | `public` | Public, once Pim allows it | The story, practice-test results, the live demo on practice data, Fleur's current mood | Open `owner.db`, load the mail, memory or sprites module, accept an owner action |
 | `owner` | Private: Fly's sign-in lets in only the organization's admin | The budget, what's coming, check-ins, approvals, undo, the diary, the memory page, the pause switch, the narrow view for the side panel, the note the add-on shows at 8 AM, and the iPhone web app's manifest, service worker and push sign-up | Call Composio, Pinecone or Claude. It writes a job, and the worker does the work |
 | `worker` | None | Runs jobs one at a time (The main flows, below) | Take a request from outside |
+| `note` | None: the automation `fleur-note` at 8:00 Manila | Sends the day's note to each phone, once (`services/note.py`) | Change anything but the note's state and the phones' answers |
 | `rehearsal` | Private network only, from `ct-main` | Takes one task's slice, lets Fleur think, returns a proposal in a fixed format | Call the main Sprite, or anything but Claude's connector |
 
 **The main Sprite always makes the call.** The rehearsal answers and never starts a conversation. What it returns is
@@ -73,6 +74,13 @@ listens on the public port and hands the connection to `public`, which runs as i
 a command, which any user could otherwise read in `/proc` (security review, Dec 27; still to set and test live when
 `public` runs on the main Sprite). It can answer a visitor and
 read `practice.db`, and it can't call out to anything. A visitor's live demo is a row in a table that the worker picks up.
+
+**`owner` runs the same way, since Dec 27** (`fleur-owner.socket` and `.service` on the main Sprite, port 8080,
+replacing spike 8's test server). It runs as the data folder's owner, `sprite`, with `PrivateNetwork`, `ProtectSystem`
+strict, the home folder read-only apart from `data/owner/`, no capabilities, and no sight of `/.sprite`, the push key
+or `settings.json`. So far it serves `/note.json` for the add-on, her page for the iPhone (`/`, `/iphone`) with its
+helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's) and
+`POST /push/subscribe`. The layers test keeps it from loading the mail, model, sprites, attic or push modules.
 
 ## Where the AI thinks
 
@@ -162,8 +170,9 @@ backend/
       codes.py      finds one-time codes, resets, and card or account numbers
       cutcopy.py    makes a cut copy at a date
       practice.py   the practice test's counts
+      brief.py      the day's note in fixed fields: counts, what's coming with no line, her questions due, what went wrong
       fleur.py      Fleur's lines and moods, as templates. So far, the afford answer, open questions, a month's standing,
-                    her follow-ups, her nudge and her map of the sheet
+                    her follow-ups, her nudge, her map of the sheet, and the 8 AM note and its page
     infrastructure/
       mail.py       the only code that calls Composio, for Gmail and Sheets
       mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
@@ -171,11 +180,18 @@ backend/
       model.py      the only code that calls Claude
       sprites.py    the only code that creates, forks, restores or deletes a Sprite. So far: a fork of the rehearsal
                     Sprite's checkpoint for one task, the task run in it, the fork deleted after, and the keep-awake lease
+      push.py       Web Push to Apple's push service: the note encrypted for one phone (RFC 8291), the signature (RFC
+                    8292) and the post. Only `services/note.py` uses it
       db/           one folder for each database, `owner/` and `practice/`: its tables, migrations and repository classes
     services/
       public.py  owner.py  worker.py  rehearsal.py
       logbook.py    her log on the budget sheet: write, finish what a crash left, undo. On the main Sprite only
-      wake.py       the daily run: the cursor, the lock, her reading in forks, the log, the diary. On the main Sprite only
+      wake.py       the daily run: the cursor, the lock, her reading in forks, the log, the planner, her look-ahead,
+                    the diary and the day's note. On the main Sprite only
+      overnight.py  the run's planner read (values and layout), her past expenses from her tab, the look-ahead's slice,
+                    and the day's note written to `briefs`
+      note.py       the 8:00 sender: the day's note to each phone, once; `show` and `add-phone` by hand. On the main Sprite
+      owner.py      the owner's site (Services, above), with its files in `owner_files/`
       followups.py  books the follow-ups her look-ahead asks for, and runs the ones due, for the daily run
       reach_out.py  the quiet-days count's step in the daily run: reads the owner's sheets as typed, keeps a hash,
                     books or drops her nudge. On the main Sprite only
@@ -226,7 +242,11 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
-  `goals`, `expenses`, `planner_events`, `checkins`, `schedule`, `notes` and `diary`. The log writer added
+  `goals`, `expenses`, `planner_events`, `checkins`, `schedule`, `notes` and `diary`. The 8 AM note added `briefs`, one
+  row a Manila day: the counts it says, when it was made and by which run, up to three costs coming and five questions
+  as fixed fields (a title of at most 80 characters, days, centavos), and whether it was sent and to how many phones;
+  and `push_subscriptions`, a phone's push address (Apple's push service only), its two public keys, whether it is
+  still in use and the last answer. At most five are in use. No words of an email. The log writer added
   `log_writes`: for each write, where it went, how many rows, a hash of each row as she wrote it and the receipt of
   each (Gmail IDs), its state and the rows an undo left. No words of an email. Reaching out first added
   `sheet_copies`: for the budget sheet and the planner, a hash of every tab but hers as typed, how many tabs, when she
@@ -381,38 +401,55 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    log, by a lock beside `owner.db` that goes with the process if it dies. Only after the write are those messages
    added to `mail_seen`, with their outcome, and the cursor moved to the latest of them. A crash between the two writes
    nothing twice: the next run finds those receipts in `expenses` and marks them `already_logged`.
-6. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count
-   (`services/reach_out.py`, `step`, inside the lock). Every tab but hers is read as typed, a formula as its formula, so
-   a total that moves because she logged isn't the owner's change. Only a hash is kept. After three quiet days it books
-   one nudge; a sheet it can't read changes nothing, and the run goes on.
+6. It reads the planner: its values and its layout, in groups of 20 tabs, so merged
+   cells and crossed-out entries count (`overnight.planner`). One that can't be read changes nothing and is said in the
+   note; the run goes on without it.
 7. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended, still
    inside the lock (`followups.run_due`). A due follow-up becomes one waiting check-in, never two about the same entry,
    and is `done` in the same step; one whose planner entry was moved, renamed or crossed out since is `cancelled`. Its
    entry is named by a key made from its tab, cell and title (`schedule.py`), checked against the planner as read that
    morning; without it, nothing runs. At most one runs in a day, the earliest due first, and the rest wait for the next
-   runs. The run doesn't read the planner yet, so for now each due follow-up is counted as unsure and waits.
-8. It writes one `wake_up` diary line with the counts, and one `task` line for each of her tasks with its tokens and
-   cost. Then the lease is released and Fly lets the Sprite sleep. `public_status` is still to come.
+   runs.
+8. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count
+   (`services/reach_out.py`, `step`, inside the lock). Every tab but hers is read as typed, a formula as its formula, so
+   a total that moves because she logged isn't the owner's change. Only a hash is kept. After three quiet days it books
+   one nudge; a sheet it can't read changes nothing, and the run goes on.
+9. Her look-ahead, when the settings name a planner: the next two months' entries, the plan's lines and her past
+   expenses from her own tab go to one fork as a slice with no tab, cell or row of ours (`overnight.make_slice`). What
+   comes back is checked against the slice; what's coming with no line goes to the note, and the follow-ups she asks
+   for are booked within the cap. It needs a task's spend left in the day, like her reading.
+10. It writes one `wake_up` diary line with the counts, and one `task` line for each of her tasks with its tokens and
+   cost. Whatever happened, it then writes the day's note to `briefs` (Overnight, below). Then the lease is released
+   and Fly lets the Sprite sleep. `public_status` is still to come.
 
 A run that can't finish (mail, the sheet, a fork, her answer) ends as `couldnt_finish` with the error's name, and a
 crash writes `crashed` and stops. Either way the cursor stays where it was. `wake status` prints the cursor and the
 last run's line.
+
+At the start of each run, inside the lock, any fork that the ledger still names is deleted, and its task, whose spend
+nobody saw, counts against the day's spend as $2. Fly still counts a deleted fork for about 2 s, so after that the
+next fork is tried again, at most five times, 2 s apart (measured Dec 27).
 
 ### Overnight, then the 8 AM note
 
 1. **Dreaming**, once a night: the day's notes go to a fork, which says which repeat, clash or look old. Plain code merges
    repeats, marks clashes for the owner and keeps the number of notes under its limit. A change to how she works is
    written as a proposal, never applied.
-2. **Look ahead:** the next two months of the planner are checked for costs with no line. Each becomes a proposal.
-3. **The note:** plain code writes `briefs`: what she logged yesterday, what's coming, what waits for a yes, and any
-   question. Every number comes from the tables.
+2. **Look ahead:** the next two months of the planner are checked for costs with no line (The daily run, step 9).
+   For now each goes to the note; a proposal for each comes with Phase 6.
+3. **The note:** plain code writes `briefs` at the end of the daily run, from counts the tables hold: what she logged
+   since the last note, receipts she wasn't sure of, what's coming with no line, her questions due, the nudge, and one
+   fixed line for anything that went wrong. What waits for a yes comes with approvals. The notification holds counts
+   only, in 300 characters; a planner title is shown on her page beside her sentence, as text.
 4. At 8:00 Manila the add-on, signed in through Fly, asks `owner` for the note and shows it as a Chrome notification
-   (spike 5, tested Dec 27 with a test page). At 8:00 the worker also sends it to each iPhone that signed up, as a web push through Apple's push service
-   (spike 8, tested Dec 27 with a test page on Pim's iPhone, locked and with Fleur closed). The Web Push standard
-   encrypts the note for that phone, so Apple carries it without reading it. If neither is on, the note waits on the
-   website.
+   (spike 5, tested Dec 27 with a test page). At 8:00 the automation `fleur-note` also sends it to each iPhone that
+   signed up, as a web push through Apple's push service (spike 8; live on Dec 27 with her own note on Pim's iPhone).
+   It runs `note.sh send` as root, which reads the key and then becomes the data folder's owner. It takes the day's
+   note once, so a second send is refused; with no run that morning it sends a note saying so. A phone that answers
+   404 or 410 is dropped. The Web Push standard encrypts the note for that phone, so Apple carries it without reading
+   it. If neither is on, the note waits on the website.
 
-**The web push signing key** (VAPID) is made on the main Sprite and readable only by root, so the worker signs each note
+**The web push signing key** (VAPID) is made on the main Sprite and readable only by root, so the 8:00 sender signs each note
 there and the services that face a browser can't read it. A Fly connector can't do this job: it adds the same header to
 every request, and each signature must be fresh, last at most a day and name the push service. The page saves only the
 phone's push address, and only for Apple's push service. The push address is a secret of its own: with the key, it lets
@@ -474,6 +511,8 @@ values, changed only in a PR that says so.
 | Notes in memory | 2,000 |
 | Her own follow-ups (`schedule.py`) | 1 a day (Pim, Dec 27): one booked in a day, one due on a day and one run in a day, each at the daily run on its day. A `before` question before the entry's first day, an `after` one within 14 days after its last; one of each for an entry, ever |
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days, once a quiet stretch |
+| The 8 AM note (`fleur.py`, `brief.py`, `push.py`) | Once a Manila day, 300 characters, 3 costs coming named and 5 questions, 4,000 characters of fixed fields in `briefs`; 5 phones, Apple's push service only, a push kept 4 hours and signed for 12, and a sign-up of at most 4,096 bytes |
+| Her look-ahead in the daily run | One task a run, within the day's spend |
 | One read of the owner's sheets (`mail.py`, `reach_out.py`) | 60 tabs a spreadsheet, 20 in one call; two calls a sheet a day when it has 20 tabs or fewer |
 | Cells in one proposal | 50 |
 | Her map of the sheet (`sheetmap.py`) | Shown: 20 tabs, 500 rows and columns A to Z a tab, 8,000 cells in all, 80 characters a cell; a tab cut says so. Handed in: 100 lines, 4 cells added up for a line's month or for the pay, ₱10,000,000 a month for a line. One task, counted in the day's spend |
@@ -495,7 +534,9 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 
 - `owner` sits on its own private Fly address. Fly checks the visitor before the request arrives (tested Dec 26).
 - Every request that changes something must also come from our own page: jobs are created only by a `POST` with a
-  matching origin and a one-time form token.
+  matching origin and a one-time form token. The one change so far, the push sign-up, needs the site's own `Origin`,
+  `Sec-Fetch-Site: same-origin` and a JSON body, which a form on another site can't send without asking first; the
+  form token comes with the first job.
 - Only our own add-on may show the owner's page inside a frame, and no other website can read the 8 AM note: the note
   carries no CORS header, so only a page on Fleur's own address, or the add-on once the owner allows it, can read it
   (spike 5). The add-on's ID comes from a public key in its settings file, so anyone can load a copy with the same ID:

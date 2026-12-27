@@ -17,18 +17,22 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, ValidationError
-from sqlalchemy import Engine, and_, exists, func, insert, literal, literal_column, select, update
+from sqlalchemy import Engine, and_, case, exists, func, insert, literal, literal_column, select, update
 
 from hindsent.domain import schedule
 
 from .tables import (
     HANDLED,
+    PUSH_HOST,
+    SUBSCRIPTIONS_MAX,
+    BriefRow,
     CheckinRow,
     CursorRow,
     DiaryRow,
     ExpenseRow,
     LogWriteRow,
     MailSeenRow,
+    PushSubscriptionRow,
     ScheduleRow,
     SheetCopyRow,
     SheetMapRow,
@@ -290,11 +294,12 @@ class Checkins:
         ).rowcount
         return checkin_id if added == 1 else None
 
-    def waiting(self) -> list[tuple[str, str, str, str | None]]:
-        """(id, kind, about, about_id) of each waiting question, the oldest first, then in the order added."""
+    def waiting(self, by: datetime | None = None) -> list[tuple[str, str, str, str | None]]:
+        """(id, kind, about, about_id) of each waiting question, asked by `by` if given, the oldest first, then in the
+        order added."""
         query = (
             select(CheckinRow.id, CheckinRow.kind, CheckinRow.about, CheckinRow.about_id)
-            .where(CheckinRow.state == "waiting")
+            .where(CheckinRow.state == "waiting", *([CheckinRow.ask_at <= by] if by is not None else []))
             .order_by(CheckinRow.ask_at, literal_column("checkins.rowid"))
         )
         with self.engine.connect() as db:
@@ -660,6 +665,177 @@ class SheetCopies:
     def last_change(self) -> datetime | None:
         with self.engine.connect() as db:
             return db.execute(select(func.max(SheetCopyRow.changed_at))).scalar()
+
+
+# The 8 AM note (domain/brief.py; docs/architecture.md, Overnight, then the 8 AM note)
+
+
+@dataclass(frozen=True)
+class Since:
+    """What the daily runs did since a time, for the note: counted from `expenses` and `mail_seen`."""
+
+    logged: int  # expenses she logged, still logged
+    pesos: int  # their pesos, in centavos, where known
+    foreign: int  # of them, payments in another currency with no rate, so not in `pesos`
+    not_logged: int  # receipts she couldn't be sure of, kept for the owner
+
+
+class Briefs:
+    """One note a Manila day. A run that makes the note again the same day replaces what it says and keeps how far it
+    got, so a note is sent once whatever runs again."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def since(self, after: datetime | None, until: datetime) -> Since:
+        logged = and_(ExpenseRow.state == "logged", ExpenseRow.logged_at <= until)
+        if after is not None:
+            logged = and_(logged, ExpenseRow.logged_at > after)
+        home = ExpenseRow.currency == "PHP"
+        asked = and_(MailSeenRow.outcome == "asked", MailSeenRow.handled_at <= until)
+        if after is not None:
+            asked = and_(asked, MailSeenRow.handled_at > after)
+        with self.engine.connect() as db:
+            n, known, foreign = db.execute(
+                select(
+                    func.count(),
+                    func.coalesce(func.sum(case((home, ExpenseRow.amount), else_=ExpenseRow.pesos)), 0),
+                    func.coalesce(func.sum(case((and_(~home, ExpenseRow.pesos.is_(None)), 1), else_=0)), 0),
+                ).where(logged)
+            ).one()
+            not_logged = db.execute(select(func.count()).select_from(MailSeenRow).where(asked)).scalar_one()
+        return Since(int(n), int(known), int(foreign), int(not_logged))
+
+    def last_made_before(self, day: date) -> datetime | None:
+        """When the note before `day` was made, which is where this one's count of what she logged starts."""
+        query = select(func.max(BriefRow.made_at)).where(BriefRow.day < day, BriefRow.job_id.is_not(None))
+        with self.engine.connect() as db:
+            return db.execute(query).scalar()
+
+    def keep(self, day: date, now: datetime, **fields) -> None:
+        """Writes the day's note, or replaces what it says. How far it got stays as it was."""
+        values = {"made_at": now, **fields}
+        with self.engine.begin() as db:
+            if db.execute(update(BriefRow).where(BriefRow.day == day).values(**values)).rowcount == 0:
+                db.execute(
+                    insert(BriefRow).values(
+                        day=day, state="made", pushed=0, push_failed=0, sent_at=None, **values
+                    )
+                )
+
+    def get(self, day: date) -> dict | None:
+        with self.engine.connect() as db:
+            row = db.execute(select(BriefRow.__table__).where(BriefRow.day == day)).mappings().first()
+        return None if row is None else dict(row)
+
+    def claim(self, day: date) -> bool:
+        """Takes the day's note for sending, once: False when it was taken before, by this job or another."""
+        with self.engine.begin() as db:
+            return (
+                db.execute(
+                    update(BriefRow)
+                    .where(BriefRow.day == day, BriefRow.state == "made")
+                    .values(state="sending")
+                ).rowcount
+                == 1
+            )
+
+    def sent(self, day: date, pushed: int, failed: int, now: datetime) -> None:
+        with self.engine.begin() as db:
+            moved = db.execute(
+                update(BriefRow)
+                .where(BriefRow.day == day, BriefRow.state == "sending")
+                .values(state="sent", sent_at=now, pushed=pushed, push_failed=failed)
+            ).rowcount
+        if moved != 1:
+            raise ValueError("that note wasn't being sent")
+
+
+@dataclass(frozen=True)
+class Subscription:
+    id: str
+    endpoint: str
+    p256dh: str
+    auth: str
+
+
+_B64URL = re.compile(r"[A-Za-z0-9_-]+")
+
+
+class PushSubscriptions:
+    """The phones signed up for her notes. Only Apple's push service, at most SUBSCRIPTIONS_MAX at once: a new one puts
+    the oldest aside. Nothing here logs or returns an address but to the one sender."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def add(self, endpoint: str, p256dh: str, auth: str, now: datetime) -> str:
+        if not endpoint.startswith(f"https://{PUSH_HOST}/") or not (
+            _B64URL.fullmatch(p256dh) and len(p256dh) == 87 and _B64URL.fullmatch(auth) and len(auth) == 22
+        ):
+            raise ValueError("not a push address of Apple's")
+        with self.engine.begin() as db:
+            found = db.execute(
+                select(PushSubscriptionRow.id).where(PushSubscriptionRow.endpoint == endpoint)
+            ).scalar()
+            if found is not None:
+                db.execute(
+                    update(PushSubscriptionRow)
+                    .where(PushSubscriptionRow.id == found)
+                    .values(p256dh=p256dh, auth=auth, state="active", added_at=now)
+                )
+                subscription_id = found
+            else:
+                subscription_id = f"p_{uuid.uuid4().hex[:20]}"
+                db.execute(
+                    insert(PushSubscriptionRow).values(
+                        id=subscription_id, endpoint=endpoint, p256dh=p256dh, auth=auth, added_at=now,
+                        state="active", sent_at=None, last_status=None,
+                    )
+                )  # fmt: skip
+            active = list(
+                db.execute(
+                    select(PushSubscriptionRow.id)
+                    .where(PushSubscriptionRow.state == "active")
+                    .order_by(
+                        PushSubscriptionRow.added_at.desc(), literal_column("push_subscriptions.rowid").desc()
+                    )
+                ).scalars()
+            )
+            if len(active) > SUBSCRIPTIONS_MAX:
+                db.execute(
+                    update(PushSubscriptionRow)
+                    .where(PushSubscriptionRow.id.in_(active[SUBSCRIPTIONS_MAX:]))
+                    .values(state="replaced")
+                )
+        return subscription_id
+
+    def active(self) -> list[Subscription]:
+        query = (
+            select(PushSubscriptionRow.id, PushSubscriptionRow.endpoint, PushSubscriptionRow.p256dh,
+                   PushSubscriptionRow.auth)
+            .where(PushSubscriptionRow.state == "active")
+            .order_by(PushSubscriptionRow.added_at)
+        )  # fmt: skip
+        with self.engine.connect() as db:
+            return [Subscription(*row) for row in db.execute(query)]
+
+    def count(self) -> int:
+        query = (
+            select(func.count()).select_from(PushSubscriptionRow).where(PushSubscriptionRow.state == "active")
+        )
+        with self.engine.connect() as db:
+            return db.execute(query).scalar_one()
+
+    def answered(self, subscription_id: str, status: int, now: datetime) -> None:
+        """What the push service said. 404 and 410 mean the phone has gone, so it gets no more notes."""
+        values = {"sent_at": now, "last_status": max(0, min(status, 999))}
+        if status in (404, 410):
+            values["state"] = "gone"
+        with self.engine.begin() as db:
+            db.execute(
+                update(PushSubscriptionRow).where(PushSubscriptionRow.id == subscription_id).values(**values)
+            )
 
 
 @dataclass(frozen=True)

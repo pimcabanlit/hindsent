@@ -87,22 +87,28 @@ def typed(sheets: SheetReader, sheet: str) -> tuple[str, int]:
     return digest.hexdigest(), len(names)
 
 
-def said(engine, now: datetime) -> list[fleur.Said]:
-    """Fleur's words for the nudge booked this morning, or none, counted again now from the tables. It is said on the
-    Manila day it was booked and never again, so a quiet owner hears it once; a nudge the owner has made moot since, by
-    a change or an answer, says nothing."""
+def nudge_today(engine, now: datetime) -> tuple[int, int] | None:
+    """The quiet days and her other questions waiting, on the Manila day her nudge was booked, counted again now from
+    the tables; None any other day. It is said on that day and never again, so a quiet owner hears it once; a nudge
+    the owner has made moot since, by a change or an answer, says nothing."""
     quiet, copies = Checkins(engine), SheetCopies(engine)
     first, nudged = copies.first_read(), quiet.last_nudge()
     if first is None or nudged is None or not quiet.waiting_nudge():
-        return []
+        return None
     if checkins.manila_day(nudged) != checkins.manila_day(now):
-        return []
+        return None
     decision = checkins.decide(
         checkins.Activity(first, copies.last_change(), quiet.last_answer(), quiet.last_nudge()), now
     )
     if decision.drop_waiting:
-        return []
-    return fleur.nudge(decision.quiet_days, quiet.waiting_others(now))
+        return None
+    return decision.quiet_days, quiet.waiting_others(now)
+
+
+def said(engine, now: datetime) -> list[fleur.Said]:
+    """Fleur's words for the nudge booked this morning, or none (`nudge_today`)."""
+    today = nudge_today(engine, now)
+    return [] if today is None else fleur.nudge(*today)
 
 
 def main() -> None:

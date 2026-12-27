@@ -398,6 +398,87 @@ class SheetCopyRow(Base):
     changed_at: Mapped[datetime | None] = mapped_column(UtcTime)  # None: the same since she first read it
 
 
+# The 8 AM note (build plan, Phase 4, task 5; docs/architecture.md, Overnight, then the 8 AM note)
+COMING_MAX = 3  # coming costs with no line that one note names; the rest are counted
+ASKS_MAX = 5  # her questions that one note names; the rest are counted
+TROUBLE = ("mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run")
+
+
+class BriefRow(Base):
+    """One morning's note, as fixed fields, made by plain code from the tables at the end of the daily run, and how
+    far it got. `items` holds the coming costs and her questions it names: days, centavos, kinds and a planner entry's
+    title capped as a title, for the page to show as a quote. Fleur's words are templates (fleur.py), never stored."""
+
+    __tablename__ = "briefs"
+    __table_args__ = (
+        a_day("day"), an_id("job_id"), name("outcome"), one_of("trouble", *TROUBLE),
+        count("logged"), whole("logged_pesos"), count("not_logged"), count("coming"), count("asks"),
+        CheckConstraint("nudge_days IS NULL OR (typeof(nudge_days) = 'integer' AND nudge_days >= 0)",
+                        name="nudge_days_a_count"),
+        CheckConstraint("typeof(looked_ahead) = 'integer' AND looked_ahead IN (0, 1)", name="looked_ahead_a_flag"),
+        CheckConstraint(
+            "json_valid(items) AND json_type(items) = 'object' AND length(items) <= 4000 AND instr(items, char(0)) = 0",
+            name="items_capped",
+        ),
+        one_of("state", "made", "sending", "sent"),
+        count("pushed"), count("push_failed"),
+        a_time("made_at"), a_time("sent_at"),
+    )  # fmt: skip
+
+    day: Mapped[date] = mapped_column(primary_key=True)  # Manila's
+    made_at: Mapped[datetime] = mapped_column(UtcTime)
+    job_id: Mapped[str | None]  # the run that made it; None for the note sent when no run made one
+    outcome: Mapped[str]  # the run's, as the diary has it
+    trouble: Mapped[str | None]  # the step that couldn't finish, as a word of TROUBLE
+    logged: Mapped[int]  # expenses she logged since the note before
+    logged_pesos: Mapped[int]  # their pesos, in centavos
+    not_logged: Mapped[int]  # receipts she couldn't be sure of, and didn't log
+    looked_ahead: Mapped[int]  # 1 when this morning's look-ahead ran, so `coming` is known
+    coming: Mapped[int]  # coming costs with no line
+    asks: Mapped[int]  # her questions waiting, nudges aside
+    nudge_days: Mapped[int | None]  # the quiet days, on the morning she nudges
+    items: Mapped[dict] = mapped_column(Compact)
+    state: Mapped[str]
+    sent_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    pushed: Mapped[int]
+    push_failed: Mapped[int]
+
+
+PUSH_HOST = "web.push.apple.com"  # the only push service a phone may sign up with (Spike log 19)
+SUBSCRIPTIONS_MAX = 5  # phones signed up at once; a sixth puts the oldest aside
+
+
+class PushSubscriptionRow(Base):
+    """One phone signed up for her notes: its push address and the two keys its notes are encrypted to. The address
+    is a secret of its own (architecture.md, The web push signing key), so it is never logged or shown."""
+
+    __tablename__ = "push_subscriptions"
+    __table_args__ = (
+        an_id("id"),
+        CheckConstraint(
+            f"length(endpoint) BETWEEN 30 AND 1024 AND endpoint GLOB 'https://{PUSH_HOST}/*'"
+            " AND endpoint NOT GLOB '*[^A-Za-z0-9_.~:/?#@!$&()*+,;=%-]*' AND instr(endpoint, char(0)) = 0",
+            name="endpoint_is_apples",
+        ),
+        CheckConstraint("length(p256dh) = 87 AND p256dh NOT GLOB '*[^A-Za-z0-9_-]*'", name="p256dh_a_key"),
+        CheckConstraint("length(auth) = 22 AND auth NOT GLOB '*[^A-Za-z0-9_-]*'", name="auth_a_key"),
+        UniqueConstraint("endpoint", name="each_phone_once"),
+        one_of("state", "active", "gone", "replaced"),
+        CheckConstraint("last_status IS NULL OR (typeof(last_status) = 'integer' AND last_status BETWEEN 0 AND 999)",
+                        name="last_status_a_status"),
+        a_time("added_at"), a_time("sent_at"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    endpoint: Mapped[str]
+    p256dh: Mapped[str]  # base64url, no padding
+    auth: Mapped[str]
+    added_at: Mapped[datetime] = mapped_column(UtcTime)
+    state: Mapped[str]
+    sent_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    last_status: Mapped[int | None]  # the push service's answer to the last note, 0 for none
+
+
 class SheetMapRow(Base):
     """Her map of the owner's budget sheet (domain/sheetmap.py): the tab that holds the plan and the places of its
     cells, never what they hold, with a hash of the tab's layout and the fingerprint the owner says yes to. One waits

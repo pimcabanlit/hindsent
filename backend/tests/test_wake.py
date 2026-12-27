@@ -19,7 +19,7 @@ from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, MailSeen, Schedule
 from hindsent.infrastructure.db.owner.tables import MailSeenRow
 from hindsent.infrastructure.mail import LogWriter, MailReader, MailSettings, SheetSettings
-from hindsent.infrastructure.sprites import SpriteError
+from hindsent.infrastructure.sprites import SpriteError, Unsure
 from hindsent.services import logbook, wake
 from hindsent.services.wake import ReadFault, Reading, WakeSettings
 
@@ -74,7 +74,12 @@ class Her:
 
 class Lease:
     def __init__(self):
-        self.calls = []
+        self.calls, self.left = [], 0  # forks a killed run left, which the next sweep deletes
+
+    def sweep(self):
+        self.calls.append(("sweep",))
+        swept, self.left = self.left, 0
+        return swept
 
     def keep_awake(self, minutes):
         self.calls.append(("keep", minutes))
@@ -114,7 +119,7 @@ class Case(unittest.TestCase):
         return wake.wake(
             self.path, self.engine, lambda: MailReader(mail_settings, self.gmail.send, self.gmail.slept.append),
             self.writer, reader or self.her, lambda: self.now, "automation", WakeSettings(_env_file=None, **limits),
-            self.lease, mapper,
+            self.lease, mapper=mapper,
         )  # fmt: skip
 
     def start(self, since=START):
@@ -150,7 +155,7 @@ class TheDailyRun(Case):
         )
         self.assertEqual(ran.counts["logged"], 1)
         self.assertEqual(ran.counts["tasks"], 1)
-        self.assertEqual(self.lease.calls, [("keep", 30), ("release",)])
+        self.assertEqual(self.lease.calls, [("keep", 30), ("sweep",), ("release",)])
         lines = self.diary()
         self.assertEqual([(d.event, d.outcome) for d in lines], [("task", "done"), ("wake_up", "done")])
         self.assertEqual((lines[0].tokens_in, lines[0].tokens_out, lines[0].cost), (1_000, 200, 55_000))
@@ -336,6 +341,36 @@ class WhenAStepCantFinish(Case):
         (line,) = [d for d in self.diary() if d.event == "task"]
         self.assertEqual((line.cost, line.counts["cost_unknown"]), (2_000_000, 1))  # task_dollars, $2
         self.assertEqual(Diary(self.engine).cost_since("task", START), 2_000_000)
+
+    def test_a_fork_a_killed_run_left_counts_the_most_its_task_could_have_cost(self):
+        """Killed while she read, a run writes no task line: the next run deletes the fork and counts $2 for it."""
+        self.start()
+        self.gmail.add(receipt(START + timedelta(hours=2)))
+        self.lease.left = 1
+        ran = self.run_once()
+        self.assertEqual((ran.counts["forks_swept"], ran.counts["logged"]), (1, 1))
+        lines = [d for d in self.diary() if d.event == "task"]
+        self.assertEqual(
+            [(d.cost, d.counts.get("cost_unknown")) for d in lines], [(2_000_000, 1), (55_000, None)]
+        )
+        self.assertEqual(self.lease.calls.count(("sweep",)), 1)
+        self.lease.left = 2  # two left: $4 of $5, so no task can start today
+        self.gmail.add(receipt(START + timedelta(hours=3), n=1))
+        ran = self.run_once()
+        self.assertEqual(
+            (ran.counts["forks_swept"], ran.counts["spend_cap"], ran.counts["waiting"]), (2, 1, 1)
+        )
+
+    def test_a_sweep_that_cant_finish_is_counted_and_the_run_goes_on(self):
+        self.start()
+
+        def stuck():
+            raise Unsure("a fork may not have been deleted")
+
+        self.lease.sweep = stuck
+        ran = self.run_once()
+        self.assertEqual(ran.counts["unsure"], 1)
+        self.assertNotIn("forks_swept", ran.counts)
 
     def test_a_crash_after_the_write_logs_nothing_twice(self):
         self.start()

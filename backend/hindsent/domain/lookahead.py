@@ -261,3 +261,49 @@ def _price(price: Price | None) -> str | None:
         return None
     text = str(price.low) if price.low == price.high else f"{price.low} to {price.high}"
     return f"about {text}" if price.guess else text
+
+
+def to_json(the_slice: Slice) -> str:
+    """What the main Sprite writes for the rehearsal: what the opening holds and no more. No ref of ours, and no tab or
+    cell, goes with it: the main Sprite keeps its own slice and reads her answer by number."""
+    return json.dumps(
+        {
+            "on": the_slice.on.isoformat(),
+            "lines": list(the_slice.lines),
+            "coming": [
+                {"n": c.n, "day": c.day.isoformat(), "last_day": c.last_day.isoformat(), "title": c.title,
+                 "price": None if c.price is None else [str(c.price.low), str(c.price.high), c.price.guess],
+                 "crossed_out": c.crossed_out, "booked": list(c.booked)}
+                for c in the_slice.coming
+            ],
+            "follow_ups_left": the_slice.follow_ups_left,
+            "full_days": [d.isoformat() for d in the_slice.full_days],
+            "past": [{"day": p.day.isoformat(), "shop": p.shop, "what": p.what, "pesos": str(p.pesos)}
+                     for p in the_slice.past],
+        },
+        ensure_ascii=False,
+    )  # fmt: skip
+
+
+def from_json(text: str) -> Slice:
+    data = json.loads(text)
+    coming = tuple(
+        Coming(
+            n=c["n"], tab="", cell="", day=date.fromisoformat(c["day"]), last_day=date.fromisoformat(c["last_day"]),
+            title=c["title"], crossed_out=c["crossed_out"], booked=tuple(c["booked"]),
+            price=None if c["price"] is None else Price(Decimal(c["price"][0]), Decimal(c["price"][1]), c["price"][2]),
+        )
+        for c in data["coming"]
+    )  # fmt: skip
+    past = tuple(
+        PastExpense(f"e{n}", date.fromisoformat(p["day"]), p["shop"], p["what"], Decimal(p["pesos"]))
+        for n, p in enumerate(data["past"], 1)
+    )
+    return Slice(
+        date.fromisoformat(data["on"]),
+        coming,
+        past,
+        tuple(data["lines"]),
+        data["follow_ups_left"],
+        tuple(date.fromisoformat(d) for d in data["full_days"]),
+    )

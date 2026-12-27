@@ -126,11 +126,12 @@ backend/
       checkins.py   which questions to ask and when, and the quiet-days count
       schedule.py   her own follow-ups, with their cap
       notes.py      memory notes as fixed fields, and how each is rendered as text
-      proposal.py   a proposed change and its fingerprint
+      proposal.py   a proposed change to the plan's lines, its check and its fingerprint
+      standing.py   whether a month is in budget, from every row of her tab; changes waiting for a yes, never counted
       codes.py      finds one-time codes, resets, and card or account numbers
       cutcopy.py    makes a cut copy at a date
       practice.py   the practice test's counts
-      fleur.py      Fleur's lines and moods, as templates. So far, the afford answer
+      fleur.py      Fleur's lines and moods, as templates. So far, the afford answer, open questions and a month's standing
     infrastructure/
       mail.py       the only code that calls Composio, for Gmail and Sheets
       mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
@@ -249,6 +250,12 @@ What the owner approves is an exact change to exact cells, not an idea.
 - The worker reads every cell again and works the fingerprint out again right before it writes. If anything differs,
   nothing is written.
 - After writing, it reads each cell back. Only then is a change marked done.
+- **Only a line's monthly amount in the plan tab** can be in a proposal (`proposal.check`). No item can touch her log,
+  the pay or any other cell, so leaving an expense out is not a change anyone can approve.
+- **A proposal changes no count.** Whether a month is in budget (`standing.py`) is counted from the plan as the sheet
+  holds it and every row of her tab, which it has no way to leave out. A change waiting for a yes is shown beside the
+  count, with what the lines would then add up to against the pay, and the month stays as it is until the change is
+  applied (build plan, Phase 3, task 5).
 
 ## Reading mail and sheets
 
@@ -365,6 +372,7 @@ values, changed only in a PR that says so.
 | Cells in one proposal | 50 |
 | One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |
 | One open question (`ask.py`) | 300 characters of the question; 20 rows in a result, 62 days in a range, a year back; 12 results and 8 facts in one answer |
+| One month's standing (`standing.py`) | 20,000 rows of her tab, read whole or not at all; any row it can't read makes the month unsure |
 | One afford question (`afford.py`) | 300 characters of the question and 40 of the price; a purchase this month or one of the next two |
 | Live demos by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 9 |
 

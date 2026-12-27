@@ -52,16 +52,29 @@ def words(text: str) -> tuple[str, ...]:
     return tuple(re.findall(r"[a-z0-9]+", text.lower()))
 
 
+def columns(values: Sequence[Sequence[object]]) -> tuple[int | None, int | None]:
+    """The plan tab's Amount and Type columns, counted from 0, from its heading row; None for one it hasn't, or that is
+    the name column."""
+    heading = [words("" if v is None else str(v)) for v in values[0]] if values else []
+    amount = next((c for c, h in enumerate(heading) if h == ("amount",)), None)
+    kind = next((c for c, h in enumerate(heading) if h == ("type",)), None)
+    return (amount or None), (kind or None)
+
+
+def amount_cell(values: Sequence[Sequence[object]], line: Line) -> str | None:
+    """Where a line's monthly amount sits in the plan tab, such as B14."""
+    amount, _ = columns(values)
+    return None if amount is None else cell_name(line.row - 1, amount)
+
+
 def read_plan(values: Sequence[Sequence[object]], tab: str = PLAN_TAB) -> Plan:
     plan = Plan()
     rows = [["" if v is None else str(v).strip() for v in row] for row in values]
     if len(rows) > MAX_ROWS:
         plan.problems.append(Problem(tab, "A1", "too_long", f"more than {MAX_ROWS} rows"))
         return plan
-    heading = [words(v) for v in rows[0]] if rows else []
-    amount_col = next((c for c, h in enumerate(heading) if h == ("amount",)), None)
-    type_col = next((c for c, h in enumerate(heading) if h == ("type",)), None)
-    if amount_col is None or type_col is None or amount_col == 0 or type_col == 0:
+    amount_col, type_col = columns(rows)
+    if amount_col is None or type_col is None:
         plan.problems.append(Problem(tab, "A1", "no_heading"))
         return plan
     pay, seen = Decimal(0), {}

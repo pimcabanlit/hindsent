@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from . import ask as asking
 from .afford import Counted
+from .standing import Standing
 
 INVESTING = "I can't help with investing. I can tell you whether something fits your plan."
 OTHER = "I can only tell you whether something fits your plan, such as a ₱5,000 phone next month."
@@ -139,3 +140,47 @@ def _row(kind: str, row) -> Said:
 def _typed(price) -> str:
     text = pesos(price.low) if price.low == price.high else f"{pesos(price.low)} to {pesos(price.high)}"
     return f"about {text}" if price.guess else text
+
+
+UNSURE = (
+    "I can't tell whether this month is in budget: part of your sheet couldn't be read, so I counted nothing."
+)
+
+
+def standing(s: Standing) -> list[Said]:
+    """Whether the month is in budget, counted from the plan as the sheet holds it, then each change waiting for a yes.
+    A waiting change is never counted: the month stays as it is until the owner says yes."""
+    month = f"{s.month:%B}"
+    if s.verdict == "unsure":
+        return [Said(UNSURE)]
+    out = []
+    if s.verdict == "in_budget":
+        out.append(Said(f"{month} is in budget so far."))
+    else:
+        many = len(s.over)
+        what = f"on {many} line{'s' if many != 1 else ''}" if many else "on spending with no line"
+        out.append(Said(f"{month} is over budget {what}."))
+        out += [Said(f"{pesos(x.spent)} spent of {pesos(x.budget)}, {pesos(-x.left)} over.", quote=x.name)
+                for x in s.over]  # fmt: skip
+        if s.no_line > 0:
+            out.append(Said(f"{pesos(s.no_line)} went on no line in your plan."))
+    for w in s.waiting:
+        until = (
+            "nothing changes"
+            if s.verdict == "in_budget"
+            else f"nothing changes and {month} stays over budget"
+        )
+        out.append(Said(f"A change to your plan waits for your yes. Until you say yes, {until}."))
+        out += [
+            Said(f"From {pesos(now)} to {pesos(after)} a month.", quote=name)
+            for name, now, after in w.changes
+        ]
+        if s.pay is not None:
+            beyond = w.lines_after - s.pay
+            more = f", {pesos(beyond)} more than it" if beyond > 0 else ""
+            out.append(
+                Said(
+                    f"With it, your lines would take {pesos(w.lines_after)} of your {pesos(s.pay)} pay{more}."
+                )
+            )
+    return out

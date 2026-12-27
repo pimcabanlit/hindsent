@@ -1215,6 +1215,35 @@ class Notes:
         with self.engine.connect() as db:
             return [tuple(r) for r in db.execute(query)]
 
+    def merged_into(self, ids: Sequence[str]) -> dict[str, str]:
+        """For each of these notes that a dream merged, and that is still merged, the kept note it joined, following a
+        note merged into one merged again later. A note that isn't merged, or whose chain ends in no kept note, is left
+        out."""
+
+        def state(db, note_id):
+            return db.execute(select(NoteRow.state).where(NoteRow.id == note_id)).scalar_one_or_none()
+
+        def joined(db, note_id):
+            return db.execute(
+                select(NoteMarkRow.other)
+                .where(NoteMarkRow.note_id == note_id, NoteMarkRow.mark == "merged", NoteMarkRow.undone_at.is_(None))
+                .order_by(NoteMarkRow.made_at.desc())
+            ).scalar()  # fmt: skip
+
+        out: dict[str, str] = {}
+        with self.engine.connect() as db:
+            for start in ids:
+                at, seen = start, {start}
+                while state(db, at) == "merged" and len(seen) <= 10:
+                    at = joined(db, at)
+                    if at is None or at in seen:
+                        break
+                    seen.add(at)
+                    if state(db, at) == "kept":
+                        out[start] = at
+                        break
+        return out
+
     def marked_old(self) -> set[str]:
         """Kept notes a dream marked as looking old, not undone."""
         query = (

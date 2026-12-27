@@ -254,7 +254,8 @@ python -m hindsent.services.logbook writes         # on the main Sprite only: he
 python -m hindsent.services.wake --settings F run   # on the main Sprite only: her daily run, as the 7:00 automation starts it
                                                    # (--by automation); start --from TIME sets where her reading of mail
                                                    # starts, before any mail is handled; status prints the cursor and last run.
-                                                   # A "memory" key in F turns on her notes' seed and sync in the run
+                                                   # A "memory" key in F turns on her notes' seed and sync in the run.
+                                                   # She dreams last, before the note; "wake": {"dream": false} skips it
 python -m hindsent.services.corrections questions  # on the main Sprite only: her questions about the owner's corrections waiting;
                                                    # answer ID [WHY] is the owner's answer, with or without a reason
 python -m hindsent.services.reach_out              # on the main Sprite only: reads the owner's sheets as typed and counts quiet

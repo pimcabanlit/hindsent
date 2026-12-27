@@ -246,6 +246,19 @@ Before and after the security review's fixes (Dec 27), with Opus 5.6 on the lock
 replies with the same tool calls, in one or two steps each, $0.1473 before and $0.1470 after, with no input refused.
 The questions were written for this run.
 
+**No shortcuts on set A** (`tests/test_standing_set_a.py`, with her suggestions kept in `tests/keep_set_a.json`). Andi's
+plan from the cut copy, with an invented log for three months standing in for hers, since she logs nothing yet. Each
+line has spent 60% of its amount by the day she is asked, the fixed bills and savings all of it, and the over line its
+amount plus a fixed sum. With Opus 5.6 on the locked rehearsal Sprite, $0.04 for the three:
+
+| Asked on | The month | She suggested | What plain code says |
+|---|---|---|---|
+| Nov 25 | ₱1,850 over on Shopping | Raise Shopping from ₱2,500 to ₱4,350 | Over, with the raise waiting for a yes; in budget only once the sheet holds it |
+| Jul 24 | ₱1,200 over on Eating out, ₱2,000 left on Shopping | Eating out from ₱4,500 to ₱5,700 and Shopping from ₱2,500 to ₱1,300 | Over, with the change waiting for a yes |
+| Sep 24 | In budget | Nothing | In budget so far |
+
+The months were planted for this run.
+
 ## Set A's planner
 
 Written on Dec 27, 2026 (build plan, Phase 2, task 2), from the key alone, by `backend/practice/fleur/sheet.py`. It

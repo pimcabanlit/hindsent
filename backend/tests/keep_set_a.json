@@ -1,0 +1,40 @@
+{
+ "about": "What she suggested for three planted months of set A, from claude-opus-5-6 on the locked rehearsal Sprite on Dec 27, 2026, through the model module, with the instruction in hindsent/services/rehearsal.py. Fixed fields only: line names and amounts.",
+ "run": {
+  "shopping": {
+   "answer": {
+    "changes": [
+     {
+      "line": "Shopping",
+      "monthly": "4350"
+     }
+    ]
+   },
+   "dollars": 0.015131,
+   "steps": 1
+  },
+  "eating-out": {
+   "answer": {
+    "changes": [
+     {
+      "line": "Eating out",
+      "monthly": "5700"
+     },
+     {
+      "line": "Shopping",
+      "monthly": "1300"
+     }
+    ]
+   },
+   "dollars": 0.015526,
+   "steps": 1
+  },
+  "in-budget": {
+   "answer": {
+    "changes": []
+   },
+   "dollars": 0.011146,
+   "steps": 1
+  }
+ }
+}

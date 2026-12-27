@@ -412,3 +412,53 @@ def memory_repeats(n: int) -> str:
 
 
 MEMORY_OLD = "I haven't used this one in a while."
+
+
+# Her budget page (services/owner.py, /budget): the month as the daily run last counted it from the sheet
+# (services/site_copy.py). Each line's name is the owner's own words, shown beside these, never inside them.
+
+BUDGET_TITLE = "Your budget"
+BUDGET_TAG = "This month, as I last counted it"
+BUDGET_NONE = "I haven't counted a month yet. I count this month each morning at 7:00, from your sheet."
+BUDGET_NOT_KEPT = "I have no count for that month."
+BUDGET_NO_LINE = "No line"
+BUDGET_HEADINGS = ("Line", "A month", "Spent", "Left")
+BUDGET_OTHER_MONTHS = "Other months"
+
+
+def clock(hour: int, minute: int) -> str:
+    return f"{hour % 12 or 12}:{minute:02d} {'AM' if hour < 12 else 'PM'}"
+
+
+def budget_counted(month: date, on: date, hour: int, minute: int) -> str:
+    """When the count was made, so a change made since isn't mistaken for one she missed."""
+    return (
+        f"I counted {month:%B} on {day(on)} at {clock(hour, minute)}, from your sheet as it was then. "
+        "A change you made since shows after my next run."
+    )
+
+
+def budget_verdict(verdict: str, month: date, over_lines: int, no_line: Decimal) -> str:
+    """The month in one sentence, as `standing` says it."""
+    name = f"{month:%B}"
+    if verdict == "unsure":
+        return UNSURE
+    if verdict == "in_budget":
+        return f"{name} is in budget so far."
+    if over_lines:
+        what = f"on {over_lines} line{'s' if over_lines != 1 else ''}"
+        if no_line > 0:
+            what += ", and on spending with no line"
+    else:
+        what = "on spending with no line"
+    return f"{name} is over budget {what}."
+
+
+def budget_pay(pay: Decimal, lines: Decimal) -> str:
+    beyond = lines - pay
+    more = f", {pesos(beyond)} more than it" if beyond > 0 else ""
+    return f"Your lines take {pesos(lines)} a month of your {pesos(pay)} pay{more}."
+
+
+def budget_left(left: Decimal) -> str:
+    return f"{pesos(-left)} over" if left < 0 else pesos(left)

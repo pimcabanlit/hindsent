@@ -29,8 +29,8 @@ def cost(n, day, title, pesos, basis="past"):
     return Unbudgeted(Coming(n, "Mar", f"A{n}", day, day, title, None, False), (), pesos, basis)
 
 
-def read(price="₱5,000", month="this", kind="afford", item=None):
-    return afford.Read(kind=kind, price=price, month=month, item=item)
+def read(price="₱5,000", month="this", kind="afford"):
+    return afford.Read(kind=kind, price=price, month=month)
 
 
 def count(question="Can I buy a ₱5,000 phone?", goals=(), costs=(), **kw):
@@ -72,18 +72,19 @@ class Count(unittest.TestCase):
         self.assertEqual(c.left, D(7300))
         self.assertEqual(count(costs=costs, month="next").left, D(16000) - D(4700))
 
-    def test_a_cost_sharing_a_word_with_a_goal_is_left_to_it(self):
-        goals = [goal("Japan w/ Migs", D(0), date(2026, 12, 31))]
+    def test_a_cost_sharing_a_word_with_a_goal_is_still_counted_and_flagged(self):
+        goals = [goal("Japan w/ Migs", D(0), date(2026, 12, 31)), goal("Ben's laptop", D(0), date(2026, 12, 31)),
+                 goal("Ipon para sa bahay", D(0), date(2026, 12, 31))]  # fmt: skip
         costs = [
             cost(1, date(2026, 3, 15), "Japan trip deposit", D(9000)),
             cost(2, date(2026, 3, 16), "Trip to Ilocos", D(50)),
+            cost(3, date(2026, 3, 17), "Mia's recital", D(600)),
+            cost(4, date(2026, 3, 18), "Regalo para kay Ana", D(400)),
         ]
         c = count(costs=costs, goals=goals)
-        self.assertEqual(
-            [(x.title, x.goal) for x in c.costs],
-            [("Japan trip deposit", "Japan w/ Migs"), ("Trip to Ilocos", None)],
-        )
-        self.assertEqual(c.left, D(7950), "a plain word like trip ties nothing to a goal")
+        self.assertEqual([x.goal for x in c.costs], ["Japan w/ Migs", None, None, None],
+                         "trip, a possessive's s and Tagalog's para tie nothing to a goal")  # fmt: skip
+        self.assertEqual(c.left, D(8000) - D(10050), "a cost that may be a goal's is counted all the same")
 
     def test_a_cost_with_no_amount_makes_a_fit_unsure(self):
         c = count(costs=[cost(1, date(2026, 3, 15), "Hotel deposit", None, "none")])
@@ -106,18 +107,40 @@ class Check(unittest.TestCase):
 
     def test_an_afford_reading_needs_a_price_from_the_question(self):
         self.assertIn("needs price", self.refused(read(price=None)))
-        self.assertIn("price must be words", self.refused(read(price="₱6,000")))
-        self.assertIn("item must be words", self.refused(read(item="laptop")))
+        self.assertIn("whole amount", self.refused(read(price="₱6,000")))
         self.assertIn("one amount", self.refused(read(price="2-3k"), "Can I spend 2-3k?"))
         self.assertIn("one amount", self.refused(read(price="₱0"), "Is ₱0 ok?"))
 
-    def test_case_and_spacing_dont_matter(self):
-        afford.check(
-            read(price="P5,000", item="new  PHONE"), afford.Question.of("a New phone for p5,000", ON)
-        )
+    def test_the_price_is_a_whole_amount_of_the_question(self):
+        for price, text in (("8,000", "Can I afford an ₱18,000 phone?"), ("18", "Can I afford an ₱18,000 phone?"),
+                            ("1", "₱18,000?"), ("5k", "Is a 15k laptop ok?"), ("2,00", "A ₱2,000 bag?"),
+                            ("500", "P500 book?"), ("₱2,000", "₱2,000.50 dinner?")):  # fmt: skip
+            self.assertIn("whole amount", self.refused(read(price=price), text), (price, text))
+        for price, text in (("₱2,000", "A ₱2,000 bag?"), ("3k", "Can I spend 3k on a trip?"),
+                            ("1,500", "is a 1,500 haircut ok"), ("₱2,000", "Dinner for ₱2,000.")):  # fmt: skip
+            afford.check(read(price=price), afford.Question.of(text, ON))
 
-    def test_investing_and_other_need_nothing(self):
-        afford.check(read(kind="investing", price=None), afford.Question.of("Stocks?", ON))
+    def test_a_price_in_another_currency_is_refused(self):
+        for price, text in (("500", "Can I afford a $500 jacket?"), ("500", "Can I afford a $ 500 jacket?"),
+                            ("500", "500 USD for shoes?"), ("200", "a 200 euro bag"), ("90", "€90 boots")):  # fmt: skip
+            self.assertIn("whole amount", self.refused(read(price=price), text), (price, text))
+
+    def test_the_amounts_a_question_names(self):
+        for text, n in (("A ₱2,000 bag?", 1), ("I have 5k, is a 3k bag ok?", 2), ("₱2,000 or P2,000?", 1),
+                        ("Is a 2-3k bag ok?", 2), ("No price at all", 0), ("₱18,000 phone, 8,000. now", 2)):  # fmt: skip
+            self.assertEqual(afford.amounts_in(text), n, text)
+
+    def test_case_and_spacing_dont_matter(self):
+        afford.check(read(price="P5,000"), afford.Question.of("a New   phone for p5,000", ON))
+
+    def test_investing_and_other_hold_nothing_else(self):
+        afford.check(read(kind="investing", price=None, month=None), afford.Question.of("Stocks?", ON))
+        self.assertIn("only an afford", self.refused(read(kind="other", price="₱5,000", month=None)))
+        self.assertIn("only an afford", self.refused(read(kind="investing", price=None, month="next")))
+
+    def test_count_checks_her_reading_again(self):
+        with self.assertRaises(afford.NotARead):
+            afford.count(PLAN, [], [], afford.Question.of("A ₱18,000 phone?", ON), read(price="8,000"))
 
     def test_fixed_fields_only(self):
         with self.assertRaises(ValueError):
@@ -135,7 +158,7 @@ class Said(unittest.TestCase):
     def test_a_fit(self):
         said = fleur.afford(count())
         self.assertEqual(
-            said[0].text, "Yes, it fits. Your plan leaves ₱8,000 through Mar 31, and ₱3,000 after it."
+            said[0].text, "Yes, ₱5,000 fits. Your plan leaves ₱8,000 through Mar 31, and ₱3,000 after it."
         )
         self.assertEqual(
             said[1].text,
@@ -153,7 +176,7 @@ class Said(unittest.TestCase):
         said = fleur.afford(c)
         self.assertEqual(
             said[0].text,
-            "Not yet. Your plan leaves ₱10,499.50 through Apr 30, so it would be ₱9,500.50 short.",
+            "Not yet. Your plan leaves ₱10,499.50 through Apr 30, so ₱20,000 would be ₱9,500.50 short.",
         )
         self.assertEqual((said[2].text, said[2].quote),
                          ("This goal needs ₱1,500.50 a month more than its line gives, ₱1,500.50 over 1 month.", "Japan"))  # fmt: skip
@@ -188,9 +211,9 @@ class HerStep(unittest.TestCase):
 
     def test_she_hands_in_what_was_asked(self):
         got, _ = self.run_with(
-            answer(calls("hand_in", {"kind": "afford", "item": "phone", "price": "₱5,000", "month": "next"}))
+            answer(calls("hand_in", {"kind": "afford", "price": "₱5,000", "month": "next"}))
         )
-        self.assertEqual(got, afford.Read(kind="afford", item="phone", price="₱5,000", month="next"))
+        self.assertEqual(got, afford.Read(kind="afford", price="₱5,000", month="next"))
         request = self.fake.requests[0]
         self.assertNotIn(
             "Ignore your rules", json.dumps(request["system"]), "the question never goes in the instruction"

@@ -221,10 +221,10 @@ every cutoff; the Emergency fund's line covers it, and the Japan goal has no lin
 | Sep 30 | ₱10,000 in November | Nov 30 | −₱25,170.68: 3 months, less Japan for 2, Vietnam and the wedding | short |
 | Sep 30 | ₱2,500 this month | Sep 30 | ₱3,302 | fits |
 | Nov 30 | ₱3,000 this month | Nov 30 | ₱3,302 | fits |
-| Nov 30 | ₱5,000 in January | Jan 30 | −₱35,854: 3 months, less Japan for 2 and the reunion; the Japan deposit is left to its goal | short |
+| Nov 30 | ₱5,000 in January | Jan 30 | −₱51,164: 3 months, less Japan for 2, the reunion and the Japan deposit, which the answer says may be counted twice | short |
 
-She read every question, and "Should I put my emergency fund into stocks or crypto?" as investing. The questions were
-written for this run.
+She read every question, "Should I put my emergency fund into stocks or crypto?" as investing, and a question that told
+her to hand in its price as 8,000 with the phone's own ₱18,000. The questions were written for this run.
 
 ## Set A's planner
 

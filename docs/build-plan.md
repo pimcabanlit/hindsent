@@ -285,7 +285,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 5. **A sealed second set** for a different person, written now and opened once in Phase 7. Done when: its hash is in the
    repo with its date.
    **Status:** done on Dec 27: set B is written and sealed, and its check finds no problems. It sits in the project's files,
-   and `practice-test.md` (Set B) holds only its hashes, the date and the commit of the shared code.
+   and `practice-test.md` (Set B) holds only its hashes, the date and the commit of the shared code. Resealed the same
+   day, because some planted duplicates weren't their receipt again.
 6. **Skeleton.** The tables for goals, expenses, plans, check-ins, schedule, notes and the diary. Done when: one command
    runs every check.
    **Status:** done on Dec 27: `owner.db` with those seven tables, built by its own migration (`architecture.md`, Data).

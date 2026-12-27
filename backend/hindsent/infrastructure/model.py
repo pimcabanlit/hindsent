@@ -184,7 +184,12 @@ def _work(claude, settings, instruction, opening, tools, used, clock, sleep, end
         results = []
         for call in calls:
             tool = by_name.get(call.name)
-            ended, result, refused = _use(tool, call.input, used)
+            if tool is not None and tool.ends and len(calls) > 1:
+                # Handed in beside other calls, it could point at results she hasn't been shown yet
+                used.refused_input += 1
+                ended, result, refused = False, ALONE, True
+            else:
+                ended, result, refused = _use(tool, call.input, used)
             if clock() >= ends:
                 raise ModelFault("too_slow", used)
             if ended:
@@ -194,6 +199,7 @@ def _work(claude, settings, instruction, opening, tools, used, clock, sleep, end
         messages.append({"role": "user", "content": results})
 
 
+ALONE = "Hand in on its own, in a turn of its own, after you have read the results of your other calls."
 OUR_BLOCKS = {"thinking", "redacted_thinking", "text", "tool_use"}
 
 

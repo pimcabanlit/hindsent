@@ -80,7 +80,28 @@ Every task that needs judgement goes to a fresh fork with only what that task ne
 | Read new receipts | Up to 20 receipts as quoted, capped text, the budget lines, and a few notes found in her memory | For each receipt: expense or not, amount, currency, shop, line, and how sure she is |
 | Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first, with no receipt that holds a code or a full number. Until her memory module exists, all of them, up to 400; then the ones her memory finds for similar events | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
 | Answer "can I afford this?" | The owner's question, cut to 300 characters, today's date and the names of this month and the two after it. None of the numbers | What it asks, in fixed fields: afford, investing or other; the price as written in the question, which plain code checks is one whole amount of it in pesos; and the month, of the three. Plain code works out what the plan leaves (`afford.py`), and the answer is a template filled with those numbers (`fleur.py`), so investing gets a fixed polite no |
+| Ask anything | The owner's question, today's date and the budget lines' names. Everything else stays on a desk (`ask.py`) that her read-only tools hand over a little at a time, each result numbered | The kind of answer (answered, nothing found, investing, not about money) and which rows of which results answer it. Plain code says each row with Fleur's templates (`fleur.ask`) |
 | Dreaming | Her notes from the day, as fixed fields | Which notes repeat, which clash, which look old |
+
+**Her tools for an open question** (`ask.py`, build plan Phase 3, task 4). Each reads, none writes, and each hands
+over a little: the context loads just in time, never the whole sheet.
+
+| Tool | Why she has it | What it hands over, at most |
+|---|---|---|
+| `read_line` | What a line gets is the most asked thing about a budget | One line, by its exact name |
+| `read_planner` | Most questions about money are about something planned | 20 entries between two days at most 62 days apart, up to two months on and a year back, with how many more there are |
+| `search_spending` | "How much did I spend on..." needs her past payments, and a sum plain code makes | 20 payments matching up to five words, latest first, and a summary that counts and adds up every match. A word with no letter a to z or digit is refused rather than dropped, and the summary starts no earlier than the first day the desk holds whole, which it names |
+| `read_goals` | Progress on a goal is plain code's numbers, which she shouldn't work out | Each goal's numbers from `goals.py` |
+| `can_afford` | "Can I afford this?" inside a longer question | Plain code's count from `afford.py`, with the price checked against the question |
+| `hand_in` | Ends the task | Nothing: it takes her reply and checks every fact points at a row she was given. The model module refuses a hand-in that comes in the same turn as another call, so she can only point at results she has read |
+
+Searching her memory joins with the memory module (Phase 5). Logging an expense and proposing a change are not tools
+here: logging is plain code's job when a receipt arrives (Phase 4), and a change is proposed by its own task with its
+own approval, so an open question can never lead to a write. At most 12 results and 8 facts in one answer.
+
+The desk goes to the rehearsal trimmed to what a tool could hand over (entries from a year back to two months on,
+payments from a year back to today), with no ref, tab or cell of ours. Rows are numbered by day and then by place on
+the desk, never by our IDs, so when the main Sprite runs her calls again on its own desk, row 3 is the row she saw.
 
 **Most work needs no AI.** A receipt from a shop she already knows, with an amount in a known place, is logged by plain
 code. Sums, what's left, goal progress and the 8 AM note's numbers are always plain code. The model never does the
@@ -99,6 +120,7 @@ backend/
       planner.py    reads a planner's calendar tabs and tables into dated entries, with problems it can't read
       goals.py      money goals from the planner: progress, what's left, what each needs a month and the line that feeds it
       lookahead.py  the entries coming in two months, her slice, the check of her answer, and the suggested amount
+      ask.py        an open question's desk, her read-only tools, and the check of her reply
       afford.py     what the plan leaves through a purchase's month after goal savings and planned costs, and the check
                     of her reading of the question
       checkins.py   which questions to ask and when, and the quiet-days count
@@ -342,6 +364,7 @@ values, changed only in a PR that says so.
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days |
 | Cells in one proposal | 50 |
 | One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |
+| One open question (`ask.py`) | 300 characters of the question; 20 rows in a result, 62 days in a range, a year back; 12 results and 8 facts in one answer |
 | One afford question (`afford.py`) | 300 characters of the question and 40 of the price; a purchase this month or one of the next two |
 | Live demos by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 9 |
 

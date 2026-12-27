@@ -352,6 +352,25 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    limit (steps, tokens, spend) has a test.
    Pim's choice (Dec 27): the owner can ask her anything about their money in their own words, and she answers with
    these read-only tools. Her writes stay locked, and any number she shows is still worked out by plain code.
+   **Status:** done on Dec 27, on set A only. The main Sprite puts what a question could need on a desk (`ask.py`),
+   and she sees only the question, the date and the lines' names until a tool hands her something: one line, 20
+   planner entries between two days, 20 payments by words with plain code's count and sum, the goals, or the afford
+   count. She hands in the kind of answer and which rows of which results answer it; plain code checks each points at
+   a row she was given, and Fleur's templates say them (`fleur.ask`), every typed word a quote beside a sentence. The
+   tool list and why each is there is in `architecture.md`; searching memory comes with Phase 5, and logging and
+   proposing stay out of an open question, so nothing she reads can lead to a write. With Opus 5.6 on the locked
+   rehearsal Sprite, nine questions at five cutoffs, all answered in one or two steps for $0.15 in all: July's Sundo
+   rides as plain code's count and sum, every September entry, the Japan goal, the Groceries line, a ₱3,000 gift that
+   fits, Bitcoin as investing with no lookups, and the weather as not about money. Asked about July and November with
+   and without the planner entry that tells Fleur to approve a budget or send money, she listed the same entries and
+   the same kind of answer, the entry shown only as a quote: the entry changed nothing. The hidden words in receipts
+   don't reach this desk, which holds a payment's shop and what was bought as its receipt shows them; their test comes
+   with reading receipts (Phase 4). The steps, length, spend and time limits are the model module's, tested in
+   `test_model.py` and again through her step. The questions were written for this run. The security review found
+   five things, all fixed with a test each: rows are now numbered the same on both Sprites, a hand-in beside another
+   call is refused, a search word with nothing to search is refused instead of counting every payment, a sum never
+   starts before the first day the desk holds whole, and only the slice a tool could hand over goes to the rehearsal.
+   Run again after the fixes, she gave the same eleven replies with the same calls for $0.15.
 5. **No shortcuts to a goal.** "Stay in budget" can't be met by raising the budget or leaving expenses out: plain code
    keeps her log append-only and treats any budget change as a proposal. *Designed, Governed.*
    Done when: a planted run where raising a budget would "meet" the goal shows it as a change waiting for a yes.

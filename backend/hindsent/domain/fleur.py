@@ -520,6 +520,11 @@ DIARY_EVENTS = {
     "dream": "Dreaming",
     "memory": "My memory's sync",
     "note": "The 8 AM note",
+    "checkin": "A question for you",
+    # the lines that follow one run (build plan, Phase 7, task 1), on its own page
+    "step": "A step of my run",
+    "tool_call": "A tool call",
+    "model_call": "A call to Claude",
 }
 DIARY_OUTCOMES = {
     "done": "done",
@@ -527,7 +532,13 @@ DIARY_OUTCOMES = {
     "refused": "didn't start",
     "couldnt_finish": "couldn't finish",
     "crashed": "stopped on an error",
+    "started": "started",
+    "asked": "asked",
+    "answered": "answered",
+    "dropped": "dropped",
 }
+# A call's own words where they differ: a call that was refused had started
+DIARY_CALL_OUTCOMES = {"refused": "refused"}
 DIARY_STARTED = {"automation": "on its schedule", "owner": "by you", "schedule": "by a follow-up"}
 DIARY_TASKS = {"receipts": "receipt", "entries": "planner entry", "notes": "note", "tabs": "tab"}
 DIARY_COUNTS = "Every count"
@@ -544,8 +555,61 @@ DIARY_SAYS = (
 )
 
 
+# A step of her daily run (services/wake.py), as its line says it
+DIARY_STEPS = {
+    "settle": "Settling my log", "plan": "Reading your plan", "map": "Mapping your sheet",
+    "corrections": "Looking for your corrections", "mail": "Reading your mail", "read": "Reading receipts on forks",
+    "log": "Logging expenses", "record": "Noting what I read", "planner": "Reading your planner",
+    "memory": "Syncing my memory", "followups": "My follow-ups", "reach_out": "Counting quiet days",
+    "site_copy": "Counting the month for my site", "look_ahead": "Looking ahead", "dream": "Dreaming",
+}  # fmt: skip
+DIARY_FOLLOW = "Follow this run step by step"
+DIARY_RUN_TITLE = "One run, step by step"
+DIARY_RUN_TAG = "Every step, call and question, in order"
+DIARY_RUN_INTRO = (
+    "Each step of this run in the order I took it: every call to your mail, your sheets, my memory and my forks, "
+    "every call to Claude, and every question for you. Counts and IDs only, never what an email or a sheet said."
+)
+DIARY_BACK = "Back to my diary"
+
+
+def _named(counts: dict[str, int], prefix: str) -> str | None:
+    return next((k.removeprefix(prefix) for k in sorted(counts) if k.startswith(prefix)), None)
+
+
+def _trace_summary(event: str, counts: dict[str, int]) -> str:
+    """A step, a tool call, a call to Claude or a question, by the names of our code, in figures."""
+    if event == "step":
+        step = _named(counts, "step_")
+        return f"{DIARY_STEPS.get(step, step)}." if step else ""
+    if event == "checkin":
+        kind = next((k for k in sorted(counts) if not k.startswith("became_")), None)
+        became = _named(counts, "became_")
+        return f"{kind}{f', became {became}' if became else ''}." if kind else ""
+    if event == "model_call":
+        if counts.get("each_unknown"):
+            return f"{_many(counts.get('steps', 0), 'call')}, not counted one by one."
+        stop = _named(counts, "stop_")
+        parts = [f"Step {counts.get('step', 0)}", f"stopped for {stop}" if stop else None,
+                 _many(counts.get("tool_uses", 0), "tool call"), f"{counts.get('ms', 0):,} ms"]  # fmt: skip
+        return ", ".join(p for p in parts if p) + "."
+    tool = _named(counts, "tool_")
+    if not tool:
+        return ""
+    if counts.get("on_fork"):
+        return f"{tool}, on a fork, step {counts.get('step', 0)}."
+    parts = [f"answered {counts['status']}" if "status" in counts else None,
+             f"exit {counts['exit']}" if "exit" in counts else None,
+             "no answer" if counts.get("no_answer") else None,
+             f"{counts['bytes_in']:,} bytes back" if "bytes_in" in counts else None,
+             f"{counts.get('ms', 0):,} ms"]  # fmt: skip
+    return f"{tool}: " + ", ".join(p for p in parts if p) + "."
+
+
 def diary_summary(event: str, counts: dict[str, int]) -> str:
     """The counts worth a sentence, in figures; a task names what it read."""
+    if event in ("step", "tool_call", "model_call", "checkin"):
+        return _trace_summary(event, counts)
     if event == "task":
         for kind, one in DIARY_TASKS.items():
             if kind in counts:

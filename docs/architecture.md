@@ -88,7 +88,8 @@ look-ahead's costs with no budget line, worded as on the note's page, with when 
 waiting question by its check-in ID, `#c_...`, answered there: a reason for a correction through
 `services/corrections.answer`, or "Nothing to add" for a nudge or a follow-up) and her diary (`/diary`, every line of
 the diary table by Manila day, newest first, 100 a page by `?page=N`: what started each, its outcome, a summary of
-its counts, its cost and tokens, and every count folded away; never content). Her pages share one row of links
+its counts, its cost and tokens, and every count folded away; never content. A run's steps and calls are on its own
+page, `/diary/run?job=ID`, linked from the run's line: every line of its job in the order written). Her pages share one row of links
 (`PAGES` in `owner.py`). This morning's note is shown as things stand (`brief.as_now`, build plan, Phase 6, task 5):
 her questions and her nudge are counted again from `checkins` each time her page, the panel or `/note.json` draws it,
 and by the 8:00 sender before it pushes, so a question answered anywhere leaves every surface at once; nothing else in
@@ -218,6 +219,8 @@ backend/
                     On the main Sprite only
       dreaming.py   one dream: plain code's merges, her task in a fork, the marks, the limit, and undo. On the main
                     Sprite only
+      trace.py      the trace: a diary line for each call through the run's gateways (Composio, Pinecone, her forks)
+                    and each call to Claude a task made, and the scan of the diary. On the main Sprite only
       pages.py   hands out the built pages, with the browser rules below
       load_demo.py  puts invented mail into the demo Gmail, on the main Sprite: the only user of `DemoLoader`
   practice/       writes the practice sets and their answer keys. Never copied to a rehearsal Sprite
@@ -323,7 +326,26 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   value, its source, when it was made and last used, and its state. Text from an email is never a field that is read
   back as an instruction.
 - `diary` is the trace: for every wake-up, task, model call, tool call and check-in, what started it, counts, IDs,
-  tokens, cost and the outcome. Never content or addresses.
+  tokens, cost and the outcome. Never content or addresses. A job sets itself as the current one for its whole length
+  (`repository.job`), so every line written meanwhile names it, and the lines of one job are followed in the order they
+  were written (build plan, Phase 7, task 1):
+  - `step`: the daily run reached a step (`step_mail`, ...), written as the step starts;
+  - `tool_call`: one request to Gmail, Sheets or Pinecone, each try included (`tool_gmail_fetch_emails`, with Sheets'
+    actions as `sheets_...`, the status, the bytes each way and the milliseconds), a fork made, a task run or a fork
+    deleted (with the fork's name), the keep-awake lease, and each of her tool calls on a fork (`on_fork`, by our tool's
+    name, any other as `unknown`). `services/trace.py` writes them from the gateways the run is given, so no call goes
+    out without its line;
+  - `model_call`: one call to Claude in a task, from what the model module says each step used (`model.Used.calls`):
+    its step, its stop reason (`stop_tool_use`, any other as `stop_other`), its tool calls, tokens, cost and
+    milliseconds, with the fork's and the model's names as its IDs. A fork made before this gives one line for all its
+    calls, marked `each_unknown`; the task's own line still holds the total;
+  - `checkin`: a question asked, answered or dropped, by its kind and ID, written by `Checkins` in the same step as the
+    question, so none is asked without its line. One the owner answers on her site has no job.
+
+  `python -m hindsent.services.trace scan` reads every line as SQLite holds it, through `DiaryLine`'s own rules, and
+  looks in it for every value of the owner's that `owner.db` keeps (`repository.TEXTS`: shops, lines, titles, places,
+  notes, tabs, push addresses and keys), whole, as typed or with spaces as `_`, from 5 characters on. It prints counts,
+  line IDs and the column, never the value; `show JOB_ID` prints one job's lines in order.
 - `public_status` is how a judge sees Fleur living: the mood, the next wake-up and the last diary lines, written as a
   template name and numbers.
 - Access is through the repository classes, with parameters, never by building SQL from text. Changes to tables go
@@ -551,7 +573,9 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    note, the run ends as `couldnt_finish` and the next dream looks at the same notes; with no room in the day's spend
    only plain code's part runs. The dream's own counts go in a `dream` diary line under the run's job.
 11. It writes one `wake_up` diary line with the counts, and one `task` line for each of her tasks with its tokens and
-   cost. Whatever happened, it then writes the day's note to `briefs` (Overnight, below). Then the lease is released
+   cost. Along the way, under the run's job, a `step` line as each step starts, a `tool_call` line for each call to
+   Gmail, Sheets, Pinecone and her forks, a `model_call` line for each call to Claude in a task, and a `checkin` line
+   for each question booked or dropped (Data, `diary`). Whatever happened, it then writes the day's note to `briefs` (Overnight, below). Then the lease is released
    and Fly lets the Sprite sleep. `public_status` is still to come.
 
 A run that can't finish (mail, the sheet, a fork, her answer) ends as `couldnt_finish` with the error's name, and a

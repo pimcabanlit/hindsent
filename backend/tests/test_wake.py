@@ -134,7 +134,8 @@ class Case(unittest.TestCase):
             return dict(db.execute(select(MailSeenRow.message_id, MailSeenRow.outcome)).all())
 
     def diary(self):
-        return list(reversed(Diary(self.engine).recent(200)))
+        """The run's lines, its steps and calls aside (test_trace.py follows those)."""
+        return list(reversed(Diary(self.engine).recent(200, details=False)))
 
 
 class TheDailyRun(Case):

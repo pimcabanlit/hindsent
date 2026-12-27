@@ -761,6 +761,18 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 1. **Traces.** Every wake-up, model call, tool call and check-in is recorded: what triggered it, counts, IDs, tokens,
    cost and the outcome, never content or addresses. The diary page reads these records.
    Done when: one wake-up can be followed step by step from the diary, and a scan finds no content in the records.
+   **Status:** done on Dec 27, in code, on fakes: the daily run writes a `step` line as each step starts, and every
+   line written while it runs names its job. `services/trace.py` wraps the gateways the run is given, so each call to
+   Gmail, Sheets and Pinecone (every try), each fork made, run and deleted, and the keep-awake lease has a `tool_call`
+   line with its status, bytes and time; from what a task printed it reads only numbers and our names, one `model_call`
+   line for each call to Claude (step, stop reason, tokens, cost, time, fork and model) and one `tool_call` line for
+   each of her tool calls on the fork. Each question is asked, answered or dropped in the same step as its `checkin`
+   line. Her diary page links each run to `/diary/run`, its lines in the order written. A run through the traced
+   gateways, with a planted shop, amount, subject and address, is followed step by step and leaves none of them in the
+   diary; `trace scan` reads every line as stored and finds nothing there, and finds a shop's name planted as a count's
+   name, which the diary's shape lets through (`test_trace.py`, `test_diary_page.py`). Per-call lines from a fork need
+   the rehearsal's checkpoint made again with this code; until then a task gives one `model_call` line for all its
+   calls. Not yet live on the main Sprite.
 2. **The practice test.** At a past date, Fleur logs and plans with only what she could see then. Plain code then counts
    what she missed, logged twice, logged wrong, or left unbudgeted, against the answer key. It runs again on a later
    period she hasn't seen. Done when: it runs with one command, and its numbers match a hand count on 20 items.

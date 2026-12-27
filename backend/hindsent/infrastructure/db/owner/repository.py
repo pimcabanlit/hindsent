@@ -7,19 +7,39 @@ only IDs from our own records and Gmail's, never a value read from an email.
 
 A line is made by calling DiaryLine(...), whose refusal names only the fields it refused: never their values, never a
 key of `counts`, never an unknown field's name, and with no error chained to it that could.
+
+The trace (build plan, Phase 7, task 1): a job such as the daily run sets itself as the current job (`job`) for its
+whole length, so every line written meanwhile names it: her steps, each call its gateways make (`services/trace.py`)
+and each check-in, which `Checkins` writes in the same step as the question itself, so no question is asked, answered
+or dropped without its line. Outside a job, a line is the owner's.
 """
 
 import hashlib
 import re
 import secrets
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, ValidationError
-from sqlalchemy import Engine, and_, case, exists, func, insert, literal, literal_column, select, update
+from sqlalchemy import (
+    Engine,
+    Text,
+    and_,
+    case,
+    exists,
+    func,
+    insert,
+    literal,
+    literal_column,
+    select,
+    type_coerce,
+    update,
+)
 
 from hindsent.domain import notes, schedule
 from hindsent.domain.corrections import Logged
@@ -41,6 +61,7 @@ from .tables import (
     DreamRow,
     ExpenseRow,
     FormTokenRow,
+    GoalRow,
     LogWriteRow,
     MailSeenRow,
     MemoryChoiceRow,
@@ -48,6 +69,7 @@ from .tables import (
     MonthStandingRow,
     NoteMarkRow,
     NoteRow,
+    PlannerEventRow,
     PlanSeenRow,
     PushSubscriptionRow,
     ScheduleRow,
@@ -93,6 +115,29 @@ class DiaryLine(BaseModel):
     outcome: Name  # done, nothing_to_do, refused, couldnt_finish
 
 
+_JOB: ContextVar[tuple[str | None, str]] = ContextVar("job", default=(None, "owner"))
+
+
+@contextmanager
+def job(job_id: str, started_by: str) -> Iterator[None]:
+    """Every line written inside names this job and who started it (above)."""
+    token = _JOB.set((job_id, started_by))
+    try:
+        yield
+    finally:
+        _JOB.reset(token)
+
+
+def current_job() -> tuple[str | None, str]:
+    """The job lines are written under now, and who started it: (None, "owner") outside one."""
+    return _JOB.get()
+
+
+# The lines that follow one job step by step. Her diary page shows each run's other lines, and links to these
+DETAIL = ("step", "tool_call", "model_call")
+JOB_LINES_MAX = 2_000  # the lines one job shows: a run of 10 tasks makes about 300
+
+
 class Diary:
     def __init__(self, engine: Engine):
         self.engine = engine
@@ -101,10 +146,11 @@ class Diary:
         with self.engine.begin() as db:
             return db.execute(insert(DiaryRow).values(**line.model_dump())).inserted_primary_key[0]
 
-    def recent(self, limit: int, offset: int = 0) -> list[DiaryLine]:
-        """The newest lines first, after the first `offset`."""
+    def recent(self, limit: int, offset: int = 0, details: bool = True) -> list[DiaryLine]:
+        """The newest lines first, after the first `offset`; without the DETAIL lines unless `details`."""
         query = (
             select(DiaryRow.__table__)
+            .where(*([] if details else [DiaryRow.event.not_in(DETAIL)]))
             .order_by(DiaryRow.at.desc(), DiaryRow.id.desc())
             .limit(limit)
             .offset(offset)
@@ -113,9 +159,34 @@ class Diary:
             rows = db.execute(query).mappings().all()
         return [DiaryLine(**{k: v for k, v in row.items() if k != "id"}) for row in rows]
 
-    def count(self) -> int:
+    def count(self, details: bool = True) -> int:
+        query = select(func.count()).select_from(DiaryRow)
+        if not details:
+            query = query.where(DiaryRow.event.not_in(DETAIL))
         with self.engine.connect() as db:
-            return int(db.execute(select(func.count()).select_from(DiaryRow)).scalar_one())
+            return int(db.execute(query).scalar_one())
+
+    def of_job(self, job_id: str, limit: int = JOB_LINES_MAX) -> list[DiaryLine]:
+        """Every line of one job in the order it was written, at most `limit`."""
+        query = select(DiaryRow.__table__).where(DiaryRow.job_id == job_id).order_by(DiaryRow.id).limit(limit)
+        with self.engine.connect() as db:
+            rows = db.execute(query).mappings().all()
+        return [DiaryLine(**{k: v for k, v in row.items() if k != "id"}) for row in rows]
+
+    def jobs_with_details(self, job_ids: Sequence[str]) -> set[str]:
+        """Which of these jobs have lines to follow them by."""
+        query = select(DiaryRow.job_id).where(DiaryRow.job_id.in_(list(job_ids)), DiaryRow.event.in_(DETAIL))
+        with self.engine.connect() as db:
+            return set(db.execute(query.distinct()).scalars())
+
+    def stored(self, after: int, limit: int) -> list[dict]:
+        """Lines after the ID `after`, in order, each field as SQLite holds it: counts and IDs as their JSON text. For
+        the scan (`services/trace.py`), which reads what is stored rather than what our code makes of it."""
+        table = DiaryRow.__table__
+        columns = [type_coerce(c, Text).label(c.name) if c.name in ("counts", "ids") else c for c in table.c]
+        query = select(*columns).where(DiaryRow.id > after).order_by(DiaryRow.id).limit(limit)
+        with self.engine.connect() as db:
+            return [dict(r) for r in db.execute(query).mappings()]
 
     def cost_since(self, event: str, since: datetime) -> int:
         """What the lines of one event cost from `since` on, in millionths of a dollar."""
@@ -124,6 +195,29 @@ class Diary:
         )
         with self.engine.connect() as db:
             return int(db.execute(query).scalar_one())
+
+
+# The owner's words and secrets that owner.db keeps, by table and column: what the scan looks for in the diary
+# (services/trace.py). A receipt's Gmail ID is left out, as the diary may name it
+TEXTS = (
+    (GoalRow, "title"), (GoalRow, "line"), (ExpenseRow, "shop"), (ExpenseRow, "line"),
+    (PlannerEventRow, "title"), (PlannerEventRow, "place"), (PlannerEventRow, "line"),
+    (NoteRow, "subject"), (NoteRow, "value"), (CorrectionRow, "subject"), (SheetMapRow, "tab"), (PlanSeenRow, "line"),
+    (BudgetLineRow, "line"), (ComingCostRow, "title"),
+    (PushSubscriptionRow, "endpoint"), (PushSubscriptionRow, "p256dh"), (PushSubscriptionRow, "auth"),
+)  # fmt: skip
+
+
+def owner_texts(engine: Engine) -> dict[str, set[str]]:
+    """Each value of TEXTS, by "table.column"."""
+    found: dict[str, set[str]] = {}
+    with engine.connect() as db:
+        for row, column in TEXTS:
+            values = db.execute(
+                select(getattr(row, column)).where(getattr(row, column).is_not(None)).distinct()
+            )
+            found[f"{row.__tablename__}.{column}"] = set(values.scalars())
+    return found
 
 
 # Her log (docs/architecture.md, The daily run, and Approve, apply, undo)
@@ -318,7 +412,10 @@ class Checkins:
                 list(values), select(*_literals(CheckinRow, values)).where(~exists().where(*same))
             )
         ).rowcount
-        return checkin_id if added == 1 else None
+        if added != 1:
+            return None
+        _checkin_line(db, ask_at, kind, checkin_id, "asked")
+        return checkin_id
 
     def waiting(self, by: datetime | None = None) -> list[tuple[str, str, str, str | None]]:
         """(id, kind, about, about_id) of each waiting question, asked by `by` if given, the oldest first, then in the
@@ -344,7 +441,8 @@ class Checkins:
         """The owner answered a waiting question: it is cleared everywhere, and says what it became. False when it
         wasn't waiting, so an answer given twice changes nothing more."""
         with self.engine.begin() as db:
-            return (
+            kind = db.execute(select(CheckinRow.kind).where(CheckinRow.id == checkin_id)).scalar()
+            answered = (
                 db.execute(
                     update(CheckinRow)
                     .where(CheckinRow.id == checkin_id, CheckinRow.state == "waiting")
@@ -352,6 +450,10 @@ class Checkins:
                 ).rowcount
                 == 1
             )
+            if answered:
+                ids = [checkin_id, *([became_id] if became_id else [])]
+                _checkin_line(db, now, kind, checkin_id, "answered", {f"became_{became}": 1}, ids)
+            return answered
 
     def waiting_of(self, kinds: Sequence[str]) -> int:
         """Her questions of these kinds still waiting, whenever they are asked."""
@@ -399,14 +501,25 @@ class Checkins:
         """One waiting nudge, about nothing, to ask now; None while another nudge waits."""
         return self.add(NUDGE, "none", None, now)
 
-    def drop_nudges(self, before: datetime) -> list[str]:
-        """Drops each nudge still waiting that was booked before `before`, when the owner was active again."""
+    def drop_nudges(self, before: datetime, now: datetime | None = None) -> list[str]:
+        """Drops each nudge still waiting that was booked before `before`, when the owner was active again. `now` is
+        when, for the diary: `before` if not given."""
         where = (CheckinRow.kind == NUDGE, CheckinRow.state == "waiting", CheckinRow.ask_at < before)
         with self.engine.begin() as db:
             ids = list(db.execute(select(CheckinRow.id).where(*where)).scalars())
             if ids:
                 db.execute(update(CheckinRow).where(CheckinRow.id.in_(ids)).values(state="dropped"))
+            for checkin_id in ids:
+                _checkin_line(db, now or before, NUDGE, checkin_id, "dropped")
             return ids
+
+
+def _checkin_line(db, at: datetime, kind: str, checkin_id: str, outcome: str, counts=None, ids=None) -> None:
+    """A check-in's diary line, in the same step as the change to it: its kind, its ID and what became of it."""
+    job_id, started_by = current_job()
+    line = DiaryLine(at=at, event="checkin", started_by=started_by, job_id=job_id,
+                     counts={kind: 1, **(counts or {})}, ids=ids or [checkin_id], outcome=outcome)  # fmt: skip
+    db.execute(insert(DiaryRow).values(**line.model_dump()))
 
 
 class Schedule:

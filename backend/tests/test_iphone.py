@@ -23,7 +23,7 @@ from hindsent.domain.brief import Ask, Brief, Coming
 from hindsent.infrastructure import push
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Briefs, PushSubscriptions
+from hindsent.infrastructure.db.owner.repository import Briefs, Checkins, PushSubscriptions
 from hindsent.infrastructure.db.owner.tables import PushSubscriptionRow
 from hindsent.services import note, owner
 
@@ -176,11 +176,16 @@ class ATapOpensWhatItsAbout(Case):
 
     def test_the_note_carries_the_page_to_the_phone(self):
         self.sign_up()
-        b = Brief(DAY, asks=1, asks_named=(Ask(QUESTION, "after"),))
+        asked = Checkins(self.engine).add(
+            "ask_after_event", "planner_event", "pk_1", EIGHT - timedelta(hours=1)
+        )
+        b = Brief(DAY, asks=1, asks_named=(Ask(asked, "after"),))
         Briefs(self.engine).keep(DAY, EIGHT, **b.fields())
         self.assertEqual(self.send()[0], "done")
         sent = json.loads(decrypt(self.apple.sent[0][1], RFC["phone_private"], RFC["auth"]))
-        self.assertEqual(sent["url"], "/checkins#" + QUESTION)
+        self.assertEqual(
+            sent["url"], "/checkins#" + asked
+        )  # a question still waiting at 8:00 (Phase 6, task 5)
 
     def test_the_sender_sends_no_other_address(self):
         for bad in (

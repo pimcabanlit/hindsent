@@ -7,7 +7,7 @@ never inside one, and which the notification never holds.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -121,3 +121,15 @@ def tap(b: Brief) -> str:
     if b.logged:
         return BUDGET
     return NOTE_PAGE
+
+
+def as_now(b: Brief, waiting: set[str], nudging: bool) -> Brief:
+    """The note as things stand (build plan, Phase 6, task 5): a question answered since it was made, on any surface,
+    leaves it, and so does a nudge, so every surface says what her questions page says. `waiting` is the IDs of her
+    questions waiting now, nudges aside; `nudging`, whether her nudge still waits. Nothing else in the note changes."""
+    return replace(
+        b,
+        asks=len(waiting),
+        asks_named=tuple(a for a in b.asks_named if a.checkin in waiting),
+        nudge_days=b.nudge_days if nudging else None,
+    )

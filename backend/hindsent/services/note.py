@@ -24,10 +24,11 @@ from hindsent.core.settings import Settings
 from hindsent.domain import brief as brief_
 from hindsent.domain import fleur
 from hindsent.domain.brief import Brief
+from hindsent.domain.checkins import NUDGE
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Briefs, Diary, DiaryLine, PushSubscriptions
+from hindsent.infrastructure.db.owner.repository import Briefs, Checkins, Diary, DiaryLine, PushSubscriptions
 from hindsent.infrastructure.push import Pusher, PushError, load_key
 
 KEY = Path("/etc/fleur-push/vapid-private.pem")
@@ -48,6 +49,9 @@ def send(engine: Engine, pusher: Pusher, now: datetime) -> tuple[str, dict[str, 
     if now.tzinfo is None:
         raise ValueError("a time without a time zone")
     brief, notes, phones = todays(engine, now), Briefs(engine), PushSubscriptions(engine)
+    quiet = Checkins(engine)  # a question answered since 7:00, anywhere, isn't sent at 8:00 (Phase 6, task 5)
+    waiting = {checkin for checkin, kind, _, _ in quiet.waiting(now) if kind != NUDGE}
+    brief = brief_.as_now(brief, waiting, quiet.waiting_nudge())
     if not notes.claim(brief.day):
         return "refused", {"already_sent": 1}
     title, text = fleur.note(brief)

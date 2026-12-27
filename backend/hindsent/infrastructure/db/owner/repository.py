@@ -41,7 +41,7 @@ from sqlalchemy import (
     update,
 )
 
-from hindsent.domain import notes, schedule
+from hindsent.domain import notes, outcomes, schedule
 from hindsent.domain.corrections import Logged
 from hindsent.domain.notes import Note, Record
 
@@ -66,6 +66,9 @@ from .tables import (
     MailSeenRow,
     MemoryChoiceRow,
     MemoryRecordRow,
+    MonthEndLineRow,
+    MonthEndLinkRow,
+    MonthEndRow,
     MonthStandingRow,
     NoteMarkRow,
     NoteRow,
@@ -75,6 +78,7 @@ from .tables import (
     ScheduleRow,
     SheetCopyRow,
     SheetMapRow,
+    SuggestionRow,
 )
 
 # a word from our code, never text from outside
@@ -203,7 +207,8 @@ TEXTS = (
     (GoalRow, "title"), (GoalRow, "line"), (ExpenseRow, "shop"), (ExpenseRow, "line"),
     (PlannerEventRow, "title"), (PlannerEventRow, "place"), (PlannerEventRow, "line"),
     (NoteRow, "subject"), (NoteRow, "value"), (CorrectionRow, "subject"), (SheetMapRow, "tab"), (PlanSeenRow, "line"),
-    (BudgetLineRow, "line"), (ComingCostRow, "title"),
+    (BudgetLineRow, "line"), (ComingCostRow, "title"), (SuggestionRow, "title"), (SuggestionRow, "line"),
+    (MonthEndLineRow, "line"),
     (PushSubscriptionRow, "endpoint"), (PushSubscriptionRow, "p256dh"), (PushSubscriptionRow, "auth"),
 )  # fmt: skip
 
@@ -1892,3 +1897,251 @@ class Looks:
                        ComingCostRow.basis).order_by(ComingCostRow.position)
             ).all()  # fmt: skip
         return KeptLook(row.day, row.read_at, row.job_id, row.coming, tuple(KeptCost(*c) for c in costs))
+
+
+# How each month ended (services/outcomes.py writes it; build plan, Phase 7, task 5)
+
+
+@dataclass(frozen=True)
+class Suggestion:
+    """Her look-ahead's judgement of one coming planner entry she said costs money, as `suggestions` keeps it."""
+
+    key: str
+    title: str
+    first: date
+    last: date
+    line: str | None
+    centavos: int | None
+    basis: str  # line, past, typed or none
+    sources: int
+
+
+class Suggestions:
+    """Her look-ahead's last judgement of each planner entry she said costs money, kept until it is in the past."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def keep(
+        self, judged: Sequence[Suggestion], on: date, through: date, now: datetime, job_id: str | None
+    ) -> dict[str, int]:
+        """This look's judgements in place of the last ones for the same entries. An entry still coming that this look
+        covered and didn't judge as a cost, from the day after `on` through `through`, is `gone`. An entry whose first
+        day has come stays as it was last judged before it."""
+        if now.tzinfo is None:
+            raise ValueError("a time without a time zone")
+        keys = [s.key for s in judged]
+        with self.engine.begin() as db:
+            have = set(db.execute(select(SuggestionRow.key).where(SuggestionRow.key.in_(keys))).scalars())
+            for s in judged:
+                values = {"title": s.title, "first": s.first, "last": s.last, "line": s.line, "centavos": s.centavos,
+                          "basis": s.basis, "sources": s.sources, "state": "standing", "job_id": job_id,
+                          "last_at": now}  # fmt: skip
+                if s.key in have:
+                    db.execute(update(SuggestionRow).where(SuggestionRow.key == s.key).values(**values))
+                else:
+                    db.execute(
+                        insert(SuggestionRow).values(key=s.key, first_job=job_id, first_at=now, **values)
+                    )
+            gone = db.execute(
+                update(SuggestionRow)
+                .where(SuggestionRow.state == "standing", SuggestionRow.first > on, SuggestionRow.first <= through,
+                       SuggestionRow.key.not_in(keys))
+                .values(state="gone", job_id=job_id, last_at=now)
+            ).rowcount  # fmt: skip
+        return {
+            "judged_new": len(set(keys) - have),
+            "judged_again": len(set(keys) & have),
+            "judged_gone": gone,
+        }
+
+    def standing(self, first: date, end: date) -> list[Suggestion]:
+        """The judgements still standing of entries whose first day is from `first` to before `end`."""
+        query = (
+            select(SuggestionRow.__table__)
+            .where(SuggestionRow.state == "standing", SuggestionRow.first >= first, SuggestionRow.first < end)
+            .order_by(SuggestionRow.first, SuggestionRow.key)
+        )
+        with self.engine.connect() as db:
+            return [_suggestion(r) for r in db.execute(query).mappings()]
+
+    def get(self, keys: Sequence[str]) -> dict[str, Suggestion]:
+        query = select(SuggestionRow.__table__).where(SuggestionRow.key.in_(list(keys)))
+        with self.engine.connect() as db:
+            return {r["key"]: _suggestion(r) for r in db.execute(query).mappings()}
+
+
+def _suggestion(r) -> Suggestion:
+    return Suggestion(
+        r["key"], r["title"], r["first"], r["last"], r["line"], r["centavos"], r["basis"], r["sources"]
+    )
+
+
+@dataclass(frozen=True)
+class EndedLine:
+    position: int
+    line: str | None  # None for the month itself
+    planned: int | None
+    spent: int
+    rows: int
+    typed: int
+    late: int
+    note_id: str | None
+    links: dict[str, tuple[str, ...]]  # by kind: logged, corrected, suggested
+
+
+@dataclass(frozen=True)
+class Ended:
+    """A month as it was settled: its verdict, pay, what went on no line, its rows, and each line with its links."""
+
+    month: date
+    verdict: str
+    pay: int | None
+    no_line: int
+    rows: int
+    typed: int
+    late: int
+    counted_job: str | None
+    counted_at: datetime
+    job_id: str | None
+    settled_at: datetime
+    lines: tuple[EndedLine, ...]  # the plan's lines in order, then the month itself
+
+
+class Outcomes:
+    """Each month as it was settled, once, with the decisions that led to it by ID, and what settling one reads."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def settled(self) -> list[date]:
+        with self.engine.connect() as db:
+            return list(db.execute(select(MonthEndRow.month).order_by(MonthEndRow.month)).scalars())
+
+    def counted(self) -> list[date]:
+        """The months a run counted from inside them, for her site (`month_standing`)."""
+        with self.engine.connect() as db:
+            return list(db.execute(select(MonthStandingRow.month).order_by(MonthStandingRow.month)).scalars())
+
+    def planned(self, month: date) -> outcomes.Planned | None:
+        """The month's plan as the last run in it kept it."""
+        kept = Standings(self.engine).get(month)
+        if kept is None:
+            return None
+        return outcomes.Planned(kept.month, tuple((x.name, x.budget) for x in kept.lines), kept.pay,
+                                kept.verdict == "unsure", kept.counted_at, kept.job_id)  # fmt: skip
+
+    def expenses(self, receipts: Sequence[str]) -> dict[str, outcomes.Logged]:
+        """Her expenses still logged, by the receipt each came from."""
+        query = select(ExpenseRow.source_id, ExpenseRow.id, ExpenseRow.logged_at).where(
+            ExpenseRow.source == "receipt",
+            ExpenseRow.state == "logged",
+            ExpenseRow.source_id.in_(list(set(receipts))),
+        )
+        with self.engine.connect() as db:
+            return {r[0]: outcomes.Logged(r[1], r[2]) for r in db.execute(query)}
+
+    def corrections(
+        self, expense_ids: Sequence[str], since: datetime, until: datetime
+    ) -> list[outcomes.Correction]:
+        """The owner's changes to these expenses, whenever seen, and to budget lines seen from `since` to `until`."""
+        rows = and_(CorrectionRow.about == "expense", CorrectionRow.expense_id.in_(list(set(expense_ids))))
+        lines = and_(
+            CorrectionRow.about == "plan_line", CorrectionRow.seen_at >= since, CorrectionRow.seen_at <= until
+        )
+        query = (
+            select(CorrectionRow.__table__)
+            .where(rows | lines)
+            .order_by(CorrectionRow.seen_at, CorrectionRow.id)
+        )
+        with self.engine.connect() as db:
+            return [
+                outcomes.Correction(
+                    r["id"],
+                    r["expense_id"],
+                    r["subject"] if r["about"] == "plan_line" else None,
+                    r["seen_at"],
+                )
+                for r in db.execute(query).mappings()
+            ]
+
+    def settle(
+        self, end: outcomes.MonthEnd, note_ids: dict[int, str], now: datetime, job_id: str | None
+    ) -> bool:
+        """Keeps the month as settled, its lines and their links, all at once. False when it was settled before."""
+        if now.tzinfo is None:
+            raise ValueError("a time without a time zone")
+        whole = end.no_line
+        with self.engine.begin() as db:
+            if db.execute(select(MonthEndRow.month).where(MonthEndRow.month == end.month)).first():
+                return False
+            db.execute(insert(MonthEndRow).values(
+                month=end.month, verdict=end.verdict, pay=end.pay, no_line=whole.spent,
+                rows=sum(x.rows for x in end.lines), typed=sum(x.typed for x in end.lines),
+                late=sum(x.late for x in end.lines), lines=len(end.planned_lines), counted_job=end.counted_job,
+                counted_at=end.counted_at, job_id=job_id, settled_at=now,
+            ))  # fmt: skip
+            if end.planned_lines:
+                db.execute(insert(MonthEndLineRow), [
+                    {"month": end.month, "position": x.position, "line": x.line, "planned": x.planned,
+                     "spent": x.spent, "rows": x.rows, "typed": x.typed, "late": x.late,
+                     "note_id": note_ids.get(x.position)}
+                    for x in end.planned_lines
+                ])  # fmt: skip
+            links = [
+                {"month": end.month, "position": x.position, "kind": kind, "ref": ref}
+                for x in end.lines
+                for kind, refs in (
+                    ("logged", x.logged),
+                    ("corrected", x.corrected),
+                    ("suggested", x.suggested),
+                )
+                for ref in refs
+            ]
+            if links:
+                db.execute(insert(MonthEndLinkRow), links)
+        return True
+
+    def get(self, month: date) -> Ended | None:
+        with self.engine.connect() as db:
+            row = (
+                db.execute(select(MonthEndRow.__table__).where(MonthEndRow.month == month)).mappings().first()
+            )
+            if row is None:
+                return None
+            lines = (
+                db.execute(
+                    select(MonthEndLineRow.__table__)
+                    .where(MonthEndLineRow.month == month)
+                    .order_by(MonthEndLineRow.position)
+                )
+                .mappings()
+                .all()
+            )
+            links = db.execute(
+                select(MonthEndLinkRow.position, MonthEndLinkRow.kind, MonthEndLinkRow.ref)
+                .where(MonthEndLinkRow.month == month)
+                .order_by(MonthEndLinkRow.position, MonthEndLinkRow.kind, MonthEndLinkRow.ref)
+            ).all()  # fmt: skip
+        by: dict[int, dict[str, list[str]]] = {}
+        for position, kind, ref in links:
+            by.setdefault(position, {}).setdefault(kind, []).append(ref)
+
+        def linked(position: int) -> dict[str, tuple[str, ...]]:
+            return {k: tuple(by.get(position, {}).get(k, ())) for k in ("logged", "corrected", "suggested")}
+
+        out = [EndedLine(x["position"], x["line"], x["planned"], x["spent"], x["rows"], x["typed"], x["late"],
+                         x["note_id"], linked(x["position"])) for x in lines]  # fmt: skip
+        rest = (row["rows"] - sum(x.rows for x in out), row["typed"] - sum(x.typed for x in out),
+                row["late"] - sum(x.late for x in out))  # fmt: skip
+        out.append(EndedLine(0, None, None, row["no_line"], *rest, None, linked(0)))
+        return Ended(row["month"], row["verdict"], row["pay"], row["no_line"], row["rows"], row["typed"], row["late"],
+                     row["counted_job"], row["counted_at"], row["job_id"], row["settled_at"], tuple(out))  # fmt: skip
+
+    def led_to(self, ref: str) -> list[tuple[date, int, str]]:
+        """Each month end a decision led to: the month, the line's position (0 for the month itself) and the kind."""
+        query = select(MonthEndLinkRow.month, MonthEndLinkRow.position, MonthEndLinkRow.kind).where(
+            MonthEndLinkRow.ref == ref
+        )
+        with self.engine.connect() as db:
+            return [tuple(r) for r in db.execute(query.order_by(MonthEndLinkRow.month))]

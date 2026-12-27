@@ -185,6 +185,8 @@ backend/
                     each changes, and the limit
       proposal.py   a proposed change to the plan's lines, its check and its fingerprint
       standing.py   whether a month is in budget, from every row of her tab; changes waiting for a yes, never counted
+      outcomes.py   how a month ended, settled some days into the next: each line against the plan the month was
+                    counted by, every row of the month, and what led to it by ID
       codes.py      finds one-time codes, resets, and card or account numbers
       cutcopy.py    makes a cut copy at a date
       practice.py   the practice test's counts
@@ -219,6 +221,8 @@ backend/
                     On the main Sprite only
       dreaming.py   one dream: plain code's merges, her task in a fork, the marks, the limit, and undo. On the main
                     Sprite only
+      outcomes.py   her look-ahead's judgements kept for the month they fall in, and the month settled from her tab in
+                    the daily run, with its links and notes; `months` and `show` by hand. On the main Sprite only
       trace.py      the trace: a diary line for each call through the run's gateways (Composio, Pinecone, her forks)
                     and each call to Claude a task made, and the scan of the diary. On the main Sprite only
       pages.py   hands out the built pages, with the browser rules below
@@ -262,7 +266,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -297,6 +301,13 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   added `coming_look`, the day and time of her last look-ahead and how many costs it found with no budget line, and
   `coming_costs`, up to 50 of them, soonest first: the planner entry's title capped as a title, its days and plain
   code's suggested amount in centavos with what it rests on (past, typed or none). Only the latest look is kept.
+  Late outcomes added `suggestions`, her look-ahead's last judgement of each planner entry she said costs money, by the
+  entry's key: its title capped as a title, its days, the line she said covers it or plain code's suggested amount, and
+  whether a later look still finds it (`standing` or `gone`); `month_ends`, each month as it was settled, once: its
+  verdict, the pay, what went on no line, its rows, those the owner typed and those logged after it ended, and which
+  runs counted and settled it; `month_end_lines`, each line's planned and spent amounts in centavos, its rows and the ID
+  of her note about it; and `month_end_links`, the decisions behind each line, or behind the month itself (position 0),
+  by ID: `logged` for an expense, `corrected` for a correction, `suggested` for a judgement.
   `public` opens
   `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
@@ -557,6 +568,9 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    count as `domain/standing.py`, a day as Sheets' day number or as YYYY-MM-DD text) and kept in `month_standing` and
    `budget_lines`, since her site can't read the sheet. A cell it can't read keeps the month as unsure with no line; a
    tab it can't read is counted, changes nothing, and the run goes on.
+   Then, on a morning a month is due, how it ended (How a month ended, below): her tab is read once more and the month
+   is settled, with what led to it. Her tab out of reach, a row of it she can't read, or no room for her notes leaves
+   the month for the next run, and the run goes on.
 9. Her look-ahead, when the settings name a planner: the next two months' entries, the plan's lines and her past
    expenses from her own tab go to one fork as a slice with no tab, cell or row of ours (`overnight.make_slice`). What
    comes back is checked against the slice; what's coming with no line goes to the note, and the follow-ups she asks
@@ -566,6 +580,8 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    When it ran, what it found with no line is kept for her site in place of the last look (`services/site_copy.py`,
    `look`: `coming_look` and `coming_costs`), all of it where the note names three, rounded as the note rounds; when it
    didn't run, or owner.db refused the look, the last one stays, her page says when it was read, and the run goes on.
+   Her judgement of each entry she says costs money is kept in `suggestions` too, for the month it falls in (How a
+   month ended, below).
 10. Her dreaming, last, and only when every step before it finished (Her memory, Dreaming): plain code merges exact
    repeats, she looks at the notes made since the last dream on one fork within the day's spend, at most $0.50, and
    plain code checks each finding before a note changes. With her memory, the index is synced in the same step, so a
@@ -661,6 +677,42 @@ What the owner changes is how she learns (build plan, Phase 5, task 2; `domain/c
 No step reads a note from an email: a note's shop is the one she logged, and its line, amount and reason are the
 owner's. The diary gets counts and IDs.
 
+### How a month ended
+
+How a month ended is known late, after the decisions that led to it (build plan, Phase 7, task 5; `domain/outcomes.py`,
+`services/outcomes.py`). Receipts for its last days are logged the next morning, and some later, so:
+
+1. **Her judgements are kept as she makes them.** Each look-ahead's judgement of a coming entry she says costs money
+   goes to `suggestions`, in place of the last one for that entry: the line she said covers it, or, with no line, plain
+   code's suggested amount and what it rests on. An entry the look covered and no longer counts as a cost is `gone`;
+   one whose first day has come keeps the last judgement made before it. With 60 entries, as many as a look takes,
+   only the days up to its last entry count as covered.
+2. **A month is settled once,** by the first daily run on or after the 3rd of the month after, inside the lock, after
+   her site's copy of the new month (The daily run, step 8). Only a month a run counted from inside it can be settled,
+   and a run settles 12 at most, the oldest first. Each line is counted against its monthly amount as the last run in
+   the month kept it in `budget_lines`, so a change the owner makes in the new month doesn't change the old one; what
+   was spent is every row of her tab dated in the month as Sheets holds it now, receipts logged late included, matched
+   to a line as the sheet's SUMIFS matches it. Spending on no line of that plan counts against the month, as in
+   `standing.py`. A month whose last count was unsure is settled as unsure, with no line.
+3. **Each line is linked to what led to it,** by ID, in `month_end_links`: the expenses she logged on it, by the
+   receipt in each row's From column as `expenses` has it; each correction the owner made to one of them, and to the
+   line's monthly amount from the month's first day to its last count; and her last judgement of each entry starting
+   in the month that she said the line covers. The month itself (position 0) gets the expenses on no line and the
+   entries no line of its plan covers, with their suggested amounts. A row whose From column isn't one of her receipts
+   is the owner's own, and is counted, not linked. At most 500 links of a kind a line; the rest are counted.
+4. **Each line becomes a note of hers,** a `month_end` note in the `fleur` namespace (Her memory, above): plain code's
+   planned and spent amounts, never her words, keyed by the month and the line, so it is made once. The next sync puts
+   it in the index. A line whose spent amount is below zero, or whose name holds a code, gets no note.
+5. **When it can't finish, nothing changes** (S23): her tab out of reach, any row of it she can't read (it could be any
+   month's), or no room left for her notes leaves the month for the next run. Settling writes the month, its lines and
+   their links in one step, so a month is never half settled.
+
+Each settled month gets a `month_end` diary line under the run's job, with its verdict as the outcome and counts only
+(lines, over, rows, typed, late, links of each kind, notes), and the month and its notes' IDs. `python -m
+hindsent.services.outcomes show 2026-11` prints a month as settled, each line with what led to it; `months` lists them.
+What is left: a proposal the owner approves (Approve, apply, undo, below) is a decision too, and joins the links once
+approvals exist (Phase 8); her site and the 8 AM note don't show a month's end yet.
+
 ### Approve, apply, undo
 
 1. The owner reviews a proposal on the website or in the side panel, and approves it.
@@ -720,6 +772,7 @@ values, changed only in a PR that says so.
 | One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |
 | One open question (`ask.py`) | 300 characters of the question; 20 rows in a result, 62 days in a range, a year back; 12 results and 8 facts in one answer |
 | One month's standing (`standing.py`) | 20,000 rows of her tab, read whole or not at all; any row it can't read makes the month unsure |
+| How a month ended (`outcomes.py`) | Settled once, by the first run on or after the 3rd of the month after; 12 months a run, the oldest first; 500 links of a kind a line, the rest counted; any row of her tab it can't read leaves the month for the next run |
 | One afford question (`afford.py`) | 300 characters of the question and 40 of the price; a purchase this month or one of the next two |
 | Live demos by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 9 |
 

@@ -179,6 +179,36 @@ class ForksLeftBehind(Case):
         self.assertEqual(self.deleted(), ["hindsent-rehearsal-fork-old1", FORK])
         self.assertEqual(self.ledger.read_text(), "")
 
+    def test_after_a_sweep_a_refused_fork_is_tried_again(self):
+        """Fly still counts a fork being deleted for about 2 s, so the third Sprite is refused just after a sweep."""
+        self.ledger.write_text("hindsent-rehearsal-fork-old1\n")
+        answers = [(403, b'{"error":{"code":"dollar_trial_limit"}}')] * 2 + [self.sprite.fork_answer]
+        post, slept = self.sprite.post, []
+        self.rehearsals = Rehearsals(self.rehearsals._settings, self.sprite.run,
+                                     lambda *a: (post(*a), answers.pop(0))[1], self.ledger, slept.append)  # fmt: skip
+        self.assertEqual(self.rehearsals.task("read", "{}", 2.0), (0, '{"answer": {}}'))
+        self.assertEqual((len(self.sprite.posted), slept), (3, [2.0, 2.0]))
+        self.assertEqual(self.deleted(), ["hindsent-rehearsal-fork-old1", FORK])
+
+    def test_with_nothing_swept_a_refused_fork_is_not_tried_again(self):
+        slept = []
+        self.sprite.fork_answer = (403, b"{}")
+        self.rehearsals = Rehearsals(self.rehearsals._settings, self.sprite.run, self.sprite.post, self.ledger,
+                                     slept.append)  # fmt: skip
+        with self.assertRaises(SpriteError):
+            self.rehearsals.task("read", "{}", 2.0)
+        self.assertEqual((len(self.sprite.posted), slept), (1, []))
+
+    def test_it_stops_trying_after_five(self):
+        self.ledger.write_text("hindsent-rehearsal-fork-old1\n")
+        slept = []
+        self.sprite.fork_answer = (403, b"{}")
+        self.rehearsals = Rehearsals(self.rehearsals._settings, self.sprite.run, self.sprite.post, self.ledger,
+                                     slept.append)  # fmt: skip
+        with self.assertRaises(SpriteError):
+            self.rehearsals.task("read", "{}", 2.0)
+        self.assertEqual((len(self.sprite.posted), len(slept)), (5, 4))
+
     def test_one_that_may_still_be_there_stops_the_next_fork_and_stays_noted(self):
         self.ledger.write_text("hindsent-rehearsal-fork-old1\n")
         run = self.sprite.run

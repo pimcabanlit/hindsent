@@ -42,7 +42,7 @@ def book(
 
 def run_due(engine: Engine, now: datetime, planner: Planner | None) -> dict[str, int]:
     plan = Schedule(engine)
-    entries = None if planner is None else _by_key(planner.events)
+    entries = None if planner is None else entries_of(planner)
     room = schedule.A_DAY - plan.run_today(now)
     counts = {"followups_run": 0, "followups_cancelled": 0, "followups_left": 0, "followups_unsure": 0}
     for follow_up in plan.due(now):
@@ -66,6 +66,6 @@ def run_due(engine: Engine, now: datetime, planner: Planner | None) -> dict[str,
     return counts
 
 
-def _by_key(events: list[Event]) -> dict[str, Event]:
+def entries_of(planner: Planner) -> dict[str, Event]:
     """Each entry by its key, joined across a week's or a month's end as the look-ahead joins it."""
-    return {schedule.entry_key(e.tab, e.cell, e.title): e for e in lookahead.joined(events)}
+    return {schedule.entry_key(e.tab, e.cell, e.title): e for e in lookahead.joined(planner.events)}

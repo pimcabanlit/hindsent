@@ -332,52 +332,8 @@ def desk_from_json(text: str) -> ask.Desk:
     return ask.Desk(on, j["question"], plan, goals, entries, past, costs, since)
 
 
-def slice_to_json(the_slice: lookahead.Slice) -> str:
-    """What the main Sprite writes for the rehearsal: what the opening holds and no more. No ref of ours, and no tab or
-    cell, goes with it: the main Sprite keeps its own slice and reads her answer by number."""
-    return json.dumps(
-        {
-            "on": the_slice.on.isoformat(),
-            "lines": list(the_slice.lines),
-            "coming": [
-                {"n": c.n, "day": c.day.isoformat(), "last_day": c.last_day.isoformat(), "title": c.title,
-                 "price": None if c.price is None else [str(c.price.low), str(c.price.high), c.price.guess],
-                 "crossed_out": c.crossed_out, "booked": list(c.booked)}
-                for c in the_slice.coming
-            ],
-            "follow_ups_left": the_slice.follow_ups_left,
-            "full_days": [d.isoformat() for d in the_slice.full_days],
-            "past": [{"day": p.day.isoformat(), "shop": p.shop, "what": p.what, "pesos": str(p.pesos)}
-                     for p in the_slice.past],
-        },
-        ensure_ascii=False,
-    )  # fmt: skip
-
-
-def slice_from_json(text: str) -> lookahead.Slice:
-    data = json.loads(text)
-    coming = tuple(
-        lookahead.Coming(
-            n=c["n"], tab="", cell="", day=date.fromisoformat(c["day"]), last_day=date.fromisoformat(c["last_day"]),
-            title=c["title"], crossed_out=c["crossed_out"], booked=tuple(c["booked"]),
-            price=None if c["price"] is None else Price(Decimal(c["price"][0]), Decimal(c["price"][1]), c["price"][2]),
-        )
-        for c in data["coming"]
-    )  # fmt: skip
-    past = tuple(
-        lookahead.PastExpense(
-            f"e{n}", date.fromisoformat(p["day"]), p["shop"], p["what"], Decimal(p["pesos"])
-        )
-        for n, p in enumerate(data["past"], 1)
-    )
-    return lookahead.Slice(
-        date.fromisoformat(data["on"]),
-        coming,
-        past,
-        tuple(data["lines"]),
-        data["follow_ups_left"],
-        tuple(date.fromisoformat(d) for d in data["full_days"]),
-    )
+# The slice as it travels, in domain code, so the main Sprite writes it without loading this module
+slice_to_json, slice_from_json = lookahead.to_json, lookahead.from_json
 
 
 def main(argv: list[str] | None = None) -> int:

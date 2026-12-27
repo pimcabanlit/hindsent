@@ -24,6 +24,7 @@ import json
 import re
 import socket
 import subprocess
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Literal
@@ -36,7 +37,10 @@ PIECE = 8_000  # characters in one argument: Fly refuses one over 8,192 bytes (m
 PIECES_MAX = 60  # 480,000 characters: measured working at 64 arguments of 8,000
 TASK_FILE = "/tmp/task.json"  # on the fork, which is deleted after the task
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
-Task = Literal["read"]
+Task = Literal["read", "look-ahead"]
+# Fly counts a fork being deleted for a few seconds after its delete, so with three Sprites the next fork is refused
+# for about 2 s (measured Dec 27). After the sweep has deleted one, the fork is tried again, at most this often
+FORK_TRIES, FORK_PAUSE = 5, 2.0
 
 
 class RehearsalSettings(BaseSettings):
@@ -114,13 +118,15 @@ class Rehearsals:
         run: Run = run_here,
         post: Post = post_here,
         ledger: Path | None = None,
+        sleep: Callable[[float], None] = time.sleep,
     ):
         self._settings, self._run, self._post, self._ledger = settings, run, post, ledger
+        self._sleep = sleep
 
     def task(self, task: Task, text: str, dollars: float) -> tuple[int, str]:
         """Runs one of her tasks on a fresh fork: the exit code of `rehearsal TASK FILE` and what it printed. The fork
         is deleted whatever happened. `dollars` is the most the task may spend on Claude."""
-        if task != "read":
+        if task not in ("read", "look-ahead"):
             raise ValueError("an unknown task")
         if not 0 < dollars <= 10:
             raise ValueError("a task's spend is more than 0 and at most $10")
@@ -128,8 +134,8 @@ class Rehearsals:
         pieces = [packed[i : i + PIECE] for i in range(0, len(packed), PIECE)]
         if not 1 <= len(pieces) <= PIECES_MAX:
             raise SpriteError("the task's file is larger than a fork can be given")
-        self.sweep()
-        fork = self._fork()
+        swept = self.sweep()
+        fork = self._fork(FORK_TRIES if swept else 1)
         self._note(fork, True)
         try:
             return self._task(fork, task, pieces, dollars)
@@ -158,9 +164,13 @@ class Rehearsals:
         names = [n for n in self._noted() if n != name] + ([name] if kept else [])
         self._ledger.write_text("".join(f"{n}\n" for n in names))
 
-    def _fork(self) -> str:
+    def _fork(self, tries: int = 1) -> str:
         s = self._settings
-        status, raw = self._post(f"/v1/sprites/{s.starting}/control/fork", {"id": s.checkpoint}, 60)
+        for left in range(tries - 1, -1, -1):
+            status, raw = self._post(f"/v1/sprites/{s.starting}/control/fork", {"id": s.checkpoint}, 60)
+            if status == 200 or not left:
+                break
+            self._sleep(FORK_PAUSE)
         name = _json(raw).get("sprite_name")
         if status != 200 or not isinstance(name, str):
             raise SpriteError(f"the rehearsal couldn't be forked ({status or 'no answer'})")

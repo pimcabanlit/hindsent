@@ -44,6 +44,8 @@ class FakeSheets:
             "Fleur": [list(HEADING)],
         }
         self.planner: dict[str, list[list]] = {}  # the planner's tabs, when the settings name one
+        # the planner's layout, by tab: merged ranges as Sheets gives them, and the cells crossed out, from 0
+        self.layouts: dict[str, tuple[list[dict], list[tuple[int, int]]]] = {}
         # what a formula cell works out to, by (tab, row, column from 0): every read but one as typed shows this
         self.shows: dict[tuple[str, int, int], object] = {}
         self.next: list = []  # answers to give before the normal ones
@@ -194,3 +196,26 @@ class FakeSheets:
         return ok(
             {"display_url": "https://docs.google.com/spreadsheets/d/x", "sheet_names": names, "sheets": names}
         )
+
+    def GOOGLESHEETS_GET_SPREADSHEET_INFO(self, a):
+        book = self.book(a.get("spreadsheet_id"))
+        if book is None:
+            return failed(404, "Spreadsheet not found (ID: ...)")
+        if not a.get("includeGridData") or "strikethrough" not in a.get("fields", ""):
+            return ok(
+                {"spreadsheetId": a["spreadsheet_id"], "sheets": [{"properties": {"title": t}} for t in book]}
+            )
+        sheets = []
+        for text in a["ranges"]:
+            got = self.place(text, book)
+            if got is None:
+                return failed(400, f"Unable to parse range: {text}")
+            tab = got[0]
+            merges, struck = self.layouts.get(tab, ([], []))
+            rows = [{"values": [{"effectiveFormat": {"textFormat": {}}} for _ in r]} for r in book[tab]]
+            for r, c in struck:
+                rows[r]["values"][c]["effectiveFormat"]["textFormat"]["strikethrough"] = True
+            sheets.append({"properties": {"title": tab}, "merges": [dict(m, sheetId=1) for m in merges],
+                           "data": [{"rowData": rows}]})  # fmt: skip
+        # as it came back through Fly on Dec 27, beside a link
+        return ok({"display_url": "https://docs.google.com/spreadsheets/d/x", "sheets": sheets})

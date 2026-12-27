@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from . import ask as asking
+from . import brief as brief_
 from . import schedule
 from .afford import Counted
 from .planner import Event
@@ -209,4 +210,109 @@ def nudge(quiet_days: int, waiting: int) -> list[Said]:
         out.append(Said("One of my questions is waiting for you." if waiting == 1
                         else f"{waiting} of my questions are waiting for you."))  # fmt: skip
     out.append(Said("If you spent anything I can't see in your email, tell me and I'll log it."))
+    return out
+
+
+# The 8 AM note (brief.py). The notification holds counts and Fleur's own words only; the page adds each coming cost
+# and each question, with the planner entry quoted beside it.
+
+NOTE_TITLE = "Fleur"
+NOTE_MAX = 300  # characters of a notification's text, as her iPhone helper and the add-on cut it
+TROUBLE = {
+    "mail": "I couldn't read your email this morning, so I logged nothing new.",
+    "sheets": "I couldn't read your sheets this morning, so I changed nothing after that.",
+    "planner": "I couldn't read your planner this morning, so I didn't look ahead.",
+    "thinking": "Part of my reading didn't finish this morning. What I didn't get to waits for tomorrow's run.",
+    "log": "I couldn't finish writing your log this morning, so I stopped there and changed nothing more.",
+    "other": "Part of this morning's work didn't finish, so I changed nothing after it.",
+    "no_start": "I haven't been told where to start reading your email yet, so I logged nothing.",
+    "no_run": "I didn't get to this morning's work, so nothing is new since my last note.",
+}
+
+
+def _many(n: int, one: str, more: str | None = None) -> str:
+    return f"1 {one}" if n == 1 else f"{n} {more or one + 's'}"
+
+
+def note_lines(b: "brief_.Brief") -> list[str]:
+    """Her words for the morning, from the brief's counts: what went wrong first, then what she logged, what she
+    couldn't, the quiet days, what's coming and what waits for the owner."""
+    out = []
+    if b.trouble:
+        out.append(TROUBLE[b.trouble])
+    if b.nudge_days is not None:
+        days = "a day" if b.nudge_days == 1 else f"{b.nudge_days} days"
+        out.append(f"I haven't seen a change in your sheets or heard from you in {days}.")
+    if b.logged:
+        some = f"I logged {_many(b.logged, 'expense')} since my last note"
+        if b.foreign == b.logged:
+            out.append(
+                f"{some}, in another currency, so {'it isn' if b.logged == 1 else 'they aren'}'t in pesos yet."
+            )
+        else:
+            out.append(f"{some}, {pesos(Decimal(b.centavos) / 100)} in all.")
+            if b.foreign:
+                out.append(
+                    "1 of them was in another currency, so it isn't in that sum."
+                    if b.foreign == 1
+                    else f"{b.foreign} of them were in another currency, so they aren't in that sum."
+                )
+    elif b.trouble not in ("mail", "no_start", "no_run"):
+        out.append("I logged nothing new since my last note.")
+    if b.not_logged:
+        out.append(f"I wasn't sure of {_many(b.not_logged, 'receipt')}, so I didn't log "
+                   f"{'it' if b.not_logged == 1 else 'them'}.")  # fmt: skip
+    if b.looked_ahead and b.coming:
+        has = "has" if b.coming == 1 else "have"
+        out.append(f"{_many(b.coming, 'cost')} in your planner for the next two months {has} no budget line.")
+    if b.asks:
+        out.append("One of my questions is waiting for you." if b.asks == 1
+                   else f"{b.asks} of my questions are waiting for you.")  # fmt: skip
+    if not out or out == ["I logged nothing new since my last note."]:
+        out.append("Nothing needs you this morning.")
+    return out
+
+
+def note(b: "brief_.Brief") -> tuple[str, str]:
+    """The notification: a title, and a text of at most NOTE_MAX characters, with no typed word in it."""
+    text = "Good morning."
+    for line in note_lines(b):
+        if len(text) + 1 + len(line) > NOTE_MAX:
+            break
+        text += " " + line
+    return NOTE_TITLE, text
+
+
+def brief(b: "brief_.Brief") -> list[Said]:
+    """The page: the note's lines, then each coming cost and each question it names, with the entry beside it."""
+    out = [Said("Good morning."), *(Said(line) for line in note_lines(b))]
+    for c in b.coming_named:
+        when = day(c.first) if c.first == c.last else f"{day(c.first)} to {day(c.last)}"
+        if c.basis == "past" and c.centavos is not None:
+            cost = f"Something like {pesos(Decimal(c.centavos) / 100)}, from what a similar time cost you."
+        elif c.basis == "typed" and c.centavos is not None:
+            cost = f"You typed {pesos(Decimal(c.centavos) / 100)} for it."
+        else:
+            cost = "I have nothing yet to go on for what it may cost."
+        out.append(Said(f"On {when}, with no budget line. {cost}", c.title))
+    if b.coming > len(b.coming_named):
+        out.append(Said(f"{_many(b.coming - len(b.coming_named), 'more cost', 'more costs')} like these "
+                        "in the next two months."))  # fmt: skip
+    for a in b.asks_named:
+        if (
+            a.title is not None
+            and a.first is not None
+            and a.last is not None
+            and a.kind in schedule.KINDS.values()
+        ):
+            entry = Event("", "", a.first, a.last, a.title, None, (), None)
+            out.append(follow_up(a.kind, entry))
+        else:
+            out.append(
+                Said("One of my questions is waiting, but I can't show it until I can read your planner.")
+            )
+    if b.asks > len(b.asks_named):
+        out.append(Said(f"{_many(b.asks - len(b.asks_named), 'more question')} waiting."))
+    if b.nudge_days is not None:
+        out.append(Said("If you spent anything I can't see in your email, tell me and I'll log it."))
     return out

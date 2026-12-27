@@ -97,6 +97,8 @@ class OwnerDb(unittest.TestCase):
                 "mail_seen",
                 "cursors",
                 "sheet_copies",
+                "briefs",
+                "push_subscriptions",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing

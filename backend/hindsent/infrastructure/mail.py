@@ -412,6 +412,67 @@ class SheetReader(_Composio):
             out.append(rows)
         return out
 
+    def layout(
+        self, sheet: Literal["budget", "planner"], tabs: list[str]
+    ) -> dict[str, tuple[list[dict], list[tuple[int, int]]]]:
+        """What the values leave out, for each tab asked: its merged ranges, as Sheets gives them, and the cells whose
+        text is crossed out, as (row, column) from 0. One call, asking only for those two things (Spike log 14), and
+        every tab asked or an error."""
+        spreadsheet = self._spreadsheet(sheet)
+        if not 1 <= len(tabs) <= 20 or len(set(tabs)) != len(tabs):
+            raise ValueError("1 to 20 tabs, each once")
+        data = self._call(
+            "GOOGLESHEETS_GET_SPREADSHEET_INFO",
+            {
+                "spreadsheet_id": spreadsheet,
+                "includeGridData": True,
+                "ranges": [tab_range(t) for t in tabs],
+                "fields": "sheets(properties(title),merges,"
+                "data(startRow,startColumn,rowData(values(effectiveFormat(textFormat(strikethrough))))))",
+            },
+        )
+        out: dict[str, tuple[list[dict], list[tuple[int, int]]]] = {}
+        for part in _list(data, "sheets"):
+            title = part.get("properties", {}).get("title") if isinstance(part, dict) else None
+            if title not in tabs or title in out:
+                raise WrongSheet("the layout came back for a tab that wasn't asked for")
+            merges = part.get("merges", [])
+            if not isinstance(merges, list) or not all(
+                isinstance(m, dict)
+                and all(isinstance(m.get(k, 0), int) and not isinstance(m.get(k, 0), bool) and m.get(k, 0) >= 0
+                        for k in ("startRowIndex", "endRowIndex", "startColumnIndex", "endColumnIndex"))
+                and "endRowIndex" in m and "endColumnIndex" in m
+                for m in merges
+            ):  # fmt: skip
+                raise Unavailable("a tab's merges came back in a form we don't know")
+            struck: list[tuple[int, int]] = []
+            for grid in part.get("data", []) or []:
+                if (
+                    not isinstance(grid, dict)
+                    or grid.get("startRow", 0) != 0
+                    or grid.get("startColumn", 0) != 0
+                ):
+                    raise Unavailable("a tab's layout came back in a form we don't know")
+                rows = grid.get("rowData", [])
+                if not isinstance(rows, list) or len(rows) > 20_000:
+                    raise Unavailable("a tab's layout came back in a form we don't know")
+                for r, row in enumerate(rows):
+                    cells = row.get("values", []) if isinstance(row, dict) else None
+                    if not isinstance(cells, list):
+                        raise Unavailable("a tab's layout came back in a form we don't know")
+                    for c, cell in enumerate(cells):
+                        text = (
+                            cell.get("effectiveFormat", {}).get("textFormat", {})
+                            if isinstance(cell, dict)
+                            else {}
+                        )
+                        if isinstance(text, dict) and text.get("strikethrough") is True:
+                            struck.append((r, c))
+            out[title] = (merges, struck)
+        if set(out) != set(tabs):
+            raise PartialCopy(f"the layout of {len(out)} of {len(tabs)} tabs came back")
+        return out
+
     def _spreadsheet(self, sheet: str) -> str:
         spreadsheet = {"budget": self._settings.budget_id, "planner": self._settings.planner_id}.get(sheet)
         if not spreadsheet:

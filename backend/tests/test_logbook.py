@@ -140,14 +140,17 @@ class SheetPowers(Case):
         def can(kind):
             return {n for n, _ in inspect.getmembers(kind, callable) if not n.startswith("_")}
 
-        self.assertEqual(can(SheetReader), {"values", "tabs", "has"})
-        self.assertEqual(can(LogWriter), {"values", "tabs", "has", "tab", "rows", "append", "clear"})
+        self.assertEqual(can(SheetReader), {"values", "tabs", "has", "layout"})
+        self.assertEqual(
+            can(LogWriter), {"values", "tabs", "has", "layout", "tab", "rows", "append", "clear"}
+        )
         used = set(re.findall(r"GOOGLESHEETS_[A-Z_]+", inspect.getsource(mail)))
         # applying an approved change (VALUES_UPDATE) is a later task, with a power of its own
         self.assertEqual(
             used,
             {
                 "GOOGLESHEETS_GET_SHEET_NAMES",
+                "GOOGLESHEETS_GET_SPREADSHEET_INFO",
                 "GOOGLESHEETS_BATCH_GET",
                 "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND",
                 "GOOGLESHEETS_CLEAR_VALUES",

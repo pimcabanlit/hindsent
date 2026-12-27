@@ -187,6 +187,8 @@ backend/
       standing.py   whether a month is in budget, from every row of her tab; changes waiting for a yes, never counted
       outcomes.py   how a month ended, settled some days into the next: each line against the plan the month was
                     counted by, every row of the month, and what led to it by ID
+      review.py     her weekly self-review: a week of her trace and the owner's corrections grouped into issues of
+                    fixed kinds, each with one fix, its fingerprint, and a shop's name squashed for its rule
       codes.py      finds one-time codes, resets, and card or account numbers
       cutcopy.py    makes a cut copy at a date
       practice.py   the practice test's counts
@@ -223,6 +225,8 @@ backend/
                     Sprite only
       outcomes.py   her look-ahead's judgements kept for the month they fall in, and the month settled from her tab in
                     the daily run, with its links and notes; `months` and `show` by hand. On the main Sprite only
+      review.py     the weekly self-review in the daily run, the owner's yes or no to each fix, the shop rules applied to
+                    her readings, and undo; `weeks`, `show` and `rules` by hand. On the main Sprite only
       trace.py      the trace: a diary line for each call through the run's gateways (Composio, Pinecone, her forks)
                     and each call to Claude a task made, and the scan of the diary. On the main Sprite only
       pages.py   hands out the built pages, with the browser rules below
@@ -266,7 +270,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links`, `reviews`, `review_issues`, `review_links`, `shop_rules` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -308,6 +312,12 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   runs counted and settled it; `month_end_lines`, each line's planned and spent amounts in centavos, its rows and the ID
   of her note about it; and `month_end_links`, the decisions behind each line, or behind the month itself (position 0),
   by ID: `logged` for an expense, `corrected` for a correction, `suggested` for a judgement.
+  The weekly self-review added `reviews`, each week reviewed once, by its Monday: how many trace lines and corrections
+  it read and how many issues came of them; `review_issues`, each issue: its kind, its key (a shop's name squashed, or
+  a name of our own), for a shop the shop and both lines capped as a title, how often and in how many runs, its one
+  fix, its fingerprint and the owner's answer (`waiting`, `accepted`, `declined`, or `undone` for a rule taken back);
+  `review_links`, what each rests on by ID: a correction, its expense, or a trace line as `dl_` and its number; and
+  `shop_rules`, each shop fix the owner accepted, by the shop squashed, with its line.
   `public` opens
   `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
@@ -577,6 +587,9 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    Then, on a morning a month is due, how it ended (How a month ended, below): her tab is read once more and the month
    is settled, with what led to it. Her tab out of reach, a row of it she can't read, or no room for her notes leaves
    the month for the next run, and the run goes on.
+   Then, on the first run on or after a Monday, her weekly self-review (Her weekly self-review, below): the week before
+   is read from owner.db and grouped into issues for the owner. Owner.db refusing it leaves the week for the next run,
+   and the run goes on.
 9. Her look-ahead, when the settings name a planner: the next two months' entries, the plan's lines and her past
    expenses from her own tab go to one fork as a slice with no tab, cell or row of ours (`overnight.make_slice`). What
    comes back is checked against the slice; what's coming with no line goes to the note, and the follow-ups she asks
@@ -719,6 +732,48 @@ hindsent.services.outcomes show 2026-11` prints a month as settled, each line wi
 What is left: a proposal the owner approves (Approve, apply, undo, below) is a decision too, and joins the links once
 approvals exist (Phase 8); her site and the 8 AM note don't show a month's end yet.
 
+### Her weekly self-review
+
+Once a week she looks back at what went wrong more than once (build plan, Phase 7, task 4; `domain/review.py`,
+`services/review.py`). Plain code does the grouping, from what owner.db holds; no model is called and no email or
+sheet is read:
+
+1. **The week before is reviewed once,** by the first daily run on or after its Monday in Manila, after how a month
+   ended (The daily run, step 8). A week missed isn't made up, and a week before her first run isn't hers to review.
+   What is read: her trace's lines of the week (`task`, `tool_call` and `wake_up`: names, whole numbers and IDs only,
+   at most 50,000) and the owner's corrections of a row's line seen in the week or the four weeks before, each with
+   her expense and the owner's line from her note of it, merged or not (a note the owner forgot is left out).
+2. **What repeats becomes one issue, of a fixed kind:**
+   - `shop_line`: one shop moved by the owner onto the same line twice or more, with at least one correction seen in
+     the week, and at least once logged by her after an earlier correction of it had been seen. A shop is its name
+     squashed, letters and digits in small letters, so "Grab Mart", "GRAB-MART" and "GrabMart" are one shop, while
+     her notes match a shop word for word (Corrections, above).
+   - `tool_refused`: the same call to Gmail, Sheets, Pinecone or a fork refused or unfinished three times or more, in
+     two runs or more.
+   - `task_fault`: tasks of the same kind on a fork that stopped for the same reason in two runs or more.
+   - `run_fault`: her daily run that couldn't finish for the same fault on two mornings or more, when no task of that
+     run stopped, so one failure is one issue.
+
+   Each issue keeps the IDs of every correction, expense and trace line behind it, 100 at most with the rest counted,
+   and a week raises 20 at most, shops first, then the most frequent. One the owner answered in the four weeks before
+   the week's end isn't raised again.
+3. **Each issue has one fix, for the owner to accept or decline,** with a fingerprint of the issue as shown, its fix
+   and every link: `shop_rule` for a shop, "put every receipt from this shop on this line, however its name is
+   written"; `check_connector`, `check_task` and `check_step` say what to look at. A yes names the fingerprint, and
+   plain code checks that what owner.db holds still gives it, so a changed issue is refused and nothing changes.
+4. **Only a shop's fix changes what she does.** Accepted, it becomes a row of `shop_rules`, applied by plain code to
+   each task's readings before her notes: an expense whose shop, squashed, has a rule goes on its line, if the plan
+   still has it, and plain code still checks the rest of the reading against the email. A note made from a later
+   correction, word for word, still wins. `undo` takes the rule back. Accepting one of the other fixes records only
+   that the owner took it on.
+
+Each week reviewed gets a `self_review` diary line under the run's job, counts only (lines, corrections, issues of each
+kind, those left out), with the week and its issues' IDs. `python -m hindsent.services.review show [WEEK]` prints a
+week's issues, each in her words with its fix, its fingerprint and its links; `accept ID FINGERPRINT`, `decline ID`
+and `undo ID` are the owner's answers, and `weeks` and `rules` list them. What is left: her site doesn't show the
+issues yet, so the owner answers by the command on the main Sprite; her own words for an issue stay templates, and
+she doesn't rank the fixes.
+
 ### Approve, apply, undo
 
 1. The owner reviews a proposal on the website or in the side panel, and approves it.
@@ -779,6 +834,7 @@ values, changed only in a PR that says so.
 | One open question (`ask.py`) | 300 characters of the question; 20 rows in a result, 62 days in a range, a year back; 12 results and 8 facts in one answer |
 | One month's standing (`standing.py`) | 20,000 rows of her tab, read whole or not at all; any row it can't read makes the month unsure |
 | How a month ended (`outcomes.py`) | Settled once, by the first run on or after the 3rd of the month after; 12 months a run, the oldest first; 500 links of a kind a line, the rest counted; any row of her tab it can't read leaves the month for the next run |
+| Her weekly self-review (`review.py`) | Once a week, the week before; 50,000 trace lines and 2,000 corrections read, a week with more lines kept as `couldnt_finish` with no issue; 20 issues a week and 100 links an issue, the rest counted; three failures of a call, two of anything else; an answered issue not raised again for four weeks |
 | One afford question (`afford.py`) | 300 characters of the question and 40 of the price; a purchase this month or one of the next two |
 | Live demos by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 9 |
 

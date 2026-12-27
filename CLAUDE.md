@@ -57,7 +57,9 @@ look-ahead kept for her site by `services/site_copy.py`, and the practice test's
 day by day on a practice set with a simulated owner and counts her mistakes with plain code (`practice/fleur/run.py`,
 with `world.py`, `her.py`, `simulated.py` and `score.py`), and how each month ended, settled by her daily run on the
 3rd of the next with the logs, corrections and look-ahead judgements that led to it, and her `month_end` notes
-(`outcomes.py`, with the step in `services/outcomes.py`), are new, written for Fleur.
+(`outcomes.py`, with the step in `services/outcomes.py`), and her weekly self-review, which groups a week of her trace
+and the owner's corrections into issues, each with one fix for the owner to accept, and applies an accepted shop's fix
+(`review.py`, with the step and the answers in `services/review.py`), are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -308,6 +310,10 @@ python -m hindsent.services.sheet_map show          # on the main Sprite only: t
 python -m hindsent.services.outcomes show 2026-11  # on the main Sprite only: how a month ended, as the daily run settled it on the
                                                    # 3rd of the next, each line with the expenses, corrections and look-ahead
                                                    # judgements that led to it; months lists the months settled
+python -m hindsent.services.review show [WEEK]     # on the main Sprite only: her weekly self-review of the week before, as the
+                                                   # first run on or after a Monday made it: each issue with its fix, links
+                                                   # and fingerprint; accept ID FINGERPRINT is the owner's yes, decline ID
+                                                   # their no, undo ID takes back a shop rule; weeks and rules list them
 ```
 
 From `frontend/`, after `npm ci`:

@@ -663,8 +663,15 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    her logging, counts the month's standing from her tab and the plan (`services/site_copy.py`) and keeps it in
    owner.db (`month_standing`, `budget_lines`, migration 0013), since her site reads nothing else; the page shows each
    line, what was spent and what is left, the spending on no line, the pay, and when it was counted, with earlier months
-   by `?month=`. Tested on invented rows (`test_budget_page.py`, `test_wake.py`); not yet on the main Sprite. Still to
-   come: check-ins to answer, the diary, what's coming, approvals (shown as waiting until Phase 8, task 3), and the
+   by `?month=`. Tested on invented rows (`test_budget_page.py`, `test_wake.py`); not yet on the main Sprite. **Her
+   questions** (`/checkins`) are in code: each waiting question in the note's words, by its ID for a tap to open
+   (`#c_...`), a reason (or none) for a correction's question and "Nothing to add" for a nudge or a follow-up, behind the
+   same cross-site check as the memory page; an answer clears it everywhere (task 5's done-when, for the website). An
+   amount as an answer is, for now, a row on her tab; logging it from the page needs the worker. **Her diary**
+   (`/diary`) is in code: every line of the diary table by Manila day, newest first, 100 a page, each with what started
+   it, its outcome, its counts in a sentence, its cost and tokens, and every count folded away, so one wake-up can be
+   followed step by step (Phase 7, task 2's done-when, for the owner); it shows counts and IDs only, never content.
+   Still to come: what's coming, approvals (shown as waiting until Phase 8, task 3), and the
    judges' pages (after Phase 7, task 2). Every owner page is behind Fly's sign-in; the live test that each refuses a
    visitor comes with the last of them.
 2. **The Chrome add-on.** Fleur in the side panel beside your sheet or any page, and the 8 AM notification. It asks for

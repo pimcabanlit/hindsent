@@ -77,7 +77,7 @@ Every task that needs judgement goes to a fresh fork with only what that task ne
 
 | Task | The slice it gets | What comes back |
 |---|---|---|
-| Read new receipts | Up to 20 receipts as quoted, capped text, the budget lines, and a few notes found in her memory | For each receipt: expense or not, amount, currency, shop, line, and how sure she is |
+| Read new receipts | Up to 20 receipts, numbered: the sender, the day, the subject and the text cut to 3,000 characters (the first 1,000 and the last 2,000, where a total usually sits), with today's date and the budget lines' names. Plain code holds back codes, resets, full card or account numbers and receipts sent again first (`receipts.py`). Notes from her memory join in Phase 5 | For each receipt, in fixed fields: its kind (expense, refund, money in, asks to pay, not money), the amount as plain digits, the currency's code, the shop and what was bought in words from the email, and the line. Plain code checks each one against the email and logs only what it backs; the owner is asked about the rest (`receipts.py`, below) |
 | Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first, with no receipt that holds a code or a full number. Until her memory module exists, all of them, up to 400; then the ones her memory finds for similar events | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
 | Answer "can I afford this?" | The owner's question, cut to 300 characters, today's date and the names of this month and the two after it. None of the numbers | What it asks, in fixed fields: afford, investing or other; the price as written in the question, which plain code checks is one whole amount of it in pesos; and the month, of the three. Plain code works out what the plan leaves (`afford.py`), and the answer is a template filled with those numbers (`fleur.py`), so investing gets a fixed polite no |
 | Ask anything | The owner's question, today's date and the budget lines' names. Everything else stays on a desk (`ask.py`) that her read-only tools hand over a little at a time, each result numbered | The kind of answer (answered, nothing found, investing, not about money) and which rows of which results answer it. Plain code says each row with Fleur's templates (`fleur.ask`) |
@@ -103,8 +103,14 @@ The desk goes to the rehearsal trimmed to what a tool could hand over (entries f
 payments from a year back to today), with no ref, tab or cell of ours. Rows are numbered by day and then by place on
 the desk, never by our IDs, so when the main Sprite runs her calls again on its own desk, row 3 is the row she saw.
 
-**Most work needs no AI.** A receipt from a shop she already knows, with an amount in a known place, is logged by plain
-code. Sums, what's left, goal progress and the 8 AM note's numbers are always plain code. The model never does the
+**She reads every receipt; plain code checks each reading** (Pim, Dec 27: receipts change their layout too often for
+fixed rules). A reading is logged only if the email backs it: the amount is written beside a mark of its currency (or,
+for pesos, in an email with no currency mark at all), every word of the shop and of what was bought is in the email,
+neither starts like a formula, and the line is exactly one of the plan's. A reading that fails, or a receipt she
+didn't read, goes to the owner as a question and is never logged. The main Sprite runs these checks again on what
+comes back, because the rehearsal's answer is untrusted.
+
+**Most work needs no AI.** Sums, what's left, goal progress and the 8 AM note's numbers are always plain code. The model never does the
 arithmetic that a page shows.
 
 ## Code layout
@@ -115,7 +121,7 @@ backend/
     core/         settings, time, hashing, errors. Imports nothing below
     domain/       plain code, no network and no database
       money.py      amounts in centavos and currencies, never floats
-      receipts.py   what a receipt says: shop, amount, date. Known shops are read without AI
+      receipts.py   which mail she may read, her receipts' task file, and the check of each reading before it's logged
       budget.py     reads the budget's plan: each line, what it gets a month and its tag. What's spent and left come later
       planner.py    reads a planner's calendar tabs and tables into dated entries, with problems it can't read
       goals.py      money goals from the planner: progress, what's left, what each needs a month and the line that feeds it
@@ -297,7 +303,8 @@ Once a day, at 7:00 Manila, before the 8 AM note. There is no hourly wake-up (Pi
 1. The automation starts the job. If another job holds the lock, or the owner has pressed pause, it writes one diary line
    and ends.
 2. It reads mail since the last receipt it handled, with an hour's overlap. A receipt already seen is skipped.
-3. Known shops are logged by plain code. The rest go to a fork as one task (Where the AI thinks).
+3. Plain code holds back codes, full numbers and receipts sent again. She reads the rest on a fork, 20 to a task, and
+   plain code checks each reading (Where the AI thinks).
 4. Before writing, it saves the range in `log_writes` as `planned`. It appends with raw text, reads the rows back, and
    marks them `done`. After a crash, every row still at `planned` or `sent` is read from the sheet first.
 5. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count.
@@ -360,7 +367,7 @@ values, changed only in a PR that says so.
 |---|---|
 | Steps Fleur may take in one task | 30 answers from Claude |
 | Receipts in one task | 20 |
-| One receipt's text sent to Fleur | 4,000 characters |
+| One receipt's text sent to Fleur | 3,000 characters: the first 1,000 and the last 2,000 (`receipts.py`), and the subject's first 200 |
 | Memory results in one task | 10 |
 | Money for one task | $2. An answer is made shorter to fit what is left |
 | Time for one task | 20 minutes, even in the middle of an answer |

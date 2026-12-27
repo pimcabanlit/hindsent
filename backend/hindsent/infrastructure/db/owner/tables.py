@@ -545,6 +545,58 @@ class MemoryRecordRow(Base):
     sent_at: Mapped[datetime] = mapped_column(UtcTime)
 
 
+# The owner's corrections (build plan, Phase 5, task 2; domain/corrections.py)
+CORRECTED = ("line", "amount", "line_and_amount", "monthly", "added", "removed")
+
+
+class CorrectionRow(Base):
+    """A change the owner made that she learns from: a row she logged with another line or amount, or a budget line
+    with another monthly amount, added or gone. A row's change is known by its expense and a hash of the row as the
+    owner left it, so it is recorded once. `subject` is the shop she logged, or the line, for the question to quote.
+    Her notes from it are keyed by the expense, or by this row's ID (domain/corrections.py)."""
+
+    __tablename__ = "corrections"
+    __table_args__ = (
+        an_id("id"), one_of("about", "expense", "plan_line"), an_id("expense_id"),
+        CheckConstraint(
+            "row_hash IS NULL OR (typeof(row_hash) = 'text' AND length(row_hash) = 64"
+            " AND row_hash NOT GLOB '*[^0-9a-f]*' AND instr(row_hash, char(0)) = 0)",
+            name="row_hash_a_hash",
+        ),
+        CheckConstraint("(about = 'expense') = (expense_id IS NOT NULL AND row_hash IS NOT NULL)",
+                        name="a_row_names_its_expense"),
+        capped("subject", SHORT), CheckConstraint("length(subject) >= 1", name="subject_named"),
+        one_of("what", *CORRECTED), an_id("checkin_id"), an_id("job_id"), a_time("seen_at"),
+        UniqueConstraint("expense_id", "row_hash", name="each_change_once"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    about: Mapped[str]
+    expense_id: Mapped[str | None]
+    row_hash: Mapped[str | None]  # logbook.fingerprint of the row as the owner left it: no words
+    subject: Mapped[str]
+    what: Mapped[str]
+    checkin_id: Mapped[str | None]  # her question about it, if she asked one
+    job_id: Mapped[str | None]
+    seen_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+class PlanSeenRow(Base):
+    """The plan's lines and their monthly amounts as the last run read them, and by which map, so the next run can
+    tell a line the owner changed. Replaced whole after each run that read the plan whole."""
+
+    __tablename__ = "plan_seen"
+    __table_args__ = (
+        capped("line", SHORT), CheckConstraint("length(line) >= 1", name="line_named"), an_id("basis"),
+        CheckConstraint("typeof(centavos) = 'integer'", name="centavos_whole"), a_time("seen_at"),
+    )  # fmt: skip
+
+    line: Mapped[str] = mapped_column(primary_key=True)
+    basis: Mapped[str]  # the confirmed map's ID, or "layout" for the plan read without one
+    centavos: Mapped[int]
+    seen_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
 MARKS = ("merged", "clashing", "old", "retired")
 NOTE_STATES = ("kept", "merged", "clashing", "forgotten")
 

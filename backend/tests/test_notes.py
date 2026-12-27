@@ -23,6 +23,7 @@ class Making(unittest.TestCase):
             "planner_entry": {"planner"},
             "shop_line": {"correction", "answer"},
             "shop_amount": {"correction"},
+            "line_amount": {"correction"},
             "month_end": {"outcome"},
         }
         self.assertEqual({k: set(v.sources) for k, v in notes.KINDS.items()}, allowed)
@@ -30,6 +31,7 @@ class Making(unittest.TestCase):
             "planner_entry": {"first": "2026-05-09", "last": "2026-05-09"},
             "shop_line": {"line": "Transport"},
             "shop_amount": {"was": 35_300, "now": 3_530, "currency": "PHP"},
+            "line_amount": {"was": 300_000, "now": 450_000},
             "month_end": {"month": "2026-11", "planned": 300_000, "spent": 345_000},
         }
         for kind, sources in allowed.items():
@@ -45,7 +47,13 @@ class Making(unittest.TestCase):
     def test_the_owners_notes_and_her_own_lessons_are_kept_apart(self):
         self.assertEqual(
             {k.name: k.namespace for k in notes.KINDS.values()},
-            {"planner_entry": "owner", "shop_line": "owner", "shop_amount": "owner", "month_end": "fleur"},
+            {
+                "planner_entry": "owner",
+                "shop_line": "owner",
+                "shop_amount": "owner",
+                "line_amount": "owner",
+                "month_end": "fleur",
+            },
         )
 
     def test_a_note_out_of_shape_is_refused(self):

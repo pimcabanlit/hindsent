@@ -60,7 +60,7 @@ from hindsent.core.settings import Settings
 from hindsent.domain import lookahead, receipts, sheetmap
 from hindsent.domain.logbook import LogRow, NotARow, from_outcome
 from hindsent.domain.planner import Planner
-from hindsent.domain.receipts import MANILA, Readings, Receipt
+from hindsent.domain.receipts import MANILA, Readings, Receipt, Remembered
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import (
@@ -71,6 +71,7 @@ from hindsent.infrastructure.db.owner.repository import (
     LogWrites,
     MailSeen,
     Notes,
+    SheetMaps,
 )
 from hindsent.infrastructure.mail import (
     LogWriter,
@@ -83,7 +84,7 @@ from hindsent.infrastructure.mail import (
 from hindsent.infrastructure.memory import Memory, MemoryFault, MemorySettings
 from hindsent.infrastructure.memory import sprite_gateway as memory_gateway
 from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
-from hindsent.services import followups, logbook, overnight, reach_out, sheet_map
+from hindsent.services import corrections, followups, logbook, overnight, reach_out, sheet_map
 from hindsent.services import memory as remember
 from hindsent.services.logbook import Busy, Stuck
 
@@ -135,16 +136,19 @@ class ReadFault(Exception):
         self.known = bool(tokens_in or tokens_out or cost) if known is None else known
 
 
-Reader = Callable[[Sequence[Receipt], Sequence[str], datetime], Reading]
+# A task's receipts, the plan's lines, the time, and the owner's notes for those receipts (services/corrections.py)
+Reader = Callable[[Sequence[Receipt], Sequence[str], datetime, Sequence[Remembered]], Reading]
 
 
 def fork_reader(rehearsals: Rehearsals, task_dollars: float) -> Reader:
     """Her reading of one task, on a fresh fork, which may spend at most `task_dollars` on Claude. What the fork
     printed is checked for its shape only: the readings are checked against the emails by the caller."""
 
-    def read(batch: Sequence[Receipt], lines: Sequence[str], now: datetime) -> Reading:
+    def read(
+        batch: Sequence[Receipt], lines: Sequence[str], now: datetime, remembered: Sequence[Remembered] = ()
+    ) -> Reading:
         day = now.astimezone(MANILA).date()
-        code, printed = rehearsals.task("read", receipts.to_json(batch, lines, day), task_dollars)
+        code, printed = rehearsals.task("read", receipts.to_json(batch, lines, day, remembered), task_dollars)
         try:
             answer = json.loads(printed)
         except ValueError:
@@ -326,7 +330,7 @@ def wake(
 
 # The step a run had reached, to the word the note says it by
 STEPS = {
-    "step_settle": "log", "step_plan": "sheets", "step_map": "thinking", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
+    "step_settle": "log", "step_plan": "sheets", "step_map": "thinking", "step_corrections": "sheets", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
     "step_record": "other", "step_planner": "planner", "step_memory": "other", "step_followups": "other", "step_reach_out": "sheets",
     "step_look_ahead": "thinking",
 }  # fmt: skip
@@ -402,6 +406,14 @@ def _run(
         return
     lines = tuple(line.name for line in plan.lines)
 
+    # 2b. What the owner changed since the last run, in her rows and in the plan: noted now, so today's receipts are
+    # read with it, and asked about in the note (services/corrections.py). Her tab can't be read: the run stops here
+    counts["step_corrections"] = 1
+    basis = {"map": _confirmed(engine), "layout": "layout"}.get(for_run.by)
+    corrected = corrections.step(engine, writer.tab(), plan, basis, clock(), ran.job_id)
+    counts.update(corrected.counts)
+    ran.ids += corrected.ids
+
     counts["step_mail"] = 1
     since = cursor.since - OVERLAP if cursor.set_by == "run" else cursor.since
     reader_of_mail = mail()
@@ -446,7 +458,9 @@ def _run(
             lease.keep_awake(settings.lease_minutes)
             lease_at = clock()
         try:
-            reading = reader(batch, lines, clock())
+            remembered = corrections.remembered(Notes(engine), batch, clock())
+            counts["notes_given"] += len(remembered)
+            reading = reader(batch, lines, clock(), remembered)
         except (ReadFault, SpriteError) as fault:
             unknown = not (isinstance(fault, ReadFault) and fault.known)
             if unknown:  # what it spent didn't come back: the day's cap counts the most it could have spent
@@ -462,7 +476,9 @@ def _run(
             diary, ran, clock(), started_by, len(batch), reading.tokens_in, reading.tokens_out, reading.cost
         )
         counts["tasks"] += 1
-        checked = receipts.outcome(reading.readings, batch, lines)
+        readings, moved = corrections.on_lines(Notes(engine), reading.readings, lines, clock())
+        counts["lines_from_notes"] += moved
+        checked = receipts.outcome(readings, batch, lines)
         outcome |= dict.fromkeys(checked.asked, "asked")
         outcome |= dict(checked.not_spending)
         for message_id, row in zip(checked.logged, checked.rows, strict=True):
@@ -538,6 +554,11 @@ def _run(
     )  # fmt: skip
     if ran.outcome == "done" and not (new or unreadable or settled.done or settled.not_written or acted):
         ran.outcome = "nothing_to_do"
+
+
+def _confirmed(engine: Engine) -> str | None:
+    confirmed = SheetMaps(engine).confirmed()
+    return None if confirmed is None else confirmed.id
 
 
 def _remember(ran: Ran, engine: Engine, clock: Clock) -> None:

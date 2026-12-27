@@ -20,14 +20,17 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 from sqlalchemy import Engine, and_, case, exists, func, insert, literal, literal_column, select, update
 
 from hindsent.domain import notes, schedule
+from hindsent.domain.corrections import Logged
 from hindsent.domain.notes import Note, Record
 
 from .tables import (
     HANDLED,
     PUSH_HOST,
+    SHORT,
     SUBSCRIPTIONS_MAX,
     BriefRow,
     CheckinRow,
+    CorrectionRow,
     CursorRow,
     DiaryRow,
     DreamRow,
@@ -37,6 +40,7 @@ from .tables import (
     MemoryRecordRow,
     NoteMarkRow,
     NoteRow,
+    PlanSeenRow,
     PushSubscriptionRow,
     ScheduleRow,
     SheetCopyRow,
@@ -309,6 +313,38 @@ class Checkins:
         )
         with self.engine.connect() as db:
             return [tuple(r) for r in db.execute(query)]
+
+    def get(self, checkin_id: str) -> tuple[str, str, str | None, str] | None:
+        """(kind, about, about_id, state) of one question, or None."""
+        query = select(CheckinRow.kind, CheckinRow.about, CheckinRow.about_id, CheckinRow.state).where(
+            CheckinRow.id == checkin_id
+        )
+        with self.engine.connect() as db:
+            row = db.execute(query).first()
+        return None if row is None else tuple(row)
+
+    def answer(self, checkin_id: str, became: str, became_id: str | None, now: datetime) -> bool:
+        """The owner answered a waiting question: it is cleared everywhere, and says what it became. False when it
+        wasn't waiting, so an answer given twice changes nothing more."""
+        with self.engine.begin() as db:
+            return (
+                db.execute(
+                    update(CheckinRow)
+                    .where(CheckinRow.id == checkin_id, CheckinRow.state == "waiting")
+                    .values(state="answered", answered_at=now, became=became, became_id=became_id)
+                ).rowcount
+                == 1
+            )
+
+    def waiting_of(self, kinds: Sequence[str]) -> int:
+        """Her questions of these kinds still waiting, whenever they are asked."""
+        query = (
+            select(func.count())
+            .select_from(CheckinRow)
+            .where(CheckinRow.state == "waiting", CheckinRow.kind.in_(list(kinds)))
+        )
+        with self.engine.connect() as db:
+            return db.execute(query).scalar()
 
     # What the quiet-days count reads (domain/checkins.py), and her nudge
 
@@ -1229,3 +1265,132 @@ def _note(row) -> Note:
         row["id"], row["namespace"], row["kind"], row["subject"], notes.read_value(row["kind"], row["value"]),
         row["source"], row["source_id"], row["made_at"], row["used_at"], row["state"],
     )  # fmt: skip
+
+
+# The owner's corrections (domain/corrections.py; docs/architecture.md, Corrections)
+
+
+@dataclass(frozen=True)
+class Correction:
+    id: str
+    about: str  # expense or plan_line
+    expense_id: str | None
+    subject: str
+    what: str
+    checkin_id: str | None
+    seen_at: datetime
+
+
+class Corrections:
+    """Each change the owner made that she learns from, recorded once, with the question she asked about it; and the
+    plan's lines as the last run read them."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def logged(self) -> list[Logged]:
+        """Every expense she logged that still has its row in her tab: the rows of each write that is done, or undone
+        with rows the owner kept, joined with `expenses`, in the order they were written."""
+        writes = select(LogWriteRow.__table__).where(LogWriteRow.state.in_(["done", "undone"]))
+        expenses = select(ExpenseRow.__table__).where(
+            ExpenseRow.source == "receipt", ExpenseRow.state == "logged"
+        )
+        with self.engine.connect() as db:
+            by_receipt = {r["source_id"]: r for r in db.execute(expenses).mappings()}
+            done = [_write(r) for r in db.execute(writes.order_by(LogWriteRow.planned_at, _ORDER)).mappings()]
+        out = []
+        for w in done:
+            for i, receipt in enumerate(w.sources):
+                e = by_receipt.get(receipt)
+                if e is None:
+                    continue
+                out.append(
+                    Logged(e["id"], receipt, e["paid_on"], e["shop"], e["line"], e["amount"], e["currency"],
+                           w.first_row + i, w.hashes[i])
+                )  # fmt: skip
+        return out
+
+    def seen(self) -> set[tuple[str, str]]:
+        """(expense ID, row hash) of every row change already recorded."""
+        query = select(CorrectionRow.expense_id, CorrectionRow.row_hash).where(
+            CorrectionRow.about == "expense"
+        )
+        with self.engine.connect() as db:
+            return {(r[0], r[1]) for r in db.execute(query)}
+
+    def record(
+        self,
+        about: str,
+        subject: str,
+        what: str,
+        now: datetime,
+        job_id: str | None,
+        expense_id: str | None = None,
+        row_hash: str | None = None,
+        ask: str | None = None,
+        correction_id: str | None = None,
+    ) -> tuple[str, str | None] | None:
+        """Records one change, and books her question about it (a check-in of kind `ask`) in the same step. Gives its
+        ID and the question's, or None when this change of this row was recorded before."""
+        correction_id = correction_id or f"k_{uuid.uuid4().hex[:20]}"
+        with self.engine.begin() as db:
+            if (
+                expense_id is not None
+                and db.execute(
+                    select(CorrectionRow.id).where(
+                        CorrectionRow.expense_id == expense_id, CorrectionRow.row_hash == row_hash
+                    )
+                ).first()
+            ):
+                return None
+            checkin_id = None
+            if ask is not None:
+                checkin_id = Checkins(self.engine).add(ask, "correction", correction_id, now, db)
+            db.execute(
+                insert(CorrectionRow).values(
+                    id=correction_id, about=about, expense_id=expense_id, row_hash=row_hash,
+                    subject=subject[:SHORT], what=what, checkin_id=checkin_id, job_id=job_id, seen_at=now,
+                )
+            )  # fmt: skip
+        return correction_id, checkin_id
+
+    def get(self, correction_id: str) -> Correction | None:
+        query = select(CorrectionRow.__table__).where(CorrectionRow.id == correction_id)
+        with self.engine.connect() as db:
+            r = db.execute(query).mappings().first()
+        if r is None:
+            return None
+        return Correction(r["id"], r["about"], r["expense_id"], r["subject"], r["what"], r["checkin_id"],
+                          r["seen_at"])  # fmt: skip
+
+    def paid_on(self, expense_id: str) -> date | None:
+        with self.engine.connect() as db:
+            return db.execute(select(ExpenseRow.paid_on).where(ExpenseRow.id == expense_id)).scalar()
+
+    def asked_about(self, subjects: Sequence[str]) -> set[str]:
+        """Which of these shops or lines a question still waits about, in any case of letters."""
+        query = (
+            select(CorrectionRow.subject)
+            .join(CheckinRow, CheckinRow.id == CorrectionRow.checkin_id)
+            .where(CheckinRow.state == "waiting")
+        )
+        with self.engine.connect() as db:
+            waiting = {s.casefold() for s in db.execute(query).scalars()}
+        return {s for s in subjects if s.casefold() in waiting}
+
+    def plan_seen(self) -> tuple[str | None, dict[str, int]]:
+        """The map the plan was last read by, and each line's monthly amount in centavos then."""
+        with self.engine.connect() as db:
+            rows = db.execute(select(PlanSeenRow.line, PlanSeenRow.basis, PlanSeenRow.centavos)).all()
+        bases = {r[1] for r in rows}
+        return (bases.pop() if len(bases) == 1 else None), {r[0]: r[2] for r in rows}
+
+    def keep_plan(self, basis: str, amounts: dict[str, int], now: datetime) -> None:
+        """The plan as this run read it, in place of the one before, all at once."""
+        with self.engine.begin() as db:
+            db.execute(PlanSeenRow.__table__.delete())
+            if amounts:
+                db.execute(
+                    insert(PlanSeenRow),
+                    [{"line": n, "basis": basis, "centavos": c, "seen_at": now} for n, c in amounts.items()],
+                )

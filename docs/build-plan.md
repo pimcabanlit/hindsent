@@ -316,15 +316,16 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    aren't crossed out, joins a trip's "(cont.)" pieces into one, and numbers them and her past expenses. She judges, on
    the locked rehearsal Sprite (`services/rehearsal.py`), whether each costs money, which line covers it and which past
    expenses were for the occasion most like it; plain code checks the answer and adds those expenses up into the
-   suggested amount, or uses the typed price when she names none. At five cutoffs (Jun 30, Jul 31, Aug 31, Sep 30, Nov 30)
-   she saw 6 of the 7 planned costs with no line, missing the wedding that needs an outfit, which she put on Shopping.
-   The instruction then said that a line covering only part of an entry doesn't cover it, and she saw all 7. So set A's
-   result after that change is not an unseen one: the sealed set B is. Both times she listed the concert as having no
-   line, where the key puts it on Shopping. Every suggestion names its sources or says it is the typed price, and some are
-   poor: a reunion and the Vietnam trip were each compared with the Baguio trip, ₱5,760 where Vietnam cost ₱42,573. Each
-   run cost about $0.57 with Opus 5.6. Her past expenses are, for now, the payments her receipts show, as a log that
-   missed nothing would hold them (`practice/fleur/lookahead.py`), until her own log exists (Phase 4, task 1). It ran on
-   the starting rehearsal Sprite, whose copy was deleted after, because forking per task comes with `sprites.py`.
+   suggested amount, or uses the typed price when she names none. At five cutoffs (Jun 30, Jul 31, Aug 31, Sep 30,
+   Nov 30) she saw all 7 planned costs with no line, and also listed the Alon concert, which the key puts on Shopping.
+   That isn't an unseen result: her first run missed the wedding that needs an outfit, putting it on Shopping, and the
+   instruction then said that a line covering only part of an entry doesn't cover it. That first run, and a second, also
+   gave her the key's own labels and peso conversions for her past payments, which the security review caught; the run
+   above gives her only what each receipt shows. The sealed set B is the unseen test. Every suggestion names its sources
+   or says it is the typed price, and some are poor: the reunion and the Vietnam trip were each compared with the Baguio
+   trip, ₱5,760, where the key says Vietnam cost ₱42,573. A run of all five cost about $0.57 with Opus 5.6. Her receipts
+   stand in for her own log until it exists (Phase 4, task 1). It ran on the starting rehearsal Sprite, whose copy was
+   deleted after, because forking for each task comes with `sprites.py`.
 3. **"Can I afford this?"** Plain code works out what's left after planned costs and goal savings. The model only
    explains it. *Goal.*
    Done when: the numbers match a hand count on ten questions, and a question about investing gets a polite no.

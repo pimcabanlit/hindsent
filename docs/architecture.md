@@ -78,7 +78,7 @@ Every task that needs judgement goes to a fresh fork with only what that task ne
 | Task | The slice it gets | What comes back |
 |---|---|---|
 | Read new receipts | Up to 20 receipts as quoted, capped text, the budget lines, and a few notes found in her memory | For each receipt: expense or not, amount, currency, shop, line, and how sure she is |
-| Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first. Until her memory module exists, all of them, up to 400; then the ones her memory finds for similar events | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
+| Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first, with no receipt that holds a code or a full number. Until her memory module exists, all of them, up to 400; then the ones her memory finds for similar events | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
 | Answer "can I afford this?" | The numbers plain code worked out: what's left, planned costs, goal savings | The explanation, filled into a template |
 | Dreaming | Her notes from the day, as fixed fields | Which notes repeat, which clash, which look old |
 

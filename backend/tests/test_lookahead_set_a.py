@@ -17,7 +17,7 @@ from hindsent.domain.lookahead import Answer, make_slice, unbudgeted
 from hindsent.domain.planner import Merge, read_planner
 from hindsent.services.rehearsal import slice_to_json
 from practice.fleur import budget, sheet
-from practice.fleur.lookahead import past_from_receipts, planted, score
+from practice.fleur.lookahead import past_from_receipts, planted, receipt_text, score
 from practice.fleur.make import make
 
 RUN = json.loads((Path(__file__).parent / "lookahead_set_a.json").read_text())
@@ -27,7 +27,7 @@ DAYS = [date(2026, 6, 30), date(2026, 7, 31), date(2026, 8, 31), date(2026, 9, 3
 class SetALookAhead(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        key, _, _ = make()
+        key, _, cls.mail = make()
         cls.rows = [json.loads(line) for line in key.decode().splitlines()]
         cls.slices = {on: cls.cut(on) for on in DAYS}
 
@@ -41,7 +41,7 @@ class SetALookAhead(unittest.TestCase):
             {n: t["struck"] for n, t in tabs.items()},
         )
         lines = read_plan(budget.copy_at(cls.rows, on)["Recurring Allocations"]).lines
-        return make_slice(planner, lines, past_from_receipts(cls.rows, on), on)
+        return make_slice(planner, lines, past_from_receipts(cls.rows, cls.mail, on), on)
 
     def test_what_she_is_given_holds_no_answers(self):
         ids = {r["id"] for r in self.rows if r["kind"] in ("plan", "expense", "trap", "mail")}
@@ -56,6 +56,24 @@ class SetALookAhead(unittest.TestCase):
         }
         for on, s in self.slices.items():
             self.assertTrue(all(mails[p.ref] <= on.isoformat() for p in s.past), on)
+
+    def test_each_past_payment_is_only_what_its_receipt_shows(self):
+        """Her receipts stand in for her log, so every field she gets is in the receipt's own words: the shop and what
+        was bought as it says them (else the subject), and the amount in pesos as it shows it. Nothing from the key
+        alone: no label the receipt doesn't use, and no conversion of a payment in another currency."""
+        receipts = {m.refers: m for m in self.mail if m.role == "receipt" and not m.secret}
+        for s in self.slices.values():
+            for p in s.past:
+                m = receipts[p.ref]
+                text = receipt_text(m)
+                self.assertIn(p.shop.lower(), text.lower(), p.ref)
+                self.assertTrue(p.what == m.subject or p.what.lower() in text.lower(), p.ref)
+                self.assertTrue(
+                    any(f in text for f in (f"{p.pesos:,.2f}", f"{p.pesos:,.0f}", f"{p.pesos:.2f}")), p.ref
+                )
+        self.assertFalse(
+            any(m.secret for m in self.mail if m.refers in {p.ref for p in self.slices[DAYS[-1]].past})
+        )
 
     def test_every_planted_cost_is_in_her_slice(self):
         """Plain code's part: each planned cost with no line in the next two months is among the entries she judges."""
@@ -86,11 +104,9 @@ class SetALookAhead(unittest.TestCase):
         return totals
 
     def test_her_run(self):
-        """Before the instruction changed she missed the wedding that needs an outfit, judging it Shopping's; after, she
-        saw all seven. Both times she listed the concert, which the key puts on Shopping."""
-        self.assertEqual(self.counted("before"), {"planted": 7, "seen": 6, "missed": 1, "also_listed": 1})
-        self.assertEqual(self.counted("after"), {"planted": 7, "seen": 7, "missed": 0, "also_listed": 1})
-        self.assertLess(sum(r["dollars"] for r in RUN["after"].values()), 1.0)
+        """She saw all seven, and also listed the Alon concert, which the key puts on Shopping."""
+        self.assertEqual(self.counted("run"), {"planted": 7, "seen": 7, "missed": 0, "also_listed": 1})
+        self.assertLess(sum(r["dollars"] for r in RUN["run"].values()), 1.0)
 
 
 if __name__ == "__main__":

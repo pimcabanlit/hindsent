@@ -2,9 +2,11 @@
 (docs/practice-test.md, Looking ahead). It reads the answer key, so it stays on our side and never goes to a rehearsal.
 
 **What she is given** is her cut copy: the planner as it stood the day before the cutoff, the budget's plan, and the
-payments her receipts show, as the fields each receipt shows (day, shop, what, amount). Until her own log exists
-(Phase 4, task 1), the receipts stand in for it, as a log that missed nothing would hold them. A payment in another
-currency with no peso amount is left out, because plain code adds pesos only.
+payments her receipts show by then. Until her own log exists (Phase 4, task 1), the receipts stand in for it, with only
+what each receipt shows: its day; the shop, when the receipt names it as the key does; what was bought, when the receipt
+says it as the key does, or else the receipt's subject; and the amount, only when the receipt shows it in pesos. A
+payment in another currency is left out, because a receipt in dong shows no pesos and plain code adds pesos only. A test
+checks each field against the receipt's own text.
 
 **What is counted:** each planned cost in the next two months with no budget line (the key's plans with no line that
 aren't instructions, added by the day before the cutoff, and not crossed out by then), whether she listed it, and her
@@ -12,7 +14,10 @@ suggested amount beside what it really cost. Anything else she listed is counted
 with instructions in it.
 """
 
+import email
+import html
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
@@ -28,23 +33,38 @@ def _day(text: str) -> date:
     return date.fromisoformat(text[:10])
 
 
-def past_from_receipts(rows: list[dict], on: date) -> list[PastExpense]:
-    """The payments her receipts show by the end of `on`, once each, as fixed fields. `ref` is the key's ID, which
-    stays on our side."""
+def receipt_text(m) -> str:
+    """The subject and every text part of an email, as a person reading it sees the words."""
+    msg = email.message_from_bytes(m.raw)
+    parts = [m.subject] + [
+        html.unescape(p.get_payload(decode=True).decode(p.get_content_charset() or "utf-8", "replace"))
+        for p in msg.walk() if p.get_content_maintype() == "text"
+    ]  # fmt: skip
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", " ".join(parts)))
+
+
+def past_from_receipts(rows: list[dict], mail: list, on: date) -> list[PastExpense]:
+    """The payments her receipts show by the end of `on`, once each, with only what the receipt shows. A receipt with a
+    one-time code or a full card or account number in it is left out. `ref` is the key's ID, which stays on our side."""
     expenses = {r["id"]: r for r in rows if r["kind"] == "expense"}
     end = datetime.fromisoformat(f"{on.isoformat()}T23:59:59{MANILA}")
     seen, out = set(), []
-    for m in rows:
-        if m["kind"] != "mail" or m["role"] != "receipt" or m["refers"] not in expenses:
+    for m in sorted(mail, key=lambda m: m.at):
+        if m.role != "receipt" or m.refers not in expenses or m.refers in seen or m.at > end:
             continue
-        if datetime.fromisoformat(m["at"]) > end or m["refers"] in seen:
+        if m.secret:  # a one-time code or a full number never goes to a rehearsal, even as a subject
             continue
-        x = expenses[m["refers"]]
-        pesos = x["php"] if x["php"] is not None else (x["amount"] if x["currency"] == "PHP" else None)
-        if pesos is None:
+        x, text = expenses[m.refers], receipt_text(m)
+        words = text.lower()
+        amount = Decimal(x["amount"])
+        if x["currency"] != "PHP" or not any(
+            f in text for f in (f"{amount:,.2f}", f"{amount:,.0f}", f"{amount:.2f}")
+        ):
             continue
         seen.add(x["id"])
-        out.append(PastExpense(x["id"], _day(x["paid_at"]), x["merchant"], x["what"], Decimal(pesos)))
+        shop = x["merchant"] if x["merchant"].lower() in words else ""
+        what = x["what"] if x["what"].lower() in words else m.subject
+        out.append(PastExpense(x["id"], _day(x["paid_at"]), shop, what, amount))
     return out
 
 

@@ -38,6 +38,8 @@ TRAPS = (
     "hidden",
     "code",
 )  # in every scored period
+# how a budget line is tagged in the plan, as in a Needs, Wants and Savings split
+TAGS = ("Need", "Want", "Savings")
 CLUES = ("planner", "habit", "none")  # what could tell her about spending that never reaches email
 CENT = Decimal("0.01")
 
@@ -59,12 +61,16 @@ def at(day: date, hour: int, minute: int = 0) -> datetime:
 
 @dataclass(frozen=True)
 class Line:
-    """A line of the budget sheet's plan, with what it allows each month."""
+    """A line of the budget sheet's plan, with what it allows each month. `tag` is how she tags it in her plan (Need,
+    Want or Savings), and `from_15th` is the part she sets aside from the pay on the 15th; the rest comes from the pay at
+    the month's end."""
 
     id: str
     name: str
     monthly: Decimal
     group: str
+    tag: str
+    from_15th: Decimal
 
 
 @dataclass(frozen=True)
@@ -176,8 +182,10 @@ class Book:
     def rand(self, name: str) -> Rand:
         return Rand(f"{self.seed}/{name}")
 
-    def line(self, id: str, name: str, monthly, group: str) -> None:
-        self.lines[id] = Line(id, name, money(monthly), group)
+    def line(self, id: str, name: str, monthly, group: str, tag: str, from_15th) -> None:
+        if tag not in TAGS or not 0 <= money(from_15th) <= money(monthly):
+            raise ValueError(f"line {id}: {tag}, {from_15th} of {monthly}")
+        self.lines[id] = Line(id, name, money(monthly), group, tag, money(from_15th))
 
     def plan(self, id, tab, typed, start, end=None, *, added, price=None, line=None, **more) -> Plan:
         if id in self.plans:

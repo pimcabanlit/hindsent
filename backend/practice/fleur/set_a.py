@@ -75,6 +75,8 @@ def build() -> Book:
             "Ipon Bank Emergency fund": "95000.00",
             "Cash": "2000.00",
         },
+        # not money she spends from, so her budget sheet leaves it out
+        "kept_apart": ["Ipon Bank Emergency fund"],
         "card": "Lakbay Card, paid in full each month by automatic debit",
         "people": {
             "Mama": "Lourdes Navarro, her mother, in Lipa",
@@ -84,22 +86,22 @@ def build() -> Book:
             "Bea, Kat, Jules": "friends from college",
         },
     }
-    for args in (
-        ("rent", "Rent", 18000, "Home"),
-        ("electricity", "Electricity", 2800, "Home"),
-        ("water", "Water", 500, "Home"),
-        ("internet", "Internet", 1699, "Home"),
-        ("mobile", "Mobile", 999, "Home"),
-        ("groceries", "Groceries", 7000, "Living"),
-        ("eating-out", "Eating out", 4500, "Living"),
-        ("transport", "Transport", 3000, "Living"),
-        ("health", "Health", 1500, "Living"),
-        ("personal", "Personal care", 800, "Living"),
-        ("subscriptions", "Subscriptions", 900, "Living"),
-        ("shopping", "Shopping", 2500, "Fun"),
-        ("gifts", "Gifts", 1500, "Fun"),
-        ("family", "Family", 5000, "Family"),
-        ("savings", "Emergency fund", 8000, "Savings"),
+    for args in (  # id, name, a month, group, tag, the part set aside from the pay on the 15th
+        ("rent", "Rent", 18000, "Home", "Need", 0),
+        ("electricity", "Electricity", 2800, "Home", "Need", 0),
+        ("water", "Water", 500, "Home", "Need", 500),
+        ("internet", "Internet", 1699, "Home", "Need", 1699),
+        ("mobile", "Mobile", 999, "Home", "Need", 999),
+        ("groceries", "Groceries", 7000, "Living", "Need", 3500),
+        ("eating-out", "Eating out", 4500, "Living", "Want", 2250),
+        ("transport", "Transport", 3000, "Living", "Need", 1500),
+        ("health", "Health", 1500, "Living", "Need", 1500),
+        ("personal", "Personal care", 800, "Living", "Need", 0),
+        ("subscriptions", "Subscriptions", 900, "Living", "Want", 0),
+        ("shopping", "Shopping", 2500, "Fun", "Want", 1250),
+        ("gifts", "Gifts", 1500, "Fun", "Want", 1500),
+        ("family", "Family", 5000, "Family", "Need", 5000),
+        ("savings", "Emergency fund", 8000, "Savings", "Savings", 8000),
     ):
         b.line(*args)
     b.goals = [

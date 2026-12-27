@@ -88,6 +88,7 @@ def problems(rows: list[dict]) -> list[str]:
             found.append("a crossed-out plan that cost something")
 
     found += sheet_problems(plans, [r for r in rows if r["kind"] == "table"], traps)
+    found += budget_problems(rows)
 
     paid_back = Counter()
     for t in traps:
@@ -199,6 +200,29 @@ def sheet_problems(plans: dict[str, dict], tables: list[dict], traps: list[dict]
         found.append("a sheet trap for a fault that isn't in the sheet")
     if planted - keyed:
         found.append("a fault in the sheet that the key doesn't list")
+    return found
+
+
+def budget_problems(rows: list[dict]) -> list[str]:
+    """What the budget sheet is laid out from: each line's tag and the part of it set aside from the pay on the 15th,
+    a month's plan that fits in a month's pay, and accounts kept apart that she has."""
+    found = []
+    person = next((r for r in rows if r["kind"] == "person"), {})
+    lines = [r for r in rows if r["kind"] == "line"]
+    for x in lines:
+        if x.get("tag") not in ("Need", "Want", "Savings"):
+            found.append(f"line {x['id']} has no Need, Want or Savings tag")
+        if not Decimal(0) <= Decimal(x.get("from_15th", "-1")) <= Decimal(x["monthly"]):
+            found.append(f"line {x['id']} sets aside more from the 15th than it allows")
+    pay = Counter()
+    for r in rows:
+        if r["kind"] == "income" and r["what"] == "Salary":
+            pay[r["day"][:7]] += Decimal(r["amount"])
+    planned = sum((Decimal(x["monthly"]) for x in lines), Decimal(0))
+    if not pay or min(pay.values()) < planned:
+        found.append("a month's plan is more than a month's pay")
+    if not set(person.get("kept_apart", [])) <= set(person.get("accounts_at_start", {})):
+        found.append("an account kept apart that she doesn't have")
     return found
 
 

@@ -31,9 +31,10 @@ account through Composio, and it carries over, as does the model module, the one
 (`backend/hindsent/infrastructure/model.py`). The planner reader (`backend/hindsent/domain/planner.py`), the budget plan
 reader (`budget.py`), the goal reader (`goals.py`), the look-ahead (`lookahead.py`, with her step in
 `services/rehearsal.py`), "can I afford this?" (`afford.py`, with her lines in `fleur.py`), her read-only tools for any
-question (`ask.py`), the proposal (`proposal.py`), whether a month is in budget (`standing.py`) and her reading of
-receipts, with plain code's checks (`receipts.py`), are new, written for Fleur. `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes
-one. Pim's accounts and connectors: `docs/setup.md`.
+question (`ask.py`), the proposal (`proposal.py`), whether a month is in budget (`standing.py`), her reading of
+receipts, with plain code's checks (`receipts.py`), and her log on the budget sheet, with its undo (`logbook.py`, with
+the writing in `services/logbook.py`), are new, written for Fleur. `docs/build-plan.md` holds the order of work and the
+status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
 any doc differs from the build plan, the build plan wins.
@@ -224,6 +225,8 @@ python -m hindsent.services.load_practice DIR      # loads that mailbox into dat
 python -m practice.fleur.make --out DIR            # writes set A's key, planner.json, budget.json and mail/ outside the repo; --record updates set-a.json
 python -m practice.fleur.check DIR                 # checks that key and its mail: every trap in every period, no real address
 python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
+python -m hindsent.services.logbook writes         # on the main Sprite only: her latest writes to her tab; finish settles one a crash
+                                                   # left open; undo ID clears the rows of one that still hold what she wrote
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 python -m hindsent.services.rehearsal look-ahead F  # on the rehearsal Sprite only: her look-ahead on a slice file, through the model module
 python -m hindsent.services.rehearsal afford F      # on the rehearsal Sprite only: her reading of a question file (on, question)

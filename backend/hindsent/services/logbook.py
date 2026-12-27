@@ -1,0 +1,171 @@
+"""Her log on the budget sheet: write, finish what a crash left, and undo (docs/architecture.md, The daily run, step 4,
+and Approve, apply, undo). Run on the main Sprite only.
+
+- **Write.** A write first settles any write left open. Then it reads her whole tab, leaves out every receipt she
+  already handled (in `expenses`, in any write but one that left nothing, or in the tab's From column), and saves the rows it will fill
+  in `log_writes` as `planned`, with a hash of each row. It marks the write `sent`, appends the rows raw, reads them
+  back and marks it `done` only if each row holds exactly what she wrote; her expenses join `expenses` in that same
+  step. Any error stops the write where it is: nothing more is written in that job.
+- **Finish.** A write still `planned` or `sent` is read from the sheet first. If its rows hold what she wrote, it is
+  `done`. If they are empty and none of its receipts is anywhere in her tab, it is `not_written`, and its receipts can
+  be written again. Anything else stops the log until the owner looks: she writes nothing more on top of it.
+- **Undo.** Only the rows the write filled, and only those that still hold exactly what she wrote, are cleared and
+  read back empty. A row the owner changed since is left as it is, and counted. Undoing twice changes nothing more,
+  and an undo stopped halfway finishes the next time.
+
+She never moves, deletes or inserts a row, so a row number she saved stays the row she wrote. A row cleared in the
+middle stays empty: the next write goes after the last row that holds anything. What this prints is counts and IDs.
+"""
+
+import argparse
+import json
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+from hindsent.core.settings import Settings
+from hindsent.domain import logbook
+from hindsent.domain.logbook import LogRow, fingerprint, is_empty
+from hindsent.infrastructure.db.engine import open_db
+from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
+from hindsent.infrastructure.db.owner.repository import Expense, LogWrite, LogWrites
+from hindsent.infrastructure.mail import APPEND_MAX, LogWriter, SheetSettings, TooMuch, sprite_gateway
+
+
+class Stuck(Exception):
+    """Her tab doesn't hold what a write says. Nothing more is written until the owner looks. The words are ours."""
+
+
+@dataclass(frozen=True)
+class Written:
+    writes: tuple[str, ...]  # the writes done, by ID
+    rows: int
+    skipped: tuple[str, ...]  # receipts already logged, by Gmail ID
+
+
+@dataclass(frozen=True)
+class Finished:
+    done: tuple[str, ...]
+    not_written: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Undone:
+    cleared: int  # rows she emptied now
+    empty: int  # rows that were empty already
+    kept: int  # rows the owner changed since, left as they are
+    again: bool = False  # the write was undone before: nothing more to do
+
+
+def write(rows: Sequence[LogRow], writer: LogWriter, book: LogWrites, now: datetime) -> Written:
+    finish(writer, book, now)
+    tab = writer.tab()
+    handled = book.handled() | logbook.sources(tab)
+    new, skipped = [], []
+    for row in rows:
+        if row.source in handled:
+            skipped.append(row.source)
+        else:
+            handled.add(row.source)
+            new.append(row)
+    done = []
+    for start in range(0, len(new), APPEND_MAX):
+        chunk = new[start : start + APPEND_MAX]
+        first = logbook.next_row(tab)
+        if first + len(chunk) - 1 > logbook.ROWS_MAX:
+            raise TooMuch(f"her tab would grow past {logbook.ROWS_MAX} rows")
+        typed = [row.typed() for row in chunk]
+        planned = book.plan(first, [fingerprint(t) for t in typed], [row.source for row in chunk], now)
+        book.sent(planned.id, now)
+        writer.append(first, typed)  # after any error the write stays open, and the next job reads it first
+        back = writer.rows(first, planned.last_row)
+        if [fingerprint(r) for r in back] != list(planned.hashes):
+            raise Stuck(f"write {planned.id}: the rows read back aren't the rows she wrote")
+        book.done(planned.id, [_expense(r) for r in back], now)
+        done.append(planned.id)
+        tab = list(tab) + [[] for _ in range(first - 1 - len(tab))] + back
+    return Written(tuple(done), len(new), tuple(skipped))
+
+
+def finish(writer: LogWriter, book: LogWrites, now: datetime) -> Finished:
+    """Settles every write a crash or an error left open, oldest first, from what her tab holds now."""
+    done, not_written = [], []
+    for w in book.open():
+        tab = writer.tab()
+        back = _rows(tab, w)
+        if [fingerprint(r) for r in back] == list(w.hashes):
+            book.done(w.id, [_expense(r) for r in back], now)
+            done.append(w.id)
+        elif all(is_empty(r) for r in back) and not set(w.sources) & logbook.sources(tab):
+            book.not_written(w.id, now)
+            not_written.append(w.id)
+        else:
+            raise Stuck(f"write {w.id}: her tab doesn't hold what it says, so the owner has to look")
+    return Finished(tuple(done), tuple(not_written))
+
+
+def undo(write_id: str, writer: LogWriter, book: LogWrites, now: datetime) -> Undone:
+    w = book.get(write_id)
+    if w.state in ("undone", "not_written"):
+        return Undone(0, 0, w.kept, again=True)
+    back = _rows(writer.tab(), w)  # still her tab, with her heading
+    mine = [i for i, row in enumerate(back) if fingerprint(row) == w.hashes[i]]
+    empty = [i for i, row in enumerate(back) if is_empty(row)]
+    for first, last in logbook.runs([w.first_row + i for i in mine]):
+        writer.clear(first, last)
+    after = writer.rows(w.first_row, w.last_row)
+    if not all(is_empty(after[i]) for i in mine):
+        raise Stuck(f"write {w.id}: a row she cleared isn't empty")
+    kept = w.rows - len(mine) - len(empty)
+    book.undone(w.id, [w.sources[i] for i in sorted(mine + empty)], kept, now)
+    return Undone(len(mine), len(empty), kept)
+
+
+def _rows(tab: Sequence[Sequence[object]], w: LogWrite) -> list[list]:
+    rows = [list(tab[n - 1]) if n <= len(tab) else [] for n in range(w.first_row, w.last_row + 1)]
+    return [row + [""] * (logbook.COLUMNS - len(row)) for row in rows]
+
+
+def _expense(row: Sequence[object]) -> Expense:
+    r = logbook.from_sheet(row)
+    pesos = None if r.pesos is None or r.currency == logbook.HOME else int(r.pesos * 100)
+    return Expense(r.day, r.centavos, r.currency, pesos, r.shop, r.line or None, r.source)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Her log on the budget sheet. On the main Sprite only.")
+    parser.add_argument("--settings", type=Path, help="a JSON file of the sheet settings")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("writes", help="her latest writes: ID, place, rows, state and rows kept")
+    commands.add_parser("finish", help="settles any write a crash left open")
+    one = commands.add_parser("undo", help="clears the rows of one write that still hold what she wrote")
+    one.add_argument("write_id")
+    args = parser.parse_args()
+    path = owner_db(Settings().data_dir)
+    upgrade_owner(path)
+    book = LogWrites(open_db(path))
+    if args.command == "writes":
+        for w in book.recent(20):
+            print(w.id, w.place, w.rows, w.state, w.kept)
+        return
+    settings = (
+        SheetSettings(_env_file=None, **json.loads(args.settings.read_text()))
+        if args.settings
+        else SheetSettings()
+    )
+    writer = LogWriter(settings, sprite_gateway(settings))
+    now = datetime.now(UTC)
+    if args.command == "finish":
+        result = finish(writer, book, now)
+        print(f"{len(result.done)} done, {len(result.not_written)} not written, {writer.calls} calls")
+    else:
+        result = undo(args.write_id, writer, book, now)
+        print(
+            f"{result.cleared} cleared, {result.empty} already empty, {result.kept} kept"
+            f"{', undone before' if result.again else ''}, {writer.calls} calls"
+        )
+
+
+if __name__ == "__main__":
+    main()

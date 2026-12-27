@@ -401,8 +401,18 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    against the email after. On all of set A's mail, Dec 2025 to Nov 2026, in 24 tasks with Opus 5.6 on the locked
    rehearsal Sprite for $1.33: 387 of 387 expenses logged with the key's amount and currency, none missed, none logged
    twice, nothing that wasn't spending logged, and no reading refused; 22 on another line than the key's, 12 of them the
-   rent paid to a person by name, which needs her memory (`practice-test.md`, Her reading of set A). Still to come: the
-   log writer, the run itself with its lock and catch-up, and the 7:00 automation, which waits for Pim's yes.
+   rent paid to a person by name, which needs her memory (`practice-test.md`, Her reading of set A).
+   Her log writer followed on Dec 27 (`services/logbook.py`, with `LogWriter` in the mail module and `log_writes` in
+   `owner.db`). Before a write, the rows it will fill are saved with a hash of each; the rows go in raw, are read back,
+   and only then are they done and her expenses logged. Any error leaves the write open, and the next job settles it
+   from the sheet before writing anything; a write that left nothing frees its receipts, and one she can't account
+   for stops the log until the owner looks. Undo clears only the rows that still hold what she wrote. Live on Andi's
+   budget sheet through Fly, with invented rows: three rows went in and were read back (3 calls), and the sums by line
+   and month counted them, `eating out` in small letters included; the same rows again wrote nothing; the undo put the
+   sheet back exactly, every value, every shown value and every formula of all four tabs; a write left at `sent` after
+   its rows went in was settled as done by the next job; with one of two rows changed by hand, the undo cleared the
+   other and left that one; a shop typed `=1+1` came back as text. The sheet ended as it began. Still to come: the run
+   itself with its cursor, lock and catch-up, and the 7:00 automation, which waits for Pim's yes.
 2. **Check-ins.** After a planner event she asks what it cost. In the 8 AM note she asks about the day before's
    spending she hasn't seen. Every so often she asks for balances and compares them with her own count. *Always on.*
    Done when: on the practice data, she asks about every planted cash expense and no event gets asked twice.

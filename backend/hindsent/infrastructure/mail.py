@@ -1,13 +1,17 @@
-"""The only code that calls Composio, and so the only code that touches a real mailbox.
+"""The only code that calls Composio, and so the only code that touches a real mailbox or a real sheet.
 
 Fleur's mail is read-only (Pim, Dec 27): nothing here can send, delete, trash, archive or label a message. There is
 no such function, and Fly's connector refuses those calls anyway (docs/safety.md, What each connector allows).
 
-    MailReader   reads. All that the daily run is ever given.
+    MailReader   reads mail.
     DemoLoader   can also add invented mail to the demo account, which can't remove or change any message. Only
                  services/load_demo.py may use it.
+    SheetReader  reads ranges of the two spreadsheets in the settings, the budget and the planner, and no other.
+    LogWriter    can also append rows to her own tab of the budget, and clear rows of it. Never row 1, never another
+                 tab, never a column past H. Which of her rows are hers to clear is services/logbook.py's to check.
 
-A test checks who uses which. No error made here holds a subject, an address or any other part of a message.
+The daily run gets MailReader, SheetReader and LogWriter, and nothing that writes any other cell. A test checks who
+uses which. No error made here holds a subject, an address, a cell or any other part of a message or a sheet.
 """
 
 import base64
@@ -22,33 +26,60 @@ from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 from email import policy
 from email.parser import BytesParser
-from typing import Any
+from typing import Any, Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from hindsent.domain.logbook import COLUMNS, LOG_HEADING, LOG_TAB, ROWS_MAX
 
 from .mail_shape import MailCopy, invented, read
 
 AT = re.compile(r"@([\w-]+(?:\.[\w-]+)*)?")  # each @, and the domain written after it, if any
 
 
-class MailSettings(BaseSettings):
-    """Which connector and which mailbox. None is a secret, but they are set on the main Sprite only."""
+class ComposioSettings(BaseSettings):
+    """Which connector and which connected account. None is a secret, but they are set on the main Sprite only."""
+
+    model_config = SettingsConfigDict(extra="ignore", hide_input_in_errors=True)
+
+    connector: str  # custom_api/<id>
+    account_id: str  # Composio's connected account: Gmail and Sheets each have their own
+    user_id: str
+
+    calls_max: int = 500  # one job's (architecture.md, Limits). Composio's free plan has 10,000 a month
+    tries: int = 3
+    timeout_seconds: float = 60
+    answer_bytes_max: int = 64_000_000
+
+
+class MailSettings(ComposioSettings):
+    """Which mailbox."""
 
     model_config = SettingsConfigDict(env_prefix="HINDSENT_MAIL_", extra="ignore", hide_input_in_errors=True)
 
-    connector: str  # custom_api/<id>
-    account_id: str
-    user_id: str
     address: str  # the one mailbox we may touch. Any other is refused
 
-    calls_max: int = 500  # one job's (architecture.md, Limits). Composio's free plan has 10,000 a month
     messages_max: int = 20_000
     ids_per_page: int = 500  # the most Composio takes
     messages_per_page: int = 100
     singles_max: int = 50  # messages read one by one when a page came back short
-    tries: int = 3
-    timeout_seconds: float = 60
-    answer_bytes_max: int = 64_000_000
+
+
+SPREADSHEET_ID = r"^[A-Za-z0-9_-]{20,100}$"
+
+
+class SheetSettings(ComposioSettings):
+    """Which spreadsheets. Sheets has no call on the allowed list that names the connected account, so the check is
+    the files: only these two IDs can be named, and her tab must hold her heading before a row is written."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="HINDSENT_SHEETS_", extra="ignore", hide_input_in_errors=True
+    )
+
+    # the budget sheet, which holds her tab, and the planner, when the owner keeps one in Sheets
+    budget_id: str = Field(pattern=SPREADSHEET_ID)
+    planner_id: str = Field("", pattern=rf"{SPREADSHEET_ID}|^$")
 
 
 class MailError(Exception):
@@ -83,6 +114,10 @@ class TooLarge(TooMuch):
     """One answer was larger than we take."""
 
 
+class WrongSheet(MailError):
+    """The spreadsheet, a tab or a range isn't the one we asked for, or her tab doesn't start with her heading."""
+
+
 Answer = tuple[int, Mapping[str, str], bytes]
 Send = Callable[[str, bytes], Answer]
 
@@ -92,7 +127,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def sprite_gateway(settings: MailSettings) -> Send:
+def sprite_gateway(settings: ComposioSettings) -> Send:
     """Sends through Fly's gateway, which adds the key. Works only on the main Sprite."""
     # No proxy from the environment and no redirect: mail goes to the gateway or nowhere.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
@@ -110,12 +145,67 @@ def sprite_gateway(settings: MailSettings) -> Send:
     return send
 
 
-class MailReader:
-    def __init__(self, settings: MailSettings, send: Send, sleep: Callable[[float], None] = time.sleep):
+class _Composio:
+    """One connected account, one action at a time, within the job's calls."""
+
+    def __init__(self, settings: ComposioSettings, send: Send, sleep: Callable[[float], None] = time.sleep):
         self._settings = settings
         self._send = send
         self._sleep = sleep
         self.calls = 0
+
+    @property
+    def calls_left(self) -> int:
+        return self._settings.calls_max - self.calls
+
+    def _call(self, action: str, arguments: dict[str, Any], repeatable: bool = True) -> dict:
+        """One action. A busy or silent service gets another try, a refusal never does."""
+        body = json.dumps(
+            {
+                "connected_account_id": self._settings.account_id,
+                "user_id": self._settings.user_id,
+                "arguments": arguments,
+            }
+        ).encode()
+        unclear = False  # an earlier try may have been carried out
+        for attempt in range(1, self._settings.tries + 1):
+            if self.calls >= self._settings.calls_max:
+                raise TooMuch(f"this job used its {self._settings.calls_max} calls to the mail service")
+            self.calls += 1
+            wait = 2.0**attempt
+            try:
+                status, headers, raw = self._send(action, body)
+            except (OSError, http.client.HTTPException):  # no answer, half of one, or none in time
+                status, headers, raw = 0, {}, b""
+            if len(raw) > self._settings.answer_bytes_max:
+                raise TooLarge(f"{action}: the answer was too large")
+            answer = _json(raw)
+            data = answer.get("data") if isinstance(answer.get("data"), dict) else {}
+            if status == 200 and answer.get("successful") is True:
+                return data
+            if status == 200:  # Composio answers 200 and puts Gmail's own code inside
+                status = data.get("status_code") if isinstance(data.get("status_code"), int) else 0
+            if status == 404 and action == "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID":
+                raise Missing("a message isn't in the mailbox")
+            if status == 429 or (status == 403 and _says_slow_down(data)):
+                wait = max(wait, _seconds(headers))
+            elif 400 <= status < 500 and not unclear:
+                raise Refused(f"{action} was refused ({status})")
+            elif 400 <= status < 500 or not repeatable:
+                raise Unavailable(f"{action} gave no clear answer, so it may or may not have happened")
+            else:
+                unclear = True
+            if attempt < self._settings.tries:
+                self._sleep(min(wait, 60))
+        raise Unavailable(
+            f"{action} didn't work after {self._settings.tries} tries ({status or 'no answer'})"
+        )
+
+
+class MailReader(_Composio):
+    def __init__(self, settings: MailSettings, send: Send, sleep: Callable[[float], None] = time.sleep):
+        super().__init__(settings, send, sleep)
+        self._settings: MailSettings = settings
         self._check_mailbox()
 
     # Reading
@@ -194,49 +284,6 @@ class MailReader:
                 raise PartialCopy("the same page of mail came back twice")
             tokens.add(token)
 
-    def _call(self, action: str, arguments: dict[str, Any], repeatable: bool = True) -> dict:
-        """One action. A busy or silent service gets another try, a refusal never does."""
-        body = json.dumps(
-            {
-                "connected_account_id": self._settings.account_id,
-                "user_id": self._settings.user_id,
-                "arguments": arguments,
-            }
-        ).encode()
-        unclear = False  # an earlier try may have been carried out
-        for attempt in range(1, self._settings.tries + 1):
-            if self.calls >= self._settings.calls_max:
-                raise TooMuch(f"this job used its {self._settings.calls_max} calls to the mail service")
-            self.calls += 1
-            wait = 2.0**attempt
-            try:
-                status, headers, raw = self._send(action, body)
-            except (OSError, http.client.HTTPException):  # no answer, half of one, or none in time
-                status, headers, raw = 0, {}, b""
-            if len(raw) > self._settings.answer_bytes_max:
-                raise TooLarge(f"{action}: the answer was too large")
-            answer = _json(raw)
-            data = answer.get("data") if isinstance(answer.get("data"), dict) else {}
-            if status == 200 and answer.get("successful") is True:
-                return data
-            if status == 200:  # Composio answers 200 and puts Gmail's own code inside
-                status = data.get("status_code") if isinstance(data.get("status_code"), int) else 0
-            if status == 404 and action == "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID":
-                raise Missing("a message isn't in the mailbox")
-            if status == 429 or (status == 403 and _says_slow_down(data)):
-                wait = max(wait, _seconds(headers))
-            elif 400 <= status < 500 and not unclear:
-                raise Refused(f"{action} was refused ({status})")
-            elif 400 <= status < 500 or not repeatable:
-                raise Unavailable(f"{action} gave no clear answer, so it may or may not have happened")
-            else:
-                unclear = True
-            if attempt < self._settings.tries:
-                self._sleep(min(wait, 60))
-        raise Unavailable(
-            f"{action} didn't work after {self._settings.tries} tries ({status or 'no answer'})"
-        )
-
 
 class DemoLoader(MailReader):
     def insert_raw(self, raw: bytes) -> str:
@@ -269,6 +316,157 @@ class DemoLoader(MailReader):
         if not isinstance(data.get("id"), str):
             raise Unavailable("the message was added, but its ID didn't come back")
         return data["id"]
+
+
+APPEND_MAX = 200  # rows in one append: a day's receipts, with room
+CELL_MAX = 200  # characters in a cell she writes: her fields are capped well below this
+_RANGE = re.compile(
+    r"^(?:'(?P<quoted>(?:[^']|'')+)'|(?P<plain>[^!']+))!(?P<col>[A-Z]{1,3})(?P<row>[0-9]+)(?::(?P<end>[A-Z]{0,3}[0-9]*))?$"
+)
+
+
+def where(value: object) -> tuple[str, str, int, str] | None:
+    """A range as (tab, first column, first row, the rest), or None if it isn't one."""
+    m = _RANGE.fullmatch(value) if isinstance(value, str) else None
+    if not m:
+        return None
+    tab = m["plain"] if m["plain"] is not None else m["quoted"].replace("''", "'")
+    return tab, m["col"], int(m["row"]), m["end"] or ""
+
+
+class SheetReader(_Composio):
+    """Reads the budget sheet and the planner named in the settings. Any other spreadsheet can't be named."""
+
+    def __init__(self, settings: SheetSettings, send: Send, sleep: Callable[[float], None] = time.sleep):
+        super().__init__(settings, send, sleep)
+        self._settings: SheetSettings = settings
+
+    def values(
+        self, sheet: Literal["budget", "planner"], ranges: list[str], shown: bool = True
+    ) -> list[list[list]]:
+        """Each range whole, in the order asked, or an error. `shown` gives the text the owner sees; otherwise each
+        cell as Sheets holds it, a date as its serial number. Sheets leaves out empty rows at the end of a range,
+        which is normal and not a fault."""
+        spreadsheet = self._spreadsheet(sheet)
+        if not 1 <= len(ranges) <= 20 or not all(where(r) for r in ranges):
+            raise ValueError("1 to 20 ranges, each a tab and its cells")
+        data = self._call(
+            "GOOGLESHEETS_BATCH_GET",
+            {
+                "spreadsheet_id": spreadsheet,
+                "ranges": list(ranges),
+                "valueRenderOption": "FORMATTED_VALUE" if shown else "UNFORMATTED_VALUE",
+                "dateTimeRenderOption": "FORMATTED_STRING" if shown else "SERIAL_NUMBER",
+            },
+        )
+        if data.get("spreadsheetId") != spreadsheet:
+            raise WrongSheet("the answer came from another spreadsheet")
+        parts = _list(data, "valueRanges")
+        if len(parts) != len(ranges):
+            raise PartialCopy(f"{len(parts)} of {len(ranges)} ranges came back")
+        out = []
+        for asked, part in zip(ranges, parts):
+            got = where(part.get("range")) if isinstance(part, dict) else None
+            if got is None or got[:3] != where(asked)[:3]:
+                raise WrongSheet("a range came back as another")
+            rows = part.get("values", [])
+            if not isinstance(rows, list) or not all(
+                isinstance(row, list) and all(isinstance(c, str | int | float) for c in row) for row in rows
+            ):
+                raise Unavailable("a range came back in a form we don't know")
+            out.append(rows)
+        return out
+
+    def _spreadsheet(self, sheet: str) -> str:
+        spreadsheet = {"budget": self._settings.budget_id, "planner": self._settings.planner_id}.get(sheet)
+        if not spreadsheet:
+            raise WrongSheet("that spreadsheet isn't in the settings")
+        return spreadsheet
+
+
+class LogWriter(SheetReader):
+    """Her own tab of the budget sheet, and nothing else: rows 2 and down, columns A to H. Every write is raw, so
+    nothing she writes is read as a formula. Rows go in only after her tab was read in this job and starts with her
+    heading."""
+
+    def __init__(self, settings: SheetSettings, send: Send, sleep: Callable[[float], None] = time.sleep):
+        super().__init__(settings, send, sleep)
+        self._heading_seen = False
+
+    def tab(self) -> list[list]:
+        """Her whole tab as Sheets holds it, heading first. Longer than ROWS_MAX rows, it is read by no one."""
+        (rows,) = self.values("budget", [f"{LOG_TAB}!A1:H{ROWS_MAX + 1}"], shown=False)
+        if len(rows) > ROWS_MAX:
+            raise TooMuch(f"her tab has more than {ROWS_MAX} rows")
+        if not rows or rows[0] != list(LOG_HEADING):
+            raise WrongSheet("her tab doesn't start with her heading")
+        self._heading_seen = True
+        return rows
+
+    def rows(self, first: int, last: int) -> list[list]:
+        """Rows `first` to `last` of her tab, as Sheets holds them, each padded to the tab's columns."""
+        _hers(first, last)
+        (rows,) = self.values("budget", [_cells(first, last)], shown=False)
+        if len(rows) > last - first + 1:
+            raise WrongSheet("more rows came back than were asked for")
+        rows = rows + [[] for _ in range(last - first + 1 - len(rows))]
+        if any(len(row) > COLUMNS for row in rows):
+            raise WrongSheet("a row came back wider than her tab")
+        return [row + [""] * (COLUMNS - len(row)) for row in rows]
+
+    def append(self, first: int, rows: list[list]) -> None:
+        """Writes `rows` from row `first` down, raw. Sent once: after silence it may or may not have happened, so the
+        caller reads the rows back. Refused unless Sheets says it wrote exactly those rows."""
+        last = first + len(rows) - 1
+        _hers(first, last)
+        if not 1 <= len(rows) <= APPEND_MAX:
+            raise ValueError(f"1 to {APPEND_MAX} rows at a time")
+        for row in rows:
+            if len(row) != COLUMNS or not all(
+                (isinstance(c, str) and len(c) <= CELL_MAX)
+                or (isinstance(c, int | float) and not isinstance(c, bool))
+                for c in row
+            ):
+                raise ValueError(f"each row is {COLUMNS} cells of text or numbers")
+        if not self._heading_seen:
+            raise WrongSheet("her tab must be read, and start with her heading, before a row is written")
+        if self.calls_left < 2:
+            raise TooMuch("not enough calls left to read the rows back")
+        data = self._call(
+            "GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND",
+            {
+                "spreadsheetId": self._settings.budget_id,
+                "range": _cells(first, last),
+                "values": rows,
+                "valueInputOption": "RAW",
+                "insertDataOption": "OVERWRITE",
+            },
+            repeatable=False,  # a second try could write them twice
+        )
+        answer = data.get("response_data") if isinstance(data.get("response_data"), dict) else data
+        updates = answer.get("updates") if isinstance(answer.get("updates"), dict) else {}
+        if where(updates.get("updatedRange")) != where(_cells(first, last)) or updates.get(
+            "updatedRows"
+        ) != len(rows):
+            raise WrongSheet("Sheets didn't say it wrote the rows where they were planned")
+
+    def clear(self, first: int, last: int) -> None:
+        """Empties rows `first` to `last` of her tab. Which rows are still hers is the caller's to check first."""
+        _hers(first, last)
+        self._call(
+            "GOOGLESHEETS_CLEAR_VALUES",
+            {"spreadsheet_id": self._settings.budget_id, "range": _cells(first, last)},
+        )
+
+
+def _cells(first: int, last: int) -> str:
+    return f"{LOG_TAB}!A{first}:H{last}"
+
+
+def _hers(first: int, last: int) -> None:
+    """Row 1 is her heading. A range past ROWS_MAX is no tab anyone reads."""
+    if not (isinstance(first, int) and isinstance(last, int) and 2 <= first <= last <= ROWS_MAX):
+        raise ValueError(f"rows 2 to {ROWS_MAX} of her tab only")
 
 
 def _list(data: dict, name: str) -> list:

@@ -21,8 +21,10 @@ OUTSIDE = {
 # Ways to the owner's database that an import rule can't see: its place by name, and imports made while running.
 OWNER_WAYS = ("owner_db", "importlib", "import_module", "__import__")
 
-# The one way to change a mailbox, adding invented mail to the demo account, has one owner.
+# The one way to change a mailbox, adding invented mail to the demo account, has one owner. Writing to her log has
+# two: the log's own code, and the daily run (still to come), which hands it on.
 ONE_USER = {"DemoLoader": "hindsent.services.load_demo"}
+FEW_USERS = {"LogWriter": {"hindsent.services.logbook", "hindsent.services.wake"}}
 # Fleur's mail is read-only (Pim, Dec 27). The inbox cleaner's ways to change mail are gone, and stay gone everywhere
 GONE = ("MailApplier", "put_back", "put_back_in_inbox", "add_labels", "labels_now")
 MAIL, MODEL = "hindsent.infrastructure.mail", "hindsent.infrastructure.model"
@@ -104,7 +106,14 @@ def misused(app: Path) -> list[tuple[str, str]]:
             bad += [(module, name) for name in ONE_USER if name in found]
             continue
         bad += [(module, name) for name, owner in ONE_USER.items() if name in found and module != owner]
-        bad += [(module, text) for text in found if "GMAIL_" in text or "gateway/custom_api" in text]
+        bad += [
+            (module, name) for name, owners in FEW_USERS.items() if name in found and module not in owners
+        ]
+        bad += [
+            (module, text)
+            for text in found
+            if "GMAIL_" in text or "GOOGLESHEETS_" in text or "gateway/custom_api" in text
+        ]
         bad += [(module, name) for name in ("_modify", "_call") if name in found]
         if module != MODEL:
             bad += [(module, name) for name in found if name.split(".")[0] == "anthropic"]
@@ -123,6 +132,9 @@ class Layers(unittest.TestCase):
             "services/wake.py": "from hindsent.infrastructure import mail\nmail.MailApplier",
             "services/apply.py": "from hindsent.infrastructure.mail import DemoLoader as D",
             "services/owner.py": "action = 'GMAIL_SEND_EMAIL'",
+            "services/owner.py ": "action = 'GOOGLESHEETS_VALUES_UPDATE'",
+            "services/public.py   ": "from hindsent.infrastructure.mail import LogWriter",
+            "services/apply.py ": "from hindsent.infrastructure import mail\nmail.LogWriter",
             "services/undo.py": "client._modify(ids)",
             "services/wake.py   ": "client.put_back(saved)",
             "services/page.py": "client._call('x', {})",

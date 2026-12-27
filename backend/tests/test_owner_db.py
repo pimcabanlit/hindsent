@@ -23,6 +23,7 @@ from hindsent.infrastructure.db.owner.tables import (
     DiaryRow,
     ExpenseRow,
     GoalRow,
+    LogWriteRow,
     NoteRow,
     PlannerEventRow,
     ScheduleRow,
@@ -44,6 +45,9 @@ GOOD = {
                   "booked_at": NOW, "state": "booked", "done_at": None},
     NoteRow: {"id": "n1", "namespace": "owner", "kind": "shop_line", "subject": "Sundo Rides", "value": "Transport",
               "source": "correction", "source_id": "c1", "made_at": NOW, "used_at": None, "state": "kept"},
+    LogWriteRow: {"id": "w_1", "place": "Fleur!A2:H3", "first_row": 2, "rows": 2, "hashes": "0" * 64 + "a" * 64,
+                  "sources": ["19b2c3d4e5f60718", "19b2c3d4e5f60719"], "state": "planned", "kept": 0,
+                  "planned_at": NOW, "sent_at": None, "done_at": None, "undone_at": None},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -81,6 +85,7 @@ class OwnerDb(unittest.TestCase):
                 "schedule",
                 "notes",
                 "diary",
+                "log_writes",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing
@@ -153,6 +158,21 @@ class OwnerDb(unittest.TestCase):
         self.refused(ExpenseRow, id="e 1")
         self.refused(CheckinRow, about_id="ana@example.com")
         self.refused(CheckinRow, became_id="the receipt said")
+        # a write to her tab: where, how many rows, a hash of each and the receipt of each, never words
+        self.refused(LogWriteRow, first_row=1)  # row 1 is her heading
+        self.refused(LogWriteRow, rows=0, hashes="", sources=[])
+        self.refused(LogWriteRow, rows=201, hashes="0" * 64 * 201, sources=["a"] * 201)
+        self.refused(LogWriteRow, hashes="0" * 64)  # one hash for each row
+        self.refused(LogWriteRow, hashes="Kalapati Cafe" + "0" * 115)
+        self.refused(LogWriteRow, hashes="0" * 127 + "G")
+        self.refused(LogWriteRow, hashes="0" * 127 + "\x00")
+        self.refused(LogWriteRow, hashes=128)
+        self.refused(LogWriteRow, sources=["ana@example.com", "x"])
+        self.refused(LogWriteRow, sources=["Sundo Rides", "x"])
+        self.refused(LogWriteRow, sources=["x"])
+        self.refused(LogWriteRow, state="cleared")
+        self.refused(LogWriteRow, kept=-1)
+        self.refused(LogWriteRow, place="F" * 81)
 
     def test_a_nul_hides_nothing(self):
         """SQLite's length() and GLOB stop at the first NUL, so each rule on text refuses one."""

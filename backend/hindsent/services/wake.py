@@ -100,6 +100,7 @@ from hindsent.services import (
     outcomes,
     overnight,
     reach_out,
+    review,
     sheet_map,
     site_copy,
 )
@@ -377,7 +378,7 @@ def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, 
 STEPS = {
     "step_settle": "log", "step_plan": "sheets", "step_map": "thinking", "step_corrections": "sheets", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
     "step_record": "other", "step_planner": "planner", "step_memory": "other", "step_followups": "other", "step_reach_out": "sheets",
-    "step_outcomes": "sheets", "step_look_ahead": "thinking", "step_dream": "thinking",
+    "step_outcomes": "sheets", "step_review": "other", "step_look_ahead": "thinking", "step_dream": "thinking",
 }  # fmt: skip
 
 
@@ -522,7 +523,9 @@ def _run(
             diary, ran, clock(), started_by, len(batch), reading.tokens_in, reading.tokens_out, reading.cost
         )
         counts["tasks"] += 1
-        readings, moved = corrections.on_lines(Notes(engine), reading.readings, lines, clock())
+        readings, ruled = review.on_rules(engine, reading.readings, lines)  # the owner's shop rules, then
+        readings, moved = corrections.on_lines(Notes(engine), readings, lines, clock())  # notes word for word
+        counts["lines_from_rules"] += ruled
         counts["lines_from_notes"] += moved
         checked = receipts.outcome(readings, batch, lines)
         outcome |= dict.fromkeys(checked.asked, "asked")
@@ -612,6 +615,15 @@ def _run(
         counts.update(ended.counts)
         ran.ids += ended.ids
         months_settled = ended.counts["months_settled"]
+
+    # 8c. Her weekly self-review, on the first run on or after a Monday: plain code groups the week before's repeated
+    # failures, from her trace and the owner's corrections in owner.db, into issues, each with one fix for the owner
+    # to accept (services/review.py). Owner.db refusing it leaves the week for the next run, and the run goes on
+    if review.due(engine, clock()):
+        _step(ran, "review")
+        reviewed = review.step(engine, clock(), ran.job_id, started_by)
+        counts.update(reviewed.counts)
+        ran.ids += reviewed.ids
 
     # 9. The look-ahead: one task on a fork, within the day's spend, then her follow-ups booked under the cap
     booked = _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker)

@@ -519,6 +519,7 @@ DIARY_EVENTS = {
     "task": "A task on a fork",
     "dream": "Dreaming",
     "month_end": "How a month ended",
+    "self_review": "My weekly self-review",
     "memory": "My memory's sync",
     "note": "The 8 AM note",
     "checkin": "A question for you",
@@ -557,6 +558,7 @@ DIARY_SAYS = (
     ("nudges", "nudge", "nudges"),
     ("dream_changed", "note changed while dreaming", "notes changed while dreaming"),
     ("months_settled", "month settled", "months settled"),
+    ("review_issues", "issue from my week's review", "issues from my week's review"),
     ("pushed", "note sent to a phone", "notes sent to phones"),
 )
 
@@ -568,7 +570,7 @@ DIARY_STEPS = {
     "log": "Logging expenses", "record": "Noting what I read", "planner": "Reading your planner",
     "memory": "Syncing my memory", "followups": "My follow-ups", "reach_out": "Counting quiet days",
     "site_copy": "Counting the month for my site", "look_ahead": "Looking ahead", "dream": "Dreaming",
-    "outcomes": "Settling how last month ended",
+    "outcomes": "Settling how last month ended", "review": "Reviewing my week",
 }  # fmt: skip
 DIARY_FOLLOW = "Follow this run step by step"
 DIARY_RUN_TITLE = "One run, step by step"
@@ -621,6 +623,11 @@ def diary_summary(event: str, counts: dict[str, int]) -> str:
         parts = [_many(counts.get("lines", 0), "line"), f"{counts.get('over', 0)} over",
                  _many(counts.get("rows", 0), "row"), f"{counts.get('late', 0)} logged after the month ended"]  # fmt: skip
         return ", ".join(parts) + "."
+    if event == "self_review":
+        if counts.get("too_big"):
+            return f"More lines than one review reads, {counts.get('lines', 0):,} at most."
+        return (f"{_many(counts.get('issues', 0), 'issue')} from {_many(counts.get('lines', 0), 'line')} and "
+                f"{_many(counts.get('corrections', 0), 'correction')}.")  # fmt: skip
     if event == "task":
         for kind, one in DIARY_TASKS.items():
             if kind in counts:
@@ -655,3 +662,55 @@ def coming_count(n: int) -> str:
     if n == 0:
         return "Nothing in those days needs money without a budget line."
     return f"{_many(n, 'cost')} in those days {'has' if n == 1 else 'have'} no budget line."
+
+
+# Her weekly self-review (services/review.py): each issue and its fix, said with counted numbers and the names of our
+# code, a shop and its lines quoted as the owner's sheet has them. Accepting a fix that only says what to look at
+# changes nothing by itself, and says so
+REVIEW_TOOLS = {"gmail": "Gmail", "sheets": "Sheets", "pinecone": "Pinecone", "sprite": "my forks"}
+
+
+def _times(n: int) -> str:
+    return "once" if n == 1 else "twice" if n == 2 else f"{n} times"
+
+
+def review_issue(
+    kind: str, key: str, times: int, runs: int, again: int, shop: str | None, line: str | None, was: str | None
+) -> str:  # fmt: skip
+    if kind == "shop_line":
+        mine = f'on "{was}"' if was else "on no line"
+        return (f'I put "{shop}" {mine} and you moved it to "{line}", {_times(times)}: '
+                f"{_times(again)} after you had shown me.")  # fmt: skip
+    if kind == "tool_refused":
+        place = REVIEW_TOOLS.get(key.partition("_")[0], "a connector")
+        return f"The call {key} to {place} failed {_times(times)}, in {_many(runs, 'run')}."
+    if kind == "task_fault":
+        task, _, why = key.partition(":")
+        one = DIARY_TASKS.get(task, task)
+        return f"A {one} task on a fork stopped {_times(times)} for {why}, in {_many(runs, 'run')}."
+    return f"My daily run couldn't finish, for {key}, on {_many(runs, 'morning')}."
+
+
+def review_fix(fix: str, key: str, shop: str | None, line: str | None) -> str:
+    if fix == "shop_rule":
+        return (f'Put every receipt from "{shop}" on "{line}", however its name is written: spaces, dots, dashes '
+                "and capitals aside.")  # fmt: skip
+    if fix == "check_connector":
+        return f"Check that its connector still allows {key}, and that its account is still signed in."
+    if fix == "check_task":
+        return (
+            "Look at those runs in my diary, step by step, and tell me which of the task's limits to change."
+        )
+    return "Look at those mornings in my diary, step by step: each run's page shows where it stopped."
+
+
+def review_answered(state: str, fix: str) -> str:
+    if state == "declined":
+        return "Declined. I won't raise it again for four weeks."
+    if fix == "shop_rule":
+        return "Accepted. From the next receipt, that shop goes on that line. To take it back: review undo, with its ID."
+    return "Accepted. This one changes nothing by itself: it is yours to look at. I won't raise it again for four weeks."
+
+
+def review_undone(done: bool) -> str:
+    return "Taken back. That shop is read as before." if done else "Nothing to take back with that ID."

@@ -801,6 +801,23 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 4. **The weekly self-review.** She reads a week of traces (counts, not content), groups repeated failures, such as one
    shop always on the wrong line, and proposes a fix for Pim to accept. Done when: a planted repeated failure comes out as
    one grouped issue.
+   **Status:** in code and tests on Dec 28, on fakes (`domain/review.py`, `services/review.py`, and `reviews`,
+   `review_issues`, `review_links` and `shop_rules` in `owner.db`, migration 0016). Read as: plain code reads the week,
+   groups and proposes, and her words for each issue and fix are templates, as all of Fleur's are; no model is called.
+   The first daily run on or after each Monday reviews the week before from owner.db: her trace's lines and the owner's
+   corrections of her lines. What repeats becomes one issue of a fixed kind, with the IDs of everything behind it: a
+   shop the owner moved onto the same line again after showing her (its name squashed, so "Grab Mart" and "GrabMart"
+   are one shop, where her notes match word for word), a call refused three times in two runs, a task that stopped
+   the same way in two runs, or a run that couldn't finish for the same fault on two mornings. Each has one fix and a
+   fingerprint; `review accept ID FINGERPRINT` is Pim's yes, refused if the issue changed since it was shown. Only a
+   shop's fix changes what she does: a rule that puts that shop on that line from the next receipt, with `review undo`.
+   `test_review.py` runs Dec 14 to 21 through the daily run: "Grab Mart" and then "GrabMart" logged on Eating out and
+   moved by the owner to Groceries, a one-off correction of another shop, and receipt tasks that stop on two mornings.
+   The Monday's review gives one issue for the shop, with both corrections and expenses linked, and one for the tasks,
+   with their trace lines, and doesn't count the runs they stopped again; after Pim's yes, "G.R.A.B. Mart" goes on
+   Groceries, and after undo on Eating out again. The practice test on set A with the plain rules gives the same counts
+   before and after. Not yet: her site doesn't show the issues, so Pim answers by the command on the main Sprite; she
+   doesn't rank or word the fixes herself; and it isn't live on the main Sprite.
 5. **Late outcomes.** How a month ended is attached to the logs and suggestions that led to it.
    Done when: the month-end result links back to its decisions.
    **Status:** in code and tests on Dec 28, on fakes (`domain/outcomes.py`, `services/outcomes.py`, and `suggestions`,

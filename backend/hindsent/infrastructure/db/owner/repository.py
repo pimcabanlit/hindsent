@@ -31,6 +31,7 @@ from sqlalchemy import (
     Text,
     and_,
     case,
+    delete,
     exists,
     func,
     insert,
@@ -41,7 +42,7 @@ from sqlalchemy import (
     update,
 )
 
-from hindsent.domain import notes, outcomes, schedule
+from hindsent.domain import notes, outcomes, review, schedule
 from hindsent.domain.corrections import Logged
 from hindsent.domain.notes import Note, Record
 
@@ -75,9 +76,13 @@ from .tables import (
     PlannerEventRow,
     PlanSeenRow,
     PushSubscriptionRow,
+    ReviewIssueRow,
+    ReviewLinkRow,
+    ReviewRow,
     ScheduleRow,
     SheetCopyRow,
     SheetMapRow,
+    ShopRuleRow,
     SuggestionRow,
 )
 
@@ -208,7 +213,8 @@ TEXTS = (
     (PlannerEventRow, "title"), (PlannerEventRow, "place"), (PlannerEventRow, "line"),
     (NoteRow, "subject"), (NoteRow, "value"), (CorrectionRow, "subject"), (SheetMapRow, "tab"), (PlanSeenRow, "line"),
     (BudgetLineRow, "line"), (ComingCostRow, "title"), (SuggestionRow, "title"), (SuggestionRow, "line"),
-    (MonthEndLineRow, "line"),
+    (MonthEndLineRow, "line"), (ReviewIssueRow, "shop"), (ReviewIssueRow, "line"), (ReviewIssueRow, "was"),
+    (ShopRuleRow, "key"), (ShopRuleRow, "shop"), (ShopRuleRow, "line"),
     (PushSubscriptionRow, "endpoint"), (PushSubscriptionRow, "p256dh"), (PushSubscriptionRow, "auth"),
 )  # fmt: skip
 
@@ -2145,3 +2151,233 @@ class Outcomes:
         )
         with self.engine.connect() as db:
             return [tuple(r) for r in db.execute(query.order_by(MonthEndLinkRow.month))]
+
+
+# Her weekly self-review (build plan, Phase 7, task 4; domain/review.py, services/review.py)
+
+
+@dataclass(frozen=True)
+class KeptIssue:
+    """An issue as owner.db keeps it, with its links."""
+
+    id: str
+    week: date
+    kind: str
+    key: str
+    shop: str | None
+    line: str | None
+    was: str | None
+    times: int
+    runs: int
+    again: int
+    links_cut: int
+    first_at: datetime
+    last_at: datetime
+    fix: str
+    fingerprint: str
+    state: str
+    answered_at: datetime | None
+    job_id: str | None
+    links: tuple[tuple[str, str], ...]
+
+    @property
+    def fingerprint_now(self) -> str:
+        """The fingerprint of what owner.db holds now: the one kept, unless a row was changed since."""
+        return review.fingerprint(self.id, self.kind, self.key, self.shop, self.line, self.times, self.links)
+
+
+@dataclass(frozen=True)
+class Reviewed:
+    week: date
+    outcome: str
+    lines: int
+    corrections: int
+    issues: int
+    issues_cut: int
+    answered: int
+    job_id: str | None
+    reviewed_at: datetime
+
+
+class NotAnAnswer(ValueError):
+    """An answer to an issue that isn't waiting, or whose fingerprint isn't the one kept."""
+
+
+class Reviews:
+    """Each week reviewed, its issues and their links; the owner's answer to each; and the shop rules accepted."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def weeks(self) -> list[date]:
+        with self.engine.connect() as db:
+            return list(db.execute(select(ReviewRow.week).order_by(ReviewRow.week)).scalars())
+
+    def week(self, week: date) -> Reviewed | None:
+        with self.engine.connect() as db:
+            row = db.execute(select(ReviewRow.__table__).where(ReviewRow.week == week)).mappings().first()
+        return None if row is None else Reviewed(**row)
+
+    def ran_before(self, end: datetime) -> bool:
+        """Whether her daily run had run before `end`."""
+        query = select(DiaryRow.id).where(DiaryRow.event == "wake_up", DiaryRow.at < end).limit(1)
+        with self.engine.connect() as db:
+            return db.execute(query).first() is not None
+
+    def lines(self, start: datetime, end: datetime, limit: int) -> list[review.Line]:
+        """The trace's lines from `start` to before `end` that a failure can be read from, at most `limit`."""
+        query = (
+            select(
+                DiaryRow.id, DiaryRow.at, DiaryRow.event, DiaryRow.job_id, DiaryRow.counts, DiaryRow.outcome
+            )
+            .where(
+                DiaryRow.at >= start, DiaryRow.at < end, DiaryRow.event.in_(["tool_call", "task", "wake_up"])
+            )
+            .order_by(DiaryRow.id)
+            .limit(limit)
+        )
+        with self.engine.connect() as db:
+            return [review.Line(**r) for r in db.execute(query).mappings()]
+
+    def fixed(self, since: datetime, end: datetime, limit: int) -> list[review.Fixed]:
+        """The owner's corrections of a row's line seen from `since` to before `end`, at most `limit`, each with her
+        expense and the owner's line as her note of it holds it, merged or not. A correction whose note the owner
+        forgot is left out."""
+        query = (
+            select(CorrectionRow.id, CorrectionRow.expense_id, CorrectionRow.seen_at, ExpenseRow.shop,
+                   ExpenseRow.line, ExpenseRow.logged_at)
+            .join(ExpenseRow, ExpenseRow.id == CorrectionRow.expense_id)
+            .where(CorrectionRow.about == "expense", CorrectionRow.what.in_(["line", "line_and_amount"]),
+                   CorrectionRow.seen_at >= since, CorrectionRow.seen_at < end)
+            .order_by(CorrectionRow.seen_at, CorrectionRow.id)
+            .limit(limit)
+        )  # fmt: skip
+        with self.engine.connect() as db:
+            rows = db.execute(query).mappings().all()
+        ids = {r["id"]: notes.note_id("owner", "shop_line", "correction", r["expense_id"]) for r in rows}
+        kept = Notes(self.engine).get(list(ids.values()))
+        with self.engine.connect() as db:
+            states = dict(
+                db.execute(select(NoteRow.id, NoteRow.state).where(NoteRow.id.in_(list(ids.values())))).all()
+            )
+        out = []
+        for r in rows:
+            note = kept.get(ids[r["id"]])
+            if note is None or states.get(note.id) == "forgotten":
+                continue
+            out.append(
+                review.Fixed(r["id"], r["expense_id"], r["shop"], r["line"], note.fields.line, r["logged_at"],
+                             r["seen_at"])
+            )  # fmt: skip
+        return out
+
+    def answered(self, since: datetime) -> dict[tuple[str, str, str], datetime]:
+        """(kind, key, line in small letters) of each issue answered from `since` on, with its latest answer."""
+        query = select(
+            ReviewIssueRow.kind, ReviewIssueRow.key, ReviewIssueRow.line, ReviewIssueRow.answered_at
+        ).where(ReviewIssueRow.answered_at >= since)
+        out: dict[tuple[str, str, str], datetime] = {}
+        with self.engine.connect() as db:
+            for kind, key, line, at in db.execute(query):
+                k = (kind, key, (line or "").casefold())
+                out[k] = max(at, out.get(k, at))
+        return out
+
+    def keep(
+        self, week: date, outcome: str, lines: int, corrections: int, issues: Sequence[review.Issue], cut: int,
+        answered: int, job_id: str | None, now: datetime,
+    ) -> list[str] | None:  # fmt: skip
+        """Keeps a week reviewed with its issues, all at once. Gives the issues' IDs, or None if the week was kept."""
+        with self.engine.begin() as db:
+            if db.execute(select(ReviewRow.week).where(ReviewRow.week == week)).first():
+                return None
+            db.execute(
+                insert(ReviewRow).values(week=week, outcome=outcome, lines=lines, corrections=corrections,
+                                         issues=len(issues), issues_cut=cut, answered=answered, job_id=job_id,
+                                         reviewed_at=now)
+            )  # fmt: skip
+            ids = []
+            for i in issues:
+                issue_id = i.id(week)
+                db.execute(
+                    insert(ReviewIssueRow).values(
+                        id=issue_id, week=week, kind=i.kind, key=i.key, shop=i.shop, line=i.line, was=i.was,
+                        times=i.times, runs=i.runs, again=i.again, links_cut=i.cut, first_at=i.first_at,
+                        last_at=i.last_at, fix=i.fix,
+                        fingerprint=review.fingerprint(issue_id, i.kind, i.key, i.shop, i.line, i.times, i.links),
+                        state="waiting", answered_at=None, job_id=job_id,
+                    )
+                )  # fmt: skip
+                if i.links:
+                    db.execute(
+                        insert(ReviewLinkRow),
+                        [{"issue_id": issue_id, "kind": k, "ref": ref} for k, ref in i.links],
+                    )
+                ids.append(issue_id)
+        return ids
+
+    def issues(self, week: date | None = None, ids: Sequence[str] | None = None) -> list[KeptIssue]:
+        query = select(ReviewIssueRow.__table__)
+        if week is not None:
+            query = query.where(ReviewIssueRow.week == week)
+        if ids is not None:
+            query = query.where(ReviewIssueRow.id.in_(list(ids)))
+        with self.engine.connect() as db:
+            rows = db.execute(query).mappings().all()
+            found = [r["id"] for r in rows]
+            links: dict[str, list[tuple[str, str]]] = {}
+            for issue_id, kind, ref in db.execute(
+                select(ReviewLinkRow.issue_id, ReviewLinkRow.kind, ReviewLinkRow.ref)
+                .where(ReviewLinkRow.issue_id.in_(found))
+                .order_by(ReviewLinkRow.issue_id, ReviewLinkRow.kind, ReviewLinkRow.ref)
+            ):
+                links.setdefault(issue_id, []).append((kind, ref))
+        out = [KeptIssue(**r, links=tuple(links.get(r["id"], ()))) for r in rows]
+        out.sort(key=lambda i: (i.week, review.KINDS.index(i.kind) != 0, -i.times, i.kind, i.key, i.id))
+        return out
+
+    def answer(self, issue_id: str, yes: bool, now: datetime, fingerprint: str | None = None) -> KeptIssue:
+        """The owner's answer to a waiting issue. A yes must give the fingerprint kept, and what owner.db holds must
+        still give it, or nothing changes. A yes to a shop's issue keeps its rule, in place of any for that shop."""
+        with self.engine.begin() as db:
+            (issue,) = self.issues(ids=[issue_id]) or (None,)
+            if issue is None or issue.state != "waiting":
+                raise NotAnAnswer("no issue waiting with that ID")
+            if yes and (fingerprint != issue.fingerprint or issue.fingerprint_now != issue.fingerprint):
+                raise NotAnAnswer("that isn't the issue as it was shown: nothing was changed")
+            done = db.execute(
+                update(ReviewIssueRow)
+                .where(ReviewIssueRow.id == issue_id, ReviewIssueRow.state == "waiting")
+                .values(state="accepted" if yes else "declined", answered_at=now)
+            )
+            if done.rowcount != 1:
+                raise NotAnAnswer("no issue waiting with that ID")
+            if yes and issue.fix == "shop_rule":
+                db.execute(delete(ShopRuleRow).where(ShopRuleRow.key == issue.key))
+                db.execute(
+                    insert(ShopRuleRow).values(key=issue.key, shop=issue.shop, line=issue.line, issue_id=issue_id,
+                                               made_at=now)
+                )  # fmt: skip
+        return self.issues(ids=[issue_id])[0]
+
+    def undo(self, issue_id: str, now: datetime) -> bool:
+        """Takes back the rule an accepted shop's issue made, if it is still the one for that shop: one a later yes
+        replaced is that yes's to take back."""
+        with self.engine.begin() as db:
+            if not db.execute(select(ShopRuleRow.key).where(ShopRuleRow.issue_id == issue_id)).first():
+                return False
+            done = db.execute(
+                update(ReviewIssueRow)
+                .where(ReviewIssueRow.id == issue_id, ReviewIssueRow.state == "accepted",
+                       ReviewIssueRow.fix == "shop_rule")
+                .values(state="undone", answered_at=now)
+            )  # fmt: skip
+            if done.rowcount != 1:
+                return False
+            db.execute(delete(ShopRuleRow).where(ShopRuleRow.issue_id == issue_id))
+        return True
+
+    def rules(self) -> dict[str, str]:
+        """Each shop rule accepted: the shop squashed, and its line."""
+        with self.engine.connect() as db:
+            return dict(db.execute(select(ShopRuleRow.key, ShopRuleRow.line)).all())

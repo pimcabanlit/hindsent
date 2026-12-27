@@ -888,3 +888,121 @@ class MonthEndLinkRow(Base):
     position: Mapped[int] = mapped_column(primary_key=True)
     kind: Mapped[str] = mapped_column(primary_key=True)
     ref: Mapped[str] = mapped_column(primary_key=True)  # an expense's, a correction's or a suggestion's ID
+
+
+# Her weekly self-review (build plan, Phase 7, task 4; domain/review.py): a week of her trace and the owner's
+# corrections, grouped into issues of fixed kinds, each with one fix for the owner to accept or decline
+ISSUE_KINDS = ("shop_line", "tool_refused", "task_fault", "run_fault")
+ISSUE_FIXES = ("shop_rule", "check_connector", "check_task", "check_step")
+ISSUE_STATES = ("waiting", "accepted", "declined", "undone")
+ISSUE_LINKS = ("correction", "expense", "diary")
+ISSUES_KEPT = 20
+
+
+class ReviewRow(Base):
+    """A week reviewed, once, by the first run on or after the Monday after it: how many trace lines and corrections
+    were read and how many issues came of them. `couldnt_finish` when the week had more lines than one review reads."""
+
+    __tablename__ = "reviews"
+    __table_args__ = (
+        a_day("week"), one_of("outcome", "done", "couldnt_finish"), count("lines"), count("corrections"),
+        CheckConstraint(f"typeof(issues) = 'integer' AND issues BETWEEN 0 AND {ISSUES_KEPT}", name="issues_kept"),
+        count("issues_cut"), count("answered"),
+        CheckConstraint("outcome = 'done' OR issues = 0", name="no_issues_unless_done"),
+        an_id("job_id"), a_time("reviewed_at"),
+    )  # fmt: skip
+
+    week: Mapped[date] = mapped_column(primary_key=True)  # its Monday, in Manila
+    outcome: Mapped[str]
+    lines: Mapped[int]
+    corrections: Mapped[int]
+    issues: Mapped[int]
+    issues_cut: Mapped[int]  # past ISSUES_KEPT
+    answered: Mapped[int]  # left out as answered by the owner not long ago
+    job_id: Mapped[str | None]
+    reviewed_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+class ReviewIssueRow(Base):
+    """A repeated failure from one week, with its one fix and the fingerprint the owner's yes must match. A shop's
+    issue names the shop as she last logged it, her line and the owner's; `key` is the shop squashed (domain/review.py),
+    or a name of our own for the others."""
+
+    __tablename__ = "review_issues"
+    __table_args__ = (
+        an_id("id"), a_day("week"), one_of("kind", *ISSUE_KINDS),
+        capped("key", SHORT), CheckConstraint("length(key) >= 1", name="key_named"),
+        capped("shop", SHORT), capped("line", SHORT), capped("was", SHORT),
+        CheckConstraint("(kind = 'shop_line') = (shop IS NOT NULL AND line IS NOT NULL)", name="a_shop_and_its_line"),
+        CheckConstraint("kind = 'shop_line' OR was IS NULL", name="was_only_for_a_shop"),
+        CheckConstraint("typeof(times) = 'integer' AND times >= 2", name="repeated"), count("runs"), count("again"),
+        count("links_cut"), a_time("first_at"), a_time("last_at"),
+        CheckConstraint("first_at <= last_at", name="first_seen_first"),
+        one_of("fix", *ISSUE_FIXES),
+        CheckConstraint(
+            "(kind = 'shop_line' AND fix = 'shop_rule') OR (kind = 'tool_refused' AND fix = 'check_connector')"
+            " OR (kind = 'task_fault' AND fix = 'check_task') OR (kind = 'run_fault' AND fix = 'check_step')",
+            name="its_kinds_fix",
+        ),
+        CheckConstraint(
+            "typeof(fingerprint) = 'text' AND length(fingerprint) = 64 AND fingerprint NOT GLOB '*[^0-9a-f]*'",
+            name="fingerprint_a_hash",
+        ),
+        one_of("state", *ISSUE_STATES), a_time("answered_at"),
+        CheckConstraint("(state = 'waiting') = (answered_at IS NULL)", name="answered_when_not_waiting"),
+        CheckConstraint("state != 'undone' OR fix = 'shop_rule'", name="only_a_rule_is_undone"),
+        an_id("job_id"),
+        Index("review_issues_by_week", "week"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)  # ri_...
+    week: Mapped[date]
+    kind: Mapped[str]
+    key: Mapped[str]
+    shop: Mapped[str | None]
+    line: Mapped[str | None]  # the owner's line, as the plan has it
+    was: Mapped[str | None]  # her line
+    times: Mapped[int]
+    runs: Mapped[int]
+    again: Mapped[int]  # times she got it wrong after the owner's correction was seen
+    links_cut: Mapped[int]
+    first_at: Mapped[datetime] = mapped_column(UtcTime)
+    last_at: Mapped[datetime] = mapped_column(UtcTime)
+    fix: Mapped[str]
+    fingerprint: Mapped[str]
+    state: Mapped[str]
+    answered_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    job_id: Mapped[str | None]
+
+
+class ReviewLinkRow(Base):
+    """What an issue rests on, by ID: a correction and its expense, or a line of her trace (dl_ and its number)."""
+
+    __tablename__ = "review_links"
+    __table_args__ = (
+        an_id("issue_id"), one_of("kind", *ISSUE_LINKS), an_id("ref"),
+    )  # fmt: skip
+
+    issue_id: Mapped[str] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(primary_key=True)
+    ref: Mapped[str] = mapped_column(primary_key=True)
+
+
+class ShopRuleRow(Base):
+    """A fix the owner accepted: every receipt from this shop, its name squashed, goes on this line. Applied by plain
+    code before her notes (services/review.py, on_rules), so a later correction's note, word for word, still wins."""
+
+    __tablename__ = "shop_rules"
+    __table_args__ = (
+        capped("key", SHORT), CheckConstraint("length(key) >= 1", name="key_named"),
+        CheckConstraint("key NOT GLOB '*[ .,-]*'", name="key_squashed"),
+        capped("shop", SHORT), CheckConstraint("length(shop) >= 1", name="shop_named"),
+        capped("line", SHORT), CheckConstraint("length(line) >= 1", name="line_named"),
+        an_id("issue_id"), a_time("made_at"),
+    )  # fmt: skip
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    shop: Mapped[str]  # as she last logged it, for the owner to read
+    line: Mapped[str]
+    issue_id: Mapped[str]
+    made_at: Mapped[datetime] = mapped_column(UtcTime)

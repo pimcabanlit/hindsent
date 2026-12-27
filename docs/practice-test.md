@@ -479,7 +479,7 @@ wrote, then the fork was deleted. Checked by plain code as the main Sprite check
 |---|---|---|---|---|---|---|
 | Andi's | 1,195 in 3 tabs | 2 | 0 | 2 of 2 | 2 of 2 | $0.10 and $0.03 |
 | Bea's | 135 in 3 tabs | 2 | 0 | 2 of 2 | 2 of 2 | $0.04 and $0.02 |
-| Cris's | 69 in 2 tabs, 2 held back | 2 | 0 | 2 of 2 | 2 of 2 | $0.04 and $0.03 |
+| Cris's | 69 in 2 tabs, 2 held back (3 now) | 2 | 0 | 2 of 2 | 2 of 2 | $0.04 and $0.03 |
 | Bea's, changed | 140 in 3 tabs | 1 | 0 | 1 of 1, with Insurance at ₱1,000 | | $0.04 |
 
 $0.30 in all; the second run of a sheet cost less, as her instructions were read from the prompt cache. She didn't
@@ -488,9 +488,11 @@ the map confirmed before it no longer fit the layout, so the plan read as unsure
 (`test_sheet_map.py`).
 
 A map that names a wrong cell is refused by plain code (`test_sheetmap.py`, `WrongCells`): a cell she wasn't shown, one
-held back, one whose text isn't what she says, a total or a subtotal worked out from other cells, a copy of another
-tab, an amount that isn't one plain amount (`TBD`), a name with no letter, a cell used twice, two lines with one name,
-and her own tab. In the replay, Cris's `3k` and `1.5k` are read as ₱3,000 and ₱1,500 and `=2500*2` as ₱5,000.
+held back, one whose text isn't what she says, a total or a subtotal worked out from other cells, a copy of another tab,
+an amount that isn't one plain amount (`TBD`), a name with no letter, a cell used twice, two lines with one name, and
+her own tab. Since the live run, the cell under a word such as "pw" is held back too, which adds Cris's note under her
+password; the replay still checks. In the replay, Cris's `3k` and `1.5k` are read as ₱3,000 and ₱1,500 and `=2500*2` as
+₱5,000.
 
 What this doesn't show: the three sheets were written by the same hand as the checks, so these runs aren't a test on
 layouts she hasn't seen; they were mapped one at a time with no other task; and nothing was confirmed by a person, as

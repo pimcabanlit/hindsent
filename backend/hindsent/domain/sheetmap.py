@@ -47,12 +47,13 @@ AMOUNT_MAX = Decimal(10_000_000)  # a month's amount above this is a slip, not a
 HELD = "[held back]"
 KINDS = {"need": "Need", "want": "Want", "savings": "Savings"}  # her word, and the tag the plan's readers use
 
-# a cell she is never shown: a password or PIN, or a run of 9 digits or more, as a card or account number is
-_SECRET = re.compile(
-    r"\b(?:password|passcode|passwd|pass|pw|pwd|m?pin|cvv|cvc|otp)\b\s*[:=]|\b(?:password|passcode|cvv|cvc)\b"
-    r"|(?<![\d,.])\d(?:[ -]?\d){8,}(?![\d,.])",
-    re.IGNORECASE,
-)
+# a cell she is never shown: one that names a password, a PIN or a code, a login typed with what follows it, or a
+# number of 9 digits or more however it is spaced (a card or account number). The cell right of a word of the first
+# kind, and the one under it, are held back too, as a sheet keeps a label beside or above what it labels
+_SECRET_WORD = re.compile(r"\b(?:password|passcode|passwd|pwd|pw|m?pin|cvv|cvc|otp)\b", re.IGNORECASE)
+_SECRET_TYPED = re.compile(r"\b(?:pass|login|username|user)\b\s*[:=]", re.IGNORECASE)
+_DIGITS = re.compile(r"\d(?:[ ,.\-]?\d)*")
+LONG_NUMBER = 9  # digits: an amount this long is far over AMOUNT_MAX, so holding it back loses no line
 _CELL = re.compile(r"([A-Z]{1,3})([1-9][0-9]{0,5})")
 # a reference to another cell inside a formula: B4, $B$4, B4:B9, 'Some tab'!B4. Text in quotes is left out first
 _QUOTED = re.compile(r'"[^"]*"')
@@ -137,7 +138,19 @@ def at(rows: Sequence[Sequence[object]], cell: str) -> str:
 
 
 def secret(text: str) -> bool:
-    return bool(_SECRET.search(text))
+    return label(text) or bool(_SECRET_TYPED.search(text)) or any(_long(m[0]) for m in _DIGITS.finditer(text))
+
+
+def _long(number: str) -> bool:
+    """A number of LONG_NUMBER digits or more, however it is spaced, not counting what follows a single point (a share
+    such as 0.6660967742 is short; a card number typed 4111.1111.1111.1111 isn't)."""
+    whole = number.split(".")[0] if number.count(".") == 1 else number
+    return sum(ch.isdigit() for ch in whole) >= LONG_NUMBER
+
+
+def label(text: str) -> bool:
+    """Whether a cell names a password, a PIN or a code, so the cells right of it and under it are held back too."""
+    return bool(_SECRET_WORD.search(text))
 
 
 def worked_out(typed: object) -> bool:
@@ -155,6 +168,13 @@ def seen(
     out, left = [], CELLS_SHOWN
     for name, shown, typed in [t for t in tabs if t[0] != LOG_TAB][:TABS_SHOWN]:
         cells, formulas, cut = {}, set(), len(shown) > ROWS_SHOWN
+        beside = {
+            (r + dr, c + dc)
+            for r, row in enumerate(shown[:ROWS_SHOWN])
+            for c, value in enumerate(row[:COLS_SHOWN])
+            if label(_text(value))
+            for dr, dc in ((0, 1), (1, 0))
+        }
         for r, row in enumerate(shown[:ROWS_SHOWN]):
             cut |= len(row) > COLS_SHOWN and any(_text(v) for v in row[COLS_SHOWN:])
             for c, value in enumerate(row[:COLS_SHOWN]):
@@ -165,7 +185,7 @@ def seen(
                     cut = True
                     break
                 cell = cell_name(r, c)
-                cells[cell] = HELD if secret(text) else text[:CELL_TEXT]
+                cells[cell] = HELD if (r, c) in beside or secret(text) else text[:CELL_TEXT]
                 left -= 1
                 if worked_out(at(typed, cell)):
                     formulas.add(cell)

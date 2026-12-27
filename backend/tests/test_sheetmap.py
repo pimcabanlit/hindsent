@@ -122,18 +122,50 @@ class WhatSheSees(unittest.TestCase):
             "card 4111 1111 1111 1111",
             "acct 0012-3456-789",
             "cvv 123",
+            "PIN 4821",
+            "pin - 4321",
+            "Gmail pw hunter2",
+            "Login: pim / hunter2",
+            "Card: 4111.1111.1111.1111",
+            "1,234,567,890",
+            "123,456,789.50",
+            "0917 123 4567",
         ):
             self.assertTrue(sheetmap.secret(typed), typed)
         for fine in (
             "₱38,000",
             "2,000.00",
             "1,000,000.00",
+            "₱9,999,999.99",
+            "0.6660967742",
             "mp2",
             "japan trip 2027",
             "2027-01-02",
             "passport fee",
+            "bus pass",
+            "spin class",
+            "Pinoy food",
+            "user fees",
         ):
             self.assertFalse(sheetmap.secret(fine), fine)
+
+    def test_what_a_label_names_beside_or_under_it_is_held_back(self):
+        shown = [
+            ["Netflix password", "hunter2", "Rent", "9500"],
+            ["BDO PIN", "4821", "", ""],
+            ["", "", "", ""],
+            ["Gmail", "", "OTP", ""],
+            ["", "", "582913", "1500"],
+        ]
+        (tab,) = sheetmap.seen([("Notes", shown, shown)])
+        self.assertEqual(
+            tab.cells,
+            {"A1": HELD, "B1": HELD, "C1": "Rent", "D1": "9500", "A2": HELD, "B2": HELD, "A4": "Gmail", "C4": HELD,
+             "C5": HELD, "D5": "1500"},
+        )  # fmt: skip
+        text = sheetmap.to_json((tab,))
+        for kept_out in ("hunter2", "4821", "582913"):
+            self.assertNotIn(kept_out, text)
 
     def test_a_cell_worked_out_from_other_cells_is_marked(self):
         for typed in ("=B4+C4", "=SUM(B8:B13)", "='Recurring Allocations'!B3", "=Fleur!$F:$F", "=C2-B3",

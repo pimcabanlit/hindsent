@@ -170,6 +170,27 @@ question, booked at two cutoffs, was booked once, and the other 4 were each aske
 A first run with five a day booked 13 and caught the same 5 payments, with 9 of the 13 about entries with nothing
 hidden: the cap of one made her pick, and lost nothing here.
 
+**Looking ahead with her memory on set A** (`tests/test_lookahead_set_a.py`, her answers under `with_memory`). The same
+five slices and instruction as with follow-ups, but each slice's past payments are only those from a month before to
+three days after the past planner entries her memory found most like the coming ones, three for each
+(`lookahead.around`). Her memory held the planner as it stood at each cutoff, searched live through Fly in a test
+namespace for each cutoff, every record deleted after. Opus 5.6 on forks of the locked rehearsal, Dec 27:
+
+| Counted by plain code | With follow-ups | With her memory |
+|---|---|---|
+| Past payments sent, at the five cutoffs | 212, 244, 275, 305, 369 (1,405) | 88, 160, 226, 174, 273 (921) |
+| Past payments she named in either run before, still sent at that cutoff | | All 12 |
+| Planned costs with no line: planted, seen, missed | 7, 7, 0 | 7, 7, 0 |
+| Also listed, though a line covers it | 2 (the concert, the baptism) | 1 (the concert) |
+| Follow-ups booked | 5, one a cutoff | The same 5, on the same days |
+| Suggested amounts | | The same, apart from the Batangas reunion: ₱5,760 from the Baguio trip's inn and bus before, and the owner's own ₱3,500 now, as she named no past payment |
+| Cost | $0.59 | $0.42 |
+
+What this doesn't show: one run of each, on the set her instruction was written against, so a difference of one listed
+item can be the model's own variation. The past Batangas reunion of Dec 2025 was among what her memory found, but no
+receipt of it reaches email, so there was nothing of it to name. Her memory took 19 calls for the five cutoffs (5 saves and 14
+searches, one for each coming entry) and 120 embedding tokens.
+
 **Her year:**
 
 | Period | What happens |

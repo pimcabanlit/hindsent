@@ -19,7 +19,7 @@ from pathlib import Path
 from sqlalchemy import text
 
 from hindsent.domain.budget import read_plan
-from hindsent.domain.lookahead import Answer, make_slice, unbudgeted
+from hindsent.domain.lookahead import Answer, around, make_slice, unbudgeted
 from hindsent.domain.planner import Merge, read_planner
 from hindsent.domain.schedule import due_at
 from hindsent.infrastructure.db.engine import open_db
@@ -110,9 +110,19 @@ class SetALookAhead(unittest.TestCase):
             "p19", [p["id"] for p in planted(self.rows, later)], "a planner entry with instructions"
         )
 
+    @classmethod
+    def remembered(cls, on: date):
+        """The slice with the past payments around the past entries her memory found, as her run with it saw them."""
+        spans = {
+            (date.fromisoformat(a), date.fromisoformat(b))
+            for a, b in RUN["with_memory"][on.isoformat()]["remembered"]
+        }
+        return around(cls.slices[on], past_from_receipts(cls.rows, cls.mail, on), spans)
+
     def counted(self, run: str) -> dict:
         totals = {"planted": 0, "seen": 0, "missed": 0, "also_listed": 0}
-        for on, s in self.slices.items():
+        slices = {on: self.remembered(on) for on in DAYS} if run == "with_memory" else self.slices
+        for on, s in slices.items():
             listed = unbudgeted(Answer.model_validate(RUN[run][on.isoformat()]["answer"]), s)
             for item in listed:
                 self.assertIn(item.basis, ("past", "typed", "none"))
@@ -134,6 +144,38 @@ class SetALookAhead(unittest.TestCase):
             self.counted("with_follow_ups"), {"planted": 7, "seen": 7, "missed": 0, "also_listed": 2}
         )
         self.assertLess(sum(r["dollars"] for r in RUN["with_follow_ups"].values()), 1.0)
+
+    def test_her_run_with_her_memory(self):
+        """With her memory (Phase 5, task 1), each slice held only the past payments from a month before to three days
+        after the past entries most like the coming ones. She still saw all seven, listed the Alon concert again and not
+        the baptism, and cost less: every past payment she named before was in what she was given."""
+        self.assertEqual(
+            self.counted("with_memory"), {"planted": 7, "seen": 7, "missed": 0, "also_listed": 1}
+        )
+        sent = {on.isoformat(): (len(self.slices[on].past), len(self.remembered(on).past)) for on in DAYS}
+        self.assertEqual(sent, {
+            "2026-06-30": (212, 88), "2026-07-31": (244, 160), "2026-08-31": (275, 226), "2026-09-30": (305, 174),
+            "2026-11-30": (369, 273),
+        })  # fmt: skip
+        self.assertEqual({k: (v["past_all"], v["past_near"]) for k, v in RUN["with_memory"].items()}, sent)
+        for on in DAYS:
+            near = {p.ref for p in self.remembered(on).past}
+            for run in ("run", "with_follow_ups"):
+                for j in RUN[run][on.isoformat()]["answer"]["entries"]:
+                    self.assertLessEqual(
+                        {self.slices[on].past[n - 1].ref for n in j["like"]}, near, (run, on)
+                    )
+        booked = {
+            run: {on: [(j["n"], j.get("follow_up")) for j in r["answer"]["entries"] if j.get("follow_up")]
+                  for on, r in RUN[run].items()}
+            for run in ("with_follow_ups", "with_memory")
+        }  # fmt: skip
+        self.assertEqual(booked["with_memory"], booked["with_follow_ups"])  # the same five follow-ups
+        dollars = {
+            run: sum(r["dollars"] for r in RUN[run].values()) for run in ("with_follow_ups", "with_memory")
+        }
+        self.assertLess(dollars["with_memory"], dollars["with_follow_ups"])
+        self.assertEqual(round(dollars["with_memory"], 2), 0.42)
 
     def test_what_her_follow_ups_ask_in_time(self):
         """Six payments on entries she was given never reach email, all in cash. With one follow-up a cutoff, her

@@ -90,7 +90,7 @@ Every task that needs judgement goes to a fresh fork with only what that task ne
 |---|---|---|
 | Read new receipts | Up to 20 receipts, numbered: the sender, the day, the subject and the text cut to 3,000 characters (the first 1,000 and the last 2,000, where a total usually sits), with today's date and the budget lines' names. Plain code holds back codes, resets, full card or account numbers and receipts sent again first (`receipts.py`). Notes from her memory join in Phase 5 | For each receipt, in fixed fields: its kind (expense, refund, money in, asks to pay, not money), the amount as plain digits, the currency's code, the shop and what was bought in words from the email, and the line. Plain code checks each one against the email and logs only what it backs; the owner is asked about the rest (`receipts.py`, below) |
 | Map the budget sheet | Every tab of the budget sheet but hers, up to 20 tabs of 500 rows and columns A to Z, 8,000 cells in all and 80 characters a cell, each cell by its place as the owner sees it, with the cells typed as a formula that reads other cells listed. A cell that names a password, a PIN or a code, a login typed with what follows it, or a number of 9 digits or more however spaced, such as a card or account number, is held back as `[held back]`, and so are the cells right of and under such a word (`sheetmap.py`) | The tab that holds the plan, or none; the pay's cells; and for each line the cell of its name, the cells whose amounts add up to its month, and its kind (need, want or savings) with the cell that says so, each cell with what she says it holds. Plain code checks every cell (Her map of the sheet, below), and the owner says yes before anything is read by it |
-| Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first, with no receipt that holds a code or a full number. Until her memory module exists, all of them, up to 400; then the ones her memory finds for similar events | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
+| Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first, with no receipt that holds a code or a full number. With her memory, those from a month before to three days after the past planner entries it finds most like the coming ones, three for each (`lookahead.around`); without it, or when it finds none, the latest 400 | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
 | Answer "can I afford this?" | The owner's question, cut to 300 characters, today's date and the names of this month and the two after it. None of the numbers | What it asks, in fixed fields: afford, investing or other; the price as written in the question, which plain code checks is one whole amount of it in pesos; and the month, of the three. Plain code works out what the plan leaves (`afford.py`), and the answer is a template filled with those numbers (`fleur.py`), so investing gets a fixed polite no |
 | Ask anything | The owner's question, today's date and the budget lines' names. Everything else stays on a desk (`ask.py`) that her read-only tools hand over a little at a time, each result numbered | The kind of answer (answered, nothing found, investing, not about money) and which rows of which results answer it. Plain code says each row with Fleur's templates (`fleur.ask`) |
 | Dreaming | Her notes from the day, as fixed fields | Which notes repeat, which clash, which look old |
@@ -330,6 +330,10 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   now, 96 to a call. `memory_records` moves only after Pinecone says yes.
 - **The index can be rebuilt** from `notes` at any time: every note that isn't kept is deleted by its ID and every kept
   one saved again under its own. A test checks that a rebuild finds the same things, and it did live (Phase 5, task 1).
+- **The look-ahead searches it** (`overnight.like_before`): for each coming entry, its words, for the three
+  planner notes most like it from before today. Only their first and last days are used, to pick the past expenses
+  around them, so no note's words reach the rehearsal. An entry whose words hold a code, a password or a long number
+  isn't searched for. With no memory, a fault or nothing found, she gets the latest 400 expenses, as before.
 - **Forgetting** deletes the note's record by its ID (spike 17). `memory.py` has no way to send a delete without IDs,
   because Fly lets a delete of a whole namespace through. The index itself can't be deleted through Fly.
 
@@ -452,7 +456,9 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
 9. Her look-ahead, when the settings name a planner: the next two months' entries, the plan's lines and her past
    expenses from her own tab go to one fork as a slice with no tab, cell or row of ours (`overnight.make_slice`). What
    comes back is checked against the slice; what's coming with no line goes to the note, and the follow-ups she asks
-   for are booked within the cap. It needs a task's spend left in the day, like her reading.
+   for are booked within the cap. It needs a task's spend left in the day, like her reading. With her memory, the
+   past expenses sent are those around the past entries it finds like the coming ones (Her memory, above); one that
+   can't be reached is counted, and the slice keeps the latest 400.
 10. It writes one `wake_up` diary line with the counts, and one `task` line for each of her tasks with its tokens and
    cost. Whatever happened, it then writes the day's note to `briefs` (Overnight, below). Then the lease is released
    and Fly lets the Sprite sleep. `public_status` is still to come.

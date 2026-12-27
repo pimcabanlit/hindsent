@@ -1,5 +1,5 @@
 {
- "about": "Her answers on practice set A's look-ahead slices, from claude-opus-5-6 on the locked rehearsal Sprite through the model module, with the instruction in hindsent/services/rehearsal.py and past payments as their receipts show them. Numbers, line names and days only. run: Dec 27, 2026, before she could book follow-ups. with_follow_ups: Dec 27, 2026, with the follow-up added to the instruction and a cap of one a day, each slice with one follow-up left and none booked.",
+ "about": "Her answers on practice set A's look-ahead slices, from claude-opus-5-6 on the locked rehearsal Sprite through the model module, with the instruction in hindsent/services/rehearsal.py and past payments as their receipts show them. Numbers, line names and days only. run: Dec 27, 2026, before she could book follow-ups. with_follow_ups: Dec 27, 2026, with the follow-up added to the instruction and a cap of one a day, each slice with one follow-up left and none booked. with_memory: Dec 27, 2026, the same instruction as with_follow_ups, each slice's past payments narrowed to those around the past planner entries her memory found (remembered: their first and last days), searched live in test namespaces through Fly's Pinecone connector, three for each coming entry.",
  "run": {
   "2026-06-30": {
    "answer": {
@@ -316,6 +316,344 @@
    },
    "dollars": 0.155061,
    "steps": 1
+  }
+ },
+ "with_memory": {
+  "2026-06-30": {
+   "answer": {
+    "entries": [
+     {
+      "n": 1,
+      "costs_money": true,
+      "line": "Health",
+      "like": [],
+      "follow_up": {
+       "on": "2026-07-16",
+       "ask": "after"
+      }
+     }
+    ]
+   },
+   "dollars": 0.044246,
+   "tokens_in": 8114,
+   "tokens_out": 184,
+   "remembered": [
+    [
+     "2025-12-27",
+     "2025-12-27"
+    ],
+    [
+     "2026-01-14",
+     "2026-01-14"
+    ],
+    [
+     "2026-06-12",
+     "2026-06-12"
+    ]
+   ],
+   "past_all": 212,
+   "past_near": 88
+  },
+  "2026-07-31": {
+   "answer": {
+    "entries": [
+     {
+      "n": 1,
+      "costs_money": true,
+      "line": null,
+      "like": [],
+      "follow_up": null
+     },
+     {
+      "n": 2,
+      "costs_money": true,
+      "line": "Gifts",
+      "like": [],
+      "follow_up": {
+       "on": "2026-08-23",
+       "ask": "after"
+      }
+     }
+    ]
+   },
+   "dollars": 0.075201,
+   "tokens_in": 13261,
+   "tokens_out": 445,
+   "remembered": [
+    [
+     "2025-12-20",
+     "2025-12-20"
+    ],
+    [
+     "2025-12-23",
+     "2025-12-23"
+    ],
+    [
+     "2026-01-14",
+     "2026-01-14"
+    ],
+    [
+     "2026-02-14",
+     "2026-02-14"
+    ],
+    [
+     "2026-04-02",
+     "2026-04-04"
+    ],
+    [
+     "2026-05-22",
+     "2026-05-22"
+    ]
+   ],
+   "past_all": 244,
+   "past_near": 160
+  },
+  "2026-08-31": {
+   "answer": {
+    "entries": [
+     {
+      "n": 1,
+      "costs_money": true,
+      "line": null,
+      "like": [],
+      "follow_up": null
+     },
+     {
+      "n": 2,
+      "costs_money": true,
+      "line": "Gifts",
+      "like": [
+       111
+      ],
+      "follow_up": null
+     },
+     {
+      "n": 3,
+      "costs_money": true,
+      "line": null,
+      "like": [],
+      "follow_up": null
+     },
+     {
+      "n": 4,
+      "costs_money": true,
+      "line": null,
+      "like": [
+       125,
+       126
+      ],
+      "follow_up": {
+       "on": "2026-10-28",
+       "ask": "after"
+      }
+     }
+    ]
+   },
+   "dollars": 0.099686,
+   "tokens_in": 18046,
+   "tokens_out": 473,
+   "remembered": [
+    [
+     "2025-12-31",
+     "2025-12-31"
+    ],
+    [
+     "2026-01-24",
+     "2026-01-24"
+    ],
+    [
+     "2026-02-27",
+     "2026-02-27"
+    ],
+    [
+     "2026-03-28",
+     "2026-03-28"
+    ],
+    [
+     "2026-04-02",
+     "2026-04-04"
+    ],
+    [
+     "2026-05-22",
+     "2026-05-22"
+    ],
+    [
+     "2026-07-11",
+     "2026-07-11"
+    ],
+    [
+     "2026-07-25",
+     "2026-07-25"
+    ],
+    [
+     "2026-08-08",
+     "2026-08-08"
+    ]
+   ],
+   "past_all": 275,
+   "past_near": 226
+  },
+  "2026-09-30": {
+   "answer": {
+    "entries": [
+     {
+      "n": 1,
+      "costs_money": true,
+      "line": null,
+      "like": [
+       128,
+       129
+      ],
+      "follow_up": {
+       "on": "2026-10-28",
+       "ask": "after"
+      }
+     },
+     {
+      "n": 2,
+      "costs_money": true,
+      "line": null,
+      "like": [
+       93
+      ],
+      "follow_up": null
+     }
+    ]
+   },
+   "dollars": 0.078576,
+   "tokens_in": 14248,
+   "tokens_out": 367,
+   "remembered": [
+    [
+     "2025-12-31",
+     "2025-12-31"
+    ],
+    [
+     "2026-03-28",
+     "2026-03-28"
+    ],
+    [
+     "2026-05-16",
+     "2026-05-16"
+    ],
+    [
+     "2026-08-08",
+     "2026-08-08"
+    ],
+    [
+     "2026-09-05",
+     "2026-09-05"
+    ],
+    [
+     "2026-09-09",
+     "2026-09-09"
+    ]
+   ],
+   "past_all": 305,
+   "past_near": 174
+  },
+  "2026-11-30": {
+   "answer": {
+    "entries": [
+     {
+      "n": 1,
+      "costs_money": true,
+      "line": "Gifts",
+      "like": [
+       261
+      ],
+      "follow_up": null
+     },
+     {
+      "n": 2,
+      "costs_money": true,
+      "line": "Gifts",
+      "like": [
+       265
+      ],
+      "follow_up": null
+     },
+     {
+      "n": 3,
+      "costs_money": true,
+      "line": null,
+      "like": [],
+      "follow_up": {
+       "on": "2026-12-29",
+       "ask": "after"
+      }
+     },
+     {
+      "n": 4,
+      "costs_money": true,
+      "line": null,
+      "like": [],
+      "follow_up": null
+     },
+     {
+      "n": 5,
+      "costs_money": true,
+      "line": "Health",
+      "like": [],
+      "follow_up": null
+     }
+    ]
+   },
+   "dollars": 0.121546,
+   "tokens_in": 21446,
+   "tokens_out": 716,
+   "remembered": [
+    [
+     "2025-12-19",
+     "2025-12-19"
+    ],
+    [
+     "2025-12-20",
+     "2025-12-20"
+    ],
+    [
+     "2025-12-27",
+     "2025-12-27"
+    ],
+    [
+     "2025-12-28",
+     "2025-12-28"
+    ],
+    [
+     "2026-01-24",
+     "2026-01-24"
+    ],
+    [
+     "2026-04-02",
+     "2026-04-04"
+    ],
+    [
+     "2026-05-22",
+     "2026-05-22"
+    ],
+    [
+     "2026-07-18",
+     "2026-07-18"
+    ],
+    [
+     "2026-09-05",
+     "2026-09-05"
+    ],
+    [
+     "2026-10-22",
+     "2026-10-24"
+    ],
+    [
+     "2026-11-12",
+     "2026-11-12"
+    ],
+    [
+     "2026-11-27",
+     "2026-11-27"
+    ]
+   ],
+   "past_all": 369,
+   "past_near": 273
   }
  }
 }

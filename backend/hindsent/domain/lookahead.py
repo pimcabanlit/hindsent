@@ -11,6 +11,11 @@ The work is split the way `architecture.md` (Where the AI thinks) splits it:
 3. **Plain code** works out the suggested amount: the past expenses she named, added up. With none, it is the price the
    owner typed, and with no price either, there is no amount and the owner is asked. The model never does the sum.
 
+With her memory (Phase 5, task 1), the past expenses she is given are those around the past entries of the planner
+most like the coming ones, in place of the latest 400: from a month before such an entry's first day to three days after
+its last (`around`). Her memory gives only days here, never a note's text, so the slice holds what it held before. With
+no memory, or nothing found, she is given the latest 400, as before.
+
 She may also book a follow-up for an entry: a day on which to ask the owner about it (`schedule.py`). The slice tells
 her how many she may still book today, the days already full and what each entry has booked, and `check` refuses a
 booking that breaks a rule, so she can try again.
@@ -25,7 +30,7 @@ import json
 import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -38,6 +43,11 @@ from .schedule import FollowUp
 MONTHS_AHEAD = 2
 MAX_COMING = 60  # entries in one look-ahead; more are left for the next day, soonest first
 MAX_PAST = 400  # past expenses in one look-ahead, the latest first
+BEFORE_DAYS = (
+    31  # with her memory: the past expenses from this many days before a past entry like a coming one
+)
+AFTER_DAYS = 3  # to this many days after its last day
+RECALL_TOP = 3  # the past entries her memory gives for each coming one
 MAX_LIKE = 30  # past expenses she may name for one entry
 TEXT_MAX = 200  # characters of an entry
 SHOP_MAX = 60  # characters of a shop's name or of what was bought
@@ -186,6 +196,25 @@ def make_slice(
     return Slice(
         on, coming, tuple(before), tuple(line.name for line in lines), max(0, min(left, schedule.A_DAY)), days
     )
+
+
+def around(the_slice: Slice, past: Sequence[PastExpense], spans: Collection[tuple[date, date]]) -> Slice:
+    """The slice with, in place of its past expenses, those before its day from BEFORE_DAYS before the first day of a
+    past entry in `spans` (first and last days) to AFTER_DAYS after its last, latest first. With none of them, the
+    slice as it was."""
+    near = [
+        p
+        for p in past
+        if p.day < the_slice.on
+        and any(
+            first - timedelta(days=BEFORE_DAYS) <= p.day <= last + timedelta(days=AFTER_DAYS)
+            for first, last in spans
+        )
+    ]
+    if not near:
+        return the_slice
+    near.sort(key=lambda p: (p.day, p.ref), reverse=True)
+    return dataclasses.replace(the_slice, past=tuple(near[:MAX_PAST]))
 
 
 def joined(events: Sequence[Event]) -> list[Event]:

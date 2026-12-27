@@ -50,10 +50,11 @@ class Her:
     code checks every reading against the email, as it does hers."""
 
     def __init__(self):
-        self.tasks, self.fail_on, self.wrong = [], set(), set()
+        self.tasks, self.fail_on, self.wrong, self.notes = [], set(), set(), []
 
-    def __call__(self, batch, lines, now) -> Reading:
+    def __call__(self, batch, lines, now, remembered=()) -> Reading:
         self.tasks.append([r.message_id for r in batch])
+        self.notes.append(list(remembered))
         if len(self.tasks) in self.fail_on:
             raise ReadFault("too_slow", 10, 2, 30_000)
         out = []

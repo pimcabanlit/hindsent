@@ -39,7 +39,9 @@ checks (`receipts.py`), and her log on the budget sheet, with its undo (`logbook
 run's plan and the owner's yes in `services/sheet_map.py`), her memory's notes, with Pinecone as the search over them
 (`notes.py`, with the one Pinecone module `infrastructure/memory.py` and the seed, sync and rebuild in
 `services/memory.py`), her dreaming, which merges repeated notes and flags clashing and old ones each night
-(`dreaming.py`, with the step and its undo in `services/dreaming.py`), her daily run (`services/wake.py`, which reads in
+(`dreaming.py`, with the step and its undo in `services/dreaming.py`), what she learns from the owner's
+corrections, with her question about each and what she learned applied to the next receipts (`corrections.py`, with the
+run's step and the owner's answer in `services/corrections.py`), her daily run (`services/wake.py`, which reads in
 forks of the rehearsal Sprite through `infrastructure/sprites.py`, reads the planner and looks ahead through
 `services/overnight.py`, set as the 7:00 Manila automation `fleur-daily`), and the 8 AM note (`domain/brief.py`, with
 her words in `fleur.py`, sent by `services/note.py` through `infrastructure/push.py` as the 8:00 automation
@@ -250,6 +252,8 @@ python -m hindsent.services.wake --settings F run   # on the main Sprite only: h
                                                    # (--by automation); start --from TIME sets where her reading of mail
                                                    # starts, before any mail is handled; status prints the cursor and last run.
                                                    # A "memory" key in F turns on her notes' seed and sync in the run
+python -m hindsent.services.corrections questions  # on the main Sprite only: her questions about the owner's corrections waiting;
+                                                   # answer ID [WHY] is the owner's answer, with or without a reason
 python -m hindsent.services.reach_out              # on the main Sprite only: reads the owner's sheets as typed and counts quiet
                                                    # days, booking her one nudge after three. The daily run calls the same step
 python -m hindsent.services.note send               # on the main Sprite only, as root (note.sh): today's note to each phone, once.

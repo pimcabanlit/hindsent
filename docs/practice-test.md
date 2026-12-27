@@ -474,6 +474,39 @@ not a test on unseen data; that is set B's job. It reads the whole year at once 
 cutoff, and nothing was logged to a sheet. July alone, run first, gave 32 of 32 logged and one wrong line (the rent),
 for $0.13.
 
+## A correction on set A
+
+The build plan's test for corrections (Phase 5, task 2): a planted correction makes the next similar receipt right.
+On set A, her first reading put none of the 12 rent payments on Rent: each is a bank transfer to the landlord by her
+name, CORA VENTURA, and nothing in the email ties it to Rent. The planted correction is the owner moving the first of
+them, in task 1 of her year, to Rent, which makes one note: "The owner puts payments to "CORA VENTURA" on the line
+"Rent"." The next 11 are in 11 later tasks (3, 5, 6, 8, 10, 12, 14, 16, 18, 20 and 22), with 162 other expenses.
+Counted by plain code against the key (`test_corrections_set_a.py` replays every reading below).
+
+| | Her first reading, no note | The note in her task, live | As built: plain code's line |
+|---|---|---|---|
+| Rent payments on Rent | 0 of 11 | 11 of 11 | 11 of 11 |
+| Other expenses on the key's line | 158 of 162 | 156 of 162 | 158 of 162, none changed |
+| Logged, missed, wrong amount, not spending logged | 173, 0, 0, 0 | the same | the same |
+| Cost of the 11 tasks | $0.59 | $0.57 | nothing more than with no note |
+
+First the note went to her task, with a paragraph added to her instruction for tasks with notes. Live on Dec 27, with
+Opus 5.6 on forks of the locked rehearsal Sprite, one at a time, each deleted after: every rent payment went to Rent,
+but in task 6 the two other bank transfers in the task, to the owner's mother (Family) and to savings (Emergency fund),
+were handed in with no line. A sentence telling her a note says nothing about other emails didn't change that, and the
+counts above are from the run with it; the run before it gave the same counts. Task 6 again, twice with the note and
+twice with none: with the note both transfers had no line each time (3 of 3), with none both kept theirs (2 of 2). So
+the note, not chance, took the lines off. The 15 tasks cost $0.72.
+
+So, as built, her task holds no note about a line, and is sent as it would be with none; plain code puts each
+expense whose shop is, word for word, one the owner moved on the owner's line, after she reads it
+(`corrections.on_lines`). Replayed on her first reading of the same 11 tasks, that gives the third column. In the
+daily run, the same is tested end to end with a fake Gmail and Sheets (`test_corrections.py`).
+
+What this doesn't show: the correction is one shop to one line, on set A, the set the code was written against; an
+amount the owner changed still goes to her task as a note, and that has not been run live; and a shop she names
+differently from one receipt to the next isn't matched, so its line isn't applied.
+
 ## Her map of three layouts
 
 Pim asked on Dec 27 that she read any tracker's layout, not one template (build plan, Phase 4, task 7). Three invented

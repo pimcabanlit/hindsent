@@ -164,8 +164,10 @@ backend/
       checkins.py   which questions to ask and when, and the quiet-days count: three whole days in Manila with no
                     sheet change and no answer give one nudge a quiet stretch
       schedule.py   her own follow-ups: the two questions, the rules for their day, an entry's key, and the cap
-      notes.py      her memory's notes as fixed fields: four kinds, where each may come from, the one way to make
+      notes.py      her memory's notes as fixed fields: five kinds, where each may come from, the one way to make
                     one, and the sentence each is searched by
+      corrections.py  the owner's changes she learns from: a row of hers with another line or amount, a budget line
+                    with another monthly amount, added or gone, and the notes each becomes
       dreaming.py   tidying her notes: plain code's exact repeats, what she is shown, the check of her findings, what
                     each changes, and the limit
       proposal.py   a proposed change to the plan's lines, its check and its fingerprint
@@ -245,7 +247,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -264,10 +266,13 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   the places of its cells as JSON (never what they hold), a hash of the tab's layout, the fingerprint the owner says
   yes to, how many lines, and its state (waiting, confirmed, replaced or declined); SQLite lets one wait and one be
   confirmed at a time. Her memory added `memory_records`: which notes the index holds, and the hash of each as it
-  was sent, with no text, so a sync cut short is finished by the next. Dreaming added `dreams`, each night's dream and
-  the last new note it looked at, where the next one starts, and `note_marks`, each change a dream made to a note (merged
-  into another, clashing with another, looking old, or retired) with the note's state before, IDs only, so a dream can
-  be undone. `public` opens `practice.db`
+  was sent, with no text, so a sync cut short is finished by the next. The owner's corrections added `corrections`:
+  each change she learns from, a row of hers by its expense and a hash of the row as the owner left it (so it is
+  recorded once), or a budget line, with the shop or line for her question to quote, what changed (a word from a fixed
+  list) and her question's ID; and `plan_seen`, each line of the plan with its monthly amount as the last run read it,
+  and by which map. Dreaming added `dreams`, each night's dream and the last new note it looked at, where the next one
+  starts, and `note_marks`, each change a dream made to a note (merged into another, clashing with another, looking
+  old, or retired) with the note's state before, IDs only, so a dream can be undone. `public` opens `practice.db`
   read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
@@ -316,6 +321,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   | `planner_entry` | `owner` | `planner` | The entry's title; its first and last day, and its price as typed |
   | `shop_line` | `owner` | `correction`, `answer` | A shop as she logged it; the line the owner put it on, the line before, and the owner's reason |
   | `shop_amount` | `owner` | `correction` | A shop; the amount she logged, the owner's amount, the currency and the reason |
+  | `line_amount` | `owner` | `correction` | A budget line; its monthly amount before and after (none for a line added or gone) and the reason |
   | `month_end` | `fleur` | `outcome` | A budget line; the month, what was planned and what was spent, as plain code counted them |
 
   "Things she finds" are counted outcomes: plain code's counts, never her own words. A note whose text holds a code,
@@ -449,14 +455,17 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    tab as shown and as typed. With no map confirmed, or one the layout no longer fits, she maps the sheet on a fork of
    its own, within the run's spend, unless a map already waits for the sheet as it is; the map waits for the owner's
    yes, and a map that fails or is refused changes nothing and ends the run as `couldnt_finish` after the rest of it.
-   With no lines it changes nothing more.
+   With no lines it changes nothing more. Then it reads her whole tab and looks for the owner's corrections since the
+   last run (Corrections, below), so the day's receipts are read with what they teach.
 3. It reads mail since the cursor in `cursors`, less an hour when the run last moved it, for mail Gmail files late. A
    message already in `mail_seen` is skipped, so the hour's overlap is never logged twice.
 4. Plain code holds back codes, full numbers and receipts sent again (by the hash of their words in `mail_seen`, over
    the last 40 days). She reads the rest, 20 to a task, each task in a new fork of the rehearsal Sprite's checkpoint,
    deleted after even when the task fails (`infrastructure/sprites.py`). Each fork's name is noted in `forks`, beside
    `owner.db`, until it is gone, and a fork a killed run left is deleted before the next is made. The fork is told the
-   task's limits on time and spend after its own `model.env`, so that file can't raise them. Plain code checks each reading (Where the AI
+   task's limits on time and spend after its own `model.env`, so that file can't raise them. Each task also gets the
+   owner's notes about amounts at its receipts' shops, and plain code puts a shop the owner moved on the owner's line
+   (Corrections, below). Plain code checks each reading (Where the AI
    thinks). A task that fails stops the reading: only the receipts before the first one she couldn't read go on, and
    the rest wait for the next run.
 5. Before writing, it saves the range in `log_writes` as `planned`, with a hash of each row. It appends with raw text,
@@ -539,6 +548,44 @@ the agreed quiet days with no sheet change and no answer, she adds one nudge, a 
 nothing. One quiet stretch gets one; a change or an answer drops a nudge still waiting and starts the count again.
 Nothing else is sent unasked.
 
+### Corrections
+
+What the owner changes is how she learns (build plan, Phase 5, task 2; `domain/corrections.py`,
+`services/corrections.py`). In the daily run, inside the lock, after the plan is read and before any mail:
+
+1. **A row of hers.** Each row she wrote has its hash in `log_writes`. A row whose cells hash otherwise was changed by
+   the owner, and is compared with her expense in `expenses`. Another line, if it is one of the plan's in any case of
+   letters, becomes a `shop_line` note; another amount in the same currency, a `shop_amount` note, even with the pesos
+   left as they were. Both notes are keyed by the expense, so a second change to the row updates them. A row emptied,
+   holding another receipt or another currency, with a line the plan doesn't have, or changed only in its day, shop
+   or words teaches nothing she could apply and is counted. Each change is recorded once in `corrections`, by its
+   expense and the hash of the row as the owner left it, 50 a run.
+2. **A budget line.** Each line's monthly amount is compared with `plan_seen`, the plan as the last run read it by the
+   same map. A changed amount, a new line or a line gone becomes a `line_amount` note. Only a plan read whole counts:
+   one with a problem, read by another map or with two lines of one name changes nothing, and more than 10 changes
+   at once is a new plan, kept as the new start with no note. Changes she applies herself, once approvals exist, will
+   be left out by `changes`.
+3. **Notes at once, then why.** The notes are made without a reason, so the next receipt has them. Each
+   correction gets one question, a check-in of kind `ask_why_row` or `ask_why_line` about it, which the 8 AM note
+   counts and its page shows with the shop or line quoted; at most three wait, and one a shop or line. The owner's
+   answer (`corrections answer`, and the website with Phase 6) adds the reason to the same notes and clears the
+   question; a reason with a code, a password or a long number is refused and changes nothing.
+4. **Read back.** A line is plain code's: after she reads a task, each expense whose shop is, word for word, the shop
+   of a kept `shop_line` note goes on that note's line, the newest note first, if the plan still has it
+   (`corrections.on_lines`), and plain code checks the reading against the email as always. Her task holds no note
+   about a line: on set A, a note about the landlord in her task put every rent payment on Rent but also took the line
+   off two other bank transfers in the same task, each time (`practice-test.md`, A correction on set A). An amount
+   needs reading, so for each receipt plain code gives her the kept `shop_amount` notes whose shop has every one of
+   its words in that email, the newest first, three at most, as quoted sentences (`receipts.Remembered`). She follows
+   one only when its shop is the one the email says was paid, and a note never logs an amount or a shop the email
+   doesn't hold. Both matches are exact because the shop she logged was copied from an email like it, so they need no
+   call to the index; her memory's search is for the planner, where a match has to be loose. A task with no amount
+   notes gets the same instruction and opening as before her memory, word for word. Amount notes in her task have not
+   been run live yet.
+
+No step reads a note from an email: a note's shop is the one she logged, and its line, amount and reason are the
+owner's. The diary gets counts and IDs.
+
 ### Approve, apply, undo
 
 1. The owner reviews a proposal on the website or in the side panel, and approves it.
@@ -585,6 +632,7 @@ values, changed only in a PR that says so.
 | Calls to Pinecone in one job | 200 |
 | One write to her tab (`mail.py`) | 200 rows, of 8 cells, 200 characters at most in a cell. It starts only with two calls left, to read it back. Her tab: 20,000 rows, read whole or not at all |
 | Notes in memory | 2,000. A dream retires her own old lessons past 1,800, never the owner's notes |
+| The owner's corrections (`corrections.py`) | 50 rows noted in a run, the rest the next run; 10 budget line changes at once, more is a new plan with no note; 3 of her questions about corrections waiting, and one a shop or line; 3 notes given with one receipt; a reason of 100 characters |
 | A dream (`dreaming.py`) | One task a night, of at most 80 notes (40 new, 5 beside each, 10 that may be old) and $0.50, within the day's $5. Groups of at most 10 notes, 40 repeats and 40 clashes an answer |
 | Her own follow-ups (`schedule.py`) | 1 a day (Pim, Dec 27): one booked in a day, one due on a day and one run in a day, each at the daily run on its day. A `before` question before the entry's first day, an `after` one within 14 days after its last; one of each for an entry, ever |
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days, once a quiet stretch |

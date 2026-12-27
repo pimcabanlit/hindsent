@@ -11,7 +11,7 @@ from decimal import Decimal
 
 from . import ask as asking
 from . import brief as brief_
-from . import schedule
+from . import corrections, schedule
 from .afford import Counted
 from .planner import Event
 from .standing import Standing
@@ -150,6 +150,19 @@ def follow_up(kind: str, entry: Event) -> Said:
         return Said(f"This was on {when}. What did it cost you, cash included? I only see what reaches your email.",
                     entry.title)  # fmt: skip
     raise ValueError("not a follow-up's kind")
+
+
+def why_changed(kind: str, shop_or_line: str | None, paid_on: date | None) -> Said:
+    """Her question about one of the owner's corrections (corrections.py): what they changed, and why. The shop or the
+    line is quoted beside it, never inside it."""
+    if kind == corrections.ASK_ROW:
+        on = f" on {day(paid_on)}" if paid_on is not None else ""
+        return Said(f"You changed a payment I logged{on}. What made it different? I'll keep your reason with what "
+                    "I learned from it.", shop_or_line)  # fmt: skip
+    if kind == corrections.ASK_LINE:
+        return Said("You changed this budget line. What made you change it? I'll keep your reason with what I "
+                    "learned from it.", shop_or_line)  # fmt: skip
+    raise ValueError("not a correction's question")
 
 
 def _typed(price) -> str:
@@ -308,6 +321,8 @@ def brief(b: "brief_.Brief") -> list[Said]:
         ):
             entry = Event("", "", a.first, a.last, a.title, None, (), None)
             out.append(follow_up(a.kind, entry))
+        elif a.kind in (corrections.ASK_ROW, corrections.ASK_LINE):
+            out.append(why_changed(a.kind, a.title, a.first))
         else:
             out.append(
                 Said("One of my questions is waiting, but I can't show it until I can read your planner.")

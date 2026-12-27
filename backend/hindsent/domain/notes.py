@@ -12,6 +12,7 @@ Where a note may come from is fixed by its kind (`KINDS`), and no kind comes fro
     planner_entry  owner   planner               an entry of the owner's planner: what, on which days, and its price
     shop_line      owner   correction, answer    the owner put a shop's payments on a line, and perhaps said why
     shop_amount    owner   correction            the owner changed the amount she logged for a payment to a shop
+    line_amount    owner   correction            the owner changed what a budget line gets a month, added or removed one
     month_end      fleur   outcome               how a month ended on a line, as plain code counted it
 
 The owner's notes (`owner`) and her own lessons (`fleur`) are kept apart, in two namespaces of the index. "Things she
@@ -97,6 +98,15 @@ class ShopAmount(Fields):
     why: Why = ""
 
 
+class LineAmount(Fields):
+    """Subject: the budget line, as the plan names it. Monthly amounts in centavos of pesos, as plain code read them:
+    `was` None for a line the owner added, `now` None for one they removed."""
+
+    was: Centavos | None
+    now: Centavos | None
+    why: Why = ""
+
+
 class MonthEnd(Fields):
     """Subject: the budget line. Amounts in centavos of pesos, as plain code counted them."""
 
@@ -123,6 +133,7 @@ KINDS: Mapping[str, Kind] = {
         Kind("planner_entry", "owner", ("planner",), PlannerEntry),
         Kind("shop_line", "owner", ("correction", "answer"), ShopLine),
         Kind("shop_amount", "owner", ("correction",), ShopAmount),
+        Kind("line_amount", "owner", ("correction",), LineAmount),
         Kind("month_end", "fleur", ("outcome",), MonthEnd),
     )
 }
@@ -313,6 +324,16 @@ def text_of(note: Note) -> str:
                 f"The owner changed a payment to {subject} that was logged as {_pesos(f.was, f.currency)} "
                 f"to {_pesos(f.now, f.currency)}{_why(f.why)}"
             )
+        case LineAmount():
+            if f.was is None and f.now is not None:
+                said = f"The owner added the budget line {subject}, with {_pesos(f.now)} a month"
+            elif f.now is None and f.was is not None:
+                said = f"The owner removed the budget line {subject}, which had {_pesos(f.was)} a month"
+            elif f.was is not None and f.now is not None:
+                said = f"The owner changed the budget line {subject} from {_pesos(f.was)} a month to {_pesos(f.now)}"
+            else:
+                raise NotANote("a line_amount note with no amount")
+            said += _why(f.why)
         case MonthEnd():
             year, month = map(int, f.month.split("-"))
             said = (

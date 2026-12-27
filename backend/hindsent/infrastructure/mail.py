@@ -26,9 +26,7 @@ from typing import Any
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from hindsent.domain.mailbox import Message
-
-from .mail_shape import MailCopy, as_email, invented, read
+from .mail_shape import MailCopy, invented, read
 
 AT = re.compile(r"@([\w-]+(?:\.[\w-]+)*)?")  # each @, and the domain written after it, if any
 
@@ -241,20 +239,6 @@ class MailReader:
 
 
 class DemoLoader(MailReader):
-    def insert(self, message: Message) -> str:
-        """Adds one invented message with its own date, without sending anything. Returns Gmail's ID for it."""
-        people = [message.sender, *message.to]
-        if not all(invented(p.address) for p in people):
-            raise ValueError("only invented people at reserved addresses go into the demo mailbox")
-        data = self._call(
-            "GMAIL_INSERT_MESSAGE",
-            {"raw": as_email(message), "internalDateSource": "dateHeader"},
-            repeatable=False,  # a second try could add it twice
-        )
-        if not isinstance(data.get("id"), str):
-            raise Unavailable("the message was added, but its ID didn't come back")
-        return data["id"]
-
     def insert_raw(self, raw: bytes) -> str:
         """Adds one invented email exactly as written, with its own date, without sending anything. Returns Gmail's
         ID for it. It needs a sender, a recipient and a date. It may hold text and the parts that group it, never an

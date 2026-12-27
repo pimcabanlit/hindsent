@@ -98,7 +98,7 @@ three invented emails in the demo account, without asking Pim first. That call n
 |---|---|
 | Reading receipts | `GMAIL_FETCH_EMAILS`, `GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID`, `GMAIL_GET_PROFILE` |
 | Checking that the connection works, in the lock test | `GMAIL_LIST_LABELS`. The mail module no longer calls it |
-| Loading invented receipts into the demo account | `GMAIL_INSERT_MESSAGE`, on the demo account only. It adds an email and can't change or remove one. Without a label call, new demo mail sits in All Mail, outside the inbox |
+| Loading invented receipts into the demo account | `GMAIL_INSERT_MESSAGE`, on the demo account only. It adds an email and can't change or remove one, so an added email stays until someone deletes it in Gmail; its ID is kept in `loaded.json`. Fly doesn't know which mailbox this is: our code refuses any mailbox but the one in the settings, and any address that isn't invented. Without a label call, new demo mail sits in All Mail, outside the inbox |
 
 Fly can't tell an invented address from a real one, so the loader does, before anything is sent to Fly:
 `DemoLoader.insert_raw` refuses an email unless every @ in it is followed by `example.com`, `example.org`,

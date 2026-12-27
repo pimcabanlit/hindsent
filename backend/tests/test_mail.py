@@ -8,7 +8,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 
-from hindsent.domain.mailbox import Attachment, Message, Person
+from hindsent.domain.mailbox import Attachment, Person
 from hindsent.infrastructure import mail, mail_shape
 from hindsent.infrastructure.mail import DemoLoader, MailReader, MailSettings
 from hindsent.infrastructure.mail_shape import MailCopy
@@ -331,10 +331,17 @@ class Calls(Case):
 
     def test_a_refusal_after_silence_is_not_a_no(self):
         """The first try may have been carried out."""
-        client = self.client(DemoLoader)
+        client = self.client()
         self.gmail.next = [TimeoutError(), FLY_REFUSES]
         with self.assertRaisesRegex(mail.Unavailable, "may or may not"):
+            client.copy()
+
+    def test_an_insert_that_may_have_worked_is_not_repeated(self):
+        client = self.client(DemoLoader)
+        self.gmail.next = [TimeoutError()]
+        with self.assertRaisesRegex(mail.Unavailable, "may or may not"):
             client.insert_raw(email(1).as_bytes())
+        self.assertEqual(self.gmail.actions().count("GMAIL_INSERT_MESSAGE"), 1)
 
     def test_missing_settings_do_not_print_the_others(self):
         with self.assertRaises(ValueError) as caught:
@@ -395,7 +402,7 @@ class Allowed(Case):
             return {n for n, _ in inspect.getmembers(kind, callable) if not n.startswith("_")}
 
         self.assertEqual(can(MailReader), {"copy"})
-        self.assertEqual(can(DemoLoader), {"copy", "insert", "insert_raw"})
+        self.assertEqual(can(DemoLoader), {"copy", "insert_raw"})
         self.assertFalse(hasattr(mail, "MailApplier"))
         used = set(__import__("re").findall(r"GMAIL_[A-Z_]+", inspect.getsource(mail)))
         self.assertEqual(
@@ -424,43 +431,6 @@ class Allowed(Case):
 
 
 class Loading(Case):
-    def message(self, **change):
-        return Message.model_validate(
-            {
-                "id": "m_1", "thread_id": "t_1", "direction": "received", "received_at": "2026-03-01T17:00:00+08:00",
-                "from": {"name": "Señor, Kalapati", "address": "hello@kalapati.example"},
-                "to": [{"name": "", "address": "mika.reyes@example.com"}],
-                "subject": "₱500 off", "text": "Hello po", "category": "promotions",
-                "headers": {"precedence": "bulk"}, "in_reply_to": "",
-                "attachments": [{"name": "resibo.pdf", "type": "application/pdf"}],
-            }
-            | change
-        )  # fmt: skip
-
-    def test_what_goes_in_comes_out(self):
-        client = self.client(DemoLoader)
-        sent = self.message()
-        number = client.insert(sent)
-        (got,) = client.copy().messages
-        # Gmail gives a message no category unless a label is set, and Fleur can't set one
-        self.assertEqual(
-            got.message, sent.model_copy(update={"id": number, "thread_id": number, "category": ""})
-        )
-
-    def test_real_addresses_never_go_in(self):
-        client = self.client(DemoLoader)
-        for address in ("a@shop.com", "a@example.com.ph", "a@notexample.com", "a"):
-            with self.assertRaises(ValueError):
-                client.insert(self.message(to=[{"name": "", "address": address}]))
-        self.assertNotIn("GMAIL_INSERT_MESSAGE", self.gmail.actions())
-
-    def test_an_insert_that_may_have_worked_is_not_repeated(self):
-        client = self.client(DemoLoader)
-        self.gmail.next = [TimeoutError()]
-        with self.assertRaisesRegex(mail.Unavailable, "may or may not"):
-            client.insert(self.message())
-        self.assertEqual(self.gmail.actions().count("GMAIL_INSERT_MESSAGE"), 1)
-
     def test_a_raw_email_goes_in_as_written(self):
         client = self.client(DemoLoader)
         sent = email(3, text=None, html="<p>Total <b>₱1,560.00</b></p>", Reply_To="help@kalapati.example")

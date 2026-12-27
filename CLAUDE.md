@@ -94,7 +94,8 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
 - **No money moves, and nothing is sent or deleted forever (S19).** She has no tool that pays, transfers, cancels or
   sends email. Each connector's *allowed* list holds only the calls we use: Gmail reads, and never changes an email (Pim,
   Dec 27; the demo account can also be given invented mail), Sheets reads and writes to her own rows, Pinecone her one
-  index, which Fly won't let anyone delete. Every write has a recorded way back.
+  index, which Fly won't let anyone delete. Every write has a recorded way back, apart from invented demo mail, which
+  her code can add and not remove (its IDs are kept in `loaded.json`).
 - **Only the approved change is applied.** It is fingerprinted at approval, and any change cancels it. What she does
   without asking is log an expense to her own tab (with an undo), ask a question and keep a note.
 - **The Chrome add-on is only a window.** It asks for the side panel, notifications, alarms, its own storage and Fleur's

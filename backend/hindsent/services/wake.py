@@ -89,7 +89,16 @@ from hindsent.infrastructure.mail import (
 from hindsent.infrastructure.memory import Memory, MemoryFault, MemorySettings
 from hindsent.infrastructure.memory import sprite_gateway as memory_gateway
 from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
-from hindsent.services import corrections, dreaming, followups, logbook, overnight, reach_out, sheet_map
+from hindsent.services import (
+    corrections,
+    dreaming,
+    followups,
+    logbook,
+    overnight,
+    reach_out,
+    sheet_map,
+    site_copy,
+)
 from hindsent.services import memory as remember
 from hindsent.services.logbook import Busy, Stuck
 
@@ -555,6 +564,14 @@ def _run(
     ran.ids += reached.ids
     if reached.outcome != "done":
         ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "sheets"
+
+    # 8a. This month's standing for her site, counted from her tab after today's logging and the plan read above
+    # (services/site_copy.py). Her tab out of reach is counted and changes nothing, and the run goes on
+    counts["step_site_copy"] = 1
+    try:
+        counts.update(site_copy.step(engine, writer.tab, plan, clock(), ran.job_id))
+    finally:
+        counts["sheet_calls"] = writer.calls
 
     # 9. The look-ahead: one task on a fork, within the day's spend, then her follow-ups booked under the cap
     booked = _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker)

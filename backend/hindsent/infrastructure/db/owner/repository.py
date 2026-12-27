@@ -31,6 +31,7 @@ from .tables import (
     SHORT,
     SUBSCRIPTIONS_MAX,
     BriefRow,
+    BudgetLineRow,
     CheckinRow,
     CorrectionRow,
     CursorRow,
@@ -42,6 +43,7 @@ from .tables import (
     MailSeenRow,
     MemoryChoiceRow,
     MemoryRecordRow,
+    MonthStandingRow,
     NoteMarkRow,
     NoteRow,
     PlanSeenRow,
@@ -1626,3 +1628,76 @@ class MemoryPage:
 
 def _choice() -> str:
     return f"mc_{uuid.uuid4().hex[:12]}"
+
+
+# Her site's copy of the month (services/site_copy.py writes it, services/owner.py reads it; build plan Phase 6, task 1)
+
+
+@dataclass(frozen=True)
+class KeptLine:
+    name: str
+    budget: int  # centavos a month
+    spent: int  # centavos this month
+
+
+@dataclass(frozen=True)
+class KeptMonth:
+    """A month's standing as the last run counted it: amounts in centavos, its lines in the plan's order."""
+
+    month: date  # its first day
+    counted_at: datetime
+    job_id: str | None
+    verdict: str  # in_budget, over or unsure
+    pay: int | None
+    no_line: int
+    problems: int
+    lines: tuple[KeptLine, ...]
+
+
+class Standings:
+    """Each month's standing as the last run in it counted it from the sheet, for her site to show."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def keep(self, month: KeptMonth) -> None:
+        """This month's count in place of the one before it, all at once. An unsure month keeps no line."""
+        if month.counted_at.tzinfo is None:
+            raise ValueError("a time without a time zone")
+        lines = () if month.verdict == "unsure" else month.lines
+        with self.engine.begin() as db:
+            db.execute(BudgetLineRow.__table__.delete().where(BudgetLineRow.month == month.month))
+            db.execute(MonthStandingRow.__table__.delete().where(MonthStandingRow.month == month.month))
+            db.execute(insert(MonthStandingRow).values(
+                month=month.month, job_id=month.job_id, counted_at=month.counted_at, verdict=month.verdict,
+                pay=month.pay, no_line=month.no_line, problems=month.problems, lines=len(lines),
+            ))  # fmt: skip
+            if lines:
+                db.execute(insert(BudgetLineRow), [
+                    {"month": month.month, "position": n, "line": x.name, "budget": x.budget, "spent": x.spent}
+                    for n, x in enumerate(lines, 1)
+                ])  # fmt: skip
+
+    def get(self, month: date) -> KeptMonth | None:
+        with self.engine.connect() as db:
+            row = db.execute(
+                select(MonthStandingRow.__table__).where(MonthStandingRow.month == month)
+            ).first()
+            if row is None:
+                return None
+            lines = db.execute(
+                select(BudgetLineRow.line, BudgetLineRow.budget, BudgetLineRow.spent)
+                .where(BudgetLineRow.month == month)
+                .order_by(BudgetLineRow.position)
+            ).all()
+        return KeptMonth(row.month, row.counted_at, row.job_id, row.verdict, row.pay, row.no_line, row.problems,
+                         tuple(KeptLine(*x) for x in lines))  # fmt: skip
+
+    def months(self, most: int = 24) -> list[date]:
+        """The months counted, the latest first."""
+        with self.engine.connect() as db:
+            return list(
+                db.execute(
+                    select(MonthStandingRow.month).order_by(MonthStandingRow.month.desc()).limit(most)
+                ).scalars()
+            )

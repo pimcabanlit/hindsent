@@ -16,7 +16,7 @@ from sqlalchemy import select
 from hindsent.domain.receipts import Read, Readings
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, MailSeen, Schedule
+from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, MailSeen, Schedule, Standings
 from hindsent.infrastructure.db.owner.tables import MailSeenRow
 from hindsent.infrastructure.mail import LogWriter, MailReader, MailSettings, SheetSettings
 from hindsent.infrastructure.sprites import SpriteError, Unsure
@@ -161,6 +161,30 @@ class TheDailyRun(Case):
         self.assertEqual([(d.event, d.outcome) for d in lines], [("task", "done"), ("wake_up", "done")])
         self.assertEqual((lines[0].tokens_in, lines[0].tokens_out, lines[0].cost), (1_000, 200, 55_000))
         self.assertEqual(lines[1].job_id, ran.job_id)
+
+    def test_the_month_is_counted_for_her_site_after_she_logs(self):
+        self.start()
+        self.gmail.add(receipt(START + timedelta(hours=10)))
+        ran = self.run_once()
+        self.assertEqual((ran.counts["standing_kept"], ran.counts["standing_problems"]), (1, 0))
+        kept = Standings(self.engine).get(date(2026, 12, 1))  # Dec 28 in Manila
+        self.assertEqual(
+            (kept.verdict, kept.pay, kept.no_line, kept.job_id), ("in_budget", 3_000_000, 0, ran.job_id)
+        )
+        spent = {x.name: (x.budget, x.spent) for x in kept.lines}
+        self.assertEqual(spent["Eating out"][1], 18_500)  # the receipt she logged this morning
+        self.assertEqual(spent["Groceries"], (600_000, 0))
+
+    def test_her_tab_out_of_reach_for_her_site_changes_nothing_and_the_run_goes_on(self):
+        self.start()
+        step = wake.site_copy.step
+        wake.site_copy.step = lambda *_: {"standing_unread": 1}
+        try:
+            ran = self.run_once()
+        finally:
+            wake.site_copy.step = step
+        self.assertEqual((ran.outcome, ran.counts["standing_unread"]), ("nothing_to_do", 1))
+        self.assertIsNone(Standings(self.engine).get(date(2026, 12, 1)))
 
     def test_running_it_twice_logs_nothing_more(self):
         self.start()

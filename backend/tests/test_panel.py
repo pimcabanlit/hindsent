@@ -101,7 +101,7 @@ class Panel(unittest.TestCase):
 
     def test_its_links_open_her_pages_in_a_tab(self):
         links = [attrs for tag, attrs in parts(self.client.get("/panel").text) if tag == "a"]
-        self.assertEqual([a["href"] for a in links], [route for route, _ in owner.PANEL_LINKS])
+        self.assertEqual([a["href"] for a in links], [route for route, _ in owner.PAGES[1:]])
         for a in links:
             self.assertEqual((a["target"], a["rel"]), ("_blank", "noopener"))
             # each page it links to is served here, and refuses a frame, so a yes is given in the tab

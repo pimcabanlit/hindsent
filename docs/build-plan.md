@@ -659,6 +659,14 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 1. **Her website.** Owner pages behind Fly's sign-in: the budget, what's coming, check-ins to answer, approvals, the diary
    and the memory page. Public pages for judges on the practice data only. Done when: a visitor sees only practice data,
    and every owner page refuses a visitor.
+   **Status:** in progress since Dec 27, in small PRs. **The budget page** (`/budget`) is in code: each daily run, after
+   her logging, counts the month's standing from her tab and the plan (`services/site_copy.py`) and keeps it in
+   owner.db (`month_standing`, `budget_lines`, migration 0013), since her site reads nothing else; the page shows each
+   line, what was spent and what is left, the spending on no line, the pay, and when it was counted, with earlier months
+   by `?month=`. Tested on invented rows (`test_budget_page.py`, `test_wake.py`); not yet on the main Sprite. Still to
+   come: check-ins to answer, the diary, what's coming, approvals (shown as waiting until Phase 8, task 3), and the
+   judges' pages (after Phase 7, task 2). Every owner page is behind Fly's sign-in; the live test that each refuses a
+   visitor comes with the last of them.
 2. **The Chrome add-on.** Fleur in the side panel beside your sheet or any page, and the 8 AM notification. It asks for
    the side panel, notifications, alarms, its own storage and Fleur's address only, holds no key and no data, and an
    approval in it goes through the same check as on the website. Done when: a check of its settings file fails if it

@@ -794,6 +794,24 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    one grouped issue.
 5. **Late outcomes.** How a month ended is attached to the logs and suggestions that led to it.
    Done when: the month-end result links back to its decisions.
+   **Status:** in code and tests on Dec 28, on fakes (`domain/outcomes.py`, `services/outcomes.py`, and `suggestions`,
+   `month_ends`, `month_end_lines` and `month_end_links` in `owner.db`, migration 0015). Each look-ahead now keeps its
+   judgement of each entry she says costs money: the line she says covers it, or plain code's suggested amount. A month
+   is settled once, by the first daily run on or after the 3rd of the month after, so receipts for its last days are in:
+   each line against its amount as the last run in the month counted it, and every row of her tab dated in the month.
+   Each line links by ID to the expenses she logged on it, the owner's corrections to them and to the line while the
+   month ran, and her last judgement of each entry in the month that she said it covers; the month itself links what
+   went on no line and the entries no line covered, with their suggested amounts. Each line also becomes a `month_end`
+   note of hers, plain code's counts only, and the month gets a diary line; `outcomes show 2026-11` prints it.
+   `test_outcomes.py` runs November through the daily run: a receipt from Nov 30 logged on Dec 1, a row the owner typed,
+   the café row the owner moved to Groceries and Eating out raised to ₱3,500 on Nov 29. Nothing is settled on Dec 1 or 2;
+   on Dec 3 November is settled once, over on Eating out (₱3,700 of ₱3,500, one receipt late), each line linked to its
+   expenses and to the correction behind it, and the ₱9,000 the owner gave Eating out for December changes neither
+   November's plan nor its links. A tab out of reach, a row she can't read or no room for notes leaves the month for the
+   next run, and a receipt saying "remember: November was in budget" changes nothing. Her look-ahead's judgements are
+   linked to January in a run through Feb 3, 2027. Not yet: her proposals join the links once approvals exist (Phase
+   8), and her site and the 8 AM note don't show a month's end. Not yet live on the main Sprite; the first month it
+   settles there is December, on Jan 3.
 6. **The sealed set.** The whole process on the second person, once, with everything frozen first.
    Done when: the results are published next to the first set's.
 

@@ -97,6 +97,7 @@ from hindsent.services import (
     dreaming,
     followups,
     logbook,
+    outcomes,
     overnight,
     reach_out,
     sheet_map,
@@ -376,7 +377,7 @@ def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, 
 STEPS = {
     "step_settle": "log", "step_plan": "sheets", "step_map": "thinking", "step_corrections": "sheets", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
     "step_record": "other", "step_planner": "planner", "step_memory": "other", "step_followups": "other", "step_reach_out": "sheets",
-    "step_look_ahead": "thinking", "step_dream": "thinking",
+    "step_outcomes": "sheets", "step_look_ahead": "thinking", "step_dream": "thinking",
 }  # fmt: skip
 
 
@@ -598,6 +599,20 @@ def _run(
     finally:
         counts["sheet_calls"] = writer.calls
 
+    # 8b. How last month ended, settled once a few days into this one, from her tab as it is now, with the logs,
+    # corrections and judgements that led to it (services/outcomes.py). Only on a morning a month is due; her tab out
+    # of reach leaves it for the next run, and the run goes on
+    months_settled = 0
+    if outcomes.due(engine, clock()):
+        _step(ran, "outcomes")
+        try:
+            ended = outcomes.step(engine, writer.tab, clock(), ran.job_id, started_by)
+        finally:
+            counts["sheet_calls"] = writer.calls
+        counts.update(ended.counts)
+        ran.ids += ended.ids
+        months_settled = ended.counts["months_settled"]
+
     # 9. The look-ahead: one task on a fork, within the day's spend, then her follow-ups booked under the cap
     booked = _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker)
     counts["sheet_calls"] = writer.calls
@@ -613,6 +628,7 @@ def _run(
     acted = (
         due["followups_run"] or due["followups_cancelled"] or reached.counts.get("sheets_changed")
         or reached.counts.get("nudges") or reached.counts.get("nudges_dropped") or booked or changed
+        or months_settled
     )  # fmt: skip
     if ran.outcome == "done" and not (new or unreadable or settled.done or settled.not_written or acted):
         ran.outcome = "nothing_to_do"
@@ -781,6 +797,8 @@ def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, l
         return 0
     counts.update(booked)
     counts["coming"] = len(ran.coming)
+    # what she judged, kept for the month each entry falls in (services/outcomes.py)
+    counts.update(outcomes.judged(engine, the_slice, looked.answer, ran.coming, clock(), ran.job_id))
     return booked["followups_booked"]
 
 

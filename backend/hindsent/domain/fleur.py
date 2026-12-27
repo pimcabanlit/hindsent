@@ -518,6 +518,7 @@ DIARY_EVENTS = {
     "wake_up": "My daily run",
     "task": "A task on a fork",
     "dream": "Dreaming",
+    "month_end": "How a month ended",
     "memory": "My memory's sync",
     "note": "The 8 AM note",
     "checkin": "A question for you",
@@ -536,6 +537,10 @@ DIARY_OUTCOMES = {
     "asked": "asked",
     "answered": "answered",
     "dropped": "dropped",
+    # how a month ended (services/outcomes.py)
+    "in_budget": "in budget",
+    "over": "over budget",
+    "unsure": "unsure",
 }
 # A call's own words where they differ: a call that was refused had started
 DIARY_CALL_OUTCOMES = {"refused": "refused"}
@@ -551,6 +556,7 @@ DIARY_SAYS = (
     ("followups_booked", "follow-up booked", "follow-ups booked"),
     ("nudges", "nudge", "nudges"),
     ("dream_changed", "note changed while dreaming", "notes changed while dreaming"),
+    ("months_settled", "month settled", "months settled"),
     ("pushed", "note sent to a phone", "notes sent to phones"),
 )
 
@@ -562,6 +568,7 @@ DIARY_STEPS = {
     "log": "Logging expenses", "record": "Noting what I read", "planner": "Reading your planner",
     "memory": "Syncing my memory", "followups": "My follow-ups", "reach_out": "Counting quiet days",
     "site_copy": "Counting the month for my site", "look_ahead": "Looking ahead", "dream": "Dreaming",
+    "outcomes": "Settling how last month ended",
 }  # fmt: skip
 DIARY_FOLLOW = "Follow this run step by step"
 DIARY_RUN_TITLE = "One run, step by step"
@@ -610,6 +617,10 @@ def diary_summary(event: str, counts: dict[str, int]) -> str:
     """The counts worth a sentence, in figures; a task names what it read."""
     if event in ("step", "tool_call", "model_call", "checkin"):
         return _trace_summary(event, counts)
+    if event == "month_end":
+        parts = [_many(counts.get("lines", 0), "line"), f"{counts.get('over', 0)} over",
+                 _many(counts.get("rows", 0), "row"), f"{counts.get('late', 0)} logged after the month ended"]  # fmt: skip
+        return ", ".join(parts) + "."
     if event == "task":
         for kind, one in DIARY_TASKS.items():
             if kind in counts:

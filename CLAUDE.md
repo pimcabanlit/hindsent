@@ -55,7 +55,9 @@ panel and her 8 AM note as a notification, and only ever reads, and her question
 scan of the diary), and what's coming (`/coming`), her last
 look-ahead kept for her site by `services/site_copy.py`, and the practice test's runner, which drives her real daily run
 day by day on a practice set with a simulated owner and counts her mistakes with plain code (`practice/fleur/run.py`,
-with `world.py`, `her.py`, `simulated.py` and `score.py`), are new, written for Fleur.
+with `world.py`, `her.py`, `simulated.py` and `score.py`), and how each month ended, settled by her daily run on the
+3rd of the next with the logs, corrections and look-ahead judgements that led to it, and her `month_end` notes
+(`outcomes.py`, with the step in `services/outcomes.py`), are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -300,6 +302,9 @@ python -m hindsent.services.dreaming --settings F run  # on the main Sprite only
 python -m hindsent.services.sheet_map show          # on the main Sprite only: the map waiting for the owner's yes and the plan read by it
                                                    # (--confirmed for the one in use); map maps the sheet now in a fork;
                                                    # confirm MAP_ID FINGERPRINT is the owner's yes, decline MAP_ID their no
+python -m hindsent.services.outcomes show 2026-11  # on the main Sprite only: how a month ended, as the daily run settled it on the
+                                                   # 3rd of the next, each line with the expenses, corrections and look-ahead
+                                                   # judgements that led to it; months lists the months settled
 ```
 
 From `frontend/`, after `npm ci`:

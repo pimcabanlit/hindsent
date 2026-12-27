@@ -772,3 +772,119 @@ class ComingCostRow(Base):
     last: Mapped[date]
     centavos: Mapped[int | None]
     basis: Mapped[str]
+
+
+# How each month ended (build plan, Phase 7, task 5; services/outcomes.py): settled once, some days into the month after,
+# with the decisions that led to it by ID. Her look-ahead's judgements are kept for it, one for each planner entry
+JUDGED = ("line", "past", "typed", "none")
+LINKS = ("logged", "corrected", "suggested")
+
+
+class SuggestionRow(Base):
+    """Her look-ahead's last judgement of a coming planner entry she said costs money, before its first day: the line
+    she said covers it, or plain code's suggested amount and what it rests on (lookahead.unbudgeted). Keyed by the entry
+    (schedule.entry_key); `gone` once a later look no longer finds it coming, or no longer says it costs money."""
+
+    __tablename__ = "suggestions"
+    __table_args__ = (
+        an_id("key"), capped("title", SHORT), CheckConstraint("length(title) >= 1", name="title_named"),
+        a_day("first"), a_day("last"), CheckConstraint("last >= first", name="last_not_before_first"),
+        capped("line", SHORT), CheckConstraint("line IS NULL OR length(line) >= 1", name="line_named"),
+        whole("centavos"), one_of("basis", *JUDGED), count("sources"), one_of("state", "standing", "gone"),
+        CheckConstraint("(basis = 'line') = (line IS NOT NULL)", name="a_line_when_one_covers_it"),
+        CheckConstraint("(basis IN ('line', 'none')) = (centavos IS NULL)", name="an_amount_when_suggested"),
+        an_id("first_job"), an_id("job_id"), a_time("first_at"), a_time("last_at"),
+        CheckConstraint("first_at <= last_at", name="first_judged_first"),
+        Index("suggestions_by_day", "first"),
+    )  # fmt: skip
+
+    key: Mapped[str] = mapped_column(primary_key=True)  # the planner entry's, pe_...
+    title: Mapped[str]  # the entry's title, capped as a title
+    first: Mapped[date]
+    last: Mapped[date]
+    line: Mapped[str | None]  # the line she said covers it, by its name as the plan has it
+    centavos: Mapped[int | None]  # plain code's suggested amount, when no line covers it
+    basis: Mapped[str]
+    sources: Mapped[int]  # past expenses she named for it
+    state: Mapped[str]
+    first_job: Mapped[str | None]  # the run that first judged it
+    job_id: Mapped[str | None]  # the run that judged it last
+    first_at: Mapped[datetime] = mapped_column(UtcTime)
+    last_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+class MonthEndRow(Base):
+    """How a month ended, settled once by the first run SETTLE_DAY days into the month after (domain/outcomes.py): its
+    lines' planned amounts as the last run in the month kept them (`month_standing`), and what her tab held for the
+    month when it was settled, receipts logged late included. Amounts in centavos; its lines in `month_end_lines`."""
+
+    __tablename__ = "month_ends"
+    __table_args__ = (
+        a_day("month"), CheckConstraint("month GLOB '*-01'", name="month_its_first_day"),
+        one_of("verdict", *VERDICTS), whole("pay"), whole("no_line"),
+        CheckConstraint("no_line IS NOT NULL", name="no_line_counted"),
+        count("rows"), count("typed"), count("late"),
+        CheckConstraint(f"typeof(lines) = 'integer' AND lines BETWEEN 0 AND {LINES_KEPT}", name="lines_kept"),
+        CheckConstraint("verdict != 'unsure' OR lines = 0", name="unsure_keeps_no_lines"),
+        CheckConstraint("typed <= rows AND late <= rows", name="of_the_rows"),
+        an_id("counted_job"), a_time("counted_at"), an_id("job_id"), a_time("settled_at"),
+        CheckConstraint("counted_at <= settled_at", name="counted_before_settled"),
+    )  # fmt: skip
+
+    month: Mapped[date] = mapped_column(primary_key=True)  # its first day
+    verdict: Mapped[str]
+    pay: Mapped[int | None]
+    no_line: Mapped[int]  # spent on no line of the month's plan
+    rows: Mapped[int]  # rows of her tab in the month
+    typed: Mapped[int]  # of them, rows that aren't one of her receipts: the owner's own
+    late: Mapped[int]  # of them, her receipts logged after the month ended
+    lines: Mapped[int]
+    counted_job: Mapped[str | None]  # the last run in the month, whose plan this month is counted against
+    counted_at: Mapped[datetime] = mapped_column(UtcTime)
+    job_id: Mapped[str | None]  # the run that settled it
+    settled_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+class MonthEndLineRow(Base):
+    """One line of a month that ended: what it had planned and what was spent, the rows behind it and her note about
+    it (a `month_end` note in her own namespace), if one could be made."""
+
+    __tablename__ = "month_end_lines"
+    __table_args__ = (
+        a_day("month"),
+        CheckConstraint(f"typeof(position) = 'integer' AND position BETWEEN 1 AND {LINES_KEPT}", name="position_kept"),
+        capped("line", SHORT), CheckConstraint("length(line) >= 1", name="line_named"),
+        whole("planned"), whole("spent"), CheckConstraint("planned IS NOT NULL AND spent IS NOT NULL", name="counted"),
+        count("rows"), count("typed"), count("late"),
+        CheckConstraint("typed <= rows AND late <= rows", name="of_the_rows"), an_id("note_id"),
+        UniqueConstraint("month", "line", name="each_line_once_a_month"),
+    )  # fmt: skip
+
+    month: Mapped[date] = mapped_column(primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)  # from 1, in the plan's order
+    line: Mapped[str]
+    planned: Mapped[int]
+    spent: Mapped[int]
+    rows: Mapped[int]
+    typed: Mapped[int]
+    late: Mapped[int]
+    note_id: Mapped[str | None]
+
+
+class MonthEndLinkRow(Base):
+    """A decision that led to how a month ended, by ID: an expense she logged on the line, a correction the owner made
+    to it or to the line, or her look-ahead's judgement of an entry in the month. Position 0 is the month itself:
+    spending on no line, and entries no line of the month covered. IDs and words of our own only."""
+
+    __tablename__ = "month_end_links"
+    __table_args__ = (
+        a_day("month"),
+        CheckConstraint(f"typeof(position) = 'integer' AND position BETWEEN 0 AND {LINES_KEPT}", name="position_kept"),
+        one_of("kind", *LINKS), an_id("ref"),
+        Index("month_end_links_by_ref", "ref"),
+    )  # fmt: skip
+
+    month: Mapped[date] = mapped_column(primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(primary_key=True)
+    ref: Mapped[str] = mapped_column(primary_key=True)  # an expense's, a correction's or a suggestion's ID

@@ -129,27 +129,35 @@ class Rules(unittest.TestCase):
 
 class HerBooking(unittest.TestCase):
     def test_the_opening_tells_her_the_cap_and_what_is_booked(self):
-        s = make_slice(planner(), LINES, PAST, ON, {entry_key("2026", "F4", "Beach trip"): {"after"}}, 2,
+        s = make_slice(planner(), LINES, PAST, ON, {entry_key("2026", "F4", "Beach trip"): {"after"}}, 5,
                        (date(2026, 7, 8), date(2026, 6, 1)))  # fmt: skip
         opening = json.loads(s.opening())
-        self.assertEqual((opening["follow_ups_left"], opening["follow_up_days_full"]), (2, ["2026-07-08"]))
+        self.assertEqual(
+            (opening["follow_ups_left"], opening["follow_up_days_full"]),
+            (1, ["2026-07-08"]),
+            "never over the cap",
+        )
+        self.assertEqual(
+            json.loads(make_slice(planner(), LINES, PAST, ON, {}, 0).opening())["follow_ups_left"], 0
+        )
         self.assertEqual([c["follow_ups_booked"] for c in opening["coming"]], [[], ["after"], [], []])
         self.assertNotIn("pe_", s.opening(), "no key of ours goes to her")
         back = rehearsal.slice_from_json(rehearsal.slice_to_json(s))
         self.assertEqual(back.opening(), s.opening())
 
     def test_a_good_booking(self):
-        check(judged(TRIP_AFTER, (4, date(2026, 7, 10), "before")), the_slice())
+        check(judged(TRIP_AFTER), the_slice())
+        check(judged((4, date(2026, 7, 10), "before")), the_slice())
 
     def test_every_booking_that_breaks_a_rule_is_refused(self):
-        s = make_slice(planner(), LINES, PAST, ON, {entry_key("2026", "F4", "Beach trip"): {"before"}}, 2,
+        s = make_slice(planner(), LINES, PAST, ON, {entry_key("2026", "F4", "Beach trip"): {"before"}}, 1,
                        (date(2026, 7, 8),))  # fmt: skip
         for bad in ([(TRIP, date(2026, 7, 2), "before")],  # already booked
                     [(TRIP, date(2026, 7, 8), "after")],  # a full day
                     [(TRIP, date(2026, 7, 4), "after")],  # during the trip
                     [(1, ON, "before")],  # today
-                    [(1, date(2026, 7, 2), "after"), (3, date(2026, 7, 9), "after"), (4, date(2026, 7, 12), "after")],
-                    ):  # three, with two left  # fmt: skip
+                    [(1, date(2026, 7, 2), "after"), (3, date(2026, 7, 9), "after")],
+                    ):  # two, with one left  # fmt: skip
             with self.assertRaises(NotAnAnswer, msg=bad):
                 check(judged(*bad), s)
 
@@ -164,7 +172,7 @@ class HerBooking(unittest.TestCase):
     def test_asked_for_more_than_the_cap_she_is_told_and_tries_again(self):
         four = judged((1, date(2026, 7, 2), "after"), TRIP_AFTER, (3, date(2026, 7, 9), "after"),
                       (4, date(2026, 7, 12), "after"))  # fmt: skip
-        s = make_slice(planner(), LINES, PAST, ON, {}, 3)
+        s = the_slice()
         good = judged(TRIP_AFTER)
         fake = FakeClaude(answer(calls("hand_in", four.model_dump(mode="json", exclude_none=True))),
                           answer(calls("hand_in", good.model_dump(mode="json", exclude_none=True), "t2")))  # fmt: skip
@@ -172,8 +180,8 @@ class HerBooking(unittest.TestCase):
         self.assertEqual((got, used.steps), (good, 2))
         refused = fake.requests[1]["messages"][2]["content"][0]
         self.assertTrue(refused["is_error"])
-        self.assertIn("4 follow-ups, but follow_ups_left is 3", refused["content"])
-        self.assertIn("follow_up", json.dumps(fake.requests[0]["system"]))
+        self.assertIn("4 follow-ups, but follow_ups_left is 1", refused["content"])
+        self.assertIn("at most one a day", json.dumps(fake.requests[0]["system"]))
 
 
 class OnTheRehearsal(unittest.TestCase):
@@ -277,26 +285,29 @@ class Booked(unittest.TestCase):
         )
 
     def test_the_cap_holds_on_follow_ups_due_on_a_day(self):
-        day, nights = date(2026, 7, 20), [manila(date(2026, 7, 1), 3), manila(date(2026, 7, 2), 3)]
+        day, nights = (
+            date(2026, 7, 20),
+            [manila(date(2026, 7, 1) + timedelta(i), 3) for i in range(A_DAY + 1)],
+        )
         got = [
-            self.plan.book("ask_after_event", "planner_event", f"pe_{i}", day, nights[i // 3])
-            for i in range(6)
+            self.plan.book("ask_after_event", "planner_event", f"pe_{i}", day, n)
+            for i, n in enumerate(nights)
         ]
         self.assertEqual([g is not None for g in got], [True] * A_DAY + [False])
         self.assertEqual(
-            followups.taken(self.engine, nights[1])[2], (day,), "the slice tells her the day is full"
+            followups.taken(self.engine, nights[-1])[2], (day,), "the slice tells her the day is full"
         )
 
     def test_the_cap_holds_on_follow_ups_run_in_a_day(self):
-        """Seven due after a week of skipped runs: five run, the earliest due first, and two wait for the next day,
-        even if the run is started again the same day."""
+        """Three due after a week of skipped runs: one runs, the earliest due first, and the others wait for the
+        next days, even if the run is started again the same day."""
         events = {
             "2026": [["JULY 2026"], ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"], ["", "", "", "1", "2", "3", "4"],
                      ["", "", "", "A", "B", "C", "D"], ["5", "6", "7", "8", "9", "10", "11"],
-                     ["E", "F", "G", "", "", "", ""]]
+                     ["", "", "", "", "", "", ""]]
         }  # fmt: skip
         p = read_planner(events)
-        entries = sorted(p.events, key=lambda e: e.day)
+        entries = sorted(p.events, key=lambda e: e.day)[:3]
         for i, e in enumerate(entries):
             night = manila(date(2026, 6, 24 + i // A_DAY), 3)
             key = entry_key(e.tab, e.cell, e.title)
@@ -305,12 +316,16 @@ class Booked(unittest.TestCase):
             )
         week_on = manila(date(2026, 7, 14), 7)
         self.assertEqual(followups.run_due(self.engine, week_on, p),
-                         {"followups_run": 5, "followups_cancelled": 0, "followups_left": 2, "followups_unsure": 0})  # fmt: skip
+                         {"followups_run": 1, "followups_cancelled": 0, "followups_left": 2, "followups_unsure": 0})  # fmt: skip
         self.assertEqual(followups.run_due(self.engine, week_on + timedelta(hours=1), p)["followups_run"], 0)
-        waiting = {r["about_id"] for r in self.rows(CheckinRow)}
-        self.assertEqual(waiting, {entry_key(e.tab, e.cell, e.title) for e in entries[:5]})
-        self.assertEqual(followups.run_due(self.engine, week_on + timedelta(days=1), p)["followups_run"], 2)
-        self.assertEqual(len(self.rows(CheckinRow)), 7)
+        waiting = [r["about_id"] for r in self.rows(CheckinRow)]
+        self.assertEqual(waiting, [entry_key(e.tab, e.cell, e.title) for e in entries[:1]])
+        for n in (1, 2):
+            self.assertEqual(
+                followups.run_due(self.engine, week_on + timedelta(days=n), p)["followups_run"], 1
+            )
+        self.assertEqual(followups.run_due(self.engine, week_on + timedelta(days=3), p)["followups_run"], 0)
+        self.assertEqual(len(self.rows(CheckinRow)), 3)
 
     def test_an_entry_crossed_out_renamed_or_gone_is_cancelled(self):
         self.look_ahead(TRIP_AFTER)
@@ -319,7 +334,8 @@ class Booked(unittest.TestCase):
         self.assertEqual(followups.run_due(self.engine, on_its_day, crossed)["followups_cancelled"], 1)
         self.assertEqual((self.rows(ScheduleRow)[0]["state"], self.rows(CheckinRow)), ("cancelled", []))
         self.assertEqual(the_slice(self.engine).coming[1].booked, (), "a cancelled one can be booked again")
-        self.look_ahead(TRIP_AFTER)
+        self.assertEqual(followups.taken(self.engine, NIGHT)[1], 0, "but not on the night it was booked")
+        self.look_ahead(TRIP_AFTER, now=NIGHT + timedelta(days=1))
         renamed = planner(rename="Beach weekend")
         self.assertEqual(followups.run_due(self.engine, on_its_day, renamed)["followups_cancelled"], 1)
         self.assertEqual(self.rows(CheckinRow), [])

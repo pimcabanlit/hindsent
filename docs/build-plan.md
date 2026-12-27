@@ -74,6 +74,7 @@ How the article's parts map onto ours (read Dec 26):
 | Persistent (Dec 26) | She runs all the time, notifies and reminds, and asks about expenses instead of waiting (Pim) |
 | Quiet owner (Dec 26) | If the owner hasn't updated the files or talked to her for a set time, she reaches out first (Pim). The time is *to confirm* (open decision 4) |
 | Daily note (Dec 26) | **A notification every day at 8 AM**, after her overnight work (Pim) |
+| Her own follow-ups (Dec 27) | **One a day at most** (Pim: five is too costly and too frequent for finance and planning) |
 | One run a day (Dec 27) | **No hourly wake-up:** she runs once a day, before the 8 AM note, which is enough (Pim). A receipt from the afternoon is logged the next morning, and a follow-up she books runs on its day |
 | Where you see her (Dec 26) | **The Chrome add-on stays**, and the 8 AM notification comes from it. **She also has her own website** (Pim) |
 | iPhone (Dec 26) | **Her website installs on an iPhone's Home Screen** and sends the 8 AM note there as a notification. No native app: running one on a phone needs Apple's $99-a-year developer account and a Mac or a paid build service (Pim) |
@@ -462,17 +463,18 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    `after` (what did it cost, within 14 days after its last day). Plain code (`schedule.py`) refuses a day that breaks
    those rules, one already booked for the entry, or more than the cap, on the rehearsal Sprite, where she is told and
    tries again, and again on the main Sprite, where the cap is counted from `schedule` in the one statement that books:
-   5 booked in a day, 5 due on a day, 5 run in a day. The daily run's step (`services/followups.py`, `run_due`) asks
-   each due one as one waiting check-in, never two about the same entry, and cancels one whose entry was moved,
-   renamed or crossed out; without the planner it runs nothing. On set A's five cutoffs, with Opus 5.6 on the locked
-   rehearsal Sprite for $0.07 (after about $0.50 on a first run whose answers were lost to a bug in printing them,
-   fixed and tested): she still saw all 7 planted costs, and listed one more cost a line covers than before (2, not
-   1); she booked 13 follow-ups, about every entry but one. Of the 6 payments on those entries that never reach
-   email, all cash, her questions came after 5 (the baptism and four days of the Vietnam trip); the wedding's came a
-   week before, about the outfit, and missed the cash on the day. 9 of the 13 were about entries with nothing hidden
-   from email. Replayed day by day through the schedule: the trip's second booking was refused, the concert's was
-   cancelled when Andi crossed it out, and the other 11 were each asked once, at 7:00 on the day she chose. Still to
-   come: the daily run calls `run_due` (task 1), and the 8 AM note shows the questions (task 5).
+   **one a day** (Pim, Dec 27: five was too many and too costly for finance and planning), so one booked in a day, one
+   due on a day and one run in a day. The daily run's step (`services/followups.py`, `run_due`) asks the due one as a
+   waiting check-in, never two about the same entry, and cancels one whose entry was moved, renamed or crossed out;
+   without the planner it runs nothing. On set A's five cutoffs, with Opus 5.6 on the locked rehearsal Sprite for
+   $0.59: she still saw all 7 planted costs, and listed one more cost a line covers than before (2, not 1). With one
+   a cutoff she booked 5: of the 6 payments on her entries that never reach email, all cash, her questions came after
+   5 (the baptism, and four days of the Vietnam trip, which she picked at two cutoffs); the wedding's cash on the day
+   wasn't asked about; 2 of the 5 were about entries with nothing hidden from email. Replayed day by day through the
+   schedule: the trip's second booking was refused, and the other 4 were each asked once, at 7:00 on the day she
+   chose. A first version allowed five a day and she booked 13, 9 of them about entries with nothing hidden, for the
+   same 5 payments caught. Still to come: the daily run calls `run_due` (task 1), and the 8 AM note shows the
+   questions (task 5).
 5. **The 8 AM note.** After the overnight work, a daily notification: what she logged, what's coming, and what waits for
    your yes. *Always on, Surfaces.*
    Done when: it arrives at 8:00 Manila from a sleeping Sprite, once a day, and every number in it comes from the tables.

@@ -361,8 +361,8 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    inside the lock (`followups.run_due`). A due follow-up becomes one waiting check-in, never two about the same entry,
    and is `done` in the same step; one whose planner entry was moved, renamed or crossed out since is `cancelled`. Its
    entry is named by a key made from its tab, cell and title (`schedule.py`), checked against the planner as read that
-   morning; without it, nothing runs. At most 5 run in a day, the earliest due first, and the rest wait for the next
-   run. The run doesn't read the planner yet, so for now each due follow-up is counted as unsure and waits.
+   morning; without it, nothing runs. At most one runs in a day, the earliest due first, and the rest wait for the next
+   runs. The run doesn't read the planner yet, so for now each due follow-up is counted as unsure and waits.
 8. It writes one `wake_up` diary line with the counts, and one `task` line for each of her tasks with its tokens and
    cost. Then the lease is released and Fly lets the Sprite sleep. `public_status` is still to come.
 
@@ -444,7 +444,7 @@ values, changed only in a PR that says so.
 | Calls to Pinecone in one job | 200 |
 | One write to her tab (`mail.py`) | 200 rows, of 8 cells, 200 characters at most in a cell. It starts only with two calls left, to read it back. Her tab: 20,000 rows, read whole or not at all |
 | Notes in memory | 2,000 |
-| Her own follow-ups (`schedule.py`) | 5 booked in a day, 5 due on a day and 5 run in a day, each at the daily run on its day. A `before` question before the entry's first day, an `after` one within 14 days after its last; one of each for an entry, ever |
+| Her own follow-ups (`schedule.py`) | 1 a day (Pim, Dec 27): one booked in a day, one due on a day and one run in a day, each at the daily run on its day. A `before` question before the entry's first day, an `after` one within 14 days after its last; one of each for an entry, ever |
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days, once a quiet stretch |
 | One read of the owner's sheets (`mail.py`, `reach_out.py`) | 60 tabs a spreadsheet, 20 in one call; two calls a sheet a day when it has 20 tabs or fewer |
 | Cells in one proposal | 50 |

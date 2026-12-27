@@ -25,7 +25,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 MANILA = timezone(timedelta(hours=8))  # no summer time
-A_DAY = 5  # follow-ups booked in one day, due on one day, and run in one day (architecture.md, Limits)
+A_DAY = 1  # follow-ups booked in one day, due on one day, and run in one day (architecture.md, Limits)
 AFTER_MAX = 14  # days after an entry's last day on which she may still ask what it cost
 ABOUT = "planner_event"
 KINDS = {"before": "ask_before_event", "after": "ask_after_event"}

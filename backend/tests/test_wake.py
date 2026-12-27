@@ -7,7 +7,7 @@ import re
 import shutil
 import tempfile
 import unittest
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -16,7 +16,7 @@ from sqlalchemy import select
 from hindsent.domain.receipts import Read, Readings
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, MailSeen
+from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, MailSeen, Schedule
 from hindsent.infrastructure.db.owner.tables import MailSeenRow
 from hindsent.infrastructure.mail import LogWriter, MailReader, MailSettings, SheetSettings
 from hindsent.infrastructure.sprites import SpriteError
@@ -166,6 +166,20 @@ class TheDailyRun(Case):
         self.assertEqual(self.sheets.snapshot(), before)
         self.assertEqual(len(self.her.tasks), tasks)  # nothing went to her, so nothing was paid for
         self.assertEqual(self.sheets.actions().count("GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND"), 1)
+
+    def test_a_due_follow_up_waits_while_the_run_has_no_planner(self):
+        self.start()
+        plan = Schedule(self.engine)
+        booked = plan.book("ask_after_event", "planner_event", "pe_1", date(2026, 12, 27), START)
+        ran = self.run_once()
+        self.assertEqual(ran.outcome, "nothing_to_do")
+        self.assertEqual(
+            {k: ran.counts[k] for k in ran.counts if k.startswith("followups_")},
+            {"followups_run": 0, "followups_cancelled": 0, "followups_left": 0, "followups_unsure": 1},
+        )
+        self.assertEqual(
+            [f.id for f in plan.due(SEVEN)], [booked]
+        )  # still booked, for a run that reads the planner
 
     def test_a_skipped_day_is_caught_up(self):
         """The automation skips a run more than an hour late. The next one reads from the last message handled."""

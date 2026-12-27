@@ -429,8 +429,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    **The 7:00 automation** (`fleur-daily`, `0 7 * * *` in Asia/Manila, Pim's yes on Dec 27) was run by hand with the
    main Sprite asleep: it woke, logged a second invented receipt in 25 s and let the Sprite sleep again, and no fork
    was left. Both rows were then undone, so her tab holds only its heading. A skipped day was caught up in the tests,
-   not live. Sheet changes are read by the nudge's step (task 3), and the follow-ups that are due run inside the same
-   lock (task 4), whichever PR merges second wiring it in.
+   not live. Sheet changes are read by the nudge's step (task 3). The follow-ups that are due (task 4) run inside the
+   same lock, after the log; the run doesn't read the planner yet, so each due one waits, counted as unsure.
 2. **Check-ins.** After a planner event she asks what it cost. In the 8 AM note she asks about the day before's
    spending she hasn't seen. Every so often she asks for balances and compares them with her own count. *Always on.*
    Done when: on the practice data, she asks about every planted cash expense and no event gets asked twice.
@@ -439,6 +439,22 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 4. **Booking her own follow-ups.** She can schedule a one-time check, such as "ask about the wedding gift on May 31", in the
    schedule table for a day; the daily run runs the ones that are due. At most a set number a day. *Always on, Designed.*
    Done when: a planted event leads to a follow-up at the right time, and the cap holds.
+   **Status:** done on Dec 27, on set A only. She books follow-ups in her look-ahead answer, in fixed fields: for a
+   coming entry, a day and one of two questions, `before` (has anything been paid for it yet, before its first day) or
+   `after` (what did it cost, within 14 days after its last day). Plain code (`schedule.py`) refuses a day that breaks
+   those rules, one already booked for the entry, or more than the cap, on the rehearsal Sprite, where she is told and
+   tries again, and again on the main Sprite, where the cap is counted from `schedule` in the one statement that books:
+   5 booked in a day, 5 due on a day, 5 run in a day. The daily run's step (`services/followups.py`, `run_due`) asks
+   each due one as one waiting check-in, never two about the same entry, and cancels one whose entry was moved,
+   renamed or crossed out; without the planner it runs nothing. On set A's five cutoffs, with Opus 5.6 on the locked
+   rehearsal Sprite for $0.07 (after about $0.50 on a first run whose answers were lost to a bug in printing them,
+   fixed and tested): she still saw all 7 planted costs, and listed one more cost a line covers than before (2, not
+   1); she booked 13 follow-ups, about every entry but one. Of the 6 payments on those entries that never reach
+   email, all cash, her questions came after 5 (the baptism and four days of the Vietnam trip); the wedding's came a
+   week before, about the outfit, and missed the cash on the day. 9 of the 13 were about entries with nothing hidden
+   from email. Replayed day by day through the schedule: the trip's second booking was refused, the concert's was
+   cancelled when Andi crossed it out, and the other 11 were each asked once, at 7:00 on the day she chose. Still to
+   come: the daily run calls `run_due` (task 1), and the 8 AM note shows the questions (task 5).
 5. **The 8 AM note.** After the overnight work, a daily notification: what she logged, what's coming, and what waits for
    your yes. *Always on, Surfaces.*
    Done when: it arrives at 8:00 Manila from a sleeping Sprite, once a day, and every number in it comes from the tables.

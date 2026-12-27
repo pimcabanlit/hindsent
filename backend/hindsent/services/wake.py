@@ -25,8 +25,11 @@ A step that can't finish stops the run where it is and changes nothing after it 
 `couldnt_finish` and names the step. Readings that failed a check, or that she didn't hand in, are kept as `asked`,
 for the owner's check-ins (Phase 4, task 2). A run longer than Fly's 30 idle seconds holds a keep-awake lease.
 
+Then her follow-ups that are due run, still inside the lock (`services/followups.py`). The run doesn't read the
+planner yet, so for now each due one is counted as unsure and waits.
+
 Still to join the run, each with its own task: the planner and the budget's changes and the quiet-days count (task 3),
-her follow-ups (task 4), the pause switch (with the owner's site) and `public_status` (Phase 9).
+reading the planner for her follow-ups, the pause switch (with the owner's site) and `public_status` (Phase 9).
 """
 
 import argparse
@@ -62,7 +65,7 @@ from hindsent.infrastructure.mail import (
     sprite_gateway,
 )
 from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
-from hindsent.services import logbook
+from hindsent.services import followups, logbook
 from hindsent.services.logbook import Busy, Stuck
 
 OVERLAP = timedelta(hours=1)  # mail is read from an hour before the last message handled
@@ -313,9 +316,15 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease) 
     seen.record(handled, ran.job_id, clock())
     counts.update(Counter(h.outcome for h in handled if h.outcome != "unreadable"))
     counts["sheet_calls"] = writer.calls
-    # Joining here, inside the lock, each with its own task: her follow-ups (run_due, task 4) and the sheets' changes
-    # with the quiet-days count (reach_out.step, task 3). They add their counts to this run's diary line.
-    if ran.outcome == "done" and not (new or unreadable or settled.done or settled.not_written):
+
+    # 6. Her follow-ups that are due, still inside the lock. The run doesn't read the planner yet, so each due one is
+    # counted as unsure and waits: without it nothing about them can be checked (services/followups.py)
+    counts["step_followups"] = 1
+    due = followups.run_due(engine, clock(), None)
+    counts.update(due)
+    # Joining here, inside the lock: the sheets' changes with the quiet-days count (reach_out.step, task 3)
+    acted = due["followups_run"] or due["followups_cancelled"]
+    if ran.outcome == "done" and not (new or unreadable or settled.done or settled.not_written or acted):
         ran.outcome = "nothing_to_do"
 
 

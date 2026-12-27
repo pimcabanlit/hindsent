@@ -1,9 +1,9 @@
 """The iPhone web app (build plan, Phase 6, task 3). Done when: the note arrives at 8:00 Manila, a tap opens what it's
 about, and turning notifications off stops them. It keeps no data on the phone beyond the page it shows.
 
-Here: the off switch on her site and the 8:00 sender after it, and what her site lets a phone keep. The page's own
-script and helper are tested with the browser faked in `tests/iphone.test.mjs`. A stand-in for Apple's push service,
-no network.
+Here: the off switch on her site and the 8:00 sender after it, the page a tap opens, and what her site lets a phone
+keep. The page's own script and helper are tested with the browser faked in `tests/iphone.test.mjs`. A stand-in for
+Apple's push service, no network.
 """
 
 import json
@@ -11,21 +11,23 @@ import re
 import shutil
 import tempfile
 import unittest
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
+from hindsent.domain import brief as brief_
+from hindsent.domain.brief import Ask, Brief, Coming
 from hindsent.infrastructure import push
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import PushSubscriptions
+from hindsent.infrastructure.db.owner.repository import Briefs, PushSubscriptions
 from hindsent.infrastructure.db.owner.tables import PushSubscriptionRow
 from hindsent.services import note, owner
 
-from .test_note import PHONE, RFC, Apple
+from .test_note import PHONE, RFC, Apple, decrypt
 
 SITE = "https://fleur-test.sprites.app"
 EIGHT = datetime(2026, 12, 28, 0, 0, tzinfo=UTC)  # 8:00 Manila
@@ -141,6 +143,59 @@ class TurningNotesOff(Case):
         )
         self.assertIn("Turning notifications off here deletes it, so no note can come.", page)
         self.assertNotIn('id="off"', self.client.get("/panel").text)
+
+
+QUESTION = "c_0123456789abcdef0123"
+DAY = date(2026, 12, 28)
+
+
+class ATapOpensWhatItsAbout(Case):
+    def test_each_kind_of_morning(self):
+        coming = (Coming("Trip", DAY, DAY, None, "none"),)
+        mornings = [
+            ("/checkins#" + QUESTION, Brief(DAY, logged=2, looked_ahead=True, coming=1, coming_named=coming, asks=2,
+                                            asks_named=(Ask("bad id", "after"), Ask(QUESTION, "after")))),
+            ("/checkins", Brief(DAY, asks=1, nudge_days=3)),  # a nudge the note doesn't name
+            ("/iphone?from=note", Brief(DAY, logged=2, looked_ahead=True, coming=1, coming_named=coming)),
+            ("/diary", Brief(DAY, outcome="couldnt_finish", trouble="sheets", logged=1)),
+            ("/budget", Brief(DAY, logged=3, centavos=120_000)),
+            ("/iphone?from=note", Brief(DAY)),
+        ]  # fmt: skip
+        for url, b in mornings:
+            with self.subTest(url):
+                self.assertEqual(brief_.tap(b), url)
+                self.assertRegex(brief_.tap(b), push.PAGE)
+
+    def test_every_page_it_opens_is_one_of_hers(self):
+        pages = {address for address, _ in owner.PAGES} | {"/iphone"}
+        for url in (brief_.NOTE_PAGE, brief_.CHECKINS, brief_.BUDGET, brief_.DIARY):
+            with self.subTest(url):
+                self.assertIn(url.split("?")[0], pages)
+                self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(brief_.CHECKIN_ID.pattern, owner.CHECKIN_ID.pattern)
+
+    def test_the_note_carries_the_page_to_the_phone(self):
+        self.sign_up()
+        b = Brief(DAY, asks=1, asks_named=(Ask(QUESTION, "after"),))
+        Briefs(self.engine).keep(DAY, EIGHT, **b.fields())
+        self.assertEqual(self.send()[0], "done")
+        sent = json.loads(decrypt(self.apple.sent[0][1], RFC["phone_private"], RFC["auth"]))
+        self.assertEqual(sent["url"], "/checkins#" + QUESTION)
+
+    def test_the_sender_sends_no_other_address(self):
+        for bad in (
+            "https://evil.example/",
+            "//evil.example",
+            "javascript:alert(1)",
+            "/a/../b",
+            "/budget?x=1",
+        ):
+            with self.subTest(bad), self.assertRaises(push.PushError):
+                push.Pusher(self.key, self.apple).send(PHONE, RFC["p256dh"], RFC["auth"], "Fleur", "hi", bad)
+        self.assertEqual(self.apple.sent, [])
+
+    def test_the_helper_checks_the_same_pages(self):
+        self.assertIn(f"const PAGE = /^{push.PAGE.pattern}$/;", code("sw.js"))
 
 
 class KeepsNothingOnThePhone(Case):

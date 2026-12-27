@@ -186,10 +186,37 @@ test("the helper only shows notes and opens her page: no fetch handler, nothing 
   const h = helper();
   assert.deepEqual(Object.keys(h.heard).sort(), ["activate", "install", "notificationclick", "push"]);
   await h.fire("push", { data: { json: () => ({ title: "Fleur", body: "Good morning." }) } });
-  assert.deepEqual(h.shown, [{ title: "Fleur", body: "Good morning.", icon: "/icon-192.png", tag: "fleur-note" }]);
-  await h.fire("notificationclick", { notification: { close() {} } });
+  assert.deepEqual(JSON.parse(JSON.stringify(h.shown)), [ // made in the helper's own realm
+    { title: "Fleur", body: "Good morning.", icon: "/icon-192.png", tag: "fleur-note", data: { url: "/iphone?from=note" } },
+  ]);
+  await h.fire("notificationclick", { notification: { close() {}, data: h.shown[0].data } });
   assert.deepEqual(h.opened, ["/iphone?from=note"]);
   assert.deepEqual(h.touched, []);
+});
+
+test("a tap opens the page the note is about", async () => {
+  const question = "/checkins#c_0123456789abcdef0123";
+  for (const url of [question, "/budget", "/diary", "/iphone?from=note"]) {
+    const h = helper();
+    await h.fire("push", { data: { json: () => ({ title: "Fleur", body: "Good morning.", url }) } });
+    assert.equal(h.shown[0].data.url, url);
+    await h.fire("notificationclick", { notification: { close() {}, data: h.shown[0].data } });
+    assert.deepEqual(h.opened, [url]);
+  }
+});
+
+test("a tap opens her own site only: any other address opens the note", async () => {
+  for (const url of [
+    "https://evil.example/", "//evil.example", "javascript:alert(1)", "/checkins/../x", "/Budget", "/budget?x=1",
+    "/checkins#c_1", "/checkins#c_0123456789abcdef0123\n", " /budget", 7, null, { toString: () => "/budget" },
+  ]) {
+    const h = helper();
+    await h.fire("push", { data: { json: () => ({ title: "Fleur", body: "Hi", url }) } });
+    assert.equal(h.shown[0].data.url, "/iphone?from=note", String(url));
+    // and a notification whose data was changed after it was shown is checked again on the tap
+    await h.fire("notificationclick", { notification: { close() {}, data: { url } } });
+    assert.deepEqual(h.opened, ["/iphone?from=note"], String(url));
+  }
 });
 
 test("a push that isn't her note still shows a plain one, cut to size", async () => {

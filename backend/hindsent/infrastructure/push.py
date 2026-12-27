@@ -15,6 +15,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import struct
 import time
 import urllib.error
@@ -35,6 +36,7 @@ RECORD = 4096  # one record holds the whole note
 NOTE_BYTES_MAX = 3000  # well inside Apple's 4 KB
 TTL = 4 * 3600  # seconds Apple keeps a note for a phone that is off: a morning's note means nothing by noon
 SECONDS = 20
+PAGE = re.compile(r"\/[a-z]{0,20}(\?from=note)?(#c_[0-9a-f]{20})?")  # as PAGE in owner_files/sw.js
 
 
 class PushError(Exception):
@@ -155,13 +157,16 @@ class Pusher:
     post_to: Post = post
     clock: Callable[[], float] = time.time
 
-    def send(self, endpoint: str, p256dh: str, auth: str, title: str, text: str) -> int:
+    def send(self, endpoint: str, p256dh: str, auth: str, title: str, text: str, url: str = "/") -> int:
+        """`url` is the page of her site a tap opens: a path only, which the phone's helper checks again."""
         host = check_endpoint(endpoint)
+        if not PAGE.fullmatch(url):
+            raise PushError("a tap opens only a page of her own site")
         try:
             phone, secret = unb64(p256dh), unb64(auth)
         except ValueError:
             raise PushError("a phone's keys aren't base64") from None
-        note = json.dumps({"title": title[:60], "body": text[:300]}, ensure_ascii=False).encode()
+        note = json.dumps({"title": title[:60], "body": text[:300], "url": url}, ensure_ascii=False).encode()
         body = encrypt(note, phone, secret)
         headers = {
             "Authorization": f"vapid t={token(self.key, f'https://{host}', self.clock())}, k={public_key(self.key)}",

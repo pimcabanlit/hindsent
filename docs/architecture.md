@@ -722,6 +722,8 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   for the notes and the last note on the lock screen (`test_iphone.py`, `tests/iphone.test.mjs`). Turning notifications
   off on her page deletes the push address on her Sprite first, so no note can go to it, then on the phone. Turning them
   off in iOS's Settings does the same the next time her page is opened, since Apple may keep accepting notes for that phone.
+  A tap on a note opens the page it is about (`brief.tap`): only a path of her own site, checked by the sender and
+  again by the helper.
 - There is one owner. Before a second person uses Fleur she needs real accounts, and this page has to change first
   (build plan, open decision 2).
 

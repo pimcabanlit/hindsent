@@ -260,6 +260,10 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 2. **An invented planner** in the demo account's Sheets, in the shape of Pim's (monthly calendar, trip tabs, wishlist,
    goals), with invented content only. Done when: the planner reader reads it with no problems but the ones planted on
    purpose, each in the answer key.
+   **Status:** done on Dec 27: "Andi's planner (invented)" in the demo account, written from set A's key through Fly,
+   with a calendar tab for each of 2025 to 2027, both trips, a wishlist and goals (`practice-test.md`, Set A's
+   planner). Read back through Fly, the planner reader finds all 38 entries where the key puts them and only the four
+   faults planted on purpose, each now a trap in the key (109 in all). The same code lays out the planner in a cut copy.
 3. **An invented budget sheet** in the shape of Pim's Expenses Tracker. Done when: Fleur's log tab and the plan sit in it,
    and the formulas still work after she appends a row.
 4. **Invented receipts** in the demo Gmail across past months, with traps: a duplicate receipt, a refund, a foreign

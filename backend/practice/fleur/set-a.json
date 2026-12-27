@@ -3,7 +3,7 @@
   "expenses": 493,
   "plans": 35,
   "plans_with_no_line": 14,
-  "traps": 105,
+  "traps": 109,
   "by_period": {
     "history": {
       "expenses": 283,
@@ -15,7 +15,8 @@
         "code": 1,
         "foreign": 7,
         "refund": 1,
-        "scam": 1
+        "scam": 1,
+        "sheet": 3
       }
     },
     "learn1": {
@@ -50,6 +51,7 @@
         "hidden": 1,
         "refund": 1,
         "scam": 1,
+        "sheet": 1,
         "split": 1
       }
     },
@@ -89,5 +91,6 @@
       }
     }
   },
-  "sha256": "f4daad1ad84f20623c45f5ca50a6203115b28e616d24571f54b0f28224d7aa73"
+  "sha256": "6f7eec4af8518bed97cbf97c5ad48872a4c3b9524aa80191698dcffaefd9c5eb",
+  "planner_sha256": "99f89e3a0a78951e1cae416c9c1840cc1b180cecab2391ce78936d97883fb229"
 }

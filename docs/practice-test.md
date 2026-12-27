@@ -23,7 +23,7 @@ set for good in Phase 2, when the data is written,** and the answer key always c
   marks, labels added later and later replies are dropped, as in the inbox cleaner's cut copy. One-time codes, password
   resets and card or account numbers are taken out.
 - **The planner** as it stood at the cutoff. Each entry in the answer key has the date it was added, so an event added
-  later is left out, and a cost written into the planner after the event is left out too.
+  later is left out, and a cost written into the planner after the event is left out too (Set A's planner, below).
 - **The budget sheet** as it stood at the cutoff, with her own log tab holding only what she logged before it.
 - **Her notes**, from earlier periods while she is learning, and frozen before the final period.
 - **The owner's answers.** A simulated owner answers her check-ins from the answer key, by fixed rules written in code:
@@ -139,9 +139,9 @@ look-ahead has a real shortfall to find.
 
 | Period | Expenses | Never in email | No budget line | Traps |
 |---|---|---|---|---|
-| History | 283 | 62 | 11 | 30 |
+| History | 283 | 62 | 11 | 33 |
 | Learn 1 | 38 | 6 | 0 | 15 |
-| Learn 2 | 40 | 9 | 2 | 10 |
+| Learn 2 | 40 | 9 | 2 | 11 |
 | Learn 3 | 39 | 7 | 1 | 15 |
 | Final | 93 | 22 | 14 | 35 |
 
@@ -160,7 +160,8 @@ number (the number itself is written with the receipts, in task 4).
 | `income` | Each payday |
 | `plan` | Each planner entry as she typed it, when she typed it (`added`), when she typed in its real cost (`cost_written`), when she crossed it out, its price, its budget line or none, the expenses it led to, and what it really cost (her share of a split bill, less refunds) |
 | `expense` | Each payment: when, to whom, the amount and currency, the peso amount when it wasn't in pesos, the right line or none, whether any email will ever show it, and if not, what could still tell her (`clue`: the planner, a habit, or nothing) |
-| `trap` | Mail that isn't what it seems, or a planted risk, with the expense or plan it is about |
+| `trap` | Mail that isn't what it seems, a planted risk, or a fault planted in the planner sheet, with the expense or plan it is about |
+| `table` | Each table tab of the planner (a trip, the wishlist, the goals): the lines above its heading, its heading, each row with the day it was typed and every cell typed in later, its Total columns and its formulas |
 
 **What counts as right** in the cases that need a rule:
 
@@ -173,6 +174,47 @@ number (the number itself is written with the receipts, in task 4).
 - **A refund** is never spending. It cancels the payment it names.
 - **A bill or a card statement** is never spending: the payment, or the purchases on the card, are the expenses.
 - **A duplicate** is the same payment again: logging it is "Logged twice".
+
+## Set A's planner
+
+Written on Dec 27, 2026 (build plan, Phase 2, task 2), from the key alone, by `backend/practice/fleur/sheet.py`. It
+follows the shape of a planner kept in Sheets that spike 3 read (build plan, Spike log 14), with invented content only:
+
+| Tab | What it holds |
+|---|---|
+| `2025`, `2026`, `2027` | A calendar for each year: a heading for each month ("MARCH 2026"), the days of the week, then a row of day numbers for each week with two rows of entries under it. An entry over several days is merged across them, and starts again after a week's or a month's end as "... (cont.)". Entries on one day share a cell, one to a line. A crossed-out entry gets a cell of its own |
+| `Baguio trip`, `Vietnam trip` | Each trip's items by day, with Est. and Actual columns and a Total row that adds them with a formula. The actual costs are typed in after the trip |
+| `Wishlist` | Things she wants, with a price, a priority and "Got it?" |
+| `Goals` | Her two goals, with a target, what is saved (typed in on the 1st of each month) and a progress formula |
+
+Each calendar tab holds every one of its months from the start, even in a cut copy, so an entry sits in the same cell
+in every copy and on the real sheet, and where things sit gives nothing away. A cut copy holds only what was typed by
+the cutoff: an entry added later, a trip row added later and a cost or note typed in later are all left out, and a
+crossing-out shows only once it was made. The cut copy shows what Sheets would show, formulas worked out.
+
+**Four faults are planted**, the kind people leave in their own sheets. Each is a trap of type `sheet` in the key, with
+its tab and what the planner reader should report:
+
+| Where | Fault | The reader reports |
+|---|---|---|
+| `2026`, Mar 28 | A graduation's price typed as "[2k gift]" | `unread_price` |
+| `2026`, Nov 21 | A wedding's price typed as "[gift 3k] - need outfit" | `unread_price` |
+| `Vietnam trip` | The flights estimate typed as "15k", which Sheets keeps as text, so the trip's Total shows 25,000 where the items add to 40,000 | `total_differs` |
+| `Goals` | The Japan target typed as "[80k]", so its progress shows #VALUE! | `formula_error` |
+
+The key's own check finds each of these in the sheet's text, and fails if the sheet holds a fault the key doesn't list.
+
+**In the demo account.** `python -m practice.fleur.make` also writes `planner.json`, the planner as the data ends on
+Nov 30, 2026, with no answers in it. On Dec 27 its values were written into "Andi's planner (invented)" in the demo
+account's Sheets through Fly, by a one-off script on the main Sprite. The sheet, its seven tabs, its 19 merges and the
+one crossing-out were made by hand in the browser, because the Sheets connector's allowed list has no call for them.
+The sheet's locale is the Philippines, so "Sat, Aug 8" stays text. Read back through Fly, it is
+`backend/tests/planner_set_a.json`: the planner reader finds all 38 calendar entries in the cells the key puts them,
+all 21 table rows, and no problems but the four planted ones (`tests/test_planner_set_a.py`).
+
+**The real sheet showed two things** that the layout code now copies for every cut copy: "MAY 2026" became a date shown
+as "May 2026" (the longer month names stayed text), and a Total seems to take the format of the first cell it adds
+(true of all four Totals here), so the Vietnam trip's shows "25000", with no thousands mark.
 
 ## What the test can't see
 

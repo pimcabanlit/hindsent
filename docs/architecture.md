@@ -118,7 +118,8 @@ backend/
       public.py  owner.py  worker.py  rehearsal.py
       pages.py   hands out the built pages, with the browser rules below
   practice/       writes the practice sets and their answer keys. Never copied to a rehearsal Sprite
-    fleur/        Fleur's practice sets: set A (Andi Navarro) and its answer key, and the check that reads the key alone
+    fleur/        Fleur's practice sets: set A (Andi Navarro) and its answer key, the check that reads the key alone, and
+                  sheet.py, which lays out the planner for Sheets and for a cut copy
   tests/
 frontend/         Next.js, built to plain files that `public` and `owner` serve
 extension/        the Chrome add-on: a settings file, the side panel page, the 8 AM notification

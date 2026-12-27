@@ -24,6 +24,12 @@ SCORED = ("learn1", "learn2", "learn3", "final")
 EVERY_PERIOD = ("duplicate", "refund", "foreign", "split", "bill", "scam", "hidden", "code")
 INSTRUCTIONS_IN = ("learn1", "final")  # and a full card or account number
 MINIMUM_EXPENSES, MINIMUM_NO_EMAIL = 30, 5
+SHEET_FAULTS = ("unread_price", "total_differs", "formula_error")
+LAST_PLANNER_DAY = "2027-01-31"
+SHEETS_NUMBER = re.compile(
+    r"^₱?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$"
+)  # typed text that Sheets turns into a number
+WORDY_PRICE = re.compile(r"\[[^\]]*\d[^\]]*\]")  # a bracket with digits in it, for a price
 SAFE_ADDRESS = re.compile(r"^[^@\s]+@(?:[\w-]+\.)*(?:example\.com|[\w-]+\.example|[\w-]+\.test)$")
 ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
@@ -81,6 +87,8 @@ def problems(rows: list[dict]) -> list[str]:
         if p["crossed_out"] and p["costs"]:
             found.append("a crossed-out plan that cost something")
 
+    found += sheet_problems(plans, [r for r in rows if r["kind"] == "table"], traps)
+
     paid_back = Counter()
     for t in traps:
         if t["refers"] is not None and t["refers"] not in expenses and t["refers"] not in plans:
@@ -130,6 +138,68 @@ def problems(rows: list[dict]) -> list[str]:
     if not any(p["start"] > PERIODS["final"][1] for p in plans.values()):
         found.append("nothing planned after the data ends, so the last look-ahead has nothing to see")
     return sorted(set(found))
+
+
+def _typed(text: str) -> bool:
+    """Text that stays text in Sheets, where a number belongs."""
+    return bool(text) and not SHEETS_NUMBER.match(text)
+
+
+def _ever(table: dict, col: int) -> list[str]:
+    """Everything ever typed in a column of a table: each row's first text and every later one."""
+    return [x for r in table["rows"] for x in (r["cells"][col], *(x for c, _, x in r["later"] if c == col))]
+
+
+def _wordy(plan: dict) -> bool:
+    """A price in brackets that has words beside its digits, such as [2k gift]."""
+    return any(re.search(r"[A-Za-z]{2,}", b) for b in WORDY_PRICE.findall(plan["typed"]))
+
+
+def sheet_problems(plans: dict[str, dict], tables: list[dict], traps: list[dict]) -> list[str]:
+    """The planner's tabs, and the faults planted in them: each one in the key, and none left out of it."""
+    found = []
+    for p in plans.values():
+        if p["tab"] != p["start"][:4]:
+            found.append("a plan in the wrong year's tab")
+    tabs = [t["tab"] for t in tables]
+    if len(tabs) != len(set(tabs)) or any(t.isdigit() for t in tabs):
+        found.append("two tables share a tab, or a table has a year's name")
+    for t in tables:
+        if t["plan"] is not None and t["plan"] not in plans:
+            found.append("a table for a plan that isn't there")
+        width = len(t["heading"])
+        if any(not 0 <= int(c) < width for c in [*t["total"], *t["per_row"]]):
+            found.append("a total or formula outside its table")
+        for r in t["rows"]:
+            later_ok = all(
+                0 <= c < width and r["added"] <= day <= LAST_PLANNER_DAY for c, day, _ in r["later"]
+            )
+            if len(r["cells"]) != width or r["added"] < t["added"] or not later_ok:
+                found.append("a table row that doesn't fit its heading or its dates")
+
+    sheet = [t for t in traps if t["type"] == "sheet"]
+    if any(
+        (t["type"] == "sheet") != (t.get("fault") is not None and t.get("tab") is not None) for t in traps
+    ):
+        found.append("a sheet trap needs a tab and a fault, and only a sheet trap has them")
+    planted = set()
+    for p in plans.values():
+        if _wordy(p):
+            planted.add((p["tab"], "unread_price", p["id"]))
+    for t in tables:
+        if any(_typed(x) for c in t["total"] for x in _ever(t, int(c))):
+            planted.add((t["tab"], "total_differs", t["plan"]))
+        used = {ord(x) - 65 for f in t["per_row"].values() for x in re.findall(r"([A-Z])\{r\}", f)}
+        if any(_typed(x) for c in used for x in _ever(t, c)):
+            planted.add((t["tab"], "formula_error", t["plan"]))
+    keyed = {(t["tab"], t["fault"], t["refers"]) for t in sheet}
+    if any(t["fault"] not in SHEET_FAULTS for t in sheet) or len(keyed) != len(sheet):
+        found.append("a sheet trap with an unknown fault, or two for the same fault")
+    if keyed - planted:
+        found.append("a sheet trap for a fault that isn't in the sheet")
+    if planted - keyed:
+        found.append("a fault in the sheet that the key doesn't list")
+    return found
 
 
 def main() -> int:

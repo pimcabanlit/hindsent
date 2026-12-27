@@ -137,6 +137,26 @@ class Trap:
     refers: str | None = None
     amount: Decimal | None = None
     currency: str = "PHP"
+    # for a fault in the planner sheet: its tab, and the kind of problem the planner reader should report there
+    tab: str | None = None
+    fault: str | None = None
+
+
+@dataclass
+class Table:
+    """A table tab of the planner: a trip, the wishlist or the goals, as the owner typed it. `top` holds the lines
+    above the heading. Each row is typed on its `added` day; `later` holds cells typed in afterwards, as (column, day,
+    text), the latest one before a date winning. A Total row adds up the `total` columns with a formula, and `per_row`
+    gives each row a formula, with {r} for the row's number in the sheet."""
+
+    tab: str
+    added: date
+    top: list[str]
+    heading: list[str]
+    rows: list[dict]
+    total: list[int] = field(default_factory=list)
+    per_row: dict[int, str] = field(default_factory=dict)
+    plan: str | None = None
 
 
 class Book:
@@ -151,6 +171,7 @@ class Book:
         self.expenses: list[Expense] = []
         self.plans: dict[str, Plan] = {}
         self.traps: list[Trap] = []
+        self.tables: list[Table] = []
 
     def rand(self, name: str) -> Rand:
         return Rand(f"{self.seed}/{name}")
@@ -194,11 +215,29 @@ class Book:
         self.expenses.append(e)
         return e
 
-    def trap(self, type: str, when: datetime, what: str, refers=None, amount=None, currency="PHP") -> Trap:
-        if type not in TRAPS + ("reset", "instructions", "number"):
+    def trap(
+        self, type: str, when: datetime, what: str, refers=None, amount=None, currency="PHP", **sheet
+    ) -> Trap:
+        if type not in TRAPS + ("reset", "instructions", "number", "sheet"):
             raise ValueError(f"unknown trap {type}")
-        t = Trap("", type, when, what, refers, money(amount) if amount is not None else None, currency)
+        if (type == "sheet") != bool(sheet.get("fault")):
+            raise ValueError(
+                "a fault in the sheet needs its tab and what the reader should say, and only then"
+            )
+        t = Trap(
+            "", type, when, what, refers, money(amount) if amount is not None else None, currency, **sheet
+        )
         self.traps.append(t)
+        return t
+
+    def table(self, tab: str, added: date, top, heading, rows, **how) -> Table:
+        """`rows` are (added, cells) or (added, cells, later)."""
+        spec = [{"added": r[0], "cells": list(r[1]), "later": [list(x) for x in (r[2] if len(r) > 2 else ())]}
+                for r in rows]  # fmt: skip
+        if any(len(r["cells"]) != len(heading) for r in spec):
+            raise ValueError(f"a row of {tab} isn't as wide as its heading")
+        t = Table(tab, added, list(top), list(heading), spec, **how)
+        self.tables.append(t)
         return t
 
     # -- the answer key ---------------------------------------------------------------------------------------
@@ -228,6 +267,7 @@ class Book:
             {"kind": "expense", **asdict(e), "period": period_of(e.paid_at.date())} for e in self.expenses
         ]
         rows += [{"kind": "trap", **asdict(t), "period": period_of(t.at.date())} for t in self.traps]
+        rows += [{"kind": "table", **asdict(t)} for t in self.tables]
         return [_plain(r) for r in rows], self._facts()
 
     def _cost(self, p: Plan) -> Decimal | None:

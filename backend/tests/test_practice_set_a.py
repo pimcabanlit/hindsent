@@ -65,6 +65,26 @@ class SetA(unittest.TestCase):
         ]
         self.assertIn("final has no full card or account number, or no password reset", check.problems(rows))
 
+    def test_the_check_matches_the_faults_in_the_planner_with_the_key(self):
+        sheet = [r for r in self.rows if r["kind"] == "trap" and r["type"] == "sheet"]
+        self.assertEqual(
+            sorted((t["tab"], t["fault"]) for t in sheet),
+            [("2026", "unread_price"), ("2026", "unread_price"), ("Goals", "formula_error"),
+             ("Vietnam trip", "total_differs")],
+        )  # fmt: skip
+        left_out = [r for r in self.rows if r not in sheet or r["fault"] != "total_differs"]
+        self.assertIn("a fault in the sheet that the key doesn't list", check.problems(left_out))
+        rows = [dict(r) for r in self.rows]
+        goals = next(i for i, r in enumerate(rows) if r["kind"] == "table" and r["tab"] == "Goals")
+        rows[goals] = {
+            **rows[goals],
+            "rows": [
+                {**g, "cells": [c.replace("[80k]", "80,000") for c in g["cells"]]}
+                for g in rows[goals]["rows"]
+            ],
+        }
+        self.assertIn("a sheet trap for a fault that isn't in the sheet", check.problems(rows))
+
 
 if __name__ == "__main__":
     unittest.main()

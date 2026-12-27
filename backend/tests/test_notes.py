@@ -87,6 +87,14 @@ class Making(unittest.TestCase):
                 notes.make("shop_line", subject, {"line": "Transport", "why": why}, "answer", "c_1", NOW)
         with self.assertRaises(Held):
             notes.from_planner(entry("Pay rent to acct 123456789012"), NOW)
+        # an account number typed in brackets is read as a price, and is held all the same
+        with self.assertRaises(Held):
+            notes.from_planner(
+                entry("Pay to BDO acct", price=Price(Decimal(1234567890123), Decimal(1234567890123))), NOW
+            )
+        notes.from_planner(
+            entry(price=Price(Decimal(150000), Decimal(150000))), NOW
+        )  # a large real price stays
         # an ordinary price, a year and a short reference stay
         notes.make("shop_line", "Sundo Rides", {"line": "Transport", "why": "it's the 2026 commute, ₱1,250"},
                    "answer", "c_1", NOW)  # fmt: skip

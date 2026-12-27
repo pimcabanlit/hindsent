@@ -219,7 +219,7 @@ def make(
         raise Held(f"a {kind} note that holds a code, a password or a long number")
     if len(value_of(typed)) > VALUE_MAX:
         raise NotANote(f"a {kind} note whose fields are too long")
-    return Note(
+    note = Note(
         note_id(k.namespace, kind, source, source_id),
         k.namespace,
         kind,
@@ -229,6 +229,11 @@ def make(
         source_id,
         now,
     )
+    if sensitive(
+        text_of(note)
+    ):  # a number in the fields, such as an account typed as a price, is in the sentence too
+        raise Held(f"a {kind} note that holds a code, a password or a long number")
+    return note
 
 
 def value_of(fields: Fields) -> str:

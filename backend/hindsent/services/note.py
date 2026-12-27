@@ -44,14 +44,20 @@ def todays(engine: Engine, now: datetime) -> Brief:
     return Brief.from_row(notes.get(day))
 
 
+def as_it_stands(engine: Engine, brief: Brief, now: datetime) -> Brief:
+    """The note with its questions and nudge counted again from the check-ins (brief.as_now; Phase 6, task 5), as her
+    site shows it."""
+    quiet = Checkins(engine)
+    waiting = {checkin for checkin, kind, _, _ in quiet.waiting(now) if kind != NUDGE}
+    return brief_.as_now(brief, waiting, quiet.waiting_nudge())
+
+
 def send(engine: Engine, pusher: Pusher, now: datetime) -> tuple[str, dict[str, int]]:
     """Sends the day's note to each phone, once. The outcome, as the diary's word, and counts."""
     if now.tzinfo is None:
         raise ValueError("a time without a time zone")
     brief, notes, phones = todays(engine, now), Briefs(engine), PushSubscriptions(engine)
-    quiet = Checkins(engine)  # a question answered since 7:00, anywhere, isn't sent at 8:00 (Phase 6, task 5)
-    waiting = {checkin for checkin, kind, _, _ in quiet.waiting(now) if kind != NUDGE}
-    brief = brief_.as_now(brief, waiting, quiet.waiting_nudge())
+    brief = as_it_stands(engine, brief, now)  # a question answered since 7:00, anywhere, isn't sent at 8:00
     if not notes.claim(brief.day):
         return "refused", {"already_sent": 1}
     title, text = fleur.note(brief)
@@ -113,7 +119,8 @@ def main(argv: list[str] | None = None) -> int:
     now = datetime.now(UTC)
     if args.command == "show":
         brief = Briefs(engine).get(now.astimezone(MANILA).date())
-        print(*fleur.note(Brief.from_row(brief)) if brief else ("no note yet today",), sep="\n")
+        shown = as_it_stands(engine, Brief.from_row(brief), now) if brief else None
+        print(*fleur.note(shown) if shown else ("no note yet today",), sep="\n")
         return 0
     if args.command == "add-phone":
         PushSubscriptions(engine).add(given["endpoint"], given["keys"]["p256dh"], given["keys"]["auth"], now)

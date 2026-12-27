@@ -281,7 +281,9 @@ What the owner approves is an exact change to exact cells, not an idea.
 
 ## The main flows
 
-### The hourly wake-up
+### The daily run
+
+Once a day, at 7:00 Manila, before the 8 AM note. There is no hourly wake-up (Pim, Dec 27).
 
 1. The automation starts the job. If another job holds the lock, or the owner has pressed pause, it writes one diary line
    and ends.
@@ -360,7 +362,7 @@ values, changed only in a PR that says so.
 | Calls to Composio in one job | 500. The one-off load of a practice set into the demo Gmail names its own in its settings file: 600 for set A, whose load and read-back took 504 |
 | Calls to Pinecone in one job | 200 |
 | Notes in memory | 2,000 |
-| Her own follow-ups | 5 a day, never more often than hourly |
+| Her own follow-ups | 5 a day, each run at the daily run on its day |
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days |
 | Cells in one proposal | 50 |
 | One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |

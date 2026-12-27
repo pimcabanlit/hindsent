@@ -25,7 +25,7 @@ that finishes it.
 Budgets fail because they don't know what's coming and nobody keeps them up to date. **Fleur keeps your budget and knows
 your plans.** She reads your planner beside your budget sheet, so a wedding in May or a trip in March shows up as a cost
 before it happens. She logs what you spend from receipts in Gmail, and asks you about spending that never reaches email.
-She lives on a Sprite, wakes every hour, and sends you a short note at 8 AM each day. She remembers past expenses by
+She lives on a Sprite, wakes once a day, and sends you a short note at 8 AM. She remembers past expenses by
 meaning in Pinecone, so "what did I spend the last time I went to a wedding?" finds the outfit and the gift. She can log
 by herself with an undo. Any change to your plan waits for your yes, and she has no way to move money.
 
@@ -42,7 +42,7 @@ runs agents on LangSmith, and ours must run on a Sprite.
 | Trait | What it means for Fleur | Tasks |
 |---|---|---|
 | **Works toward a goal that outlasts any run** | "Keep my plans funded and my money goals on track." Each money goal has a target and a number she tracks | Phase 3 |
-| **Always on** | Wakes on new mail, sheet changes and her own schedule; picks up where she left off; sends the 8 AM note | Phase 4 |
+| **Always on** | Wakes once a day for new mail, sheet changes and her own schedule; picks up where she left off; sends the 8 AM note | Phase 4 |
 | **Gets better over time** | Learns from your corrections, from how each month ended, and from what she finds, and keeps that memory tidy | Phase 5 |
 | **Multiplayer and multi-surface** | Reachable on her website, on an iPhone's Home Screen, in a Chrome side panel and as a notification, inside the Sheets and Gmail you already use. A second person is *to confirm* (open decision 2) | Phase 6 |
 
@@ -57,10 +57,10 @@ How the article's parts map onto ours (read Dec 26):
 | In the article | Fleur's version |
 |---|---|
 | Harness that loads context just in time | Her tools fetch one budget line, one planner range or a few memories at a time, never the whole sheet |
-| Runtime: APIs, schedules, queues, durable state | The main Sprite: a Fly automation every hour, a schedule table for her own follow-ups, SQLite for state and waiting approvals |
+| Runtime: APIs, schedules, queues, durable state | The main Sprite: a Fly automation once a day, a schedule table for her own follow-ups, SQLite for state and waiting approvals |
 | User memory and agent memory, as files | Readable notes on the main Sprite, with Pinecone as the search over them. Your part and her own lessons are kept apart |
 | Dreaming: a scheduled run that tidies memory | A nightly run before the 8 AM note |
-| Heartbeat and self-scheduling | The hourly wake-up, plus follow-ups she books herself, within a cap |
+| Heartbeat and self-scheduling | A daily run before the 8 AM note, plus follow-ups she books herself for a day, within a cap |
 | Traces, evals, agent-assisted analysis | A diary of every run (counts and IDs, never content), a practice test on past months, and a weekly self-review |
 | Tool Gateway: keys outside the agent, every call checked | Fly's connectors: keys never reach a Sprite, and only listed calls go through |
 | Sandbox with locked network | The rehearsal Sprite runs the AI and reaches nothing but Claude |
@@ -74,6 +74,7 @@ How the article's parts map onto ours (read Dec 26):
 | Persistent (Dec 26) | She runs all the time, notifies and reminds, and asks about expenses instead of waiting (Pim) |
 | Quiet owner (Dec 26) | If the owner hasn't updated the files or talked to her for a set time, she reaches out first (Pim). The time is *to confirm* (open decision 4) |
 | Daily note (Dec 26) | **A notification every day at 8 AM**, after her overnight work (Pim) |
+| One run a day (Dec 27) | **No hourly wake-up:** she runs once a day, before the 8 AM note, which is enough (Pim). A receipt from the afternoon is logged the next morning, and a follow-up she books runs on its day |
 | Where you see her (Dec 26) | **The Chrome add-on stays**, and the 8 AM notification comes from it. **She also has her own website** (Pim) |
 | iPhone (Dec 26) | **Her website installs on an iPhone's Home Screen** and sends the 8 AM note there as a notification. No native app: running one on a phone needs Apple's $99-a-year developer account and a Mac or a paid build service (Pim) |
 | Partner (Dec 26) | **Pinecone**, as her long-term memory (Pim). Box is dropped |
@@ -113,7 +114,7 @@ ahead on the recommendation until the task in the last column.
 | The model module, the only code that calls Claude, with limits (PR 22) | Keep. On Dec 26 it ran for real on the locked rehearsal Sprite, on invented mail, with Haiku 5.5 and Opus 5.6, for about $0.05 together. A low step limit, a low money limit and a wrong connector each ended in an error |
 | The public service kept apart from the connectors | Keep. Tested (Spike log 11) |
 | The planner reader, new on Dec 26 (Spike log 14) | Keep. Plain code: calendar tabs and tables in, dated entries and what it couldn't read out |
-| The hourly wake-up, approval by fingerprint, undo | Keep the method, new screens |
+| The wake-up, approval by fingerprint, undo | Keep the method, new screens. It runs once a day now |
 | The cut copy and the practice-test method: work at a past date, score with plain code, test again on an unseen period, a sealed second set | Keep the method, rewrite what it counts |
 | Practice mailbox A, the rules language, regret counting | Drop. They are about trashing email |
 
@@ -308,7 +309,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    match a hand count: the emergency fund goes from 57% on Jan 31 to 101% on Nov 30, covered by its ₱8,000 line, and the
    Japan trip needs ₱5,714.29 a month on Jan 31 and ₱20,000 on Nov 30, with no line feeding it. A goal it can't read is
    left out with a problem naming the cell. Progress is worked out from the sheet each time, so the `goals` table keeps
-   only the target, date, line and state, which the hourly wake-up writes (Phase 4, task 1).
+   only the target, date, line and state, which the daily run writes (Phase 4, task 1).
 2. **Looking ahead.** She reads the next two months of the planner and lists the events that will cost money and have no
    budget line, with a suggested amount and the past expenses it came from. *Goal.*
    Done when: she finds every planted unbudgeted event, and each suggestion names its sources.
@@ -377,24 +378,25 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 
 ### Phase 4: Always on (Always on, Designed)
 
-1. **The hourly wake-up.** A Fly automation on the main Sprite reads new receipts and sheet changes, logs expenses to her
-   own tab with an undo, and writes the diary. It starts from the last item handled, not from the clock. *Always on.*
-   Done when: from asleep, a new receipt is logged by the next wake-up; running it twice logs nothing more; a skipped hour
+1. **The daily run.** A Fly automation on the main Sprite, at 7:00 Manila, reads new receipts and sheet changes, logs
+   expenses to her own tab with an undo, and writes the diary. It starts from the last item handled, not from the clock.
+   There is no hourly wake-up (Pim, Dec 27): the 8 AM note is enough. *Always on.*
+   Done when: from asleep, a new receipt is logged by the next run; running it twice logs nothing more; a skipped day
    is caught up.
-2. **Check-ins.** After a planner event she asks what it cost. At the end of the day she asks about spending she hasn't
-   seen. Every so often she asks for balances and compares them with her own count. *Always on.*
+2. **Check-ins.** After a planner event she asks what it cost. In the 8 AM note she asks about the day before's
+   spending she hasn't seen. Every so often she asks for balances and compares them with her own count. *Always on.*
    Done when: on the practice data, she asks about every planted cash expense and no event gets asked twice.
 3. **Reaching out first.** After the agreed quiet days with no sheet change or reply, she sends a nudge. *Always on.*
    Done when: a planted quiet stretch gets one nudge, and activity resets the count.
 4. **Booking her own follow-ups.** She can schedule a one-time check, such as "ask about the wedding gift on May 31", in the
-   schedule table. At most a set number a day, never more often than hourly. *Always on, Designed.*
+   schedule table for a day; the daily run runs the ones that are due. At most a set number a day. *Always on, Designed.*
    Done when: a planted event leads to a follow-up at the right time, and the cap holds.
 5. **The 8 AM note.** After the overnight work, a daily notification: what she logged, what's coming, and what waits for
    your yes. *Always on, Surfaces.*
    Done when: it arrives at 8:00 Manila from a sleeping Sprite, once a day, and every number in it comes from the tables.
 6. **Picks up where she left off.** Waiting approvals, check-ins and follow-ups are saved in SQLite, so a crash or a
    restart loses nothing. A lock stops two runs at once. *Designed.*
-   Done when: a run stopped halfway finishes on the next wake-up without logging anything twice.
+   Done when: a run stopped halfway finishes on the next run without logging anything twice.
 
 ### Phase 5: Gets better over time (Learns, Observed)
 
@@ -515,8 +517,8 @@ One step at a time.
 
 | Item | Limit or price | What we expect |
 |---|---|---|
-| Fly.io | $5 of usage a month on Free with a card. $0.0385 per CPU-hour and $0.021875 per GB-hour of memory while awake | A few dollars for the week. The hourly wake-up took about 2 s (Spike log 5) |
-| Composio | Free: 10,000 tool calls a month (not reread on Dec 26: composio.dev is blocked from cloud threads) | About 2,900 a month with mail read every hour, the planner and budget read four times a day and ten expenses logged a day; about 4,800 if the sheets are read every hour too (Spike log 15). Invented receipts are loaded once, one call each |
+| Fly.io | $5 of usage a month on Free with a card. $0.0385 per CPU-hour and $0.021875 per GB-hour of memory while awake | A few dollars for the week. One wake-up took about 2 s (Spike log 5), and there is one a day |
+| Composio | Free: 10,000 tool calls a month (not reread on Dec 26: composio.dev is blocked from cloud threads) | About 500 a month with mail read once a day (3 calls, Spike log 15), the planner and budget read once a day and ten expenses logged a day. This is worked out from spike 15's counts, not measured over a month. Invented receipts are loaded once, one call each |
 | Pinecone | Starter plan, free ([pricing](https://www.pinecone.io/pricing/), read Dec 26) | One index. Spike 13 used 15 embedding tokens for a search |
 | Claude | Per million tokens in and out: Opus 5.6 $4 and $20, Sonnet 5.6 $2 and $10, Haiku 5.5 $0.10 and $0.50 | Most wake-ups call no model: logging a known shop is plain code. Measured in Phase 7, task 2 |
 
@@ -546,7 +548,7 @@ Pim's own notes for the post and four demo scenes are in [pitch-notes.md](pitch-
 |---|---|---|
 | 0:00–0:10 | "Your budget doesn't know about the wedding in May. Fleur does." | The problem |
 | 0:10–0:30 | Fleur reads the planner, spots the wedding, and suggests an amount from the last wedding's outfit and gift, found by meaning | Planner plus memory |
-| 0:30–0:45 | The Sprite is asleep. A receipt arrives, she wakes, logs it, and asks about a cash expense from that evening | Always on, and asks |
+| 0:30–0:45 | The Sprite sleeps overnight. At 7:00 she wakes, logs the day before's receipts, and asks about a cash expense from that evening | Always on, and asks |
 | 0:45–1:00 | 8 AM: the notification, then the yes in the side panel | Multi-surface, and you're in charge |
 | 1:00–1:15 | You correct a budget line. Next week the same shop lands on the right line. The practice test numbers, before and after | She learns, and it's measured |
 | 1:15–1:25 | From the AI's Sprite, a Sheets call and a web request are refused | Her limits hold whatever the model does |

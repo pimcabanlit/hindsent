@@ -80,7 +80,9 @@ replacing spike 8's test server). It runs as the data folder's owner, `sprite`, 
 strict, the home folder read-only apart from `data/owner/`, no capabilities, and no sight of `/.sprite`, the push key
 or `settings.json`. So far it serves `/note.json` for the add-on, her page for the iPhone (`/`, `/iphone`) with its
 helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's) and
-`POST /push/subscribe`. The layers test keeps it from loading the mail, model, sprites, attic or push modules.
+`POST /push/subscribe`, the memory page (`/memory`) and the budget page (`/budget`, the month as the daily run last
+counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one). Her pages share one row of links
+(`PAGES` in `owner.py`). The layers test keeps it from loading the mail, model, sprites, attic or push modules.
 
 ## Where the AI thinks
 
@@ -247,7 +249,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -275,8 +277,11 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   old, or retired) with the note's state before, IDs only, so a dream can be undone. The memory page added
   `form_tokens`, the hash of each one-time token her site's forms carry, the page it is for, and when it was made and
   used, and `memory_choices`, each note the owner forgot or settled there, with its state before and after, IDs only,
-  kept apart from `note_marks` so undoing a dream never puts back what the owner chose. `public` opens `practice.db`
-  read-only, and SQLite itself refuses a change.
+  kept apart from `note_marks` so undoing a dream never puts back what the owner chose. Her budget page added
+  `month_standing`, each month's standing as the last run in it counted it from the sheet (in budget, over or unsure,
+  the pay, what went on no line and how many cells couldn't be read), and `budget_lines`, its lines: each line's name as
+  typed, what it gets a month and what was spent on it, in centavos. An unsure month keeps no line. `public` opens
+  `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
   - text is capped: 80 characters for a shop, a title, a subject or a place in a sheet, 200 for a note's value;
@@ -511,6 +516,11 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    (`services/reach_out.py`, `step`, inside the lock). Every tab but hers is read as typed, a formula as its formula, so
    a total that moves because she logged isn't the owner's change. Only a hash is kept. After three quiet days it books
    one nudge; a sheet it can't read changes nothing, and the run goes on.
+   Then her site's copy of the month (`services/site_copy.py`, `step`): her tab is read once more, after today's
+   logging, as Sheets holds it, and the month's standing is counted from it and the plan read in step 2 (the same
+   count as `domain/standing.py`, a day as Sheets' day number or as YYYY-MM-DD text) and kept in `month_standing` and
+   `budget_lines`, since her site can't read the sheet. A cell it can't read keeps the month as unsure with no line; a
+   tab it can't read is counted, changes nothing, and the run goes on.
 9. Her look-ahead, when the settings name a planner: the next two months' entries, the plan's lines and her past
    expenses from her own tab go to one fork as a slice with no tab, cell or row of ours (`overnight.make_slice`). What
    comes back is checked against the slice; what's coming with no line goes to the note, and the follow-ups she asks

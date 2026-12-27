@@ -677,3 +677,54 @@ class MemoryChoiceRow(Base):
     was: Mapped[str]
     now: Mapped[str]
     made_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+# Her site's copy of the month (build plan, Phase 6, task 1): the site reads owner.db and nothing else, so the daily
+# run keeps what plain code counted from the sheet (services/site_copy.py)
+VERDICTS = ("in_budget", "over", "unsure")
+LINES_KEPT = 100  # a plan's lines, as her map hands in at most (sheetmap.py)
+
+
+class MonthStandingRow(Base):
+    """A month's standing as the last run counted it from the sheet (domain/standing.py): in budget, over or unsure,
+    the pay, what went on no line and how many cells couldn't be read. Its lines are in `budget_lines`. Replaced whole
+    by each run in the month. Amounts in centavos; no text."""
+
+    __tablename__ = "month_standing"
+    __table_args__ = (
+        a_day("month"), CheckConstraint("month GLOB '*-01'", name="month_its_first_day"), an_id("job_id"),
+        a_time("counted_at"), one_of("verdict", *VERDICTS), whole("pay"), whole("no_line"),
+        CheckConstraint("no_line IS NOT NULL", name="no_line_counted"), count("problems"),
+        CheckConstraint(f"typeof(lines) = 'integer' AND lines BETWEEN 0 AND {LINES_KEPT}", name="lines_kept"),
+        CheckConstraint("verdict != 'unsure' OR lines = 0", name="unsure_keeps_no_lines"),
+        CheckConstraint("(verdict = 'unsure') = (problems > 0)", name="unsure_when_a_cell_was_unread"),
+    )  # fmt: skip
+
+    month: Mapped[date] = mapped_column(primary_key=True)  # its first day
+    job_id: Mapped[str | None]  # the run that counted it
+    counted_at: Mapped[datetime] = mapped_column(UtcTime)
+    verdict: Mapped[str]
+    pay: Mapped[int | None]
+    no_line: Mapped[int]  # spent on no line, or on a line the plan doesn't have
+    problems: Mapped[int]  # cells of the plan or her tab that couldn't be read
+    lines: Mapped[int]
+
+
+class BudgetLineRow(Base):
+    """One line of the plan in a month's standing: its name as typed, what it gets a month and what was spent on it,
+    in the plan's order. None is kept for a month that was unsure."""
+
+    __tablename__ = "budget_lines"
+    __table_args__ = (
+        a_day("month"),
+        CheckConstraint(f"typeof(position) = 'integer' AND position BETWEEN 1 AND {LINES_KEPT}", name="position_kept"),
+        capped("line", SHORT), CheckConstraint("length(line) >= 1", name="line_named"),
+        whole("budget"), whole("spent"), CheckConstraint("budget IS NOT NULL AND spent IS NOT NULL", name="counted"),
+        UniqueConstraint("month", "line", name="each_line_once_a_month"),
+    )  # fmt: skip
+
+    month: Mapped[date] = mapped_column(primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)  # from 1, in the plan's order
+    line: Mapped[str]
+    budget: Mapped[int]
+    spent: Mapped[int]

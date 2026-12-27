@@ -10,12 +10,16 @@ Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app
     GET  /memory/forget         asks once more before a note is forgotten (?note=ID)
     POST /memory/forget         forgets a note: out of use at once, out of the index at the next sync, by ID
     POST /memory/settle         settles a clash: the note set aside goes back in use, or is forgotten
+    GET  /budget                this month's standing as the daily run last counted it from the sheet (?month=YYYY-MM)
 
 A change comes only from her own page (safety promise 17): the site's own `Origin`, `Sec-Fetch-Site: same-origin` when
 the browser sends it, and a one-time form token that the page carried (`FormTokens`). The memory pages send their
 referrer to this site only, because a browser sends `Origin: null` for a form on a page that sends none. Forgetting
 and settling change notes in owner.db and nothing else: the next sync of her memory, in her daily run, deletes the
 records from Pinecone by ID (`services/memory.py`), so this site never calls Pinecone.
+
+Her pages share one row of links (PAGES), which the add-on's panel may read too. The budget page shows what the daily
+run counted (services/site_copy.py), since this site can't read the sheet, and says when it was counted.
 
 It reads and writes owner.db and nothing else: it never loads the mail, model, sprites or push modules, and it can't
 read the push signing key, so it can't send a note itself; the 8:00 sender does (`services/note.py`). On the Sprite it
@@ -31,7 +35,8 @@ import html
 import json
 import re
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 
@@ -54,6 +59,7 @@ from hindsent.infrastructure.db.owner.repository import (
     MemoryPage,
     Notes,
     PushSubscriptions,
+    Standings,
 )
 from hindsent.infrastructure.db.owner.tables import PUSH_HOST
 
@@ -63,6 +69,7 @@ TYPES = {
     "/iphone.css": "text/css; charset=utf-8",
     "/sw.js": "text/javascript; charset=utf-8",
     "/memory.css": "text/css; charset=utf-8",
+    "/site.css": "text/css; charset=utf-8",
     "/manifest.webmanifest": "application/manifest+json",
     "/icon-180.png": "image/png",
     "/icon-192.png": "image/png",
@@ -83,6 +90,13 @@ BODY_MAX = 4096
 FORM_MAX = 512  # a memory form: a token, one or two note IDs and a choice
 PER_PAGE = 100
 NOTE_ID = re.compile(r"n_[0-9a-f]{24}")
+MONTH = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])")
+# Her pages, in the order of the row of links on each: the address and its name
+PAGES = (
+    ("/", "This morning's note"),
+    ("/budget", fleur.BUDGET_TITLE),
+    ("/memory", fleur.MEMORY_TITLE),
+)
 
 
 class OwnerSettings(BaseSettings):
@@ -169,7 +183,13 @@ def page(brief: Brief | None, key: str, phone: bool) -> bytes:
         else ""
     )
     script = '<script src="/iphone.js" defer></script>' if phone else ""
-    memory = '<p class="back"><a href="/memory">What I remember</a></p>' if phone else ""
+    memory = (
+        '<nav aria-label="Fleur\'s pages">'
+        + "".join(f'<p class="back"><a href="{href}">{html.escape(name)}</a></p>' for href, name in PAGES[1:])
+        + "</nav>"
+        if phone
+        else ""
+    )
     return (
         f'<!doctype html><html lang="en" data-key="{html.escape(key)}"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
@@ -225,16 +245,28 @@ def _settle_form(token: str, clash: Clash, use_it: bool, label: str, about: str)
     )
 
 
-def _shell(title: str, body: str) -> bytes:
+def _nav(here: str) -> str:
+    """The row of links to her pages; the page open now is named, not linked."""
+    items = [
+        f'<li><span aria-current="page">{html.escape(name)}</span></li>'
+        if href == here
+        else f'<li><a href="{href}">{html.escape(name)}</a></li>'
+        for href, name in PAGES
+    ]
+    return f'<nav class="site" aria-label="Fleur\'s pages"><ul>{"".join(items)}</ul></nav>'
+
+
+def _shell(title: str, body: str, tag: str = "Fleur's notes", here: str = "/memory") -> bytes:
     return (
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         f"<title>{html.escape(title)} · Fleur</title>"
         '<meta name="theme-color" content="#f4efe6"><link rel="apple-touch-icon" href="/icon-180.png">'
         '<link rel="stylesheet" href="/iphone.css"><link rel="stylesheet" href="/memory.css">'
+        '<link rel="stylesheet" href="/site.css">'
         f'<header><img src="/icon-180.png" alt=""><div><h1>{html.escape(title)}</h1>'
-        '<p class="tag">Fleur\'s notes</p></div></header>'
-        f'<main class="memory">{body}<p class="back"><a href="/">This morning\'s note</a></p></main>'
+        f'<p class="tag">{html.escape(tag)}</p></div></header>'
+        f'<main class="memory">{body}{_nav(here)}</main>'
     ).encode()
 
 
@@ -331,6 +363,72 @@ def refused_page(line: str) -> bytes:
     )
 
 
+# The budget page. A line's name is the owner's own words from the sheet, escaped and shown as text.
+
+
+def _pesos(centavos: int) -> str:
+    return ("−" if centavos < 0 else "") + fleur.pesos(Decimal(centavos) / 100)
+
+
+def _cell(column: int, text: str) -> str:
+    """A number in the table, named by its heading so a phone can show it under the line's name."""
+    return f'<td data-label="{html.escape(fleur.BUDGET_HEADINGS[column])}">{html.escape(text)}</td>'
+
+
+def budget_page(standings: Standings, month: date | None, now: datetime) -> bytes:
+    """The month asked for, or this Manila month, or the latest counted when this one isn't yet."""
+    months = standings.months()
+    today = now.astimezone(MANILA).date().replace(day=1)
+    wanted = month or (today if today in months or not months else months[0])
+    kept = standings.get(wanted)
+    out = []
+    if kept is None:
+        line = fleur.BUDGET_NOT_KEPT if months else fleur.BUDGET_NONE
+        out.append(f"<section><p>{html.escape(line)}</p></section>")
+    else:
+        at = _manila(kept.counted_at)
+        over = sum(1 for x in kept.lines if x.spent > x.budget)
+        said = fleur.budget_verdict(kept.verdict, kept.month, over, Decimal(kept.no_line) / 100)
+        out.append(
+            f'<section aria-labelledby="month"><h2 id="month">{kept.month:%B %Y}</h2>'
+            f"<p>{html.escape(said)}</p>"
+            f'<p class="meta">{html.escape(fleur.budget_counted(kept.month, at.date(), at.hour, at.minute))}</p>'
+        )
+        if kept.lines:
+            heads = "".join(f'<th scope="col">{html.escape(h)}</th>' for h in fleur.BUDGET_HEADINGS)
+            rows = []
+            for x in kept.lines:
+                left = fleur.budget_left(Decimal(x.budget - x.spent) / 100)
+                mark = ' class="over"' if x.spent > x.budget else ""
+                rows.append(
+                    f'<tr{mark}><th scope="row">{html.escape(x.name)}</th>{_cell(1, _pesos(x.budget))}'
+                    f"{_cell(2, _pesos(x.spent))}{_cell(3, left)}</tr>"
+                )
+            if kept.no_line:
+                mark = ' class="over"' if kept.no_line > 0 else ""
+                rows.append(
+                    f'<tr{mark}><th scope="row">{html.escape(fleur.BUDGET_NO_LINE)}</th>{_cell(1, "")}'
+                    f"{_cell(2, _pesos(kept.no_line))}{_cell(3, '')}</tr>"
+                )
+            out.append(
+                f'<div class="table"><table><thead><tr>{heads}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+            )
+            if kept.pay is not None:
+                total = Decimal(sum(x.budget for x in kept.lines)) / 100
+                out.append(
+                    f'<p class="meta">{html.escape(fleur.budget_pay(Decimal(kept.pay) / 100, total))}</p>'
+                )
+        out.append("</section>")
+    others = [m for m in months if m != wanted]
+    if others:
+        links = "".join(f'<li><a href="/budget?month={m:%Y-%m}">{m:%B %Y}</a></li>' for m in others)
+        out.append(
+            f'<section aria-labelledby="others"><h2 id="others">{html.escape(fleur.BUDGET_OTHER_MONTHS)}</h2>'
+            f'<ul class="months">{links}</ul></section>'
+        )
+    return _shell(fleur.BUDGET_TITLE, "".join(out), fleur.BUDGET_TAG, "/budget")
+
+
 def memory_form(raw: bytes, names: tuple[str, ...]) -> dict[str, str]:
     """A memory form's fields, each exactly once and nothing else. Raises ValueError."""
     fields = parse_qs(
@@ -348,6 +446,7 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     engine = open_db(path)
     notes, phones = Briefs(engine), PushSubscriptions(engine)
     tokens, memory, book = FormTokens(engine), MemoryPage(engine), Notes(engine)
+    standings = Standings(engine)
     api = FastAPI(title="Fleur", docs_url=None, redoc_url=None, openapi_url=None)
 
     def answer(
@@ -473,6 +572,16 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
             return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
         mint = lambda: tokens.make("memory", datetime.now(UTC))
         return memory_answer(memory_page(memory, book.marked_old(), mint, number, said or None))
+
+    @api.get("/budget")
+    def budget(request: Request, month: str = "") -> Response:
+        found = MONTH.fullmatch(month)
+        if month and found is None:
+            return answer(b"not found", "text/plain", status=404)
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
+        wanted = None if found is None else date(int(found[1]), int(found[2]), 1)
+        return memory_answer(budget_page(standings, wanted, datetime.now(UTC)))
 
     @api.get("/memory/forget")
     def memory_ask(request: Request, note: str = "") -> Response:

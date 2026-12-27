@@ -55,7 +55,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from hindsent.core.settings import Settings
 from hindsent.domain import fleur, lookahead, schedule
 from hindsent.domain import notes as notes_
-from hindsent.domain.brief import Brief
+from hindsent.domain.brief import Brief, as_now
 from hindsent.domain.checkins import NUDGE
 from hindsent.domain.planner import Event
 from hindsent.domain.receipts import MANILA
@@ -196,6 +196,12 @@ def note_json(brief: Brief | None, made_at: datetime | None = None) -> dict | No
 def _manila(moment: datetime) -> datetime:
     """SQLite gives times back without their zone; the owner's tables keep UTC."""
     return (moment if moment.tzinfo else moment.replace(tzinfo=UTC)).astimezone(MANILA)
+
+
+def brief_now(brief: Brief, quiet: Checkins, now: datetime) -> Brief:
+    """This morning's note as things stand (brief.as_now): what her page, the panel and the add-on's notification show."""
+    waiting = {checkin for checkin, kind, _, _ in quiet.waiting(now) if kind != NUDGE}
+    return as_now(brief, waiting, quiet.waiting_nudge())
 
 
 def _lines(brief: Brief | None) -> str:
@@ -725,12 +731,12 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
 
     def today() -> Brief | None:
         row = todays_row()
-        return None if row is None else Brief.from_row(row)
+        return None if row is None else brief_now(Brief.from_row(row), Checkins(engine), datetime.now(UTC))
 
     @api.get("/note.json")
     def note() -> Response:
         row = todays_row()
-        found = None if row is None else note_json(Brief.from_row(row), row["made_at"])
+        found = None if row is None else note_json(today(), row["made_at"])
         if found is None:
             return answer(b'{"detail":"no note yet today"}', "application/json", status=404)
         return answer(json.dumps(found, ensure_ascii=False).encode(), "application/json")

@@ -741,6 +741,12 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    running `logbook dress` once, and checking it each morning costs one call, for the run to add later.
 5. **One state, every surface.** A check-in started in a notification can be answered on the website, the iPhone or the
    panel. Done when: answering in one place clears it everywhere.
+   **Status:** in code and tests on Dec 27. Every surface is a window onto the same `checkins` table: the questions page
+   answers (`/checkins`, task 1), a tap on the iPhone's note opens the question there (task 3), and the panel links to
+   it (task 2). The note itself now shows its questions and nudge as they stand (`brief.as_now`): her page, the panel,
+   the add-on's notification (`/note.json`) and the 8:00 push count them again from the table, so a question answered
+   at 7:30 isn't pushed at 8:00 and one answered at 9:00 leaves the note at once (`test_one_state.py`). On the main
+   Sprite: with the next deploy.
 6. ~~**A second person.**~~ **Dropped by Pim on Dec 27** (open decision 2): Fleur has one owner. Nothing else waited on
    it: every owner page stays behind Fly's sign-in for the one owner, and no table holds a person.
 

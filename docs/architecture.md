@@ -89,7 +89,10 @@ waiting question by its check-in ID, `#c_...`, answered there: a reason for a co
 `services/corrections.answer`, or "Nothing to add" for a nudge or a follow-up) and her diary (`/diary`, every line of
 the diary table by Manila day, newest first, 100 a page by `?page=N`: what started each, its outcome, a summary of
 its counts, its cost and tokens, and every count folded away; never content). Her pages share one row of links
-(`PAGES` in `owner.py`). The layers test keeps it from loading the mail, model, sprites, attic or push modules.
+(`PAGES` in `owner.py`). This morning's note is shown as things stand (`brief.as_now`, build plan, Phase 6, task 5):
+her questions and her nudge are counted again from `checkins` each time her page, the panel or `/note.json` draws it,
+and by the 8:00 sender before it pushes, so a question answered anywhere leaves every surface at once; nothing else in
+the note changes. The layers test keeps it from loading the mail, model, sprites, attic or push modules.
 
 ## Where the AI thinks
 

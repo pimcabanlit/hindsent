@@ -247,8 +247,15 @@ What the owner approves is an exact change to exact cells, not an idea.
    question. Every number comes from the tables.
 4. At 8:00 Manila the add-on, signed in through Fly, asks `owner` for the note and shows it as a Chrome notification
    (spike 5, tested Dec 27 with a test page). At 8:00 the worker also sends it to each iPhone that signed up, as a web push through Apple's push service
-   (spike 8). The Web Push standard encrypts the note for that phone, so Apple carries it without reading it. If neither
-   is on, the note waits on the website.
+   (spike 8, tested Dec 27 with a test page on Pim's iPhone, locked and with Fleur closed). The Web Push standard
+   encrypts the note for that phone, so Apple carries it without reading it. If neither is on, the note waits on the
+   website.
+
+**The web push signing key** (VAPID) is made on the main Sprite and readable only by root, so the worker signs each note
+there and the services that face a browser can't read it. A Fly connector can't do this job: it adds the same header to
+every request, and each signature must be fresh, last at most a day and name the push service. The page saves only the
+phone's push address, and only for Apple's push service. The push address is a secret of its own: with the key, it lets
+anyone send that phone a note, so neither is logged.
 
 ### Check-ins
 
@@ -316,11 +323,13 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   carries no CORS header, so only a page on Fleur's own address, or the add-on once the owner allows it, can read it
   (spike 5). The add-on's ID comes from a public key in its settings file, so anyone can load a copy with the same ID:
   the ID keeps other websites out, not other people. Fly's sign-in is still the gate.
-- The iPhone web app is the owner site itself, added to the Home Screen and signed in through Fly inside it (spike 8).
+- The iPhone web app is the owner site itself, added to the Home Screen. Fly's sign-in carried over from Safari when
+  it was added (spike 8, tested Dec 27). Its helper (service worker) only shows notes: it keeps no page and no data.
 - There is one owner. Before a second person uses Fleur she needs real accounts, and this page has to change first
   (build plan, open decision 2).
 
 ## What is still open
 
-From the build plan's Phase 1 spikes: the iPhone web app's sign-in, push and signing key (spike 8), and the add-on's
-8 AM note fetched while the Sprite is fully asleep (spike 5's last check, Monday 8:00). Spikes 3, 4, 6 and 7 are done.
+From the build plan's Phase 1 spikes: the add-on's 8 AM note fetched while the Sprite is fully asleep (spike 5's last
+check, Monday 8:00), and how long Fly's sign-in lasts inside the iPhone's Home Screen app (spike 8). The other spikes
+are done.

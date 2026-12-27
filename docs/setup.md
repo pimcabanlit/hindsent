@@ -19,6 +19,7 @@ The accounts, connectors and files Fleur needs. No key, password or email addres
 | Pinecone connector in Fly | Done on Dec 26: Fly's own Pinecone connector, limited to `ct-main` and to the index `fleur-memory`. It passed the lock test |
 | Fly token | Done: a network secret for `api.sprites.dev`. It expires 30 days after Dec 26, so after the contest |
 | Main Sprite | Done: `hindsent-main`, label `ct-main`, private URL. Suspended when not in use, to save credit |
+| iPhone notifications | Tested on Dec 27 (build plan, Spike log 19). Fleur's test page is on Pim's iPhone's Home Screen with notifications allowed. The web push signing key was made on the main Sprite and only root can read it; it is not in the repo or in a Fly connector. No Apple account was needed |
 | Claude connector in Fly | Done: limited to `ct-rehearsal`, and to messages and token counts. It uses $86.85 of promotional credit that expires on Jan 15, 2027 |
 | Starting rehearsal Sprite | Done: `hindsent-rehearsal`, label `ct-rehearsal`, all traffic denied. Still empty. The inbox cleaner's leftover fork was deleted on Dec 26, with Pim's approval, so two of the three Sprites are in use |
 | Box | Dropped on Dec 26: Pinecone is the partner |

@@ -583,3 +583,45 @@ class NoteMarkRow(Base):
     was: Mapped[str]
     made_at: Mapped[datetime] = mapped_column(UtcTime)
     undone_at: Mapped[datetime | None] = mapped_column(UtcTime)
+
+
+TOKEN_PURPOSES = ("memory",)
+CHOICES = ("forgot", "settled")
+
+
+class FormTokenRow(Base):
+    """A one-time form token for a page of her site (safety promise 17): only its hash, the page it is for, when it
+    was made and when it was used. A token is good once, for a while, on its own page."""
+
+    __tablename__ = "form_tokens"
+    __table_args__ = (
+        CheckConstraint(
+            "typeof(hash) = 'text' AND length(hash) = 64 AND hash NOT GLOB '*[^0-9a-f]*' AND instr(hash, char(0)) = 0",
+            name="hash_is_a_hash",
+        ),
+        one_of("purpose", *TOKEN_PURPOSES), a_time("made_at"), a_time("used_at"),
+    )  # fmt: skip
+
+    hash: Mapped[str] = mapped_column(primary_key=True)
+    purpose: Mapped[str]
+    made_at: Mapped[datetime] = mapped_column(UtcTime)
+    used_at: Mapped[datetime | None] = mapped_column(UtcTime)
+
+
+class MemoryChoiceRow(Base):
+    """Each note the owner changed on the memory page: forgot it, or settled a clash, with its state before and after.
+    The owner's own record, kept apart from a dream's `note_marks`, so undoing a dream never puts back a note the owner
+    settled. IDs and words of our own only."""
+
+    __tablename__ = "memory_choices"
+    __table_args__ = (
+        an_id("choice_id"), an_id("note_id"), one_of("act", *CHOICES), one_of("was", *NOTE_STATES),
+        one_of("now", *NOTE_STATES), a_time("made_at"),
+    )  # fmt: skip
+
+    choice_id: Mapped[str] = mapped_column(primary_key=True)
+    note_id: Mapped[str] = mapped_column(primary_key=True)
+    act: Mapped[str]
+    was: Mapped[str]
+    now: Mapped[str]
+    made_at: Mapped[datetime] = mapped_column(UtcTime)

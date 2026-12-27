@@ -43,7 +43,9 @@ run's plan and the owner's yes in `services/sheet_map.py`), her memory's notes, 
 forks of the rehearsal Sprite through `infrastructure/sprites.py`, reads the planner and looks ahead through
 `services/overnight.py`, set as the 7:00 Manila automation `fleur-daily`), and the 8 AM note (`domain/brief.py`, with
 her words in `fleur.py`, sent by `services/note.py` through `infrastructure/push.py` as the 8:00 automation
-`fleur-note`, and shown by her own site, `services/owner.py`), are new, written for Fleur.
+`fleur-note`, and shown by her own site, `services/owner.py`), and her memory page on that site, where the owner forgets a note or
+settles a clash, behind the site's cross-site check (`MemoryPage` and `FormTokens` in the owner repository), are new,
+written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -254,7 +256,8 @@ python -m hindsent.services.reach_out              # on the main Sprite only: re
                                                    # days, booking her one nudge after three. The daily run calls the same step
 python -m hindsent.services.note send               # on the main Sprite only, as root (note.sh): today's note to each phone, once.
                                                    # show prints it; add-phone FILE signs up a phone from a push address file
-uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page and its push sign-up.
+uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page, its push sign-up
+                                                   # and the memory page (/memory).
                                                    # HINDSENT_OWNER_SITE names its address; on the main Sprite it is fleur-owner
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 python -m hindsent.services.rehearsal look-ahead F  # on the rehearsal Sprite only: her look-ahead on a slice file, through the model module

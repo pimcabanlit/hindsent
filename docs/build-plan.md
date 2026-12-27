@@ -606,6 +606,24 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    $0.022, and the fork was deleted.
 4. **The memory page.** Every note, where it came from, and a button to forget it, which removes it from Pinecone too.
    *Learns, Governed.* Done when: a forgotten note no longer comes back in a search.
+   **Status:** in code and tests on Dec 27 (`/memory` in `services/owner.py`, with `MemoryPage` and `FormTokens` in
+   the repository and `form_tokens` and `memory_choices` in `owner.db`); live on the main Sprite once Pim deploys it.
+   The page shows every kept note as its own sentence, where it came from, when it was made and last used, the
+   repeats folded into it and whether it looks old, and the clashes to settle at the top. Forget asks once more, then
+   the note is out of use at once and out of Pinecone at the next sync, by ID; settling keeps the note set aside or
+   the one in use, and forgets the other. The forms are the site's first plain forms, so the cross-site check came
+   first (safety promise 17): the site's own origin, a same-origin fetch, and a one-time token kept only as a hash.
+   `test_memory_page.py`: set A's planner seeded and synced to a fake index, "wedding" found the wedding note; after a
+   forget from the page, no search found it, the next sync deleted it by ID, and the planner read again left it
+   forgotten. Sixteen ways in from elsewhere each changed nothing: another site, a site next door, plain http, no
+   origin, `null`, a cross-site or same-site fetch, a made-up, used, hour-old or misshapen token, a field more, JSON,
+   a body too big. Settling either way, a page out of date, and a dream undone after the owner settled or forgot
+   (repeats included) each left what the owner chose. **In Chromium on Dec 27,** on invented notes with the site on
+   localhost: a click on Forget and then Forget it sent the site's own origin and `same-origin`, and the note was
+   gone; settling did the same; a form on another site carrying a real token was refused (403); the same token sent
+   again from her own page was refused; a frame on another site was blocked; and a form on a page with no referrer
+   sent `Origin: null`, which is why the memory pages send theirs to the site only. Corrections' `line_amount` notes
+   show by their own sentence once that task merges.
 5. **Proof that she learns.** The practice test (Phase 7, task 2) before and after learning, then once on a period she
    hasn't seen, with her notes frozen first. *Learns, Observed.*
    Done when: the results are written up, whatever they show. If learning doesn't help, say so.

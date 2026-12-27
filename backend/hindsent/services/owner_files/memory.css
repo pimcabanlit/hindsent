@@ -1,0 +1,64 @@
+/* The memory pages, on top of iphone.css. Colours from docs/look-and-feel.md: pills with a 3px ink outline, one
+   solid button on a screen at most, nothing under 16px. */
+.memory .meta, .memory .said, .memory .label, .memory .back, .memory .pages { font-size: 16px; }
+.memory .meta { color: var(--small); margin: 2px 0 0; }
+.memory .said {
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 12px 0;
+}
+.memory h2 { font-size: 19px; margin: 0 0 4px; }
+.memory h3 { font-size: 17px; margin: 14px 0 0; }
+.memory section > p { margin: 0 0 6px; }
+.notes { list-style: none; margin: 0; padding: 0; }
+.notes > li { border-top: 1px solid var(--line); padding: 12px 0; }
+.notes > li:first-child { border-top: 0; }
+.notes .text { margin: 0; overflow-wrap: anywhere; }
+.notes p { margin: 0; }
+.clash > p { margin: 0 0 8px; }
+.pick { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0 0; background: var(--oatmeal); }
+.pick .text { overflow-wrap: anywhere; margin: 0; }
+.label { font-weight: 600; margin: 0 0 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.memory form { margin: 0; }
+.pill, .memory button.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 44px;
+  min-width: 44px;
+  margin-top: 8px;
+  padding: 8px 18px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.row .pill { margin-top: 0; }
+.memory button.solid {
+  width: auto;
+  min-height: 52px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  cursor: pointer;
+}
+.pill:hover { background: var(--oatmeal); }
+.pill:active, .memory button.solid:active { transform: translateY(1px); }
+.pill:focus-visible, .memory button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pages { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin: 12px 0; }
+.pages a { display: inline-flex; align-items: center; min-height: 44px; }
+.back a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .pill:active, .memory button.solid:active { transform: none; }
+}
+header .tag { font-size: 16px; }  /* only on the pages that load this file */
+.pill, .memory button { touch-action: manipulation; }

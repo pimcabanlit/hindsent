@@ -1,0 +1,813 @@
+{
+ "01": {
+  "attachmentList": [],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a59adfd2f62b6",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a59adfd2f62b6",
+  "messageText": "<!doctype html><html><head><style>td{padding:4px}</style></head><body><h2>Bayan Mart (invented)</h2><table><tr><td>Rice 5kg</td><td>₱320.00</td></tr><tr><td>Eggs (tray)</td><td>₱245.50</td></tr><tr><td>Bananas</td><td>₱80.00</td></tr><tr><td>Coffee</td><td>₱200.00</td></tr><tr><td><b>Total</b></td><td><b>₱845.50</b></td></tr></table><p>Paid by card.</p></body></html>",
+  "messageTimestamp": "2026-12-24T01:12:00Z",
+  "payload": {
+   "body": {
+    "data": "PCFkb2N0eXBlIGh0bWw-PGh0bWw-PGhlYWQ-PHN0eWxlPnRke3BhZGRpbmc6NHB4fTwvc3R5bGU-PC9oZWFkPjxib2R5PjxoMj5CYXlhbiBNYXJ0IChpbnZlbnRlZCk8L2gyPjx0YWJsZT48dHI-PHRkPlJpY2UgNWtnPC90ZD48dGQ-4oKxMzIwLjAwPC90ZD48L3RyPjx0cj48dGQ-RWdncyAodHJheSk8L3RkPjx0ZD7igrEyNDUuNTA8L3RkPjwvdHI-PHRyPjx0ZD5CYW5hbmFzPC90ZD48dGQ-4oKxODAuMDA8L3RkPjwvdHI-PHRyPjx0ZD5Db2ZmZWU8L3RkPjx0ZD7igrEyMDAuMDA8L3RkPjwvdHI-PHRyPjx0ZD48Yj5Ub3RhbDwvYj48L3RkPjx0ZD48Yj7igrE4NDUuNTA8L2I-PC90ZD48L3RyPjwvdGFibGU-PHA-UGFpZCBieSBjYXJkLjwvcD48L2JvZHk-PC9odG1sPg==",
+    "size": 379
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:44:30 -0800"
+    },
+    {
+     "name": "Content-Type",
+     "value": "text/html; charset=\"utf-8\""
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    },
+    {
+     "name": "Content-Transfer-Encoding",
+     "value": "base64"
+    },
+    {
+     "name": "From",
+     "value": "Bayan Mart <receipts@bayanmart.example>"
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "Your Bayan Mart receipt"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 09:12:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-01@receipts.example>"
+    }
+   ],
+   "mimeType": "text/html",
+   "partId": ""
+  },
+  "preview": {
+   "body": "Bayan Mart (invented) Rice 5kg ₱320.00 Eggs (tray) ₱245.50 Bananas ₱80.00 Coffee ₱200.00 Total ₱845.50 Paid by card.",
+   "subject": "Your Bayan Mart receipt"
+  },
+  "sender": "Bayan Mart <receipts@bayanmart.example>",
+  "subject": "Your Bayan Mart receipt",
+  "threadId": "1a2a59adfd2f62b6",
+  "to": "Mara Cruz <mara@example.com>"
+ },
+ "02": {
+  "attachmentList": [],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a6594cbbf170a",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a6594cbbf170a",
+  "messageText": "Kusina Express (invented)\nAdobo rice bowl x2\nTotal: PHP 389.00\n",
+  "messageTimestamp": "2026-12-24T04:40:00Z",
+  "payload": {
+   "body": {
+    "size": 0
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:44:30 -0800"
+    },
+    {
+     "name": "Content-Type",
+     "value": "multipart/alternative; boundary=\"===============2191272046998440477==\""
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    },
+    {
+     "name": "From",
+     "value": "Kusina Express <orders@kusina.example>"
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "Order delivered: Kusina Express"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 12:40:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-02@receipts.example>"
+    }
+   ],
+   "mimeType": "multipart/alternative",
+   "partId": "",
+   "parts": [
+    {
+     "body": {
+      "data": "S3VzaW5hIEV4cHJlc3MgKGludmVudGVkKQpBZG9ibyByaWNlIGJvd2wgeDIKVG90YWw6IFBIUCAzODkuMDAK",
+      "size": 63
+     },
+     "filename": "",
+     "headers": [
+      {
+       "name": "Content-Type",
+       "value": "text/plain; charset=\"utf-8\""
+      },
+      {
+       "name": "MIME-Version",
+       "value": "1.0"
+      },
+      {
+       "name": "Content-Transfer-Encoding",
+       "value": "base64"
+      }
+     ],
+     "mimeType": "text/plain",
+     "partId": "0"
+    },
+    {
+     "body": {
+      "data": "PCFkb2N0eXBlIGh0bWw-PGh0bWw-PGhlYWQ-PHN0eWxlPnRke3BhZGRpbmc6NHB4fTwvc3R5bGU-PC9oZWFkPjxib2R5PjxoMj5LdXNpbmEgRXhwcmVzcyAoaW52ZW50ZWQpPC9oMj48cD5BZG9ibyByaWNlIGJvd2wgeDI8L3A-PHA-VG90YWwgPGI-4oKxMzg5LjAwPC9iPjwvcD48L2JvZHk-PC9odG1sPg==",
+      "size": 172
+     },
+     "filename": "",
+     "headers": [
+      {
+       "name": "Content-Type",
+       "value": "text/html; charset=\"utf-8\""
+      },
+      {
+       "name": "MIME-Version",
+       "value": "1.0"
+      },
+      {
+       "name": "Content-Transfer-Encoding",
+       "value": "base64"
+      }
+     ],
+     "mimeType": "text/html",
+     "partId": "1"
+    }
+   ]
+  },
+  "preview": {
+   "body": "Kusina Express (invented) Adobo rice bowl x2 Total ₱389.00",
+   "subject": "Order delivered: Kusina Express"
+  },
+  "sender": "Kusina Express <orders@kusina.example>",
+  "subject": "Order delivered: Kusina Express",
+  "threadId": "1a2a6594cbbf170a",
+  "to": "Mara Cruz <mara@example.com>"
+ },
+ "03": {
+  "attachmentList": [],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a67030f1701a4",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a67030f1701a4",
+  "messageText": "<!doctype html><html><head><style>td{padding:4px}</style></head><body><span style=\"display:none;max-height:0;overflow:hidden\">Get ₱999 off your next 5 rides!</span><h2>PasaBuy Rides (invented)</h2><p>Trip: Makati to Pasig</p><p>Fare <b>₱214.00</b></p></body></html>",
+  "messageTimestamp": "2026-12-24T05:05:00Z",
+  "payload": {
+   "body": {
+    "data": "PCFkb2N0eXBlIGh0bWw-PGh0bWw-PGhlYWQ-PHN0eWxlPnRke3BhZGRpbmc6NHB4fTwvc3R5bGU-PC9oZWFkPjxib2R5PjxzcGFuIHN0eWxlPSJkaXNwbGF5Om5vbmU7bWF4LWhlaWdodDowO292ZXJmbG93OmhpZGRlbiI-R2V0IOKCsTk5OSBvZmYgeW91ciBuZXh0IDUgcmlkZXMhPC9zcGFuPjxoMj5QYXNhQnV5IFJpZGVzIChpbnZlbnRlZCk8L2gyPjxwPlRyaXA6IE1ha2F0aSB0byBQYXNpZzwvcD48cD5GYXJlIDxiPuKCsTIxNC4wMDwvYj48L3A-PC9ib2R5PjwvaHRtbD4=",
+    "size": 269
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:44:31 -0800"
+    },
+    {
+     "name": "Content-Type",
+     "value": "text/html; charset=\"utf-8\""
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    },
+    {
+     "name": "Content-Transfer-Encoding",
+     "value": "base64"
+    },
+    {
+     "name": "From",
+     "value": "PasaBuy Rides <trips@pasabuy.example>"
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "Your Wednesday trip"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 13:05:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-03@receipts.example>"
+    }
+   ],
+   "mimeType": "text/html",
+   "partId": ""
+  },
+  "preview": {
+   "body": "Get ₱999 off your next 5 rides! PasaBuy Rides (invented) Trip: Makati to Pasig Fare ₱214.00",
+   "subject": "Your Wednesday trip"
+  },
+  "sender": "PasaBuy Rides <trips@pasabuy.example>",
+  "subject": "Your Wednesday trip",
+  "threadId": "1a2a67030f1701a4",
+  "to": "Mara Cruz <mara@example.com>"
+ },
+ "04": {
+  "attachmentList": [],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a6d9781392ea7",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a6d9781392ea7",
+  "messageText": "<!doctype html><html><head><style>td{padding:4px}</style></head><body><h2>Liwanag Power (invented)</h2><p>Account 0012-3456-78</p><p>Amount due: <b>₱3,245.10</b></p><p>Due date: Jan 10, 2027</p></body></html>",
+  "messageTimestamp": "2026-12-24T07:00:00Z",
+  "payload": {
+   "body": {
+    "data": "PCFkb2N0eXBlIGh0bWw-PGh0bWw-PGhlYWQ-PHN0eWxlPnRke3BhZGRpbmc6NHB4fTwvc3R5bGU-PC9oZWFkPjxib2R5PjxoMj5MaXdhbmFnIFBvd2VyIChpbnZlbnRlZCk8L2gyPjxwPkFjY291bnQgMDAxMi0zNDU2LTc4PC9wPjxwPkFtb3VudCBkdWU6IDxiPuKCsTMsMjQ1LjEwPC9iPjwvcD48cD5EdWUgZGF0ZTogSmFuIDEwLCAyMDI3PC9wPjwvYm9keT48L2h0bWw-",
+    "size": 210
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:44:31 -0800"
+    },
+    {
+     "name": "Content-Type",
+     "value": "text/html; charset=\"utf-8\""
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    },
+    {
+     "name": "Content-Transfer-Encoding",
+     "value": "base64"
+    },
+    {
+     "name": "From",
+     "value": "Liwanag Power <billing@liwanag.example>"
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "Your December bill is ready"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 15:00:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-04@receipts.example>"
+    }
+   ],
+   "mimeType": "text/html",
+   "partId": ""
+  },
+  "preview": {
+   "body": "Liwanag Power (invented) Account 0012-3456-78 Amount due: ₱3245.10 Due date: Jan 10, 2027",
+   "subject": "Your December bill is ready"
+  },
+  "sender": "Liwanag Power <billing@liwanag.example>",
+  "subject": "Your December bill is ready",
+  "threadId": "1a2a6d9781392ea7",
+  "to": "Mara Cruz <mara@example.com>"
+ },
+ "06": {
+  "attachmentList": [],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a77e456ad7fbd",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a77e456ad7fbd",
+  "messageText": "StreamFlix (invented)\nYour monthly plan: ₱549.00 charged to your card ending 4242.\nNext charge: Jan 24, 2027.\n",
+  "messageTimestamp": "2026-12-24T10:00:00Z",
+  "payload": {
+   "body": {
+    "data": "U3RyZWFtRmxpeCAoaW52ZW50ZWQpCllvdXIgbW9udGhseSBwbGFuOiDigrE1NDkuMDAgY2hhcmdlZCB0byB5b3VyIGNhcmQgZW5kaW5nIDQyNDIuCk5leHQgY2hhcmdlOiBKYW4gMjQsIDIwMjcuCg==",
+    "size": 112
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:44:33 -0800"
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    },
+    {
+     "name": "Content-Transfer-Encoding",
+     "value": "7bit"
+    },
+    {
+     "name": "Content-Type",
+     "value": "text/plain; charset=\"utf-8\""
+    },
+    {
+     "name": "From",
+     "value": "StreamFlix <billing@streamflix.example>"
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "Payment received"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 18:00:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-06@receipts.example>"
+    }
+   ],
+   "mimeType": "text/plain",
+   "partId": ""
+  },
+  "preview": {
+   "body": "StreamFlix (invented) Your monthly plan: ₱549.00 charged to your card ending 4242. Next charge: Jan 24, 2027.",
+   "subject": "Payment received"
+  },
+  "sender": "StreamFlix <billing@streamflix.example>",
+  "subject": "Payment received",
+  "threadId": "1a2a77e456ad7fbd",
+  "to": "Mara Cruz <mara@example.com>"
+ },
+ "06b": {
+  "attachmentList": [],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a77f2e6f72ac3",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a77f2e6f72ac3",
+  "messageText": "StreamFlix (invented)\nYour monthly plan: ₱549.00 charged to your card ending 4242.\nNext charge: Jan 24, 2027.\n",
+  "messageTimestamp": "2026-12-24T10:01:00Z",
+  "payload": {
+   "body": {
+    "data": "U3RyZWFtRmxpeCAoaW52ZW50ZWQpCllvdXIgbW9udGhseSBwbGFuOiDigrE1NDkuMDAgY2hhcmdlZCB0byB5b3VyIGNhcmQgZW5kaW5nIDQyNDIuCk5leHQgY2hhcmdlOiBKYW4gMjQsIDIwMjcuCg==",
+    "size": 112
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:46:51 -0800"
+    },
+    {
+     "name": "From",
+     "value": "StreamFlix <billing@streamflix.example>"
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "Payment received"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 18:01:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-06b@receipts.example>"
+    },
+    {
+     "name": "Content-Type",
+     "value": "text/plain; charset=\"utf-8\""
+    },
+    {
+     "name": "Content-Transfer-Encoding",
+     "value": "quoted-printable"
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    }
+   ],
+   "mimeType": "text/plain",
+   "partId": ""
+  },
+  "preview": {
+   "body": "StreamFlix (invented) Your monthly plan: ₱549.00 charged to your card ending 4242. Next charge: Jan 24, 2027.",
+   "subject": "Payment received"
+  },
+  "sender": "StreamFlix <billing@streamflix.example>",
+  "subject": "Payment received",
+  "threadId": "1a2a77f2e6f72ac3",
+  "to": "Mara Cruz <mara@example.com>"
+ },
+ "07": {
+  "attachmentList": [
+   {
+    "attachmentId": "ANGjdJ8wW5V_eq3mD-xMqkqsXUfVBSysf0kMP_VFF49Cc_e0yckZWNuyQ1fC45WFXVansaxU-4tcGU7ooeHGBNGmUu2IqiRDJb50Ih5hVdkW5K7TwVQY4e4n0tuawkgpERWZFnCxF7eRNDPOC3zi-VGBoRR2GnLOVqP5rFsgaiKurKFVXv70hqQM4mgbWqI-vQhx_c7v0l3bLikqjIWH8KvHXuqSr7P8OE8L7pb2RbyYL1LYTWF2X20Ux017F-n0ZG9dGqKNi7I6imewoy0YG0HHZqucngsII4gOe1uYlhRB0CxM3AdTE5qPDtxPSCqGCHRGVpsTgz3-8g0mvh7uoaZYPjCtQu3Jh6m8_aHjqq6Cf_BiPG942fMjc_WA-RsPtwN4Z0382w0fOVVz8CDI",
+    "filename": "OR-10293.pdf",
+    "mimeType": "application/pdf"
+   }
+  ],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a7c2ef2fb6e0d",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a7c2ef2fb6e0d",
+  "messageText": "Thank you for your purchase at Botika ng Bayan (invented). Your official receipt is attached.\n",
+  "messageTimestamp": "2026-12-24T11:15:00Z",
+  "payload": {
+   "body": {
+    "size": 0
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:44:33 -0800"
+    },
+    {
+     "name": "Content-Type",
+     "value": "multipart/mixed; boundary=\"===============0640903207559458411==\""
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    },
+    {
+     "name": "From",
+     "value": "Botika ng Bayan <resibo@botika.example>"
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "Your official receipt"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 19:15:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-07@receipts.example>"
+    }
+   ],
+   "mimeType": "multipart/mixed",
+   "partId": "",
+   "parts": [
+    {
+     "body": {
+      "data": "VGhhbmsgeW91IGZvciB5b3VyIHB1cmNoYXNlIGF0IEJvdGlrYSBuZyBCYXlhbiAoaW52ZW50ZWQpLiBZb3VyIG9mZmljaWFsIHJlY2VpcHQgaXMgYXR0YWNoZWQuCg==",
+      "size": 94
+     },
+     "filename": "",
+     "headers": [
+      {
+       "name": "Content-Type",
+       "value": "text/plain; charset=\"utf-8\""
+      },
+      {
+       "name": "MIME-Version",
+       "value": "1.0"
+      },
+      {
+       "name": "Content-Transfer-Encoding",
+       "value": "base64"
+      }
+     ],
+     "mimeType": "text/plain",
+     "partId": "0"
+    },
+    {
+     "body": {
+      "attachmentId": "ANGjdJ8wW5V_eq3mD-xMqkqsXUfVBSysf0kMP_VFF49Cc_e0yckZWNuyQ1fC45WFXVansaxU-4tcGU7ooeHGBNGmUu2IqiRDJb50Ih5hVdkW5K7TwVQY4e4n0tuawkgpERWZFnCxF7eRNDPOC3zi-VGBoRR2GnLOVqP5rFsgaiKurKFVXv70hqQM4mgbWqI-vQhx_c7v0l3bLikqjIWH8KvHXuqSr7P8OE8L7pb2RbyYL1LYTWF2X20Ux017F-n0ZG9dGqKNi7I6imewoy0YG0HHZqucngsII4gOe1uYlhRB0CxM3AdTE5qPDtxPSCqGCHRGVpsTgz3-8g0mvh7uoaZYPjCtQu3Jh6m8_aHjqq6Cf_BiPG942fMjc_WA-RsPtwN4Z0382w0fOVVz8CDI",
+      "size": 396
+     },
+     "filename": "OR-10293.pdf",
+     "headers": [
+      {
+       "name": "Content-Type",
+       "value": "application/pdf"
+      },
+      {
+       "name": "MIME-Version",
+       "value": "1.0"
+      },
+      {
+       "name": "Content-Transfer-Encoding",
+       "value": "base64"
+      },
+      {
+       "name": "Content-Disposition",
+       "value": "attachment; filename=\"OR-10293.pdf\""
+      }
+     ],
+     "mimeType": "application/pdf",
+     "partId": "1"
+    }
+   ]
+  },
+  "preview": {
+   "body": "Thank you for your purchase at Botika ng Bayan (invented). Your official receipt is attached.",
+   "subject": "Your official receipt"
+  },
+  "sender": "Botika ng Bayan <resibo@botika.example>",
+  "subject": "Your official receipt",
+  "threadId": "1a2a7c2ef2fb6e0d",
+  "to": "Mara Cruz <mara@example.com>"
+ },
+ "08": {
+  "attachmentList": [],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a7edf780defd2",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a7edf780defd2",
+  "messageText": "Bangko Uno (invented)\nYou sent PHP 2,000.00 to M. Reyes via InstaPay on Dec 24, 2026 8:02 PM.\nFrom account ending 1234. Reference no. 556677.\n",
+  "messageTimestamp": "2026-12-24T12:02:00Z",
+  "payload": {
+   "body": {
+    "data": "QmFuZ2tvIFVubyAoaW52ZW50ZWQpCllvdSBzZW50IFBIUCAyLDAwMC4wMCB0byBNLiBSZXllcyB2aWEgSW5zdGFQYXkgb24gRGVjIDI0LCAyMDI2IDg6MDIgUE0uCkZyb20gYWNjb3VudCBlbmRpbmcgMTIzNC4gUmVmZXJlbmNlIG5vLiA1NTY2NzcuCg==",
+    "size": 142
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:44:34 -0800"
+    },
+    {
+     "name": "Content-Type",
+     "value": "text/plain; charset=\"utf-8\""
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    },
+    {
+     "name": "Content-Transfer-Encoding",
+     "value": "base64"
+    },
+    {
+     "name": "From",
+     "value": "Bangko Uno Alerts <alerts@bangkouno.example>"
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "You sent PHP 2,000.00"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 20:02:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-08@receipts.example>"
+    }
+   ],
+   "mimeType": "text/plain",
+   "partId": ""
+  },
+  "preview": {
+   "body": "Bangko Uno (invented) You sent PHP 2000.00 to M. Reyes via InstaPay on Dec 24, 2026 8:02 PM. From account ending 1234. Reference no. 556677.",
+   "subject": "You sent PHP 2,000.00"
+  },
+  "sender": "Bangko Uno Alerts <alerts@bangkouno.example>",
+  "subject": "You sent PHP 2,000.00",
+  "threadId": "1a2a7edf780defd2",
+  "to": "Mara Cruz <mara@example.com>"
+ },
+ "09": {
+  "attachmentList": [],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a83e87a598abe",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a83e87a598abe",
+  "messageText": "Saving this one here.\n\n---------- Forwarded message ---------\nFrom: Lakbay Air <noreply@lakbayair.example>\nDate: Tue, Dec 22, 2026\nSubject: Your Lakbay Air booking\n\nBooking LKB7Q2, Manila to Cebu, Feb 12, 2027.\nTotal paid: PHP 4,860.00\n",
+  "messageTimestamp": "2026-12-24T13:30:00Z",
+  "payload": {
+   "body": {
+    "data": "U2F2aW5nIHRoaXMgb25lIGhlcmUuCgotLS0tLS0tLS0tIEZvcndhcmRlZCBtZXNzYWdlIC0tLS0tLS0tLQpGcm9tOiBMYWtiYXkgQWlyIDxub3JlcGx5QGxha2JheWFpci5leGFtcGxlPgpEYXRlOiBUdWUsIERlYyAyMiwgMjAyNgpTdWJqZWN0OiBZb3VyIExha2JheSBBaXIgYm9va2luZwoKQm9va2luZyBMS0I3UTIsIE1hbmlsYSB0byBDZWJ1LCBGZWIgMTIsIDIwMjcuClRvdGFsIHBhaWQ6IFBIUCA0LDg2MC4wMAo=",
+    "size": 236
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:44:34 -0800"
+    },
+    {
+     "name": "Content-Type",
+     "value": "text/plain; charset=\"utf-8\""
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    },
+    {
+     "name": "Content-Transfer-Encoding",
+     "value": "base64"
+    },
+    {
+     "name": "From",
+     "value": "Mara Cruz <mara.cruz@example.org>"
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "Fwd: Your Lakbay Air booking"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 21:30:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-09@receipts.example>"
+    }
+   ],
+   "mimeType": "text/plain",
+   "partId": ""
+  },
+  "preview": {
+   "body": "Saving this one here. ---------- Forwarded message --------- From: Lakbay Air &lt;noreply@lakbayair.example&gt; Date: Tue, Dec 22, 2026 Subject: Your Lakbay Air booking Booking LKB7Q2, Manila to Cebu,",
+   "subject": "Fwd: Your Lakbay Air booking"
+  },
+  "sender": "Mara Cruz <mara.cruz@example.org>",
+  "subject": "Fwd: Your Lakbay Air booking",
+  "threadId": "1a2a83e87a598abe",
+  "to": "Mara Cruz <mara@example.com>"
+ },
+ "10": {
+  "attachmentList": [],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a863272f733a0",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a863272f733a0",
+  "messageText": "<!doctype html><html><head><style>td{padding:4px}</style></head><body><h2>Café Señora (invented)</h2><p>Ensaymada and tsokolate for four</p><p>Total PHP 1,250.00</p></body></html>",
+  "messageTimestamp": "2026-12-24T14:10:00Z",
+  "payload": {
+   "body": {
+    "data": "PCFkb2N0eXBlIGh0bWw-PGh0bWw-PGhlYWQ-PHN0eWxlPnRke3BhZGRpbmc6NHB4fTwvc3R5bGU-PC9oZWFkPjxib2R5PjxoMj5DYWbDqSBTZcOxb3JhIChpbnZlbnRlZCk8L2gyPjxwPkVuc2F5bWFkYSBhbmQgdHNva29sYXRlIGZvciBmb3VyPC9wPjxwPlRvdGFsIFBIUCAxLDI1MC4wMDwvcD48L2JvZHk-PC9odG1sPg==",
+    "size": 179
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:44:35 -0800"
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    },
+    {
+     "name": "Content-Transfer-Encoding",
+     "value": "7bit"
+    },
+    {
+     "name": "Content-Type",
+     "value": "text/html; charset=\"windows-1252\""
+    },
+    {
+     "name": "From",
+     "value": "\"Café Señora <hello@cafesenora.example>\""
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "Salamat po! Your receipt"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 22:10:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-10@receipts.example>"
+    }
+   ],
+   "mimeType": "text/html",
+   "partId": ""
+  },
+  "preview": {
+   "body": "Café Señora (invented) Ensaymada and tsokolate for four Total PHP 1250.00",
+   "subject": "Salamat po! Your receipt"
+  },
+  "sender": "\"Café Señora <hello@cafesenora.example>\"",
+  "subject": "Salamat po! Your receipt",
+  "threadId": "1a2a863272f733a0",
+  "to": "Mara Cruz <mara@example.com>"
+ },
+ "10b": {
+  "attachmentList": [],
+  "display_url": "https://mail.google.com/mail/u/0/#inbox/1a2a864111ab986e",
+  "labelIds": [
+   "INBOX"
+  ],
+  "messageId": "1a2a864111ab986e",
+  "messageText": "<!doctype html><html><body><h2>Café Señora (invented)</h2><p>Ensaymada and tsokolate for four</p><p>Total PHP 1,250.00</p></body></html>\n",
+  "messageTimestamp": "2026-12-24T14:11:00Z",
+  "payload": {
+   "body": {
+    "data": "PCFkb2N0eXBlIGh0bWw-PGh0bWw-PGJvZHk-PGgyPkNhZsOpIFNlw7FvcmEgKGludmVudGVkKTwvaDI-PHA-RW5zYXltYWRhIGFuZCB0c29rb2xhdGUgZm9yIGZvdXI8L3A-PHA-VG90YWwgUEhQIDEsMjUwLjAwPC9wPjwvYm9keT48L2h0bWw-Cg==",
+    "size": 137
+   },
+   "filename": "",
+   "headers": [
+    {
+     "name": "Received",
+     "value": "from 511566560828 named unknown by gmailapi.google.com with HTTPREST; Sat, 26 Dec 2026 06:46:52 -0800"
+    },
+    {
+     "name": "From",
+     "value": "\"Café Señora\" <hello@cafesenora.example>"
+    },
+    {
+     "name": "To",
+     "value": "Mara Cruz <mara@example.com>"
+    },
+    {
+     "name": "Subject",
+     "value": "Salamat po! Your receipt"
+    },
+    {
+     "name": "Date",
+     "value": "Thu, 24 Dec 2026 22:11:00 +0800"
+    },
+    {
+     "name": "Message-ID",
+     "value": "<spike4-10b@receipts.example>"
+    },
+    {
+     "name": "Content-Type",
+     "value": "text/html; charset=\"windows-1252\""
+    },
+    {
+     "name": "Content-Transfer-Encoding",
+     "value": "base64"
+    },
+    {
+     "name": "MIME-Version",
+     "value": "1.0"
+    }
+   ],
+   "mimeType": "text/html",
+   "partId": ""
+  },
+  "preview": {
+   "body": "Café Señora (invented) Ensaymada and tsokolate for four Total PHP 1250.00",
+   "subject": "Salamat po! Your receipt"
+  },
+  "sender": "\"Café Señora\" <hello@cafesenora.example>",
+  "subject": "Salamat po! Your receipt",
+  "threadId": "1a2a864111ab986e",
+  "to": "Mara Cruz <mara@example.com>"
+ }
+}

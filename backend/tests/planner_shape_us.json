@@ -1,0 +1,71 @@
+{
+ "about": "The same planner typed through Fly on Dec 26, 2026 into 'Locale test (invented)', a sheet set to United States English, and read back with the values read. Tabs Sheet1 to Sheet4 hold the calendar, the trip, the wishlist and the goals. No merges or formatting were added. Invented content only.",
+ "tabs": {
+  "Sheet1": [
+   ["January 2027"],
+   ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
+   ["", "", "", "", "", "1", "2"],
+   ["", "", "", "", "", "New Year lunch at Lola's", "Grab home [450]"],
+   [],
+   ["3", "4", "5", "6", "7", "8", "9"],
+   ["", "Gym renewal [2k]", "Rent [12k]\nWater bill [400]", "", "", "Dentist cleaning [1.5k]"],
+   ["", "", "", "", "", "", "Mia's bday dinner [3k]"],
+   ["10", "11", "12", "13", "14", "15", "16"],
+   ["", "", "", "Netflix [549]", "", "Payday", "Concert w/ Ana [4k]"],
+   ["", "", "", "", "", "Credit card due [P8,200]"],
+   ["17", "18", "19", "20", "21", "22", "23"],
+   ["", "Mom visiting", "", "", "", "", "Haircut [~500]"],
+   ["", "", "", "", "", "Jan 22 - pay internet [1,699]"],
+   ["24", "25", "26", "27", "28", "29", "30"],
+   ["", "", "Team dinner [2-3k]", "", "", "Payday", "Ninong duties (gift) [1k]"],
+   [],
+   ["31"],
+   ["Meal prep groceries [2.5k]"],
+   [],
+   [],
+   ["February 2027"],
+   ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
+   ["", "Feb 1", "2", "3", "4", "5", "6"],
+   ["", "", "Rent [12k]", "", "", "Electric bill [~3k]"],
+   [],
+   ["7", "8", "9", "10", "11", "12", "13"],
+   ["", "", "", "Netflix [549]", "", "Baguio trip [15k]"],
+   [],
+   ["14", "15", "16", "17", "18", "19", "20"],
+   ["Valentine's (stay home)", "Payday"],
+   [],
+   ["21", "22", "23", "24", "25", "26", "27"],
+   ["", "Car registration [P1,800]", "", "", "", "Tita Rose's 60th [paid]"],
+   [],
+   ["28"],
+   ["Payday"]
+  ],
+  "Sheet2": [
+   ["BAGUIO TRIP"],
+   ["Feb 12 - 14, 2027"],
+   [],
+   ["Day", "What", "Est.", "Actual", "Notes"],
+   ["Thu, Feb 12", "Bus to Baguio", "1,500", "", "Victory, 7am"],
+   ["", "Airbnb (2 nights)", "₱6,400", "", "split w/ Ana"],
+   ["", "Dinner at Good Taste", "2k"],
+   ["Fri, Feb 13", "Strawberry farm + pasalubong", "[1.5k]"],
+   ["", "Cafe hopping", "800"],
+   ["Sat, Feb 14", "Bus home", "1,500"],
+   [],
+   ["Total", "", "3,800"]
+  ],
+  "Sheet3": [
+   ["Item", "Price", "Priority", "Got it?"],
+   ["Air fryer", "[3.5k]", "High", "FALSE"],
+   ["Running shoes", "₱4,995", "Med", "FALSE"],
+   ["Kindle", "around 7-8k", "Low", "FALSE"],
+   ["Phone case", "650", "Low", "TRUE"]
+  ],
+  "Sheet4": [
+   ["Goal", "Target", "Saved", "By when", "Progress"],
+   ["Emergency fund", "60,000", "18,500", "Jun 2027", "0.3083333333"],
+   ["Japan trip fund", "[80k]", "12,000", "Dec 2027", "#VALUE!"],
+   ["Pay off credit card", "25000", "25000", "done!", "1"]
+  ]
+ }
+}

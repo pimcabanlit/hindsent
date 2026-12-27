@@ -28,7 +28,8 @@ cleaner's code, kept until the finance agent replaces it: practice mailbox A (`b
 (`backend/hindsent/domain/`), a page that lists the practice inbox (`frontend/`) and the public service behind it
 (`backend/hindsent/`). The mail module (`backend/hindsent/infrastructure/mail.py`) is the one part that reaches the demo
 account through Composio, and it carries over, as does the model module, the one part that calls Claude
-(`backend/hindsent/infrastructure/model.py`). `docs/build-plan.md` holds the order of work and the status of each task;
+(`backend/hindsent/infrastructure/model.py`). The planner reader (`backend/hindsent/domain/planner.py`) is new, written
+for Fleur. `docs/build-plan.md` holds the order of work and the status of each task;
 update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -44,6 +45,7 @@ any doc differs from the build plan, the build plan wins.
 | `docs/practice-test.md` | The practice test: what she sees at a cutoff, what plain code counts, the periods, baselines and both practice sets |
 | `docs/history-test.md` | The inbox cleaner's history test and its results on mailbox A, kept while its code is in the repo |
 | `docs/look-and-feel.md` | The chosen main screen, colours with their contrast, how Fleur writes, and every line Fleur says |
+| `docs/pitch-notes.md` | Pim's raw notes for the public post and the demo's scenes, the start of the demo script |
 | `docs/setup.md` | Accounts, connectors, one-time steps and what is in this repo |
 | `docs/fly-notes.md` | How Sprites, forks, connectors and tokens behave, with sources |
 | `REVIEW.md` | What a reviewer must report, and the risk tiers |

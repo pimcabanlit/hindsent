@@ -63,6 +63,7 @@ limit what an agent does.** It can limit the actions, not the choices made insid
 | Two actions that share one address? | **No.** With an API that uses one address and tells reading from deleting by the method (GET or DELETE), our own list can't separate them. Fly's ready-made connectors can also fix the methods, but Fly writes those, not us | Tested: GET, PUT and DELETE on one allowed address all got past Fly's list, and Composio refused them. The policy has paths and no methods |
 | What is inside an allowed request? | **Not on our connector.** Some ready-made ones check a little: the built-in Composio one refused a body with `user_id` (spike 1) | Tested: one action, `GMAIL_BATCH_MODIFY_MESSAGES`, was let through both to trash and to put back |
 | Which emails? | **No.** The IDs are inside the request | Tested the same way, with made-up IDs. The policy has no field for it |
+| Delete one record but not all? | **No.** Pinecone's delete is one address, with the IDs or `deleteAll` in the body | Tested Dec 26 in a scratch area of our index: both were let through, while deleting the index or an area was refused |
 | How many? | **No,** apart from 32 MB for one request | Tested: one request to trash 1,000 made-up IDs was let through |
 | Did the owner approve? | **No** | Read: the policy has five fields (`allow_all`, `name_prefix`, `sprite_labels`, `allowed_endpoints`, `blocked_endpoints`) and none is about approval |
 
@@ -103,6 +104,10 @@ Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
   an hour, renewable) for a long run. Its files survive every kind of stop.
 - An **automation** wakes it on a schedule, at most once a minute, and can put it back to sleep after. There are 10 per Sprite
   by default. A run more than an hour late is skipped, so catch up from the last thing handled.
+- Each automation has its own time zone, such as `Asia/Manila`, which can't be changed later. Times in answers are UTC.
+  Tested Dec 26: one set for 22:59 Manila was listed as 14:59 UTC and fired on the minute, from sleep.
+- Making an automation needs a token, and no Sprite holds one: from the main Sprite the API answered 401 (tested Dec 26).
+  So Fleur books her follow-ups in her own table, and the hourly wake-up runs the ones that are due.
 
 Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
 

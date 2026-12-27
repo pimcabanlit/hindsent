@@ -112,6 +112,7 @@ ahead on the recommendation until the task in the last column.
 | The mail module, the only code that calls Composio | Keep. Add Sheets to it |
 | The model module, the only code that calls Claude, with limits (PR 22) | Keep. On Dec 26 it ran for real on the locked rehearsal Sprite, on invented mail, with Haiku 5.5 and Opus 5.6, for about $0.05 together. A low step limit, a low money limit and a wrong connector each ended in an error |
 | The public service kept apart from the connectors | Keep. Tested (Spike log 11) |
+| The planner reader, new on Dec 26 (Spike log 14) | Keep. Plain code: calendar tabs and tables in, dated entries and what it couldn't read out |
 | The hourly wake-up, approval by fingerprint, undo | Keep the method, new screens |
 | The cut copy and the practice-test method: work at a past date, score with plain code, test again on an unseen period, a sealed second set | Keep the method, rewrite what it counts |
 | Practice mailbox A, the rules language, regret counting | Drop. They are about trashing email |
@@ -233,18 +234,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 
 1. **Sheets.** Done on Dec 26 (Spike log 12).
 2. **Pinecone.** Done on Dec 26 (Spike log 13).
-3. **A real planner's shape.** Read an invented copy of a planner laid out like Pim's (merged cells, dates written as text,
-   prices in brackets such as [2k]) through Fly. Done when: every event, date and price in it reads back right, or the
-   ones that don't are listed.
-4. **Receipts in full.** Can Composio read a receipt's whole body and its sender through Fly, and how many calls does a
-   day of mail take against Composio's 10,000 a month? Done when: measured on ten invented receipts.
+3. **A real planner's shape.** Done on Dec 26 (Spike log 14). The reader is `backend/hindsent/domain/planner.py`.
+4. **Receipts in full.** Done on Dec 26 (Spike log 15). Gmail's answers are in `backend/tests/receipts_shape.json`.
 5. **The 8 AM notification.** Can the Chrome add-on show a notification at 8:00 Manila from what Fleur's private site
    says, signed in through Fly, without holding a key? The side panel question from the old spike 10 is part of this.
    Done when: a notification appears from a sleeping Sprite's prepared note, and a signed-out browser gets nothing.
-6. **Her own schedule.** Can a Fly automation fire at a fixed time in Manila, and can Fleur's follow-ups live in a table
-   the hourly wake-up reads, with no Fly token on any Sprite? Done when: both answered on the main Sprite.
-7. **Forgetting.** Can one memory be deleted or replaced in Pinecone through Fly, while deleting the index stays refused?
-   Done when: tested.
+6. **Her own schedule.** Done on Dec 26 (Spike log 16).
+7. **Forgetting.** Done on Dec 26 (Spike log 17).
 8. **The iPhone web app.** Apple sends notifications to a website added to the Home Screen, on iOS 16.4 or later, with
    no developer account ([Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers),
    read Dec 26). Questions: does Fly's sign-in work inside the Home Screen app, which keeps its own cookies apart from
@@ -258,7 +254,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    first, with the answer key: every expense, every planned cost, which events have no budget line, and which spending
    never reaches email. Done when: the scan finds no real address and the key is committed.
 2. **An invented planner** in the demo account's Sheets, in the shape of Pim's (monthly calendar, trip tabs, wishlist,
-   goals), with invented content only. Done when: Spike 3's reader reads it.
+   goals), with invented content only. Done when: the planner reader reads it with no problems but the ones planted on
+   purpose, each in the answer key.
 3. **An invented budget sheet** in the shape of Pim's Expenses Tracker. Done when: Fleur's log tab and the plan sit in it,
    and the formulas still work after she appends a row.
 4. **Invented receipts** in the demo Gmail across past months, with traps: a duplicate receipt, a refund, a foreign
@@ -430,7 +427,7 @@ One step at a time.
 | Item | Limit or price | What we expect |
 |---|---|---|
 | Fly.io | $5 of usage a month on Free with a card. $0.0385 per CPU-hour and $0.021875 per GB-hour of memory while awake | A few dollars for the week. The hourly wake-up took about 2 s (Spike log 5) |
-| Composio | Free: 10,000 tool calls a month | Measured in Spike 4. Invented receipts are loaded once |
+| Composio | Free: 10,000 tool calls a month (not reread on Dec 26: composio.dev is blocked from cloud threads) | About 2,900 a month with mail read every hour, the planner and budget read four times a day and ten expenses logged a day; about 4,800 if the sheets are read every hour too (Spike log 15). Invented receipts are loaded once, one call each |
 | Pinecone | Starter plan, free ([pricing](https://www.pinecone.io/pricing/), read Dec 26) | One index. Spike 13 used 15 embedding tokens for a search |
 | Claude | Per million tokens in and out: Opus 5.6 $4 and $20, Sonnet 5.6 $2 and $10, Haiku 5.5 $0.10 and $0.50 | Most wake-ups call no model: logging a known shop is plain code. Measured in Phase 7, task 2 |
 
@@ -440,6 +437,7 @@ One step at a time.
 |---|---|
 | Spending that never reaches email | She asks: after events, at the end of the day, and for balances (Phase 4, task 2) |
 | The planner's layout is hard to read reliably | Spike 3 first. If parts can't be read, she asks the owner about them instead of guessing |
+| A receipt's amount is only in an attached PDF | She names the file and asks for the amount. Reading attachments would need another allowed call, and Pim's go-ahead (Spike log 15) |
 | A receipt is misread and the budget goes wrong | Every logged expense has an undo and shows its source email. The practice test counts these mistakes |
 | An email tries to instruct her | Email is quoted, capped data, her output is a fixed format, and no tool can move money |
 | Memory fills with stale or clashing notes | Dreaming each night, a limit on notes, and the memory page |
@@ -453,6 +451,7 @@ One step at a time.
 ## Judge's walkthrough (draft)
 
 On the practice data, and it says so on screen. The figures come from a real run; these lines are placeholders.
+Pim's own notes for the post and four demo scenes are in [pitch-notes.md](pitch-notes.md).
 
 | Time | What the judge sees | What it proves |
 |---|---|---|
@@ -499,6 +498,10 @@ Lines 1 to 11 were run for the inbox cleaner. The ones about Sprites, connectors
 | 11. Public service kept from the connectors | Dec 26 | Yes: run as its own user, it can't reach any connector |
 | 12. Sheets through Fly | Dec 26 | On an invented budget in the demo account: read the plan, appended an expense (the amount left went down), a `=1+1` shop name stayed text, and clearing the rows put it back. Deleting a tab or rows, creating a sheet, searching Drive and exporting were refused. The rehearsal Sprite was refused. Google's access covers every spreadsheet in the demo account, not one |
 | 13. Pinecone through Fly | Dec 26 | Free Starter plan, one index `fleur-memory` with Pinecone's own embedding model and deletion protection. Three invented memories saved; a search for gifts for friends getting married brought back the wedding present first. The connector is limited to the main Sprite and that index: listing, creating and deleting indexes and the embed call were refused, and so was the rehearsal Sprite |
+| 14. A planner's shape | Dec 26 | On "Planner shape test (invented)" in the demo account: a 2027 calendar with merged month headings, an event merged across three days, a trip merged across two, a crossed-out event, two events in one cell and prices in brackets ([2k], [~500], [2-3k], [P8,200], [paid]), plus a trip tab, a wishlist and goals. **All 359 cells came back through Fly exactly as typed**, all four tabs in one call of about 0.5 s. **The values read leaves out merged cells and crossed-out text**, so with Pim's approval the layout read (`GOOGLESHEETS_GET_SPREADSHEET_INFO`) joined the allowed list. It returned all 9 merges and the crossed-out cell, and the lock test was rerun ([safety.md](safety.md)). With both reads, the reader matched the answer key on all 27 events and 13 table rows, and listed the sheet's own two faults: a trip Total of 10,200 that skips amounts typed as text (they add to 13,700) and a `#VALUE!`. **Locale matters:** the same planner typed into a sheet set to US English turned "Fri, Feb 12" into Feb 12 of the year it was typed, shown as "Thu, Feb 12". The reader still read every item and flagged the three moved days |
+| 15. Receipts in full | Dec 26 | Twelve invented receipts were loaded into the demo Gmail as one day's mail and read back on the main Sprite with the mail module. **11 of 12 came back whole, with the right sender:** a web page only, plain and web page forms that write the amount differently (the web page is used, as Gmail shows it), hidden text with another amount (left out), a bill, plain text both quoted-printable and as 8-bit marked 7-bit, a bank alert, a receipt the owner forwarded, and a windows-1252 one, which Gmail gives back as UTF-8. **A 352 KB page came back whole:** 91,029 characters of text with its total at the very end, in a page of answers of about 1 MB that took 1.3 to 1.7 s. The twelfth had its address inside the encoded name of its From line, a mistake in the test's own generator, and the reader set it aside as unreadable instead of guessing. **An amount that is only in a PDF isn't read:** the file's name comes through, but reading attachments isn't on the allowed list, so she has to ask. A bill's full account number came through as written, so the masking before anything goes to Claude (safety promise 14) is still to build. **Calls:** loading costs one per receipt plus one to put them in the inbox. Reading the day took 3 (check the mailbox, list, one page of bodies), and an hour with no new mail takes 2, so reading mail every hour is at most 2,232 calls in a 31-day month. Each wake-up could skip the list when the mailbox's history number hasn't moved since the last one. Composio's docs couldn't be opened from here, so this was measured, not read |
+| 16. Her own schedule | Dec 26 | **A Fly automation fires at a fixed Manila time.** One set for 22:59 in `Asia/Manila` was listed as 14:59 UTC, woke the main Sprite from sleep at 22:59:00, ran its command in about a second (exit 0) and let it sleep again. **Her follow-ups can live in a table** that each wake-up reads: of three invented ones in SQLite on the main Sprite, each wake-up ran only those due and marked them done, so the one already done wasn't run again and the one due in two days waited. **No Fly token is on any Sprite**, and Fly's API refused the main Sprite without one (401), so she can't make automations herself. A follow-up she books runs at the next hourly wake-up, up to an hour after its time. The 8 AM note gets its own automation, made from outside the Sprites. The test automation was deleted |
+| 17. Forgetting | Dec 26 | In a scratch area of `fleur-memory`, away from the three demo memories, with invented test memories. **Replacing one memory** (saving it again under its ID) **and deleting one by its ID both worked through Fly**, and a search afterwards found only what was left. **Deleting the index stays refused:** so do turning off its deletion protection, deleting an area and listing the areas (403, "endpoint is not supported by the Pinecone connector"). **Deleting everything in one area wasn't refused:** it is the same call as deleting one memory, with `deleteAll` in its body, and Fly's list goes by the address. So the memory module may send a delete only with IDs, and `notes` in `owner.db` stays the source of truth the index is rebuilt from. The demo memories were untouched. One save got a 502 from Fly's gateway ("could not resolve the upstream target") and worked when sent again, so the memory module tries again |
 
 ## Sources
 

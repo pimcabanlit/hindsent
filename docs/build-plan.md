@@ -80,6 +80,7 @@ How the article's parts map onto ours (read Dec 26):
 | Partner (Dec 26) | **Pinecone**, as her long-term memory (Pim). Box is dropped |
 | Data sources (Dec 26) | Gmail for receipts, Google Sheets for the planner and the budget, both through Composio on a Fly Custom API connector |
 | Demo data (Dec 26) | The demo Google account with an invented person, planner, budget and receipts. Pim's real Gmail, planner and budget stay out unless Pim decides otherwise (open decision 3) |
+| Any tracker's layout (Dec 27) | **Fleur maps the owner's own sheet, and the owner confirms it** (Pim). She reads the layout once, and again when it changes, and names the cells that hold the pay and each line; plain code checks that each cell she names is there and holds what she says, the owner says yes, and from then on plain code reads by that map. Her own log tab keeps its fixed columns, as the one place she writes. Phase 4, task 7 |
 | No planner or sheet (Dec 26) | Fleur keeps her own budget and plans on her Sprite, entered on her website. The planner and the sheets are optional extras |
 | Two Sprites (Dec 26) | The main Sprite holds the Gmail, Sheets and Pinecone connectors and applies changes with plain code. The rehearsal Sprite runs the AI and can reach only Claude |
 | Stack (Dec 26) | FastAPI and Pydantic, SQLite on the Sprite, a Next.js static export with Tailwind and shadcn/ui, Claude through Fly's connector, a Fly automation for the wake-ups, Pinecone through Fly's connector. Pinecone is off Pim's `my-stack` default (pgvector), and is the contest's partner |
@@ -401,8 +402,18 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    against the email after. On all of set A's mail, Dec 2025 to Nov 2026, in 24 tasks with Opus 5.6 on the locked
    rehearsal Sprite for $1.33: 387 of 387 expenses logged with the key's amount and currency, none missed, none logged
    twice, nothing that wasn't spending logged, and no reading refused; 22 on another line than the key's, 12 of them the
-   rent paid to a person by name, which needs her memory (`practice-test.md`, Her reading of set A). Still to come: the
-   log writer, the run itself with its lock and catch-up, and the 7:00 automation, which waits for Pim's yes.
+   rent paid to a person by name, which needs her memory (`practice-test.md`, Her reading of set A).
+   Her log writer followed on Dec 27 (`services/logbook.py`, with `LogWriter` in the mail module and `log_writes` in
+   `owner.db`). Before a write, the rows it will fill are saved with a hash of each; the rows go in raw, are read back,
+   and only then are they done and her expenses logged. Any error leaves the write open, and the next job settles it
+   from the sheet before writing anything; a write that left nothing frees its receipts, and one she can't account
+   for stops the log until the owner looks. Undo clears only the rows that still hold what she wrote. Live on Andi's
+   budget sheet through Fly, with invented rows: three rows went in and were read back (3 calls), and the sums by line
+   and month counted them, `eating out` in small letters included; the same rows again wrote nothing; the undo put the
+   sheet back exactly, every value, every shown value and every formula of all four tabs; a write left at `sent` after
+   its rows went in was settled as done by the next job; with one of two rows changed by hand, the undo cleared the
+   other and left that one; a shop typed `=1+1` came back as text. The sheet ended as it began. Still to come: the run
+   itself with its cursor, lock and catch-up, and the 7:00 automation, which waits for Pim's yes.
 2. **Check-ins.** After a planner event she asks what it cost. In the 8 AM note she asks about the day before's
    spending she hasn't seen. Every so often she asks for balances and compares them with her own count. *Always on.*
    Done when: on the practice data, she asks about every planted cash expense and no event gets asked twice.
@@ -417,6 +428,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 6. **Picks up where she left off.** Waiting approvals, check-ins and follow-ups are saved in SQLite, so a crash or a
    restart loses nothing. A lock stops two runs at once. *Designed.*
    Done when: a run stopped halfway finishes on the next run without logging anything twice.
+7. **Her map of the owner's sheet** (Pim, Dec 27). Any tracker's layout, not only the one `budget.py` reads now: she
+   reads the sheet's tabs on the rehearsal Sprite and hands in a map in fixed fields (which tab and cells hold the
+   pay, each line's name, its monthly amount and its tag); plain code checks every cell named against the sheet; the
+   owner confirms the map on her website; `budget.py` and `standing.py` read by it. A changed layout makes the map
+   unsure until she maps it again and the owner confirms. *Designed.*
+   Done when: Andi's sheet and two other invented layouts, one of them messy, are each mapped and read with the same
+   lines and amounts as their answer keys, and a map that names a wrong cell is refused.
 
 ### Phase 5: Gets better over time (Learns, Observed)
 

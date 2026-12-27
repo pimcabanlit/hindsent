@@ -273,3 +273,55 @@ class DiaryRow(Base):
     tokens_out: Mapped[int]
     cost: Mapped[int]  # in millionths of a dollar
     outcome: Mapped[str]
+
+
+ROWS_A_WRITE = 200  # rows in one write, as the log writer's APPEND_MAX
+
+
+class LogWriteRow(Base):
+    """One write to her tab: the rows it fills, a hash of each row as she wrote it, the receipt of each, and how far it
+    got: planned, sent, done, or undone; not_written when a crash left nothing in the sheet. No words of an email."""
+
+    __tablename__ = "log_writes"
+    __table_args__ = (
+        an_id("id"), capped("place", SHORT),
+        CheckConstraint("typeof(first_row) = 'integer' AND first_row >= 2", name="first_row_after_the_heading"),
+        CheckConstraint(f"typeof(rows) = 'integer' AND rows BETWEEN 1 AND {ROWS_A_WRITE}", name="rows_one_write"),
+        # one hash a row, 64 hex characters each, one after the other
+        CheckConstraint(
+            "typeof(hashes) = 'text' AND length(hashes) = rows * 64 AND hashes NOT GLOB '*[^0-9a-f]*'"
+            " AND instr(hashes, char(0)) = 0",
+            name="hashes_are_hashes",
+        ),
+        # a list of the rows' receipt IDs: each one quoted, none empty, no comma or bracket inside one
+        CheckConstraint(
+            "json_valid(sources) AND json_type(sources) = 'array' AND json_array_length(sources) = rows"
+            " AND length(sources) <= 17000 AND sources NOT GLOB '*[^]A-Za-z0-9_.:!#\",[-]*'"
+            " AND length(sources) - length(replace(sources, '\"', '')) = 2 * rows"
+            " AND length(sources) - length(replace(sources, ',', '')) = rows - 1"
+            " AND length(sources) - length(replace(sources, '[', '')) = 1 AND instr(sources, '\"\"') = 0"
+            " AND instr(sources, char(0)) = 0",
+            name="sources_are_ids",
+        ),
+        CheckConstraint(
+            "place = 'Fleur!A' || first_row || '\\:H' || (first_row + rows - 1) AND first_row + rows - 1 <= 20000",
+            name="place_is_its_rows",
+        ),
+        one_of("state", "planned", "sent", "done", "undone", "not_written"),
+        CheckConstraint("typeof(kept) = 'integer' AND kept BETWEEN 0 AND rows", name="kept_a_count"),
+        a_time("planned_at"), a_time("sent_at"), a_time("done_at"), a_time("undone_at"),
+        Index("log_writes_open", "state", "planned_at"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    place: Mapped[str]  # Fleur!A2:H4
+    first_row: Mapped[int]
+    rows: Mapped[int]
+    hashes: Mapped[str]  # each row's, 64 hex characters, one after the other
+    sources: Mapped[list] = mapped_column(Compact)  # the receipt's Gmail ID of each row
+    state: Mapped[str]
+    kept: Mapped[int]  # rows the owner changed since, which an undo left as they are
+    planned_at: Mapped[datetime] = mapped_column(UtcTime)
+    sent_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    done_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    undone_at: Mapped[datetime | None] = mapped_column(UtcTime)

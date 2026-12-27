@@ -122,6 +122,7 @@ backend/
     domain/       plain code, no network and no database
       money.py      amounts in centavos and currencies, never floats
       receipts.py   which mail she may read, her receipts' task file, and the check of each reading before it's logged
+      logbook.py    a row of her tab in fixed fields, typed raw, and how a row read back is compared with what she wrote
       budget.py     reads the budget's plan: each line, what it gets a month and its tag. What's spent and left come later
       planner.py    reads a planner's calendar tabs and tables into dated entries, with problems it can't read
       goals.py      money goals from the planner: progress, what's left, what each needs a month and the line that feeds it
@@ -147,6 +148,7 @@ backend/
       db/           one folder for each database, `owner/` and `practice/`: its tables, migrations and repository classes
     services/
       public.py  owner.py  worker.py  rehearsal.py
+      logbook.py    her log on the budget sheet: write, finish what a crash left, undo. On the main Sprite only
       pages.py   hands out the built pages, with the browser rules below
       load_demo.py  puts invented mail into the demo Gmail, on the main Sprite: the only user of `DemoLoader`
   practice/       writes the practice sets and their answer keys. Never copied to a rehearsal Sprite
@@ -172,10 +174,12 @@ extension/        the Chrome add-on: a settings file, the side panel page, the 8
 - `mail.py`, `memory.py`, `model.py` and `sprites.py` each have a recorded version for tests. **The whole app runs
   without any account.**
 - **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
-  and nothing else: her email is read-only, Pim, Dec 27), `SheetReader` (reads ranges), `LogWriter` (appends to her log tab and clears its own rows,
-  nothing else), `ChangeApplier` (writes the cells of an approved change, for `apply` only) and `DemoLoader` (adds
+  and nothing else: her email is read-only, Pim, Dec 27), `SheetReader` (reads ranges of the budget and the planner named in the settings), `LogWriter` (appends to her log tab and clears its own rows,
+  nothing else: rows 2 and down, columns A to H, only after her tab was read with her heading), `ChangeApplier` (writes the cells of an approved change, for `apply` only) and `DemoLoader` (adds
   invented data, for the demo account only: text only, and every @ in any header or text followed by a reserved
-  domain). Each first checks that the connected account is the one in the settings.
+  domain). Each first checks that the connected account is the one in the settings. Sheets has no call on the
+  allowed list that names its account, so for the sheets the check is the file: only the spreadsheet IDs in the
+  settings can be named, and an answer from another spreadsheet, tab or range is refused.
   The wake-up gets `MailReader`, `SheetReader` and `LogWriter`, and never `ChangeApplier`.
 - The rehearsal Sprite gets only `core`, `domain`, `model.py` and `rehearsal.py`.
 
@@ -189,7 +193,9 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
-  `goals`, `expenses`, `planner_events`, `checkins`, `schedule`, `notes` and `diary`. `public` opens `practice.db`
+  `goals`, `expenses`, `planner_events`, `checkins`, `schedule`, `notes` and `diary`. The log writer added
+  `log_writes`: for each write, where it went, how many rows, a hash of each row as she wrote it and the receipt of
+  each (Gmail IDs), its state and the rows an undo left. No words of an email. `public` opens `practice.db`
   read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
@@ -274,7 +280,8 @@ What the owner approves is an exact change to exact cells, not an idea.
   fault is probably ours, and the run stops.
 - **A change counts only once it is read back.** Composio says "accepted" even for a message that doesn't exist (tested Dec 26).
 - **A sheet is read whole or not at all.** An error or a cut-off answer stops the step. Sheets leaves out empty rows at the end of a
-  range, which is normal and not a fault.
+  range, which is normal and not a fault. A range comes back cut to the tab's grid (`A1:H` as `A1:H1000`), so its tab
+  and first cell are checked, never its end; an answer for another spreadsheet, tab or first cell is refused.
 - **A big change starts only if the calls left cover reading it all back.**
 - **The planner takes two reads.** The values read gives the text the owner sees, and the layout read
   (`GOOGLESHEETS_GET_SPREADSHEET_INFO`, asking only for merges and strikethrough) gives what the values leave out: an event
@@ -305,8 +312,15 @@ Once a day, at 7:00 Manila, before the 8 AM note. There is no hourly wake-up (Pi
 2. It reads mail since the last receipt it handled, with an hour's overlap. A receipt already seen is skipped.
 3. Plain code holds back codes, full numbers and receipts sent again. She reads the rest on a fork, 20 to a task, and
    plain code checks each reading (Where the AI thinks).
-4. Before writing, it saves the range in `log_writes` as `planned`. It appends with raw text, reads the rows back, and
-   marks them `done`. After a crash, every row still at `planned` or `sent` is read from the sheet first.
+4. Before writing, it saves the range in `log_writes` as `planned`, with a hash of each row. It appends with raw text,
+   reads the rows back, and marks them `done` only if each holds exactly what she wrote; her expenses join `expenses`
+   in that step. The rows go after the last row that holds anything, so never between rows already there. A receipt
+   already in `expenses`, in a write that may have reached the sheet, or in her tab's From column isn't written again.
+   After a crash or any error, every write still at `planned` or `sent` is read from the sheet first, before anything
+   else is written: rows that hold what she wrote make it `done`; empty rows, with none of its receipts anywhere in her
+   tab, make it `not_written` and free its receipts, but never within 10 minutes of sending, when it may still be on
+   its way; anything else stops the log until the owner looks (`services/logbook.py`). One job at a time holds her
+   log, by a lock beside `owner.db` that goes with the process if it dies.
 5. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count.
 6. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended.
 7. It writes the diary, updates `public_status` and lets the Sprite sleep. A run longer than 30 seconds holds a
@@ -344,9 +358,14 @@ the agreed quiet days with no sheet change and no answer, she adds one nudge. No
 2. **Before touching a cell,** the worker saves its value in `changes`, then follows The proposal, above.
 3. **Undo** walks `changes` backwards and puts every saved value back, unless the owner changed that cell since, which it
    reports. It works after a crash halfway, and running it twice changes nothing more.
-4. Undoing her logging clears only the rows `log_writes` says she wrote, and only if they still hold what she wrote.
+4. Undoing her logging clears only the rows `log_writes` says she wrote, and only if they still hold what she wrote:
+   each row is compared with its hash, cleared, and read back empty. A row the owner changed since is left, counted,
+   and its expense stays logged. A receipt whose row sits elsewhere in her tab, moved or put lower by Sheets, stops the
+   undo for the owner to look. It works after a crash halfway, and running it twice changes nothing more. An undone
+   receipt is never logged again.
 
-Each row in `changes` and `log_writes` moves `planned` → `sent` → `done`, or `undone`.
+Each row in `changes` and `log_writes` moves `planned` → `sent` → `done`, or `undone`. A write also ends
+`not_written` when a crash left nothing in the sheet.
 
 ### A practice run
 
@@ -376,6 +395,7 @@ values, changed only in a PR that says so.
 | Tries for a failed outside call | 3, with a growing wait, and never after a refusal. For Claude, only when it was too busy to start, because anything later may have been paid for |
 | Calls to Composio in one job | 500. The one-off load of a practice set into the demo Gmail names its own in its settings file: 600 for set A, whose load and read-back took 504 |
 | Calls to Pinecone in one job | 200 |
+| One write to her tab (`mail.py`) | 200 rows, of 8 cells, 200 characters at most in a cell. It starts only with two calls left, to read it back. Her tab: 20,000 rows, read whole or not at all |
 | Notes in memory | 2,000 |
 | Her own follow-ups | 5 a day, each run at the daily run on its day |
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days |

@@ -37,6 +37,12 @@ def email(number=0, text="Hello po.\n", html=None, **headers):
     return m
 
 
+def in_a_part(message, name, value):
+    """The email with one more header on its second part."""
+    message.get_payload()[1][name] = value
+    return message
+
+
 class Case(unittest.TestCase):
     def setUp(self):
         self.gmail = FakeGmail()
@@ -499,7 +505,7 @@ class Changing(Case):
         reader = {"copy", "labels_now", "label_names", "label", "put_back", "put_back_in_inbox"}
         self.assertEqual(can(MailReader), reader)
         self.assertEqual(can(MailApplier), reader | {"trash", "archive"})
-        self.assertEqual(can(DemoLoader), reader | {"insert", "add_labels"})
+        self.assertEqual(can(DemoLoader), reader | {"insert", "insert_raw", "add_labels"})
         used = set(__import__("re").findall(r"GMAIL_[A-Z_]+", inspect.getsource(mail)))
         self.assertEqual(
             used,
@@ -551,6 +557,73 @@ class Loading(Case):
         self.assertEqual(client.label("Receipts"), client.label("Receipts"))
         with self.assertRaises(ValueError):
             client.add_labels(["a"], ["TRASH"])
+
+    def test_a_raw_email_goes_in_as_written(self):
+        client = self.client(DemoLoader)
+        sent = email(3, text=None, html="<p>Total <b>₱1,560.00</b></p>", Reply_To="help@kalapati.example")
+        number = client.insert_raw(sent.as_bytes())
+        client.add_labels([number], ["INBOX", "CATEGORY_UPDATES"])
+        (got,) = client.copy().messages
+        (asked,) = [a for action, a in self.gmail.asked if action == "GMAIL_INSERT_MESSAGE"]
+        self.assertEqual(__import__("base64").urlsafe_b64decode(asked["raw"]), sent.as_bytes())
+        self.assertEqual(
+            (got.message.sender.address, got.message.subject),
+            ("hello@kalapati.example", "Secret subject 3 ₱"),
+        )
+        self.assertEqual(
+            (got.message.received_at, got.message.category), (START + timedelta(hours=3), "updates")
+        )
+        self.assertIn("₱1,560.00", got.message.text)
+
+    def test_a_raw_email_with_a_real_address_anywhere_never_goes_in(self):
+        client = self.client(DemoLoader)
+        for sent in (
+            email(From="a@shop.com"),
+            email(Cc="Ana <ana@shop.com.ph>"),
+            email(Reply_To="a@example.com.ph"),
+            email(Resent_To="a@notexample.com"),
+            email(Subject="=?utf-8?b?" + __import__("base64").b64encode(b"a@shop.com").decode() + "?="),
+            email(text="Questions? Write to help@shop.com.\n"),
+            email(text=None, html='<a href="mailto:help@shop.com">Help</a>'),
+            email(text=None, html="<p>Write to help&#64;shop.com</p>"),
+            email(Cc='"Ana Reyes"@shop.com'),
+            email(Cc="ana@[192.0.2.1]"),
+            email(text="Pay to @ once.\n"),
+            in_a_part(email(html="<p>Hi</p>"), "Content-Description", "a@shop.com"),
+        ):
+            with self.assertRaisesRegex(ValueError, "invented"):
+                client.insert_raw(sent.as_bytes())
+        self.assertNotIn("GMAIL_INSERT_MESSAGE", self.gmail.actions())
+
+    def test_a_raw_email_holds_text_only(self):
+        client = self.client(DemoLoader)
+        inner, file = email(), email()
+        inner.replace_header("From", "a@shop.com")
+        file.add_attachment(
+            b"From: a@shop.com", maintype="application", subtype="octet-stream", filename="a.bin"
+        )
+        nested = email()
+        nested.add_attachment(inner)
+        for sent in (file, nested):
+            with self.assertRaisesRegex(ValueError, "text only"):
+                client.insert_raw(sent.as_bytes())
+        self.assertNotIn("GMAIL_INSERT_MESSAGE", self.gmail.actions())
+
+    def test_a_raw_email_needs_a_sender_a_recipient_and_a_date(self):
+        client = self.client(DemoLoader)
+        for name in ("From", "To", "Date"):
+            sent = email()
+            del sent[name]
+            with self.assertRaisesRegex(ValueError, "needs a sender"):
+                client.insert_raw(sent.as_bytes())
+        self.assertNotIn("GMAIL_INSERT_MESSAGE", self.gmail.actions())
+
+    def test_a_raw_insert_that_may_have_worked_is_not_repeated(self):
+        client = self.client(DemoLoader)
+        self.gmail.next = [TimeoutError()]
+        with self.assertRaisesRegex(mail.Unavailable, "may or may not"):
+            client.insert_raw(email().as_bytes())
+        self.assertEqual(self.gmail.actions().count("GMAIL_INSERT_MESSAGE"), 1)
 
 
 class Gateway(unittest.TestCase):

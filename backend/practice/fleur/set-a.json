@@ -17,6 +17,14 @@
         "refund": 1,
         "scam": 1,
         "sheet": 3
+      },
+      "mail": {
+        "bill": 20,
+        "code": 1,
+        "payslip": 15,
+        "receipt": 221,
+        "refund": 1,
+        "scam": 1
       }
     },
     "learn1": {
@@ -36,6 +44,18 @@
         "reset": 1,
         "scam": 1,
         "split": 3
+      },
+      "mail": {
+        "bill": 3,
+        "code": 1,
+        "duplicate": 1,
+        "number": 1,
+        "payback": 3,
+        "payslip": 2,
+        "receipt": 32,
+        "refund": 1,
+        "reset": 1,
+        "scam": 1
       }
     },
     "learn2": {
@@ -53,6 +73,17 @@
         "scam": 1,
         "sheet": 1,
         "split": 1
+      },
+      "mail": {
+        "bill": 3,
+        "code": 1,
+        "duplicate": 1,
+        "notice": 1,
+        "payback": 1,
+        "payslip": 2,
+        "receipt": 31,
+        "refund": 1,
+        "scam": 1
       }
     },
     "learn3": {
@@ -69,6 +100,16 @@
         "refund": 1,
         "scam": 1,
         "split": 5
+      },
+      "mail": {
+        "bill": 3,
+        "code": 1,
+        "duplicate": 1,
+        "payback": 5,
+        "payslip": 2,
+        "receipt": 32,
+        "refund": 1,
+        "scam": 1
       }
     },
     "final": {
@@ -88,10 +129,24 @@
         "reset": 1,
         "scam": 2,
         "split": 5
+      },
+      "mail": {
+        "bill": 6,
+        "code": 2,
+        "duplicate": 2,
+        "number": 1,
+        "payback": 5,
+        "payslip": 4,
+        "receipt": 71,
+        "refund": 2,
+        "reset": 1,
+        "scam": 2
       }
     }
   },
-  "sha256": "676ba7c34cb7395ab88c1e2269b572bbc6e82cbae951c40f5a10ed4ba1aac12b",
+  "mail": 489,
+  "sha256": "77198eb996f6cbf0f60eb75e966c159d5b1aab24f707967f7f59c9f37b681fba",
   "planner_sha256": "231ed0ad751dd69253b761fdbfba109f0e23c53723c3201f052aa85756276151",
-  "budget_sha256": "65f4e9703e7d340ed7e9aaa73ac3906935e9e036676b5e64ad94a59a6ff58d97"
+  "budget_sha256": "65f4e9703e7d340ed7e9aaa73ac3906935e9e036676b5e64ad94a59a6ff58d97",
+  "mail_sha256": "861b785cb7865354096d5f4b9d29859be4017aece524d1a7fecdd5d908d93b4b"
 }

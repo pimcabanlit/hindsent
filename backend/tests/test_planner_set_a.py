@@ -43,7 +43,7 @@ def as_read(tab: dict) -> dict:
 class SetAPlanner(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        key, _ = make()
+        key, _, _ = make()
         cls.rows = [json.loads(line) for line in key.decode().splitlines()]
         cls.plans = {r["id"]: r for r in cls.rows if r["kind"] == "plan"}
         cls.tables = {r["tab"]: r for r in cls.rows if r["kind"] == "table"}

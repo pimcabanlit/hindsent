@@ -216,8 +216,9 @@ python -m practice.make --out DIR                  # writes practice mailbox A o
 python -m practice.check DIR                       # compares the answer key with the text, and checks the minimums
 python -m practice.results DIR                     # what the two plain rules clear and regret there, as a table. Paste it in the PR
 python -m hindsent.services.load_practice DIR      # loads that mailbox into data/practice.db, without the answers
-python -m practice.fleur.make --out DIR            # writes set A's key, planner.json and budget.json outside the repo; --record updates set-a.json
-python -m practice.fleur.check DIR                 # checks that key from the file alone: every trap in every period, no real address
+python -m practice.fleur.make --out DIR            # writes set A's key, planner.json, budget.json and mail/ outside the repo; --record updates set-a.json
+python -m practice.fleur.check DIR                 # checks that key and its mail: every trap in every period, no real address
+python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 ```
 

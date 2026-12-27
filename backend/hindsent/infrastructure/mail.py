@@ -10,14 +10,19 @@ there is no such function, and Fly's connector refuses the calls anyway.
 A test checks who uses which. No error made here holds a subject, an address or any other part of a message.
 """
 
+import base64
+import html
 import http.client
 import json
+import re
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from email import policy
+from email.parser import BytesParser
 from typing import Any
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -27,6 +32,7 @@ from hindsent.domain.mailbox import Message
 from .mail_shape import MailCopy, as_email, invented, read
 
 SYSTEM_LABELS_WE_CANNOT_SET = {"SENT", "DRAFT", "CHAT"}
+AT = re.compile(r"@([\w-]+(?:\.[\w-]+)*)?")  # each @, and the domain written after it, if any
 
 
 class MailSettings(BaseSettings):
@@ -387,6 +393,37 @@ class DemoLoader(MailReader):
         data = self._call(
             "GMAIL_INSERT_MESSAGE",
             {"raw": as_email(message), "internalDateSource": "dateHeader"},
+            repeatable=False,  # a second try could add it twice
+        )
+        if not isinstance(data.get("id"), str):
+            raise Unavailable("the message was added, but its ID didn't come back")
+        return data["id"]
+
+    def insert_raw(self, raw: bytes) -> str:
+        """Adds one invented email exactly as written, with its own date, without sending anything. Returns Gmail's
+        ID for it. It needs a sender, a recipient and a date. It may hold text and the parts that group it, never an
+        attachment or an email inside it. And every @ in it must be followed by an invented domain: in each header of
+        each part, and in each text part, with HTML's escaped characters read as the characters they stand for."""
+        email = BytesParser(policy=policy.default).parsebytes(raw)
+        if not email["From"] or not email["To"] or not email["Date"]:
+            raise ValueError("an email for the demo mailbox needs a sender, a recipient and its own date")
+        parts = list(email.walk())
+        if {part.get_content_maintype() for part in parts} - {"multipart", "text"}:
+            raise ValueError(
+                "an email for the demo mailbox holds text only, with no attachment or email inside it"
+            )
+        try:
+            texts = [str(value) for part in parts for value in part.values()]
+            texts += [
+                html.unescape(part.get_content()) for part in parts if part.get_content_maintype() == "text"
+            ]
+        except (LookupError, ValueError) as error:
+            raise ValueError("an email for the demo mailbox must be readable throughout") from error
+        if not all(domain and invented(f"x@{domain}") for domain in AT.findall("\n".join(texts))):
+            raise ValueError("only invented people at reserved addresses go into the demo mailbox")
+        data = self._call(
+            "GMAIL_INSERT_MESSAGE",
+            {"raw": base64.urlsafe_b64encode(raw).decode(), "internalDateSource": "dateHeader"},
             repeatable=False,  # a second try could add it twice
         )
         if not isinstance(data.get("id"), str):

@@ -48,7 +48,7 @@ def blocks(budget: list[list[str]]) -> list[dict]:
 class SetABudget(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        key, _ = make()
+        key, _, _ = make()
         cls.rows = [json.loads(line) for line in key.decode().splitlines()]
         cls.lines = [r for r in cls.rows if r["kind"] == "line"]
         cls.log = [

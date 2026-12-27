@@ -117,11 +117,14 @@ backend/
     services/
       public.py  owner.py  worker.py  rehearsal.py
       pages.py   hands out the built pages, with the browser rules below
+      load_demo.py  puts invented mail into the demo Gmail, on the main Sprite: the only user of `DemoLoader`
   practice/       writes the practice sets and their answer keys. Never copied to a rehearsal Sprite
-    fleur/        Fleur's practice sets: set A (Andi Navarro) and its answer key, the check that reads the key alone,
-                  sheet.py and budget.py, which lay out the planner and the budget sheet for Sheets and for a cut copy
+    fleur/        Fleur's practice sets: set A (Andi Navarro) and its answer key, the check that reads the key and its
+                  mail, sheet.py and budget.py, which lay out the planner and the budget sheet for Sheets and for a cut
+                  copy, and receipts.py, which writes every email of the set
   tests/          never copied to a rehearsal Sprite either: they can rebuild the answer key, and their fixtures
-                  hold the practice planner and budget sheet as they stood after every cutoff
+                  hold the practice planner and budget sheet as they stood after every cutoff, and what the demo
+                  Gmail gave back of set A's mail, as fields and hashes
 frontend/         Next.js, built to plain files that `public` and `owner` serve
 extension/        the Chrome add-on: a settings file, the side panel page, the 8 AM notification
 ```
@@ -136,7 +139,8 @@ extension/        the Chrome add-on: a settings file, the side panel page, the 8
 - **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
   and adds Fleur's own label), `SheetReader` (reads ranges), `LogWriter` (appends to her log tab and clears its own rows,
   nothing else), `ChangeApplier` (writes the cells of an approved change, for `apply` only) and `DemoLoader` (adds
-  invented data, for the demo account only). Each first checks that the connected account is the one in the settings.
+  invented data, for the demo account only: text only, and every @ in any header or text followed by a reserved
+  domain). Each first checks that the connected account is the one in the settings.
   The wake-up gets `MailReader`, `SheetReader` and `LogWriter`, and never `ChangeApplier`.
 - The rehearsal Sprite gets only `core`, `domain`, `model.py` and `rehearsal.py`.
 

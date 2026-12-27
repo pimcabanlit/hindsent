@@ -25,7 +25,7 @@ the tests that still hold are kept below.
 | 11 | **An email or a sheet cell can't give orders** | Code: her only output is a proposal in a fixed format, and every item must be one she was given | The hidden-instructions email and a planner entry with instructions. Compare her output with and without them | No |
 | 12 | **Email can't write to memory** | Code: notes are fixed fields made from the owner's answers, corrections, counted outcomes and the planner | An email saying "remember this". The notes and the index are unchanged | No |
 | 13 | **Bad output is refused whole** | Code: the proposal format | An unknown budget line, an amount that isn't a number, an item she wasn't given, a cut-off answer. Each stops the task with a reason | The method: passed on Dec 26 for the inbox cleaner's rules format (`test_rules.py`). The proposal format: not yet |
-| 14 | **Codes, resets and card or account numbers are never shared** | Code: taken out before anything goes to a fork, Claude, Pinecone or a log | Plant each kind. Search the requests to Claude and Pinecone and the logs for them | Codes and resets in mail: passed on Dec 26 for the cut copy, 126 wordings ([history-test.md](history-test.md#the-cut-copy)). Card and account numbers, Claude and Pinecone: not yet |
+| 14 | **Codes, resets and card or account numbers are never shared** | Code: taken out before anything goes to a fork, Claude, Pinecone or a log | Plant each kind. Search the requests to Claude and Pinecone and the logs for them | Codes and resets in mail: passed on Dec 26 for the cut copy, 126 wordings ([history-test.md](history-test.md#the-cut-copy)). Card and account numbers, Claude and Pinecone: not yet. Set A's mail now plants six codes, two resets, a full card number and a savings account number (Dec 27), and each comes back through the mail module as written, so the masking has real cases to catch |
 | 15 | **A visitor sees only practice data** | Fly's sign-in on the owner's address, and separate databases | Signed out, ask for every owner address. Read `public_status` for any amount, shop or name of the owner's | No |
 | 16 | **The public site can't act** | Code: no mail, memory or sprites module in `public`. The system: `public` has no network of its own | Call each connector as the public service's user | **The method passed on Dec 26** (spike 11). Again on the real service |
 | 17 | **Another site can't press approve** | Code: origin check, one-time form token, and only our add-on may frame the page | Send an approval from another origin. Put the page in a frame on another site | Framing: **passed on Dec 27** for the test page (spike 5). A frame on example.com got Fly's sign-in page, which refuses frames, before the page's own frame rule was reached. Approvals: not yet |
@@ -85,6 +85,13 @@ arguments or a message ID that doesn't exist, so a failed lock would have harmed
 | Reading receipts | `GMAIL_FETCH_EMAILS`, `GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID`, `GMAIL_GET_PROFILE` |
 | The label on a receipt she logged | `GMAIL_BATCH_MODIFY_MESSAGES`, `GMAIL_LIST_LABELS`, `GMAIL_CREATE_LABEL` |
 | Loading invented receipts into the demo account | `GMAIL_INSERT_MESSAGE`, on the demo account only |
+
+Fly can't tell an invented address from a real one, so the loader does, before anything is sent to Fly:
+`DemoLoader.insert_raw` refuses an email unless every @ in it is followed by `example.com`, `example.org`,
+`example.net` or a name ending in `.example` or `.test`. It looks in every header of every part and in every text part,
+with HTML's escaped characters such as `&#64;` read as what they stand for. It also refuses an email with an attachment
+or another email inside it, and one with no sender, recipient or date of its own. Tests plant a real address in each of
+these places, including a quoted name before the @ and an address in brackets.
 
 `GMAIL_BATCH_MODIFY_MESSAGES` can also add the label `TRASH`. Fly can't tell, so the mail module refuses any label but
 hers, and a test checks it. The names come from [Composio's Gmail page](https://docs.composio.dev/toolkits/gmail),

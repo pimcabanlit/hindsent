@@ -39,7 +39,8 @@ class FakeGmail:
             "SPAM": "SPAM",
         }
         self.labels |= {
-            f"CATEGORY_{c}": f"CATEGORY_{c}" for c in ("PROMOTIONS", "UPDATES", "SOCIAL", "FORUMS")
+            f"CATEGORY_{c}": f"CATEGORY_{c}"
+            for c in ("PERSONAL", "PROMOTIONS", "UPDATES", "SOCIAL", "FORUMS")
         }
         self.unloadable: set[str] = set()  # left out of a page without a word, as Composio does
         self.next: list = []  # answers to give before the normal ones

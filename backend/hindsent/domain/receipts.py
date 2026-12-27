@@ -88,7 +88,10 @@ if set(CURRENCIES) != set(MARKS):
 _NUMBER = r"\d[\d.,]*\d|\d"
 _ANY_MARK = re.compile("|".join(f"(?:{m})" for m in MARKS.values()))
 # 12 to 19 digits in a row, perhaps in groups split by single spaces or hyphens: a full card or account number
-FULL_NUMBER = re.compile(r"(?<![\w-])\d(?:[ -]?\d){11,18}(?![\w-])")
+# 12 to 19 digits with at most two separators between any two: spaces of any kind, line breaks, dots, slashes or
+# dashes. Read on the text with look-alike and invisible characters undone (`_plain`), so a card or account number
+# written any of the usual ways is caught. A long run of digits that is something else is held too: that fails safe
+FULL_NUMBER = re.compile(r"(?<!\d)\d(?:[\s./\-\u2010-\u2015\u2212]{0,2}\d){11,18}(?!\d)")
 _FORMULA = ("=", "+", "-", "@")  # a cell starting with one of these could be read as a formula elsewhere
 
 
@@ -143,7 +146,7 @@ def screen(messages: Iterable[Message], seen: Mapping[str, date] | None = None) 
         if codes.is_code(m.subject, m.text):
             held.append(Held(m.id, "code"))
             continue
-        if FULL_NUMBER.search(m.subject) or FULL_NUMBER.search(m.text):
+        if any(FULL_NUMBER.search(_plain(t)) for t in (m.sender.name, m.subject, m.text)):
             held.append(Held(m.id, "full_number"))
             continue
         words, day = fingerprint(m), m.received_at.astimezone(MANILA).date()
@@ -168,10 +171,16 @@ def screen(messages: Iterable[Message], seen: Mapping[str, date] | None = None) 
 
 
 def cut(text: str) -> str:
-    """At most TEXT_MAX characters: the start and the end of a longer text, with a mark where the middle was."""
+    """At most TEXT_MAX characters: the start and the end of a longer text, with a mark where the middle was. Each
+    piece breaks at a space, so no number is cut into a smaller one."""
     if len(text) <= TEXT_MAX:
         return text
-    return f"{text[:HEAD]}\n[…]\n{text[-(TEXT_MAX - HEAD) :]}"
+    head, tail = text[:HEAD], text[-(TEXT_MAX - HEAD) :]
+    if not text[HEAD].isspace():
+        head = head[: max(head.rfind(" "), head.rfind("\n"), 0)]
+    if not text[-(TEXT_MAX - HEAD) - 1].isspace():
+        tail = tail[min((i for i in (tail.find(" "), tail.find("\n")) if i >= 0), default=len(tail)) :]
+    return f"{head}\n[…]\n{tail}"
 
 
 def batches(receipts: Sequence[Receipt]) -> list[tuple[Receipt, ...]]:
@@ -344,6 +353,11 @@ def _values(token: str) -> set[Decimal]:
         return {Decimal(f"{whole}.{part}")} if len(part) in (1, 2) else set()
     except InvalidOperation:
         return set()
+
+
+def _plain(text: str) -> str:
+    """Look-alike and invisible characters undone, as the code screen reads them."""
+    return "".join(c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")
 
 
 def _tokens(text: str) -> list[str]:

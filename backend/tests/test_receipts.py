@@ -51,6 +51,37 @@ class Screen(unittest.TestCase):
                          [("m1", "code"), ("m2", "code"), ("m3", "full_number"), ("m4", "full_number")])  # fmt: skip
         self.assertEqual([r.message_id for r in held.receipts], ["m5"])
 
+    def test_a_full_number_written_any_usual_way_is_held(self):
+        for n, written in enumerate(
+            (
+                "4111\u00a01111\u00a01111\u00a01111",
+                "4111  1111  1111  1111",
+                "4111\t1111\t1111\t1111",
+                "4111\n1111\n1111\n1111",
+                "4111.1111.1111.1111",
+                "4111/1111/1111/1111",
+                "4111\u20131111\u20131111\u20131111",
+                "Card4111111111111111",
+                "4111111111111111x",
+                "４１１１ １１１１ １１１１ １１１１",
+                "4111\u200b1111\u200b1111\u200b1111",
+            ),
+            1,
+        ):
+            with self.subTest(n):
+                screened = R.screen([message(f"Paid PHP 353.00 with {written}.")])
+                self.assertEqual([h.why for h in screened.held], ["full_number"])
+        screened = R.screen([message("Paid PHP 353.00.", name="Account 0007 2444 3684")])
+        self.assertEqual([h.why for h in screened.held], ["full_number"])
+
+    def test_a_shorter_number_or_a_date_is_not_a_full_number(self):
+        """An order number of 12 digits or more is held like a card number: they can't be told apart, and holding fails safe."""
+        for text in (
+            "Ref 12345678901, PHP 353.00",
+            "On 2026-07-07 10:30, PHP 353.00",
+        ):
+            self.assertEqual(R.screen([message(text)]).held, (), text)
+
     def test_mail_the_owner_sent_is_never_a_receipt(self):
         sent = message("Paid you PHP 353.00 for lunch.", n=2).model_copy(update={"direction": "sent"})
         screened = R.screen([message("Total PHP 120.00"), sent])
@@ -85,6 +116,19 @@ class Screen(unittest.TestCase):
         r = one(text)
         self.assertLessEqual(len(r.text), R.TEXT_MAX + 5)
         self.assertTrue(r.text.startswith("Order TO-1") and r.text.endswith("Order total: ₱899.00"))
+
+    def test_a_cut_never_makes_a_smaller_number(self):
+        tail = R.TEXT_MAX - R.HEAD
+        for text in (
+            "a" * (R.HEAD - 6) + " 1,234,567 b" + "c" * 5000,
+            "c" * 5000 + "d 1,234,567 PHP" + "e" * (tail - 10),
+        ):
+            with self.subTest(len(text)):
+                kept = R.cut(text)
+                self.assertLessEqual(len(kept), R.TEXT_MAX + 5)
+                self.assertNotRegex(
+                    kept, r"(?<![\d,])\d{1,3},\d{3}(?!,)"
+                )  # never "234,567" or "34,567" alone
 
     def test_the_day_is_the_day_it_came_in_manila(self):
         self.assertEqual(

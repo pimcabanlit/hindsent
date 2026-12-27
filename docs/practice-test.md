@@ -151,6 +151,24 @@ the next two months:
 7 planned, 7 seen, and she also listed the Alon concert, which the key puts on Shopping. Her instruction changed after
 her first run missed the wedding, so this is not an unseen result.
 
+**Her follow-ups on set A** (`tests/test_lookahead_set_a.py`, her answers under `with_follow_ups`). With the follow-up
+added to her instruction, the same five slices, each with five follow-ups left and none booked, Opus 5.6, $0.07:
+
+| Counted by plain code | Before | With follow-ups |
+|---|---|---|
+| Planned costs with no line: planted, seen, missed | 7, 7, 0 | 7, 7, 0 |
+| Also listed, though a line covers it | 1 (the Alon concert) | 2 (the concert, and Joy's baby's baptism, on Gifts in the key) |
+| Follow-ups booked | | 13, for every entry but the HMO top-up |
+| Payments on those entries that never reach email | | 6, all cash |
+| Asked about after they were paid | | 5: the baptism's gift, and four days of the Vietnam trip |
+| Asked about before they were paid | | 1: the wedding, asked a week before about the outfit; the cash went on the day |
+| Follow-ups about an entry with nothing hidden from email | | 9 of 13 |
+
+Booked and run day by day through `schedule` to the end of January, with the planner as it stood each day: the trip's
+question, booked at two cutoffs, was booked once; the concert's was cancelled, as Andi crossed the concert out on Sep 2
+before its day; the other 11 were each asked once, at 7:00 on the day she chose. She asks about nearly everything, so
+more questions than the hidden payments need: a cost for the owner's attention, held to five a day.
+
 **Her year:**
 
 | Period | What happens |

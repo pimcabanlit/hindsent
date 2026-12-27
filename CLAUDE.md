@@ -30,8 +30,9 @@ cleaner's code, kept until the finance agent replaces it: practice mailbox A (`b
 account through Composio, and it carries over, as does the model module, the one part that calls Claude
 (`backend/hindsent/infrastructure/model.py`). The planner reader (`backend/hindsent/domain/planner.py`), the budget plan
 reader (`budget.py`), the goal reader (`goals.py`), the look-ahead (`lookahead.py`, with her step in
-`services/rehearsal.py`), "can I afford this?" (`afford.py`, with her lines in `fleur.py`), her read-only tools for any
-question (`ask.py`), the proposal (`proposal.py`), whether a month is in budget (`standing.py`), her reading of
+`services/rehearsal.py`), her own follow-ups and their cap (`schedule.py`, booked and run by `services/followups.py`),
+"can I afford this?" (`afford.py`, with her lines in `fleur.py`), her read-only tools for any question (`ask.py`), the
+proposal (`proposal.py`), whether a month is in budget (`standing.py`), her reading of
 receipts, with plain code's checks (`receipts.py`), and her log on the budget sheet, with its undo (`logbook.py`, with
 the writing in `services/logbook.py`), are new, written for Fleur. `docs/build-plan.md` holds the order of work and the
 status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.

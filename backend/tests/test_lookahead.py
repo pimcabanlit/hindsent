@@ -78,9 +78,13 @@ class Window(unittest.TestCase):
 
     def test_the_opening_holds_no_ref_tab_or_cell_of_ours(self):
         opening = json.loads(the_slice().opening())
-        self.assertEqual(set(opening), {"today", "budget_lines", "coming", "past_expenses"})
         self.assertEqual(
-            set(opening["coming"][0]), {"n", "first_day", "last_day", "entry", "price_typed", "crossed_out"}
+            set(opening),
+            {"today", "budget_lines", "follow_ups_left", "follow_up_days_full", "coming", "past_expenses"},
+        )
+        self.assertEqual(
+            set(opening["coming"][0]),
+            {"n", "first_day", "last_day", "entry", "price_typed", "crossed_out", "follow_ups_booked"},
         )
         self.assertEqual(set(opening["past_expenses"][0]), {"n", "day", "shop", "what", "pesos"})
         self.assertNotIn("x1", the_slice().opening())

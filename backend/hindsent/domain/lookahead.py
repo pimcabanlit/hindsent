@@ -11,6 +11,10 @@ The work is split the way `architecture.md` (Where the AI thinks) splits it:
 3. **Plain code** works out the suggested amount: the past expenses she named, added up. With none, it is the price the
    owner typed, and with no price either, there is no amount and the owner is asked. The model never does the sum.
 
+She may also book a follow-up for an entry: a day on which to ask the owner about it (`schedule.py`). The slice tells
+her how many she may still book today, the days already full and what each entry has booked, and `check` refuses a
+booking that breaks a rule, so she can try again.
+
 Entries and expenses hold text the owner, or anyone who can edit the sheet or send her email, typed. It goes to her as
 JSON strings, cut to length, inside the opening message, never in the instruction (S15, S16).
 """
@@ -19,15 +23,17 @@ import calendar
 import dataclasses
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import schedule
 from .budget import Line
 from .planner import Event, Planner, Price
+from .schedule import FollowUp
 
 MONTHS_AHEAD = 2
 MAX_COMING = 60  # entries in one look-ahead; more are left for the next day, soonest first
@@ -50,6 +56,11 @@ class Coming:
     title: str
     price: Price | None
     crossed_out: bool | None  # None when the layout read wasn't given, so nobody knows
+    booked: tuple[str, ...] = ()  # the follow-ups ("before", "after") it already has, booked or done
+
+    @property
+    def key(self) -> str:
+        return schedule.entry_key(self.tab, self.cell, self.title)
 
 
 @dataclass(frozen=True)
@@ -71,12 +82,16 @@ class Slice:
     coming: tuple[Coming, ...]
     past: tuple[PastExpense, ...]
     lines: tuple[str, ...]
+    follow_ups_left: int = schedule.A_DAY  # she may book this many more today
+    full_days: tuple[date, ...] = ()  # days that already hold A_DAY follow-ups
 
     def opening(self) -> str:
         return json.dumps(
             {
                 "today": self.on.isoformat(),
                 "budget_lines": list(self.lines),
+                "follow_ups_left": self.follow_ups_left,
+                "follow_up_days_full": [d.isoformat() for d in self.full_days],
                 "coming": [
                     {
                         "n": c.n,
@@ -85,6 +100,7 @@ class Slice:
                         "entry": c.title[:TEXT_MAX],
                         "price_typed": _price(c.price),
                         "crossed_out": "unknown" if c.crossed_out is None else False,
+                        "follow_ups_booked": list(c.booked),
                     }
                     for c in self.coming
                 ],
@@ -117,6 +133,7 @@ class Judged(BaseModel):
     like: list[int] = Field(
         default_factory=list, max_length=MAX_LIKE
     )  # past expenses of the most similar event
+    follow_up: FollowUp | None = None  # a day to ask the owner about it
 
 
 class Answer(BaseModel):
@@ -148,18 +165,27 @@ def window_end(on: date) -> date:
     return date(year, month, min(on.day, calendar.monthrange(year, month)[1]))
 
 
-def make_slice(planner: Planner, lines: Sequence[Line], past: Sequence[PastExpense], on: date) -> Slice:
+def make_slice(
+    planner: Planner, lines: Sequence[Line], past: Sequence[PastExpense], on: date,
+    booked: Mapping[str, Collection[str]] | None = None, left: int = schedule.A_DAY, full: Collection[date] = (),
+) -> Slice:  # fmt: skip
     """The entries starting after `on` and up to two months on that aren't crossed out, soonest first, and the past
-    expenses before `on`, latest first."""
+    expenses before `on`, latest first. `booked` holds the follow-ups each entry already has, by its key, `left` how
+    many she may still book today and `full` the days that hold their cap."""
+    booked = booked or {}
     end = window_end(on)
     picked = sorted(
         (e for e in joined(planner.events) if on < e.day <= end and e.crossed_out is not True),
         key=lambda e: (e.day, e.tab, e.cell, e.title),
     )[:MAX_COMING]
-    coming = tuple(Coming(n, e.tab, e.cell, e.day, e.last_day, e.title, e.price, e.crossed_out)
+    coming = tuple(Coming(n, e.tab, e.cell, e.day, e.last_day, e.title, e.price, e.crossed_out,
+                          tuple(sorted(booked.get(schedule.entry_key(e.tab, e.cell, e.title), ()))))
                    for n, e in enumerate(picked, 1))  # fmt: skip
     before = sorted((p for p in past if p.day < on), key=lambda p: (p.day, p.ref), reverse=True)[:MAX_PAST]
-    return Slice(on, coming, tuple(before), tuple(line.name for line in lines))
+    days = tuple(sorted(d for d in set(full) if d > on))
+    return Slice(
+        on, coming, tuple(before), tuple(line.name for line in lines), max(0, min(left, schedule.A_DAY)), days
+    )
 
 
 def joined(events: Sequence[Event]) -> list[Event]:
@@ -183,8 +209,8 @@ def joined(events: Sequence[Event]) -> list[Event]:
 
 
 def check(answer: Answer, the_slice: Slice) -> None:
-    """Refuses an answer that skips an entry, judges one twice or one it wasn't given, names a line that isn't one, or a
-    past expense it wasn't given."""
+    """Refuses an answer that skips an entry, judges one twice or one it wasn't given, names a line that isn't one, a
+    past expense it wasn't given, or a follow-up that breaks a rule of `schedule.py` or the cap."""
     numbers = [j.n for j in answer.entries]
     wanted = [c.n for c in the_slice.coming]
     if sorted(numbers) != wanted:
@@ -197,6 +223,19 @@ def check(answer: Answer, the_slice: Slice) -> None:
             raise NotAnAnswer(f"entry {j.n}: the line isn't one of the budget_lines")
         if any(not 1 <= p <= len(the_slice.past) for p in j.like) or len(set(j.like)) != len(j.like):
             raise NotAnAnswer(f"entry {j.n}: like holds a number that isn't a past expense, or one twice")
+    booking = [j for j in answer.entries if j.follow_up is not None]
+    if len(booking) > the_slice.follow_ups_left:
+        raise NotAnAnswer(f"{len(booking)} follow-ups, but follow_ups_left is {the_slice.follow_ups_left}")
+    by_n, window = {c.n: c for c in the_slice.coming}, window_end(the_slice.on)
+    for j in booking:
+        entry, f = by_n[j.n], j.follow_up
+        why = schedule.fault(f, the_slice.on, window, entry.day, entry.last_day)
+        if why is None and f.on in the_slice.full_days:
+            why = "its day is in follow_up_days_full"
+        if why is None and f.ask in entry.booked:
+            why = "the entry already has that follow-up"
+        if why:
+            raise NotAnAnswer(f"entry {j.n}: follow_up not booked: {why}")
 
 
 def unbudgeted(answer: Answer, the_slice: Slice) -> list[Unbudgeted]:

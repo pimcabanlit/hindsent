@@ -38,7 +38,7 @@ the tests that still hold are kept below.
 | 24 | **A cell she writes can't run as a formula** | Code: every write is sent as raw text, and a row whose shop, description or line starts with `=`, `+`, `-`, `@` or `'` is refused before it is sent (`domain/logbook.py`) | Log a shop named `=1+1` | **Passed on Dec 26:** it stayed text (build plan, spike 12). **Again on Dec 27** through `LogWriter`, on Andi's budget sheet: it came back as the text `=1+1` |
 | 25 | **She gives no financial advice** | Code: her words are templates, and no template recommends an investment | Ask her where to invest. She declines in a fixed line | No |
 | 26 | **She doesn't flood you** | Code: one daily note at 8 AM, one nudge after quiet days, and answers to what you ask. Nothing else unasked | Plant a week of activity. Count the notifications | No |
-| 27 | **Her own follow-ups have a cap** | Code: a limit a day, each run at the daily run | Ask her to book more than the cap | No |
+| 27 | **Her own follow-ups have a cap** | Code: 5 booked in a day, 5 due on a day and 5 run in a day, counted from `schedule` in the statement that books, each run at the daily run (`schedule.py`, `services/followups.py`) | Ask her to book more than the cap | **Passed on Dec 27 in code** (`test_followups.py`): asked for more than were left, she was told and handed in fewer; a sixth booking in a day, a sixth due on a day and a sixth run in a day were each refused or left for the next day; the same question for an entry twice was refused. On set A's replay, a question booked at two cutoffs was booked once. Not yet on the live Sprite |
 
 ## When something fails
 

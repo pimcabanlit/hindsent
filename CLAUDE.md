@@ -53,7 +53,9 @@ panel and her 8 AM note as a notification, and only ever reads, and her question
 (`/checkins`), her diary (`/diary`), every line of her trace in counts, with each run step by step
 (`/diary/run`) from her trace of every step, tool call, call to Claude and check-in (`services/trace.py`, with its
 scan of the diary), and what's coming (`/coming`), her last
-look-ahead kept for her site by `services/site_copy.py`, are new, written for Fleur.
+look-ahead kept for her site by `services/site_copy.py`, and the practice test's runner, which drives her real daily run
+day by day on a practice set with a simulated owner and counts her mistakes with plain code (`practice/fleur/run.py`,
+with `world.py`, `her.py`, `simulated.py` and `score.py`), are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -254,6 +256,10 @@ python -m practice.results DIR                     # what the two plain rules cl
 python -m hindsent.services.load_practice DIR      # loads that mailbox into data/practice.db, without the answers
 python -m practice.fleur.make --out DIR            # writes set A's key, planner.json, budget.json and mail/ outside the repo; --record updates set-a.json
 python -m practice.fleur.check DIR                 # checks that key and its mail: every trap in every period, no real address
+python -m practice.fleur.run DIR --out F --her rules  # the practice test on that set, Jul to Nov, with the plain rules. --her live
+                                                   # (main Sprite only, with HINDSENT_REHEARSAL_CHECKPOINT) runs her tasks on
+                                                   # forks and --record R keeps each answer; --her replay --answers R runs from
+                                                   # one. --periods learn1 for July alone. Paste the table it prints in the PR
 python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
 python -m hindsent.services.logbook writes         # on the main Sprite only: her latest writes to her tab; finish settles one a crash
                                                    # left open; undo ID clears the rows of one that still hold what she wrote;

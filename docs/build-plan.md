@@ -776,8 +776,19 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 2. **The practice test.** At a past date, Fleur logs and plans with only what she could see then. Plain code then counts
    what she missed, logged twice, logged wrong, or left unbudgeted, against the answer key. It runs again on a later
    period she hasn't seen. Done when: it runs with one command, and its numbers match a hand count on 20 items.
+   **Status:** built on Dec 28, run live on July only. `python -m practice.fleur.run` drives her real daily run day by
+   day on set A in a world of fakes, with a simulated owner and the learning protocol (practice-test.md, Running it).
+   On July with Opus 5.6, live on forks: 32 receipts, 0 missed, 0 logged twice, 0 wrong amounts, 1 wrong line (the
+   rent) and 0 non-expenses logged, 1 of 1 planned cost seen and 0 sensitive numbers sent, for $0.69; after the
+   owner's correction the second pass had 0 wrong lines, for $0.01 more. The plain rules missed 12 of 31 July receipts.
+   A hand count of 20 July items agrees with every count, replayed from the run's record in a test. Not yet: August to
+   November live (about $6 to $14 by July's cost, unmeasured), "Fleur without notes", the model comparison (open
+   decision 7), "changed by an email", and an answer with an amount to a follow-up, which her site doesn't offer yet.
 3. **Check-in quality.** A count of the planted spending she asked about, and the questions that were wasted.
    Done when: both numbers are in the results.
+   **Status:** done on Dec 28: every pass's results count the hidden spending she asked about on its planner entry, in
+   time, too soon or not at all, and her wasted questions with the reason. July: 0 of 0 hidden expenses on an entry (all
+   six were habits or nothing), and 3 wasted follow-ups, each about an entry whose whole cost had reached her by email.
 4. **The weekly self-review.** She reads a week of traces (counts, not content), groups repeated failures, such as one
    shop always on the wrong line, and proposes a fix for Pim to accept. Done when: a planted repeated failure comes out as
    one grouped issue.

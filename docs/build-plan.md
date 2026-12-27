@@ -44,7 +44,7 @@ runs agents on LangSmith, and ours must run on a Sprite.
 | **Works toward a goal that outlasts any run** | "Keep my plans funded and my money goals on track." Each money goal has a target and a number she tracks | Phase 3 |
 | **Always on** | Wakes once a day for new mail, sheet changes and her own schedule; picks up where she left off; sends the 8 AM note | Phase 4 |
 | **Gets better over time** | Learns from your corrections, from how each month ended, and from what she finds, and keeps that memory tidy | Phase 5 |
-| **Multiplayer and multi-surface** | Reachable on her website, on an iPhone's Home Screen, in a Chrome side panel and as a notification, inside the Sheets and Gmail you already use. A second person is *to confirm* (open decision 2) | Phase 6 |
+| **Multiplayer and multi-surface** | Reachable on her website, on an iPhone's Home Screen, in a Chrome side panel and as a notification, inside the Sheets and Gmail you already use. One owner: a second person was dropped by Pim on Dec 27 (open decision 2) | Phase 6 |
 
 | Lens | Question | Tasks |
 |---|---|---|
@@ -97,7 +97,7 @@ ahead on the recommendation until the task in the last column.
 | # | Question | Recommendation | Needed by |
 |---|---|---|---|
 | 1 | The product's name. "Hindsent" was made for email | Call the product **Fleur**, and keep the repo's name until launch | Phase 9, task 1 |
-| 2 | Multiplayer: one owner, or a second person (a partner or housemate) who shares some budget lines? | **One owner for the core, a second person as a stretch.** One shared line, such as a trip, with the second person's own sign-in and only their part. It shows the trait, and it adds sign-in work | Phase 6, task 6 |
+| 2 | Multiplayer: one owner, or a second person (a partner or housemate) who shares some budget lines? | **Decided by Pim, Dec 27: one owner.** Phase 6, task 6 (a second person) is dropped, and so is its stretch goal. Fleur's multiplayer side is her surfaces: the website, the iPhone, the Chrome panel and the notification | Dropped |
 | 3 | Your real planner and budget | **Decide after Phase 8.** A private run on your own data is a stronger story, with counts only in public | Phase 8, task 7 |
 | 4 | How many quiet days before she reaches out, beyond the daily note? | **Three days** without a sheet change or a reply | Phase 4, task 3 |
 | 5 | Fleur's look. She is a knitted envelope, chosen for email | **Keep the envelope.** Receipts arrive as letters, and you chose her after three rounds. The sweater patches become lessons she learned | Phase 9, task 3 |
@@ -730,8 +730,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    running `logbook dress` once, and checking it each morning costs one call, for the run to add later.
 5. **One state, every surface.** A check-in started in a notification can be answered on the website, the iPhone or the
    panel. Done when: answering in one place clears it everywhere.
-6. **A second person** (only if Pim says yes to open decision 2). One shared budget line, their own sign-in, their own
-   notes kept apart. Done when: neither person can see the other's notes or lines.
+6. ~~**A second person.**~~ **Dropped by Pim on Dec 27** (open decision 2): Fleur has one owner. Nothing else waited on
+   it: every owner page stays behind Fly's sign-in for the one owner, and no table holds a person.
 
 ### Phase 7: Observed behavior (Observed)
 
@@ -795,7 +795,6 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 
 ### Stretch goals (only if Phases 0 to 9 are done)
 
-- A second person (open decision 2), if not built in Phase 6.
 - A month-end report as a file she writes, if a partner's service makes it better.
 - The practice-test kit as its own package.
 
@@ -833,7 +832,7 @@ One step at a time.
 | Too many notifications | One daily note, plus a nudge after quiet days. Nothing else unasked |
 | Apple's web push or Fly's sign-in fails in the iPhone web app | Spike 8 passed on Dec 27. Still to watch: how long Fly's sign-in lasts inside the Home Screen app. If it runs out, the app shows Fly's sign-in again and the notes keep arriving, because a push needs no sign-in |
 | Judges see "another expense tracker" | Lead with the planner: a cost she saw coming before it happened |
-| The phases are larger than the time left | Keep Phases 3, 4, 5, 8 and the website. Drop in this order: stretch goals, the second person, the weekly self-review, the live demo's typed questions |
+| The phases are larger than the time left | Keep Phases 3, 4, 5, 8 and the website. Drop in this order: stretch goals (the second person was dropped on Dec 27), the weekly self-review, the live demo's typed questions |
 | A spend limit stops the site during judging | Separate limits for visitors and for her own work. The story page needs no model |
 | The contest page changes its rules | Read it every morning and record changes in `CLAUDE.md` |
 

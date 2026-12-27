@@ -25,6 +25,9 @@ from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
 
+from sqlalchemy.exc import SQLAlchemyError
+
+from hindsent.domain import brief as briefing
 from hindsent.domain import lookahead, standing
 from hindsent.domain.budget import Plan
 from hindsent.domain.logbook import LOG_TAB, SHEETS_EPOCH
@@ -151,16 +154,22 @@ def step(
 
 def look(engine, coming: list[lookahead.Unbudgeted], now: datetime, job_id: str | None) -> dict[str, int]:
     """Her look-ahead's costs with no line, as the run worked them out (lookahead.unbudgeted), kept for her site in
-    place of the last look. A title SQLite would refuse is never kept, and the count still holds it."""
+    place of the last look, each amount rounded as the note rounds it (brief.centavos). A title SQLite would refuse is
+    never kept, and the count still holds it; an amount past PESOS_MAX is kept as nothing to go on. If owner.db refuses
+    the look anyway, the last one stays, the counts say so, and the run goes on."""
     if now.tzinfo is None:
         raise ValueError("a time without a time zone")
     costs = []
     for u in coming:
-        title = u.entry.title.replace("\x00", "").strip()[:SHORT]
+        title = u.entry.title.encode("utf-8", "replace").decode().replace("\x00", "").strip()[:SHORT]
         if not title or len(costs) == COMING_KEPT:
             continue
-        amount = None if u.suggested is None or u.basis == "none" else centavos(u.suggested)
+        sane = u.suggested is not None and u.basis != "none" and abs(u.suggested) < PESOS_MAX
+        amount = briefing.centavos(u.suggested) if sane else None
         costs.append(KeptCost(title, u.entry.day, max(u.entry.day, u.entry.last_day), amount,
                               "none" if amount is None else u.basis))  # fmt: skip
-    Looks(engine).keep(KeptLook(now.astimezone(MANILA).date(), now, job_id, len(coming), tuple(costs)))
+    try:
+        Looks(engine).keep(KeptLook(now.astimezone(MANILA).date(), now, job_id, len(coming), tuple(costs)))
+    except (SQLAlchemyError, OverflowError) as fault:
+        return {"coming_unkept": 1, f"coming_{type(fault).__name__.lower()}": 1}
     return {"coming_kept": len(costs)}

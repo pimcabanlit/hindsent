@@ -350,7 +350,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   was made for Pinecone's own embedding model (`llama-text-embed-v2`), so `memory.py` uses Pinecone's records calls
   (API version 2026-10): upsert and search by text, and delete by ID.
 - **Two namespaces:** `owner` for what she knows about the owner (the planner, answers, corrections), and `fleur` for
-  her own lessons about the job (how a month ended). A second person, if added, gets their own. A live test puts a
+  her own lessons about the job (how a month ended). There is one owner (build plan, open decision 2). A live test puts a
   prefix before each (`t1-owner`), so it never touches hers.
 - **A search gives back IDs.** The notes are read from `owner.db`, and only kept ones in that namespace are used, so a
   record the index still holds after its note was forgotten is never used, and the words she sees are the notes'.
@@ -539,8 +539,8 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    past expenses sent are those around the past entries it finds like the coming ones (Her memory, above); one that
    can't be reached is counted, and the slice keeps the latest 400.
    When it ran, what it found with no line is kept for her site in place of the last look (`services/site_copy.py`,
-   `look`: `coming_look` and `coming_costs`), all of it where the note names three; when it didn't run, the last
-   look stays and her page says when it was read.
+   `look`: `coming_look` and `coming_costs`), all of it where the note names three, rounded as the note rounds; when it
+   didn't run, or owner.db refused the look, the last one stays, her page says when it was read, and the run goes on.
 10. Her dreaming, last, and only when every step before it finished (Her memory, Dreaming): plain code merges exact
    repeats, she looks at the notes made since the last dream on one fork within the day's spend, at most $0.50, and
    plain code checks each finding before a note changes. With her memory, the index is synced in the same step, so a
@@ -730,8 +730,8 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   for the notes and the last note on the lock screen (`test_iphone.py`, `tests/iphone.test.mjs`). Turning notifications
   off on her page deletes the push address on her Sprite first, so no note can go to it, then on the phone. Turning them
   off in iOS's Settings does the same the next time her page is opened, since Apple may keep accepting notes for that phone.
-- There is one owner. Before a second person uses Fleur she needs real accounts, and this page has to change first
-  (build plan, open decision 2).
+- There is one owner, by Pim's choice on Dec 27 (build plan, open decision 2): a second person is dropped. Should that
+  change, she needs real accounts first, and this page has to change too.
 
 ## What is still open
 

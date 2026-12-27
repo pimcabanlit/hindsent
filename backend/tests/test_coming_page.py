@@ -9,6 +9,7 @@ import unittest
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
@@ -102,6 +103,30 @@ class Kept(Case):
         look = Looks(self.engine).latest()
         self.assertEqual((look.coming, len(look.costs), look.costs[0].title), (62, 50, "W" * 80))
         self.assertIn(html.escape(fleur.coming_more(12)), self.page())
+
+    def test_an_amount_past_any_budget_or_a_broken_title_never_stops_her_run(self):
+        huge = Price(Decimal(999999999999999000), Decimal(999999999999999000))  # [999999999999999k]
+        coming = [
+            Unbudgeted(entry(1, "Trip", date(2027, 1, 9), price=huge), (), huge.high, "typed"),
+            Unbudgeted(
+                entry(2, "Gift", date(2027, 1, 10)), (), Decimal("2.345"), "typed"
+            ),  # rounded as the note does
+            Unbudgeted(entry(3, "Party \ud800", date(2027, 1, 11)), (), None, "none"),
+        ]
+        self.assertEqual(site_copy.look(self.engine, coming, NOW, "j_1"), {"coming_kept": 3})
+        self.assertEqual(
+            [(c.title, c.centavos, c.basis) for c in Looks(self.engine).latest().costs],
+            [("Trip", None, "none"), ("Gift", 235, "typed"), ("Party ?", None, "none")],
+        )
+
+    def test_a_look_owner_db_refuses_leaves_the_last_one(self):
+        site_copy.look(
+            self.engine, [Unbudgeted(entry(1, "Dentist", date(2027, 2, 10)), (), None, "none")], NOW, "j_1"
+        )
+        with mock.patch.object(site_copy.Looks, "keep", side_effect=OverflowError("too large")):
+            counts = site_copy.look(self.engine, [], NOW + timedelta(days=1), "j_2")
+        self.assertEqual(counts, {"coming_unkept": 1, "coming_overflowerror": 1})
+        self.assertEqual(Looks(self.engine).latest().job_id, "j_1")
 
     def test_a_naive_time_is_refused(self):
         with self.assertRaises(ValueError):

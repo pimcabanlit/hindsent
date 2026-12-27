@@ -139,6 +139,7 @@ claims feelings about you, or pretends to be human.
 | A change is ready | "I'd set aside ₱4,500 for the wedding, based on the last one. Nothing changes until you say yes." |
 | Nothing to report | Nothing beyond the 8 AM note. The diary has one line: "Woke at 3:00. Two receipts. Nothing needed you." |
 | She can't see something | "You were at the race on Sunday. Did you spend anything there?" |
+| Three quiet days | "I haven't seen a change in your sheets or heard from you in 3 days. If you spent anything I can't see in your email, tell me and I'll log it." (in `fleur.py`) |
 | Something broke | "I couldn't read your budget sheet, so I changed nothing." |
 
 (The numbers above are examples. On the site, each comes from a real run.)
@@ -419,6 +420,21 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    Done when: on the practice data, she asks about every planted cash expense and no event gets asked twice.
 3. **Reaching out first.** After the agreed quiet days with no sheet change or reply, she sends a nudge. *Always on.*
    Done when: a planted quiet stretch gets one nudge, and activity resets the count.
+   **Status:** done on Dec 27, in code and tests; it runs once the daily run calls it. A quiet day is a whole day in
+   Manila with no change to the owner's sheets and no answer to any of her questions (`domain/checkins.py`). After
+   three (open decision 4), the daily run books one nudge, a check-in of kind `nudge` to ask now, which the 8 AM note
+   will carry (task 5); her words are a template in `fleur.py`: "I haven't seen a change in your sheets or heard from
+   you in 3 days." One quiet stretch gets one nudge, and when the owner is active again a nudge still waiting is
+   dropped. Each run reads every tab of the budget sheet but hers, and every tab of the planner when there is one, as
+   typed, a formula as its formula, and keeps only a hash of it (`sheet_copies`); so her own logging, which moves the
+   totals, isn't the owner touching the sheet (`services/reach_out.py`, `step`). A change is dated by the run that saw
+   it, as no allowed call gives the time of an edit, so after a change she may wait a day more than after an answer,
+   never less. A sheet that can't be read changes nothing. On a month of fake activity, a planted quiet stretch got one
+   nudge, on the morning after its third quiet day, and a change or an answer reset the count (`test_reach_out.py`). Live on Andi's budget
+   sheet through Fly, read only apart from invented values put back: her logging a row moved `Spent by month` as shown
+   but not as typed, and wasn't counted; a value the owner typed in an empty cell was, and so was clearing it; the
+   sheet ended as it began, every value, shown value and formula. Not seen: a change of formatting alone, such as
+   crossing out a planner entry, an edit to her own tab, and the owner's actions on her website, which come with Phase 6.
 4. **Booking her own follow-ups.** She can schedule a one-time check, such as "ask about the wedding gift on May 31", in the
    schedule table for a day; the daily run runs the ones that are due. At most a set number a day. *Always on, Designed.*
    Done when: a planted event leads to a follow-up at the right time, and the cap holds.

@@ -325,6 +325,15 @@ _RANGE = re.compile(
 )
 
 
+TABS_MAX = 60  # tabs in one spreadsheet: a planner keeps one a year, a trip or a list, with room
+TAB_NAME_MAX = 100  # the longest name Sheets gives a tab
+
+
+def tab_range(tab: str) -> str:
+    """The whole of one tab, by name, quoted the way Sheets reads it."""
+    return "'" + tab.replace("'", "''") + "'!A1:ZZZ"
+
+
 def where(value: object) -> tuple[str, str, int, str] | None:
     """A range as (tab, first column, first row, the rest), or None if it isn't one."""
     m = _RANGE.fullmatch(value) if isinstance(value, str) else None
@@ -341,22 +350,48 @@ class SheetReader(_Composio):
         super().__init__(settings, send, sleep)
         self._settings: SheetSettings = settings
 
+    def has(self, sheet: Literal["budget", "planner"]) -> bool:
+        """Whether the settings name this spreadsheet. The planner is optional."""
+        return bool({"budget": self._settings.budget_id, "planner": self._settings.planner_id}.get(sheet))
+
+    def tabs(self, sheet: Literal["budget", "planner"]) -> list[str]:
+        """The names of its tabs, in their order, or an error. More than TABS_MAX is a sheet read by no one."""
+        names = self._call("GOOGLESHEETS_GET_SHEET_NAMES", {"spreadsheet_id": self._spreadsheet(sheet)}).get(
+            "sheet_names"
+        )
+        if not (
+            isinstance(names, list)
+            and names
+            and all(isinstance(n, str) and 1 <= len(n) <= TAB_NAME_MAX for n in names)
+            and len(set(names)) == len(names)
+        ):
+            raise Unavailable("the tab names came back in a form we don't know")
+        if len(names) > TABS_MAX:
+            raise TooMuch(f"more than {TABS_MAX} tabs")
+        return names
+
     def values(
-        self, sheet: Literal["budget", "planner"], ranges: list[str], shown: bool = True
+        self,
+        sheet: Literal["budget", "planner"],
+        ranges: list[str],
+        shown: bool = True,
+        formulas: bool = False,
     ) -> list[list[list]]:
         """Each range whole, in the order asked, or an error. `shown` gives the text the owner sees; otherwise each
-        cell as Sheets holds it, a date as its serial number. Sheets leaves out empty rows at the end of a range,
-        which is normal and not a fault."""
+        cell as Sheets holds it, a date as its serial number. `formulas` gives each cell as it was typed, a formula
+        as its formula rather than what it works out to, so it changes only when someone types. Sheets leaves out
+        empty rows at the end of a range, which is normal and not a fault."""
         spreadsheet = self._spreadsheet(sheet)
         if not 1 <= len(ranges) <= 20 or not all(where(r) for r in ranges):
             raise ValueError("1 to 20 ranges, each a tab and its cells")
+        render = "FORMULA" if formulas else "FORMATTED_VALUE" if shown else "UNFORMATTED_VALUE"
         data = self._call(
             "GOOGLESHEETS_BATCH_GET",
             {
                 "spreadsheet_id": spreadsheet,
                 "ranges": list(ranges),
-                "valueRenderOption": "FORMATTED_VALUE" if shown else "UNFORMATTED_VALUE",
-                "dateTimeRenderOption": "FORMATTED_STRING" if shown else "SERIAL_NUMBER",
+                "valueRenderOption": render,
+                "dateTimeRenderOption": "FORMATTED_STRING" if shown and not formulas else "SERIAL_NUMBER",
             },
         )
         if data.get("spreadsheetId") != spreadsheet:

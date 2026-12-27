@@ -14,8 +14,9 @@ FLY_ALLOWS = {
     "GOOGLESHEETS_VALUES_UPDATE", "GOOGLESHEETS_CLEAR_VALUES", "GOOGLESHEETS_GET_SPREADSHEET_INFO",
 }  # fmt: skip
 BUDGET = "1BudgetInventedAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+PLANNER = "1PlannerInventedAAAAAAAAAAAAAAAAAAAAAAAAAA"
 HEADING = ["Date", "Shop", "What", "Amount", "Currency", "Pesos", "Line", "From"]
-_RANGE = re.compile(r"^(?:'([^']+)'|([^!]+))!([A-Z]+)(\d+)(?::([A-Z]+)(\d*))?$")
+_RANGE = re.compile(r"^(?:'((?:[^']|'')+)'|([^!']+))!([A-Z]+)(\d+)(?::([A-Z]+)(\d*))?$")
 
 
 def column(letters: str) -> int:
@@ -42,6 +43,9 @@ class FakeSheets:
             "Spent by month": [["Line", "Budget", "2026-11-01"], ["Groceries", 6000, 0]],
             "Fleur": [list(HEADING)],
         }
+        self.planner: dict[str, list[list]] = {}  # the planner's tabs, when the settings name one
+        # what a formula cell works out to, by (tab, row, column from 0): every read but one as typed shows this
+        self.shows: dict[tuple[str, int, int], object] = {}
         self.next: list = []  # answers to give before the normal ones
         self.asked: list[tuple[str, dict]] = []
         self.slept: list[float] = []
@@ -72,18 +76,18 @@ class FakeSheets:
 
     # Cells
 
-    def place(self, text):
+    def place(self, text, book=None):
         m = _RANGE.match(text)
-        tab = m[1] or m[2]
-        if tab not in self.tabs:
+        tab = (m[1] or m[2]).replace("''", "'") if m[1] else m[2]
+        if tab not in (self.tabs if book is None else book):
             return None
         first_col, first_row = column(m[3]), int(m[4])
         last_col = column(m[5]) if m[5] else first_col
         last_row = int(m[6]) if m and m[6] else (first_row if not m[5] else self.grid_rows)
         return tab, first_col, first_row, last_col, min(last_row, self.grid_rows)
 
-    def cell(self, tab, row, col):
-        rows = self.tabs[tab]
+    def cell(self, tab, row, col, book=None):
+        rows = (self.tabs if book is None else book)[tab]
         if row - 1 < len(rows) and col < len(rows[row - 1]):
             return rows[row - 1][col]
         return ""
@@ -96,10 +100,15 @@ class FakeSheets:
             rows[row - 1].append("")
         rows[row - 1][col] = value
 
-    def block(self, tab, first_col, first_row, last_col, last_row, shown=False):
+    def block(self, tab, first_col, first_row, last_col, last_row, shown=False, typed=False, book=None):
         out = []
         for r in range(first_row, last_row + 1):
-            row = [self.cell(tab, r, c) for c in range(first_col, last_col + 1)]
+            row = [
+                self.cell(tab, r, c, book)
+                if typed
+                else self.shows.get((tab, r, c), self.cell(tab, r, c, book))
+                for c in range(first_col, last_col + 1)
+            ]
             while row and row[-1] in ("", None):
                 row.pop()
             out.append([str(v) if shown and v != "" else v for v in row])
@@ -115,24 +124,33 @@ class FakeSheets:
     def _answer(self, data):
         return ok({"response_data": data} if self.wrapped else data)
 
+    def book(self, spreadsheet):
+        return {BUDGET: self.tabs, PLANNER: self.planner}.get(spreadsheet)
+
     def GOOGLESHEETS_BATCH_GET(self, a):
-        if a.get("spreadsheet_id") != BUDGET:
+        book = self.book(a.get("spreadsheet_id"))
+        if book is None:
             return failed(404, "Spreadsheet not found (ID: ...)")
         parts = []
         for text in a["ranges"]:
-            got = self.place(text)
+            got = self.place(text, book)
             if got is None:
                 return failed(404, f"Sheet not found. {text}")
             tab, c1, r1, c2, r2 = got
-            shown = a.get("valueRenderOption") == "FORMATTED_VALUE"
+            render = a.get("valueRenderOption")
+            c2 = min(c2, 25)  # a grid of 26 columns, A to Z, as a new tab has
+            # Sheets names a tab plainly when it can and quotes one with a space or a quote in it
+            name = f"'{tab.replace(chr(39), chr(39) * 2)}'" if re.search(r"[^A-Za-z0-9_]", tab) else tab
             parts.append(
                 {
                     "majorDimension": "ROWS",
-                    "range": f"{tab}!{letters(c1)}{r1}:{letters(c2)}{r2}",
-                    "values": self.block(tab, c1, r1, c2, r2, shown),
+                    "range": f"{name}!{letters(c1)}{r1}:{letters(c2)}{r2}",
+                    "values": self.block(
+                        tab, c1, r1, c2, r2, render == "FORMATTED_VALUE", render == "FORMULA", book
+                    ),
                 }
             )
-        return ok({"spreadsheetId": BUDGET, "valueRanges": parts})
+        return ok({"spreadsheetId": a["spreadsheet_id"], "valueRanges": parts})
 
     def GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND(self, a):
         if a.get("spreadsheetId") != BUDGET or a.get("valueInputOption") != "RAW":
@@ -168,4 +186,11 @@ class FakeSheets:
         return self._answer({"spreadsheetId": BUDGET, "clearedRange": a["range"]})
 
     def GOOGLESHEETS_GET_SHEET_NAMES(self, a):
-        return ok({"sheet_names": list(self.tabs)})
+        book = self.book(a.get("spreadsheet_id"))
+        if book is None:
+            return failed(404, "Spreadsheet not found (ID: ...)")
+        # as it came back through Fly on Dec 27: the names, the same again under `sheets`, and a link
+        names = list(book)
+        return ok(
+            {"display_url": "https://docs.google.com/spreadsheets/d/x", "sheet_names": names, "sheets": names}
+        )

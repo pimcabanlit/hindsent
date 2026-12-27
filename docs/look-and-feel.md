@@ -120,6 +120,7 @@ Templates in code (`domain/fleur.py`). `{n}` is a count from a real run. Each ha
 | What I learned, empty | All clear | "No patches yet. I haven't been caught out." |
 | What I learned | All clear | "{n} mistakes, sewn on. I check for them every time now." |
 | Paused | Asleep | "Paused. I won't wake up until you switch me on." |
+| Three quiet days (`nudge`) | Needs your yes | "I haven't seen a change in your sheets or heard from you in {n} days." Then, when any wait, "{n} of my questions are waiting for you." Then "If you spent anything I can't see in your email, tell me and I'll log it." Sent once a quiet stretch |
 
 **Diary lines,** one for each wake-up: "Woke at {time}. {n} new letters. Nothing needed me." · "Woke at {time}. Put one letter back." ·
 "Woke at {time}, {n} hours late. All caught up." · "Slept through. You had paused me."

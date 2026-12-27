@@ -13,7 +13,7 @@ import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, ValidationError
@@ -21,7 +21,17 @@ from sqlalchemy import Engine, and_, exists, func, insert, literal, literal_colu
 
 from hindsent.domain import schedule
 
-from .tables import CheckinRow, DiaryRow, ExpenseRow, LogWriteRow, ScheduleRow, SheetCopyRow
+from .tables import (
+    HANDLED,
+    CheckinRow,
+    CursorRow,
+    DiaryRow,
+    ExpenseRow,
+    LogWriteRow,
+    MailSeenRow,
+    ScheduleRow,
+    SheetCopyRow,
+)
 
 # a word from our code, never text from outside
 Name = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}$")]
@@ -75,6 +85,14 @@ class Diary:
         with self.engine.connect() as db:
             rows = db.execute(query).mappings().all()
         return [DiaryLine(**{k: v for k, v in row.items() if k != "id"}) for row in rows]
+
+    def cost_since(self, event: str, since: datetime) -> int:
+        """What the lines of one event cost from `since` on, in millionths of a dollar."""
+        query = select(func.coalesce(func.sum(DiaryRow.cost), 0)).where(
+            DiaryRow.event == event, DiaryRow.at >= since
+        )
+        with self.engine.connect() as db:
+            return int(db.execute(query).scalar_one())
 
 
 # Her log (docs/architecture.md, The daily run, and Approve, apply, undo)
@@ -460,6 +478,112 @@ def _write(row) -> LogWrite:
         row["id"], row["place"], row["first_row"], row["rows"], tuple(row["hashes"][i : i + 64] for i in range(0, len(row["hashes"]), 64)), tuple(row["sources"]),
         row["state"], row["kept"], row["planned_at"], row["sent_at"],
     )  # fmt: skip
+
+
+# What the daily run handled, and where it reads from next (docs/architecture.md, The daily run)
+
+
+@dataclass(frozen=True)
+class Handled:
+    """One message a run is done with: Gmail's ID, when it came (None for one that couldn't be read), the hash of its
+    sender, subject and text (receipts.fingerprint), and what became of it, as a word of HANDLED."""
+
+    message_id: str
+    received_at: datetime | None
+    words: str | None
+    outcome: str
+
+    def __post_init__(self):
+        if not _SOURCE.fullmatch(self.message_id) or self.outcome not in HANDLED:
+            raise ValueError("a handled message is an ID and one of the outcomes")
+        if self.words is not None and (len(self.words) != 64 or self.words.strip("0123456789abcdef")):
+            raise ValueError("its words are a hash")
+
+
+@dataclass(frozen=True)
+class Cursor:
+    since: datetime
+    set_by: str  # owner: the time they chose to start from; run: the last message a run handled
+    job_id: str | None
+
+
+class MailSeen:
+    """Every message a run handled, once, and the cursor. Both change together, in one step, after the run's log write
+    is done, so a crash before it leaves the run to be done again, and the log writer skips what it already wrote."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def known(self, message_ids: Sequence[str]) -> set[str]:
+        ids, found = list(message_ids), set()
+        with self.engine.connect() as db:
+            for start in range(0, len(ids), 500):
+                query = select(MailSeenRow.message_id).where(
+                    MailSeenRow.message_id.in_(ids[start : start + 500])
+                )
+                found |= set(db.execute(query).scalars())
+        return found
+
+    def words_since(self, since: datetime) -> dict[str, datetime]:
+        """The hash of each message handled since `since`, with the last time it came."""
+        query = (
+            select(MailSeenRow.words, func.max(MailSeenRow.received_at))
+            .where(MailSeenRow.words.is_not(None), MailSeenRow.received_at >= since)
+            .group_by(MailSeenRow.words)
+        )
+        with self.engine.connect() as db:
+            rows = db.execute(query).all()
+        return {words: at.replace(tzinfo=UTC) for words, at in rows}
+
+    def outcomes(self, job_id: str) -> dict[str, int]:
+        query = (
+            select(MailSeenRow.outcome, func.count())
+            .where(MailSeenRow.job_id == job_id)
+            .group_by(MailSeenRow.outcome)
+        )
+        with self.engine.connect() as db:
+            return dict(db.execute(query).all())
+
+    def cursor(self) -> Cursor | None:
+        with self.engine.connect() as db:
+            row = db.execute(select(CursorRow.__table__).where(CursorRow.name == "mail")).mappings().first()
+        return None if row is None else Cursor(row["since"], row["set_by"], row["job_id"])
+
+    def start(self, since: datetime, now: datetime) -> None:
+        """The owner's choice of where her reading starts. Refused once a run has handled mail: the cursor then only
+        moves forward, with the mail."""
+        with self.engine.begin() as db:
+            if db.execute(select(func.count()).select_from(MailSeenRow)).scalar_one():
+                raise ValueError("a run has handled mail already, so the start can't be moved")
+            values = {"since": since, "set_by": "owner", "job_id": None, "moved_at": now}
+            if db.execute(update(CursorRow).where(CursorRow.name == "mail").values(**values)).rowcount == 0:
+                db.execute(insert(CursorRow).values(name="mail", **values))
+
+    def record(self, handled: Sequence[Handled], job_id: str, now: datetime) -> None:
+        """The run is done with these messages. The cursor moves to the latest of them, never back."""
+        times = [h.received_at for h in handled if h.received_at is not None]
+        with self.engine.begin() as db:
+            for start in range(0, len(handled), 500):
+                db.execute(
+                    insert(MailSeenRow),
+                    [
+                        {"message_id": h.message_id, "received_at": h.received_at, "words": h.words,
+                         "outcome": h.outcome, "job_id": job_id, "handled_at": now}
+                        for h in handled[start : start + 500]
+                    ],
+                )  # fmt: skip
+            if not times:
+                return
+            latest = max(times)
+            row = db.execute(select(CursorRow.since).where(CursorRow.name == "mail")).scalar_one_or_none()
+            if row is None:
+                raise ValueError("there is no cursor to move: the owner sets where she starts first")
+            if latest > row.replace(tzinfo=UTC):
+                db.execute(
+                    update(CursorRow)
+                    .where(CursorRow.name == "mail")
+                    .values(since=latest, set_by="run", job_id=job_id, moved_at=now)
+                )
 
 
 # Reaching out first (domain/checkins.py)

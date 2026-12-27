@@ -68,7 +68,10 @@ untrusted: the main Sprite checks the format and that every item is one it sent 
 **`public` has no network of its own** (spike 11, tested Dec 26). On a Sprite, any program can reach that Sprite's
 connectors, so leaving a module out of `public` would stop only our own code, not someone who breaks into it. So systemd
 listens on the public port and hands the connection to `public`, which runs as its own user with `PrivateNetwork`,
-`ProtectHome`, `NoNewPrivileges`, no capabilities and no sight of Fly's socket in `/.sprite`. It can answer a visitor and
+`ProtectHome`, `NoNewPrivileges`, `ProtectProc=invisible`, no capabilities and no sight of Fly's socket in `/.sprite`.
+`ProtectProc` hides other users' processes, because the daily run hands each task's file to a fork as the arguments of
+a command, which any user could otherwise read in `/proc` (security review, Dec 27; still to set and test live when
+`public` runs on the main Sprite). It can answer a visitor and
 read `practice.db`, and it can't call out to anything. A visitor's live demo is a row in a table that the worker picks up.
 
 ## Where the AI thinks
@@ -147,11 +150,13 @@ backend/
       mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
       memory.py     the only code that calls Pinecone
       model.py      the only code that calls Claude
-      sprites.py    the only code that creates, forks, restores or deletes a Sprite
+      sprites.py    the only code that creates, forks, restores or deletes a Sprite. So far: a fork of the rehearsal
+                    Sprite's checkpoint for one task, the task run in it, the fork deleted after, and the keep-awake lease
       db/           one folder for each database, `owner/` and `practice/`: its tables, migrations and repository classes
     services/
       public.py  owner.py  worker.py  rehearsal.py
       logbook.py    her log on the budget sheet: write, finish what a crash left, undo. On the main Sprite only
+      wake.py       the daily run: the cursor, the lock, her reading in forks, the log, the diary. On the main Sprite only
       followups.py  books the follow-ups her look-ahead asks for, and runs the ones due, for the daily run
       reach_out.py  the quiet-days count's step in the daily run: reads the owner's sheets as typed, keeps a hash,
                     books or drops her nudge. On the main Sprite only
@@ -186,7 +191,8 @@ extension/        the Chrome add-on: a settings file, the side panel page, the 8
   domain). Each first checks that the connected account is the one in the settings. Sheets has no call on the
   allowed list that names its account, so for the sheets the check is the file: only the spreadsheet IDs in the
   settings can be named, and an answer from another spreadsheet, tab or range is refused.
-  The wake-up gets `MailReader`, `SheetReader` and `LogWriter`, and never `ChangeApplier`.
+  The wake-up gets `MailReader`, `SheetReader` and `LogWriter`, and never `ChangeApplier`. `LogWriter` is a
+  `SheetReader` too, and the run reads the plan's lines through it.
 - The rehearsal Sprite gets only `core`, `domain`, `model.py` and `rehearsal.py`.
 
 ## Data
@@ -195,7 +201,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -203,7 +209,10 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   `log_writes`: for each write, where it went, how many rows, a hash of each row as she wrote it and the receipt of
   each (Gmail IDs), its state and the rows an undo left. No words of an email. Reaching out first added
   `sheet_copies`: for the budget sheet and the planner, a hash of every tab but hers as typed, how many tabs, when she
-  first and last read it and when it last changed. No cell and no tab's name. `public` opens `practice.db`
+  first and last read it and when it last changed. No cell and no tab's name. The daily run added `mail_seen`, one
+  row for each message it has handled: its Gmail ID, when Gmail says it arrived, a hash of its words (to hold back a
+  receipt sent again) and the outcome, a word from a fixed list; and `cursors`, where the next run starts reading mail,
+  and whether the owner or a run put it there. `public` opens `practice.db`
   read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
@@ -315,12 +324,25 @@ What the owner approves is an exact change to exact cells, not an idea.
 
 Once a day, at 7:00 Manila, before the 8 AM note. There is no hourly wake-up (Pim, Dec 27).
 
-1. The automation starts the job. If another job holds the lock, or the owner has pressed pause, it writes one diary line
-   and ends.
-2. It reads mail since the last receipt it handled, with an hour's overlap. A receipt already seen is skipped.
-3. Plain code holds back codes, full numbers and receipts sent again. She reads the rest on a fork, 20 to a task, and
-   plain code checks each reading (Where the AI thinks).
-4. Before writing, it saves the range in `log_writes` as `planned`, with a hash of each row. It appends with raw text,
+The automation `fleur-daily` runs `~/fleur-app/run.sh run --by automation` on the main Sprite, which runs
+`python -m hindsent.services.wake` (`services/wake.py`). Fly keeps the Sprite awake while the command runs, and the job
+also holds a keep-awake lease of 30 minutes, renewed at half.
+
+1. The automation starts the job. If another job holds the lock, it writes one diary line (`refused`, `busy`) and ends.
+   With no cursor yet it refuses too: the first start is the owner's, `wake start --from`, which is refused once any
+   mail has been handled. The owner's pause is still to come.
+2. It settles any write left open (step 4), and reads the plan's lines from the budget sheet. With no lines it changes
+   nothing.
+3. It reads mail since the cursor in `cursors`, less an hour when the run last moved it, for mail Gmail files late. A
+   message already in `mail_seen` is skipped, so the hour's overlap is never logged twice.
+4. Plain code holds back codes, full numbers and receipts sent again (by the hash of their words in `mail_seen`, over
+   the last 40 days). She reads the rest, 20 to a task, each task in a new fork of the rehearsal Sprite's checkpoint,
+   deleted after even when the task fails (`infrastructure/sprites.py`). Each fork's name is noted in `forks`, beside
+   `owner.db`, until it is gone, and a fork a killed run left is deleted before the next is made. The fork is told the
+   task's limits on time and spend after its own `model.env`, so that file can't raise them. Plain code checks each reading (Where the AI
+   thinks). A task that fails stops the reading: only the receipts before the first one she couldn't read go on, and
+   the rest wait for the next run.
+5. Before writing, it saves the range in `log_writes` as `planned`, with a hash of each row. It appends with raw text,
    reads the rows back, and marks them `done` only if each holds exactly what she wrote; her expenses join `expenses`
    in that step. The rows go after the last row that holds anything, so never between rows already there. A receipt
    already in `expenses`, in a write that may have reached the sheet, or in her tab's From column isn't written again.
@@ -328,18 +350,25 @@ Once a day, at 7:00 Manila, before the 8 AM note. There is no hourly wake-up (Pi
    else is written: rows that hold what she wrote make it `done`; empty rows, with none of its receipts anywhere in her
    tab, make it `not_written` and free its receipts, but never within 10 minutes of sending, when it may still be on
    its way; anything else stops the log until the owner looks (`services/logbook.py`). One job at a time holds her
-   log, by a lock beside `owner.db` that goes with the process if it dies.
-5. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count
+   log, by a lock beside `owner.db` that goes with the process if it dies. Only after the write are those messages
+   added to `mail_seen`, with their outcome, and the cursor moved to the latest of them. A crash between the two writes
+   nothing twice: the next run finds those receipts in `expenses` and marks them `already_logged`.
+6. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count
    (`services/reach_out.py`, `step`, inside the lock). Every tab but hers is read as typed, a formula as its formula, so
    a total that moves because she logged isn't the owner's change. Only a hash is kept. After three quiet days it books
-   one nudge; a sheet it can't read changes nothing.
-6. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended. A due
-   follow-up becomes one waiting check-in, never two about the same entry, and is `done` in the same step; one whose
-   planner entry was moved, renamed or crossed out since is `cancelled`. Its entry is named by a key made from its
-   tab, cell and title (`schedule.py`), checked against the planner as read that morning; without it, nothing runs.
-   At most 5 run in a day, the earliest due first, and the rest wait for the next run.
-7. It writes the diary, updates `public_status` and lets the Sprite sleep. A run longer than 30 seconds holds a
-   keep-awake lease (spike 5).
+   one nudge; a sheet it can't read changes nothing, and the run goes on.
+7. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended, still
+   inside the lock (`followups.run_due`). A due follow-up becomes one waiting check-in, never two about the same entry,
+   and is `done` in the same step; one whose planner entry was moved, renamed or crossed out since is `cancelled`. Its
+   entry is named by a key made from its tab, cell and title (`schedule.py`), checked against the planner as read that
+   morning; without it, nothing runs. At most 5 run in a day, the earliest due first, and the rest wait for the next
+   run. The run doesn't read the planner yet, so for now each due follow-up is counted as unsure and waits.
+8. It writes one `wake_up` diary line with the counts, and one `task` line for each of her tasks with its tokens and
+   cost. Then the lease is released and Fly lets the Sprite sleep. `public_status` is still to come.
+
+A run that can't finish (mail, the sheet, a fork, her answer) ends as `couldnt_finish` with the error's name, and a
+crash writes `crashed` and stops. Either way the cursor stays where it was. `wake status` prints the cursor and the
+last run's line.
 
 ### Overnight, then the 8 AM note
 
@@ -403,10 +432,11 @@ values, changed only in a PR that says so.
 |---|---|
 | Steps Fleur may take in one task | 30 answers from Claude |
 | Receipts in one task | 20 |
+| Her tasks in one daily run (`wake.py`) | 10, so 200 receipts. The rest wait for the next run. A task's file reaches the fork as at most 60 pieces of 8,000 bytes, packed |
 | One receipt's text sent to Fleur | 3,000 characters: the first 1,000 and the last 2,000 (`receipts.py`), and the subject's first 200 |
 | Memory results in one task | 10 |
-| Money for one task | $2. An answer is made shorter to fit what is left |
-| Time for one task | 20 minutes, even in the middle of an answer |
+| Money for one task | $2. An answer is made shorter to fit what is left. The daily run gives each fork this limit, and counts a task whose spend didn't come back at $2 against the day's $5 |
+| Time for one task | 10 minutes, Fly's longest exec in a fork (`sprites.py`), and 9 for Claude inside it, even in the middle of an answer. 20 minutes for a practice task run by hand |
 | Length of one conversation, and of one answer | 200,000 and 32,000 tokens |
 | Spend on Claude | $5 a day, and $8 for one practice run, then it stops as "couldn't finish" |
 | Tries for a failed outside call | 3, with a growing wait, and never after a refusal. For Claude, only when it was too busy to start, because anything later may have been paid for |

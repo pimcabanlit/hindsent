@@ -413,8 +413,25 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    and month counted them, `eating out` in small letters included; the same rows again wrote nothing; the undo put the
    sheet back exactly, every value, every shown value and every formula of all four tabs; a write left at `sent` after
    its rows went in was settled as done by the next job; with one of two rows changed by hand, the undo cleared the
-   other and left that one; a shop typed `=1+1` came back as text. The sheet ended as it began. Still to come: the run
-   itself with its cursor, lock and catch-up, and the 7:00 automation, which waits for Pim's yes.
+   other and left that one; a shop typed `=1+1` came back as text. The sheet ended as it began.
+   **The run itself followed on Dec 27** (`services/wake.py`, with `sprites.py` for her forks and `mail_seen` and
+   `cursors` in `owner.db`). It holds the log's lock, settles any write left open, reads the plan's lines, then lists
+   the mail since its cursor, less an hour for mail Gmail files late, and skips every message already in `mail_seen`.
+   Plain code holds back codes, full numbers and receipts sent again; she reads the rest, 20 to a task, each task in a
+   fresh fork of the rehearsal Sprite that is deleted after. Only the receipts before the first one she couldn't read
+   are written and marked handled, so a failed task leaves the rest for the next run, and the cursor moves only past
+   what was handled. Limits: 10 tasks a run, $2 a task, $5 a day from the diary, 10 minutes a task (Fly's longest
+   exec). One diary line a run and one a task, counts and IDs only. Its first start is the owner's (`wake start
+   --from`). `test_wake.py` covers a receipt logged from asleep, a second run logging nothing, a skipped day caught up,
+   mail filed late, a failed task, a crash after the write, a stuck log, an unreadable plan, two runs at once and each
+   limit. **Live on the demo Gmail and Andi's budget sheet through Fly, with invented receipts:** a run with no new
+   mail took 2.4 s, two mail calls and one sheet call; after one receipt went in, the next run logged it in 18 s, one
+   task of 1,736 tokens in and 119 out for $0.011, and the row read back as written; the run after logged nothing.
+   **The 7:00 automation** (`fleur-daily`, `0 7 * * *` in Asia/Manila, Pim's yes on Dec 27) was run by hand with the
+   main Sprite asleep: it woke, logged a second invented receipt in 25 s and let the Sprite sleep again, and no fork
+   was left. Both rows were then undone, so her tab holds only its heading. A skipped day was caught up in the tests,
+   not live. Sheet changes are read by the nudge's step (task 3). The follow-ups that are due (task 4) run inside the
+   same lock, after the log; the run doesn't read the planner yet, so each due one waits, counted as unsure.
 2. **Check-ins.** After a planner event she asks what it cost. In the 8 AM note she asks about the day before's
    spending she hasn't seen. Every so often she asks for balances and compares them with her own count. *Always on.*
    Done when: on the practice data, she asks about every planted cash expense and no event gets asked twice.

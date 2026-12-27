@@ -34,9 +34,10 @@ reader (`budget.py`), the goal reader (`goals.py`), the look-ahead (`lookahead.p
 "can I afford this?" (`afford.py`, with her lines in `fleur.py`), her read-only tools for any question (`ask.py`), the
 proposal (`proposal.py`), whether a month is in budget (`standing.py`), her reading of
 receipts, with plain code's checks (`receipts.py`), and her log on the budget sheet, with its undo (`logbook.py`, with
-the writing in `services/logbook.py`), and the quiet-days count with her one nudge (`checkins.py`, with its step in
-`services/reach_out.py`), are new, written for Fleur. `docs/build-plan.md` holds the order of work and the
-status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
+the writing in `services/logbook.py`), the quiet-days count with her one nudge (`checkins.py`, with its step in
+`services/reach_out.py`), and her daily run (`services/wake.py`, which reads in forks of the rehearsal Sprite through
+`infrastructure/sprites.py`, set as the 7:00 Manila automation `fleur-daily`), are new, written for Fleur.
+`docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
 any doc differs from the build plan, the build plan wins.
@@ -238,6 +239,9 @@ python -m practice.fleur.check DIR                 # checks that key and its mai
 python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
 python -m hindsent.services.logbook writes         # on the main Sprite only: her latest writes to her tab; finish settles one a crash
                                                    # left open; undo ID clears the rows of one that still hold what she wrote
+python -m hindsent.services.wake --settings F run   # on the main Sprite only: her daily run, as the 7:00 automation starts it
+                                                   # (--by automation); start --from TIME sets where her reading of mail
+                                                   # starts, before any mail is handled; status prints the cursor and last run
 python -m hindsent.services.reach_out              # on the main Sprite only: reads the owner's sheets as typed and counts quiet
                                                    # days, booking her one nudge after three. The daily run calls the same step
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder

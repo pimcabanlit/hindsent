@@ -709,7 +709,10 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    her website's pages exist (task 1), and the off switch tried on Pim's iPhone.
 4. **Inside the tools you already use.** Her log is a tab in your budget sheet. Done when: it shows on a phone without
    the add-on. Her email is read-only (Pim, Dec 27), so she puts no label on a receipt she logged.
-   **Status:** built on Dec 27; Pim's look on a phone is to come. She gives her tab its look herself, through three
+   **Status:** done on Dec 27, 21:05 Manila, on Pim's iPhone in the Google Sheets app, with no add-on: her tab, with four
+   invented rows written through her log writer, showed the bold heading and the Date and Shop held on screen, dates as
+   2026-12-26 and amounts as 1,284.50, with every column but From in view (a long shop name is cut at its column's
+   edge). The rows were then undone, and every tab's values and settings were the same as before them. She gives her tab its look herself, through three
    formatting calls added to Fly's Sheets list with Pim's yes (Pim first tapped "by hand" and said it should be the other
    option): the heading and the Date and Shop stay on screen as the owner scrolls (204 of a phone's 360 to 430 pixels),
    the heading is bold, widths fit (84 to 150 pixels, 802 for all eight), dates show as 2026-11-20 and amounts as

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Fleur (test)",
-  "version": "0.0.1",
-  "description": "Fleur beside any page, and her 8 AM note. Test version for spike 5.",
+  "name": "Fleur",
+  "version": "0.1.0",
+  "description": "Fleur beside any page: her panel from her own site, and her 8 AM note.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApZmErdfAJuRV3AYFvgT9PitrAeIOaFhhbV2bQ5ISGLvnudc6bPcGfhwHsZC4UTbCR1HY+TVFFsN4fN5iYQ2/lL22bZoN0fwep6jYrTNs+X12AqGr+A/JlTUj7hBCGzY1H0JIRpwkyD3mTZmMvsO0uWyGfvJMktHBOyVVHvIqDsI9z7rvOmcP8cP1gnDQmQqA0w6MPQjWp+wzLW2YadYtSjarNQQ5rtkIxotvVRsBPQgf725lDhvq2ANcJV3jMS/x+Th6un9z+Jt2dtMr/3dsis9YU7CGN9s/FdT63ITvrl7bNcVyvncWW5mtH+b1rxUKtSugVaLAOR/hT6iIEHzHTwIDAQAB",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -24,11 +24,13 @@
   "action": {
     "default_title": "Open Fleur",
     "default_icon": {
-      "48": "icon48.png",
-      "128": "icon128.png"
+      "16": "icon16.png",
+      "32": "icon32.png"
     }
   },
   "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
     "48": "icon48.png",
     "128": "icon128.png"
   },

@@ -79,8 +79,12 @@ read `practice.db`, and it can't call out to anything. A visitor's live demo is 
 replacing spike 8's test server). It runs as the data folder's owner, `sprite`, with `PrivateNetwork`, `ProtectSystem`
 strict, the home folder read-only apart from `data/owner/`, no capabilities, and no sight of `/.sprite`, the push key
 or `settings.json`. So far it serves `/note.json` for the add-on, her page for the iPhone (`/`, `/iphone`) with its
-helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's),
-`POST /push/subscribe`, and `POST /push/unsubscribe`, the iPhone's off switch, which deletes that phone's push address. The layers test keeps it from loading the mail, model, sprites, attic or push modules.
+helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's: the
+note and links to her pages, which open in a tab, with no script and no form), `POST /push/subscribe`, `POST
+/push/unsubscribe` (the iPhone's off switch, which deletes that phone's push address), the memory page (`/memory`)
+and the budget page (`/budget`, the month as the daily run last counted it, with the time it was counted;
+`?month=YYYY-MM` for an earlier one). Her pages share one row of links (`PAGES` in `owner.py`). The layers test keeps
+it from loading the mail, model, sprites, attic or push modules.
 
 ## Where the AI thinks
 
@@ -216,7 +220,7 @@ backend/
                   hold the practice planner and budget sheet as they stood after every cutoff, and what the demo
                   Gmail gave back of set A's mail, as fields and hashes
 frontend/         Next.js, built to plain files that `public` and `owner` serve
-extension/        the Chrome add-on: a settings file, the side panel page, the 8 AM notification
+extension/        the Chrome add-on: a settings file, the side panel (her /panel page in a frame), the 8 AM notification
 ```
 
 - **The inbox cleaner's code stays until it is replaced:** `domain/` `mailbox.py`, `threads.py`, `numbers.py`,
@@ -247,7 +251,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -275,8 +279,11 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   old, or retired) with the note's state before, IDs only, so a dream can be undone. The memory page added
   `form_tokens`, the hash of each one-time token her site's forms carry, the page it is for, and when it was made and
   used, and `memory_choices`, each note the owner forgot or settled there, with its state before and after, IDs only,
-  kept apart from `note_marks` so undoing a dream never puts back what the owner chose. `public` opens `practice.db`
-  read-only, and SQLite itself refuses a change.
+  kept apart from `note_marks` so undoing a dream never puts back what the owner chose. Her budget page added
+  `month_standing`, each month's standing as the last run in it counted it from the sheet (in budget, over or unsure,
+  the pay, what went on no line and how many cells couldn't be read), and `budget_lines`, its lines: each line's name as
+  typed, what it gets a month and what was spent on it, in centavos. An unsure month keeps no line. `public` opens
+  `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
   - text is capped: 80 characters for a shop, a title, a subject or a place in a sheet, 200 for a note's value;
@@ -511,6 +518,11 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    (`services/reach_out.py`, `step`, inside the lock). Every tab but hers is read as typed, a formula as its formula, so
    a total that moves because she logged isn't the owner's change. Only a hash is kept. After three quiet days it books
    one nudge; a sheet it can't read changes nothing, and the run goes on.
+   Then her site's copy of the month (`services/site_copy.py`, `step`): her tab is read once more, after today's
+   logging, as Sheets holds it, and the month's standing is counted from it and the plan read in step 2 (the same
+   count as `domain/standing.py`, a day as Sheets' day number or as YYYY-MM-DD text) and kept in `month_standing` and
+   `budget_lines`, since her site can't read the sheet. A cell it can't read keeps the month as unsure with no line; a
+   tab it can't read is counted, changes nothing, and the run goes on.
 9. Her look-ahead, when the settings name a planner: the next two months' entries, the plan's lines and her past
    expenses from her own tab go to one fork as a slice with no tab, cell or row of ours (`overnight.make_slice`). What
    comes back is checked against the slice; what's coming with no line goes to the note, and the follow-ups she asks
@@ -548,7 +560,7 @@ next fork is tried again, at most five times, 2 s apart (measured Dec 27).
    fixed line for anything that went wrong. What waits for a yes comes with approvals. The notification holds counts
    only, in 300 characters; a planner title is shown on her page beside her sentence, as text.
 4. At 8:00 Manila the add-on, signed in through Fly, asks `owner` for the note and shows it as a Chrome notification
-   (spike 5, tested Dec 27 with a test page). At 8:00 the automation `fleur-note` also sends it to each iPhone that
+   (spike 5, tested Dec 27 with a test page). A click on it opens the side panel, or her page in a tab. At 8:00 the automation `fleur-note` also sends it to each iPhone that
    signed up, as a web push through Apple's push service (spike 8; live on Dec 27 with her own note on Pim's iPhone).
    It runs `note.sh send` as root, which reads the key and then becomes the data folder's owner. It takes the day's
    note once, so a second send is refused; with no run that morning it sends a note saying so. A phone that answers
@@ -691,7 +703,10 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 - Only our own add-on may show the owner's page inside a frame, and no other website can read the 8 AM note: the note
   carries no CORS header, so only a page on Fleur's own address, or the add-on once the owner allows it, can read it
   (spike 5). The add-on's ID comes from a public key in its settings file, so anyone can load a copy with the same ID:
-  the ID keeps other websites out, not other people. Fly's sign-in is still the gate.
+  the ID keeps other websites out, not other people. Fly's sign-in is still the gate. The add-on only reads, with
+  `GET`: in its side panel a yes is given on her page in the frame, and a form there sends the site's own `Origin`
+  and `Sec-Fetch-Site: same-origin` (Chromium, Dec 27), so it meets the same check. Her other pages refuse every
+  frame, so `/panel` links to them in a tab.
 - The iPhone web app is the owner site itself, added to the Home Screen. Fly's sign-in carried over from Safari when
   it was added (spike 8, tested Dec 27). Its helper (service worker) only shows notes: it has no fetch handler, so it
   keeps no page and no data, and every answer of her site says `Cache-Control: no-store` and sets no cookie. The page's

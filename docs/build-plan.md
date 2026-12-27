@@ -659,10 +659,33 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 1. **Her website.** Owner pages behind Fly's sign-in: the budget, what's coming, check-ins to answer, approvals, the diary
    and the memory page. Public pages for judges on the practice data only. Done when: a visitor sees only practice data,
    and every owner page refuses a visitor.
+   **Status:** in progress since Dec 27, in small PRs. **The budget page** (`/budget`) is in code: each daily run, after
+   her logging, counts the month's standing from her tab and the plan (`services/site_copy.py`) and keeps it in
+   owner.db (`month_standing`, `budget_lines`, migration 0013), since her site reads nothing else; the page shows each
+   line, what was spent and what is left, the spending on no line, the pay, and when it was counted, with earlier months
+   by `?month=`. Tested on invented rows (`test_budget_page.py`, `test_wake.py`); not yet on the main Sprite. Still to
+   come: check-ins to answer, the diary, what's coming, approvals (shown as waiting until Phase 8, task 3), and the
+   judges' pages (after Phase 7, task 2). Every owner page is behind Fly's sign-in; the live test that each refuses a
+   visitor comes with the last of them.
 2. **The Chrome add-on.** Fleur in the side panel beside your sheet or any page, and the 8 AM notification. It asks for
    the side panel, notifications, alarms, its own storage and Fleur's address only, holds no key and no data, and an
    approval in it goes through the same check as on the website. Done when: a check of its settings file fails if it
    ever asks for more.
+   **Status:** in code and tests on Dec 27 (`extension/`, `/panel` in `services/owner.py`); in Pim's Chrome once
+   loaded. The test add-on became the real one: the lantana icon at 16, 32, 48 and 128 pixels (`draw.py`), the side
+   panel showing her site's `/panel` page in a frame, and the 8 AM note as before, now opening the side panel on a
+   click, or her page in a tab if Chrome won't. Signed out of Fly, the panel says "Sign in on Fleur's page to see your
+   list." instead of a broken frame. `/panel` is the phone's layout: the note and links to her pages, which open in a
+   tab; it has no script and no form, and only the add-on may frame it. The add-on sends only `GET`, to `/note.json`
+   and `/panel`, and never talks to the page in its frame, so a yes is only ever given on her own page, behind its
+   own check. `manifest.test.mjs` fails if the settings file asks for more, `window.test.mjs` if the code learns to
+   send anything else, and `test_panel.py` covers `/panel`. **In Chromium on Dec 27,** with the add-on loaded, the
+   owner site behind a stand-in for Fly's sign-in (a `SameSite=Lax` cookie) and its address mapped to
+   `fleur-test.sprites.app`: signed out, the panel showed the sign-in line and no frame; signed in, it showed the note
+   in the frame, the cookie sent; a link opened `/memory` in a tab and the panel stayed; a form inside the add-on's
+   frame sent the site's own `Origin` and `Sec-Fetch-Site: same-origin`, so the forms' check passes unchanged there;
+   and another page framing `/panel` got no cookie. Still to see in Pim's Chrome: the panel opening from a click on
+   the note, which Chrome allows only "in response to a user action".
 3. **The iPhone web app.** Her website with a web app manifest and a service worker, so it can be added to an iPhone's
    Home Screen, and the 8 AM note sent there as a web push. It keeps no data on the phone beyond the page it shows. Done
    when: the note arrives at 8:00 Manila, a tap opens what it's about, and turning notifications off stops them.

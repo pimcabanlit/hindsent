@@ -24,7 +24,7 @@ const SECRETS = [
   { name: "a private key", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   {
     name: "a key or password assigned in a file",
-    re: /\b(?:ANTHROPIC_API_KEY|COMPOSIO_API_KEY|PINECONE_API_KEY|SPRITES?_(?:API_)?TOKEN|FLY_(?:API|ACCESS)_TOKEN|OWNER_PASSWORD|SESSION_SECRET)[ \t]*[:=][ \t]*["']?[A-Za-z0-9_+/=-]{12,}/,
+    re: /\b(?:ANTHROPIC_API_KEY|COMPOSIO_API_KEY|PINECONE_API_KEY|SPRITES?_(?:API_)?TOKEN|FLY_(?:API|ACCESS)_TOKEN|OWNER_PASSWORD|SESSION_SECRET)["']?[ \t]*[:=][ \t]*["']?[A-Za-z0-9_+/=-]{12,}/,
   },
 ];
 
@@ -89,6 +89,7 @@ function selfTest() {
     ["real mailbox in a command", { command: `git config user.email ${gmail}` }, false],
     ["invented mailbox", { file_path: "/repo/a.json", content: "lola@family.example, shop@example.com" }, false],
     ["empty names in env.example", { content: "SPRITES_TOKEN=\nOWNER_PASSWORD=\n" }, false],
+    ["a key in a JSON file", { content: '"PINECONE_' + 'API_KEY": "' + "0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0" + '"' }, true],
     ["an empty Pinecone key in .mcp.json", { content: '"PINECONE_API_KEY": ""' }, false],
     ["a token read from the environment", { content: 'token = os.environ["SPRITES_TOKEN"]' }, false],
     ["a token variable in a command", { command: 'curl -H "Authorization: Bearer $SPRITES_TOKEN"' }, false],

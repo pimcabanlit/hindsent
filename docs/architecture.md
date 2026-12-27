@@ -187,7 +187,7 @@ backend/
     services/
       public.py  owner.py  worker.py  rehearsal.py
       logbook.py    her log on the budget sheet: write, finish what a crash left, undo. On the main Sprite only
-      wake.py       the daily run: the cursor, the lock, her reading in forks, the log, the planner, her look-ahead,
+      wake.py       the daily run: the cursor, the lock, her reading in forks, the log, the planner, her memory, her look-ahead,
                     the diary and the day's note. On the main Sprite only
       overnight.py  the run's planner read (values and layout), her past expenses from her tab, the look-ahead's slice,
                     and the day's note written to `briefs`
@@ -435,6 +435,10 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
 6. It reads the planner: its values and its layout, in groups of 20 tabs, so merged
    cells and crossed-out entries count (`overnight.planner`). One that can't be read changes nothing and is said in the
    note; the run goes on without it.
+   Then, when the settings name her memory, each planner entry becomes a note and the index is synced with her notes
+   (`services/memory.py`, Her memory, above). Nothing in this step reads an email. Pinecone out of reach is counted in
+   the diary and changes nothing more: the notes stay, she works on without her memory, and the next run's sync
+   finishes the index.
 7. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended, still
    inside the lock (`followups.run_due`). A due follow-up becomes one waiting check-in, never two about the same entry,
    and is `done` in the same step; one whose planner entry was moved, renamed or crossed out since is `cancelled`. Its

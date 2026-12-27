@@ -30,6 +30,10 @@ yet, so for now each due one is counted as unsure and waits), and the quiet-days
 owner's sheets as typed (`services/reach_out.py`). A sheet that step can't read changes nothing there, and the run
 says it couldn't finish.
 
+Her memory, when the settings name it (`services/memory.py`): after the planner is read, each of its entries becomes a
+note, and the index is synced with her notes. Nothing here reads an email. One that can't be reached is counted in the
+diary and changes nothing more: she works on without it, and the next run's sync finishes the index.
+
 Still to join the run: reading the planner for her follow-ups, the pause switch (with the owner's site) and
 `public_status` (Phase 9).
 """
@@ -57,7 +61,15 @@ from hindsent.domain.planner import Planner
 from hindsent.domain.receipts import MANILA, Readings, Receipt
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, Handled, LogWrites, MailSeen
+from hindsent.infrastructure.db.owner.repository import (
+    Diary,
+    DiaryLine,
+    Full,
+    Handled,
+    LogWrites,
+    MailSeen,
+    Notes,
+)
 from hindsent.infrastructure.mail import (
     LogWriter,
     MailError,
@@ -66,8 +78,11 @@ from hindsent.infrastructure.mail import (
     SheetSettings,
     sprite_gateway,
 )
+from hindsent.infrastructure.memory import Memory, MemoryFault, MemorySettings
+from hindsent.infrastructure.memory import sprite_gateway as memory_gateway
 from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
 from hindsent.services import followups, logbook, overnight, reach_out, sheet_map
+from hindsent.services import memory as remember
 from hindsent.services.logbook import Busy, Stuck
 
 OVERLAP = timedelta(hours=1)  # mail is read from an hour before the last message handled
@@ -237,6 +252,9 @@ class Ran:
     coming: list[lookahead.Unbudgeted] | None = (
         None  # from this morning's look-ahead; None when it didn't run
     )
+    memory: Memory | None = (
+        None  # her memory this morning; None when the settings name none or it couldn't be reached
+    )
 
 
 Clock = Callable[[], datetime]
@@ -254,6 +272,7 @@ def wake(
     lease: Rehearsals | None = None,
     looker: Looker | None = None,
     mapper: sheet_map.Mapper | None = None,
+    memory: Callable[[], Memory] | None = None,
 ) -> Ran:
     """One daily run, holding her log. Whatever happens, it ends with one diary line, and, unless another job held the
     log, with the morning's note (`overnight.write_note`)."""
@@ -264,7 +283,20 @@ def wake(
             if lease is not None:
                 ran.counts["lease"] = int(lease.keep_awake(settings.lease_minutes))
             try:
-                _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper)
+                _run(
+                    ran,
+                    engine,
+                    mail,
+                    writer,
+                    reader,
+                    clock,
+                    started_by,
+                    settings,
+                    lease,
+                    looker,
+                    mapper,
+                    memory,
+                )
             except (MailError, Stuck, SpriteError, NotARow, ReadFault) as fault:
                 ran.outcome = "couldnt_finish"
                 ran.counts[_name(fault)] = 1
@@ -293,7 +325,7 @@ def wake(
 # The step a run had reached, to the word the note says it by
 STEPS = {
     "step_settle": "log", "step_plan": "sheets", "step_map": "thinking", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
-    "step_record": "other", "step_planner": "planner", "step_followups": "other", "step_reach_out": "sheets",
+    "step_record": "other", "step_planner": "planner", "step_memory": "other", "step_followups": "other", "step_reach_out": "sheets",
     "step_look_ahead": "thinking",
 }  # fmt: skip
 
@@ -315,8 +347,11 @@ def _note(ran: Ran, engine: Engine, clock: Clock) -> None:
         ran.counts["note_unwritten"] = 1
 
 
-def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper) -> None:
+def _run(
+    ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory=None
+) -> None:
     seen, book, diary, counts = MailSeen(engine), LogWrites(engine), Diary(engine), ran.counts
+    ran.memory = None if memory is None else memory()  # one for the whole run, within its calls
     cursor = seen.cursor()
     if cursor is None:  # the owner hasn't said where her reading starts
         ran.outcome, counts["no_start"] = "refused", 1
@@ -471,6 +506,10 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, 
             len(ran.planner.problems),
         )
 
+    # 6b. Her memory: the planner's entries as notes, and the index in step with her notes (services/memory.py). One
+    # that can't be reached is counted, and she works on without it
+    _remember(ran, engine, clock)
+
     # 7. Her follow-ups that are due, checked against the planner as read this morning (services/followups.py)
     counts["step_followups"] = 1
     due = followups.run_due(engine, clock(), ran.planner)
@@ -497,6 +536,30 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, 
     )  # fmt: skip
     if ran.outcome == "done" and not (new or unreadable or settled.done or settled.not_written or acted):
         ran.outcome = "nothing_to_do"
+
+
+def _remember(ran: Ran, engine: Engine, clock: Clock) -> None:
+    """Seeds her notes from the planner as read this morning, then syncs the index. Nothing here reads an email. A
+    failure is counted and changes nothing more: the notes stay, and the next run's sync finishes the index."""
+    counts = ran.counts
+    if ran.memory is None:
+        return
+    counts["step_memory"] = 1
+    index = ran.memory
+    book = Notes(engine)
+    try:
+        if ran.planner is not None:
+            seeded = remember.seed(ran.planner, book, clock())
+            counts["notes_added"], counts["notes_changed"] = len(seeded.added), len(seeded.changed)
+            counts["notes_held"] = seeded.held
+        synced = remember.sync(book, index, clock())
+        counts["memory_saved"], counts["memory_deleted"] = len(synced.saved), len(synced.deleted)
+    except (MemoryFault, Full) as fault:
+        counts["memory_unavailable"], counts[_name(fault)] = 1, 1
+        ran.memory = None
+    finally:
+        counts["memory_calls"] = index.used.calls
+        counts["memory_embed_tokens"] = index.used.embed_tokens
 
 
 def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker) -> int:
@@ -606,7 +669,9 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m hindsent.services.wake", description="Fleur's daily run."
     )
     parser.add_argument(
-        "--settings", type=Path, help='a JSON file: {"mail": {...}, "sheets": {...}, "rehearsal": {...}}'
+        "--settings",
+        type=Path,
+        help='a JSON file: {"mail": {...}, "sheets": {...}, "rehearsal": {...}, "memory": {...}}',
     )
     commands = parser.add_subparsers(dest="command", required=True)
     go = commands.add_parser("run", help="one daily run")
@@ -650,6 +715,7 @@ def main(argv: list[str] | None = None) -> int:
     mail_settings, sheet_settings = from_file(MailSettings, "mail"), from_file(SheetSettings, "sheets")
     rehearsals = Rehearsals(from_file(RehearsalSettings, "rehearsal"), ledger=path.parent / "forks")
     wake_settings = from_file(WakeSettings, "wake")
+    memory_settings = from_file(MemorySettings, "memory") if "memory" in given else None
     ran = wake(
         path, engine,
         lambda: MailReader(mail_settings, sprite_gateway(mail_settings)),
@@ -657,6 +723,7 @@ def main(argv: list[str] | None = None) -> int:
         fork_reader(rehearsals, wake_settings.task_dollars), lambda: datetime.now(UTC), args.by, wake_settings,
         rehearsals, fork_looker(rehearsals, wake_settings.task_dollars),
         fork_mapper(rehearsals, wake_settings.task_dollars),
+        None if memory_settings is None else lambda: Memory(memory_settings, memory_gateway(memory_settings)),
     )  # fmt: skip
     print(ran.job_id, ran.outcome, json.dumps(dict(ran.counts), sort_keys=True))
     return 0 if ran.outcome in ("done", "nothing_to_do") else 1

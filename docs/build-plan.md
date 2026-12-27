@@ -564,9 +564,12 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    entry left out), searchable at once; "wedding gift" found "Lia's wedding! gift + dress" first and "trip to Baguio"
    the Holy Week trip; with every record deleted by ID the searches came back empty, and after a rebuild the same 10
    searches found the same notes; a forgotten note was deleted and no search found it. The seed, its sync and ten searches
-   took 13 calls and 58 embedding tokens, and every test record was deleted after. Still to come in this task: the daily run seeds
-   the planner and syncs, and her look-ahead gets the past expenses around the past entries her memory finds, in
-   place of all 400.
+   took 13 calls and 58 embedding tokens, and every test record was deleted after. **The daily run joined on Dec 27:** after
+   reading the planner it seeds her notes and syncs the index, when the settings name her memory. In code, a run on
+   set A's planner made one note for each entry and saved each once, a second run called Pinecone not at all, a
+   refused call left the run done with the notes waiting for the next sync, and two "remember this" receipts left only
+   the planner's notes. Still to come in this task: her look-ahead gets the past expenses around the past entries her
+   memory finds, in place of all 400, with its results on set A before and after.
 2. **Corrections.** When you change a budget line or an amount she logged, she records why and applies it next time.
    *Learns.* Done when: a planted correction makes the next similar receipt right.
 3. **Dreaming.** A nightly run before the 8 AM note reads the day's diary, merges repeated notes and flags old or clashing

@@ -247,7 +247,8 @@ python -m hindsent.services.logbook writes         # on the main Sprite only: he
                                                    # left open; undo ID clears the rows of one that still hold what she wrote
 python -m hindsent.services.wake --settings F run   # on the main Sprite only: her daily run, as the 7:00 automation starts it
                                                    # (--by automation); start --from TIME sets where her reading of mail
-                                                   # starts, before any mail is handled; status prints the cursor and last run
+                                                   # starts, before any mail is handled; status prints the cursor and last run.
+                                                   # A "memory" key in F turns on her notes' seed and sync in the run
 python -m hindsent.services.reach_out              # on the main Sprite only: reads the owner's sheets as typed and counts quiet
                                                    # days, booking her one nudge after three. The daily run calls the same step
 python -m hindsent.services.note send               # on the main Sprite only, as root (note.sh): today's note to each phone, once.

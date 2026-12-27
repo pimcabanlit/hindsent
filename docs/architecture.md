@@ -79,7 +79,7 @@ Every task that needs judgement goes to a fresh fork with only what that task ne
 |---|---|---|
 | Read new receipts | Up to 20 receipts as quoted, capped text, the budget lines, and a few notes found in her memory | For each receipt: expense or not, amount, currency, shop, line, and how sure she is |
 | Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first, with no receipt that holds a code or a full number. Until her memory module exists, all of them, up to 400; then the ones her memory finds for similar events | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
-| Answer "can I afford this?" | The numbers plain code worked out: what's left, planned costs, goal savings | The explanation, filled into a template |
+| Answer "can I afford this?" | The owner's question, cut to 300 characters, today's date and the names of this month and the two after it. None of the numbers | What it asks, in fixed fields: afford, investing or other; the price as written in the question, which plain code checks is one whole amount of it in pesos; and the month, of the three. Plain code works out what the plan leaves (`afford.py`), and the answer is a template filled with those numbers (`fleur.py`), so investing gets a fixed polite no |
 | Dreaming | Her notes from the day, as fixed fields | Which notes repeat, which clash, which look old |
 
 **Most work needs no AI.** A receipt from a shop she already knows, with an amount in a known place, is logged by plain
@@ -99,6 +99,8 @@ backend/
       planner.py    reads a planner's calendar tabs and tables into dated entries, with problems it can't read
       goals.py      money goals from the planner: progress, what's left, what each needs a month and the line that feeds it
       lookahead.py  the entries coming in two months, her slice, the check of her answer, and the suggested amount
+      afford.py     what the plan leaves through a purchase's month after goal savings and planned costs, and the check
+                    of her reading of the question
       checkins.py   which questions to ask and when, and the quiet-days count
       schedule.py   her own follow-ups, with their cap
       notes.py      memory notes as fixed fields, and how each is rendered as text
@@ -106,7 +108,7 @@ backend/
       codes.py      finds one-time codes, resets, and card or account numbers
       cutcopy.py    makes a cut copy at a date
       practice.py   the practice test's counts
-      fleur.py      Fleur's lines and moods, as templates
+      fleur.py      Fleur's lines and moods, as templates. So far, the afford answer
     infrastructure/
       mail.py       the only code that calls Composio, for Gmail and Sheets
       mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
@@ -340,6 +342,7 @@ values, changed only in a PR that says so.
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days |
 | Cells in one proposal | 50 |
 | One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |
+| One afford question (`afford.py`) | 300 characters of the question and 40 of the price; a purchase this month or one of the next two |
 | Live demos by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 9 |
 
 ## What the browser may do

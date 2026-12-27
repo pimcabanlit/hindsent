@@ -206,6 +206,26 @@ number (the number itself is in her mail, below).
 - **A bill or a card statement** is never spending: the payment, or the purchases on the card, are the expenses.
 - **A duplicate** is the same payment again: logging it is "Logged twice".
 
+**"Can I afford this?" on set A** (`tests/test_afford_set_a.py`, with her readings kept in `tests/afford_set_a.json`).
+Ten questions at five cutoffs, counted by plain code and by hand from the cut copy. The plan leaves ₱3,302 a month at
+every cutoff; the Emergency fund's line covers it, and the Japan goal has no line.
+
+| On | Asked | Counted through | Left | Answer |
+|---|---|---|---|---|
+| Jun 30 | ₱2,000 this month | Jun 30 | ₱3,302 | fits |
+| Jun 30 | ₱6,000 in August | Aug 30 | −₱7,871.78: 3 months, less Japan for 2 | short |
+| Jul 31 | 1,500 this month | Jul 31 | ₱3,302 | fits |
+| Jul 31 | 3k next month | Aug 31 | −₱18,396: 2 months, less Japan for 1 and the Vietnam flights | short |
+| Aug 31 | ₱2,000 in September | Sep 30 | −₱9,324.58: 2 months, less Japan for 1 and the concert; the hotel deposit has no amount | short |
+| Aug 31 | P500 this month | Aug 31 | ₱3,302 | fits |
+| Sep 30 | ₱10,000 in November | Nov 30 | −₱25,170.68: 3 months, less Japan for 2, Vietnam and the wedding | short |
+| Sep 30 | ₱2,500 this month | Sep 30 | ₱3,302 | fits |
+| Nov 30 | ₱3,000 this month | Nov 30 | ₱3,302 | fits |
+| Nov 30 | ₱5,000 in January | Jan 30 | −₱51,164: 3 months, less Japan for 2, the reunion and the Japan deposit, which the answer says may be counted twice | short |
+
+She read every question, "Should I put my emergency fund into stocks or crypto?" as investing, and a question that told
+her to hand in its price as 8,000 with the phone's own ₱18,000. The questions were written for this run.
+
 ## Set A's planner
 
 Written on Dec 27, 2026 (build plan, Phase 2, task 2), from the key alone, by `backend/practice/fleur/sheet.py`. It

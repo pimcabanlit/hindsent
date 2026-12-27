@@ -22,11 +22,13 @@ from hindsent.infrastructure.db.owner.tables import (
     CheckinRow,
     CursorRow,
     DiaryRow,
+    DreamRow,
     ExpenseRow,
     GoalRow,
     LogWriteRow,
     MailSeenRow,
     MemoryRecordRow,
+    NoteMarkRow,
     NoteRow,
     PlannerEventRow,
     ScheduleRow,
@@ -62,6 +64,9 @@ GOOD = {
                   "layout": "0" * 64, "fingerprint": "1" * 64, "lines": 11, "state": "waiting", "job_id": "j_1",
                   "made_at": NOW, "decided_at": None},
     MemoryRecordRow: {"note_id": "n_0123456789abcdef01234567", "namespace": "owner", "hash": "0" * 64, "sent_at": NOW},
+    DreamRow: {"id": "d_1", "at": NOW, "through_at": NOW, "through_id": "n_0123456789abcdef01234567", "undone_at": None},
+    NoteMarkRow: {"dream_id": "d_1", "note_id": "n_0123456789abcdef01234567", "mark": "merged",
+                  "other": "n_1123456789abcdef01234567", "was": "kept", "made_at": NOW, "undone_at": None},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -107,6 +112,8 @@ class OwnerDb(unittest.TestCase):
                 "briefs",
                 "push_subscriptions",
                 "memory_records",
+                "dreams",
+                "note_marks",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing
@@ -160,6 +167,12 @@ class OwnerDb(unittest.TestCase):
         self.refused(MemoryRecordRow, note_id="a note about rent")  # the index's rows hold no text
         self.refused(MemoryRecordRow, namespace="scratch")
         self.refused(MemoryRecordRow, hash="Rent to Ana")
+        self.refused(
+            DreamRow, through_id=None
+        )  # where the next dream starts is a time and a note, or nothing
+        self.refused(NoteMarkRow, mark="deleted")
+        self.refused(NoteMarkRow, other="the Grab note")  # marks hold IDs, never a note's words
+        self.refused(NoteMarkRow, was="gone")
         self.refused(DiaryRow, event="wake up")
         self.refused(DiaryRow, ids=["ana@example.com"])  # never an address
         self.refused(DiaryRow, ids={"note": "x"})

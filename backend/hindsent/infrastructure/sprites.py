@@ -38,8 +38,8 @@ PIECES_MAX = 60  # 480,000 characters: measured working at 64 arguments of 8,000
 TASK_FILE = "/tmp/task.json"  # on the fork, which is deleted after the task
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 Task = Literal[
-    "read", "look-ahead", "map"
-]  # her receipts' reading and look-ahead (wake.py), her map (sheet_map.py)
+    "read", "look-ahead", "map", "dream"
+]  # her receipts' reading and look-ahead (wake.py), her map (sheet_map.py), her dream (dreaming.py)
 # Fly counts a fork being deleted for a few seconds after its delete, so with three Sprites the next fork is refused
 # for about 2 s (measured Dec 27). After the sweep has deleted one, the fork is tried again, at most this often
 FORK_TRIES, FORK_PAUSE = 5, 2.0
@@ -128,7 +128,7 @@ class Rehearsals:
     def task(self, task: Task, text: str, dollars: float) -> tuple[int, str]:
         """Runs one of her tasks on a fresh fork: the exit code of `rehearsal TASK FILE` and what it printed. The fork
         is deleted whatever happened. `dollars` is the most the task may spend on Claude."""
-        if task not in ("read", "look-ahead", "map"):
+        if task not in ("read", "look-ahead", "map", "dream"):
             raise ValueError("an unknown task")
         if not 0 < dollars <= 10:
             raise ValueError("a task's spend is more than 0 and at most $10")

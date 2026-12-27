@@ -30,10 +30,12 @@ from .tables import (
     CheckinRow,
     CursorRow,
     DiaryRow,
+    DreamRow,
     ExpenseRow,
     LogWriteRow,
     MailSeenRow,
     MemoryRecordRow,
+    NoteMarkRow,
     NoteRow,
     PushSubscriptionRow,
     ScheduleRow,
@@ -1072,6 +1074,147 @@ class Notes:
         """For a rebuild: as if the index held nothing."""
         with self.engine.begin() as db:
             db.execute(MemoryRecordRow.__table__.delete())
+
+    # dreaming (domain/dreaming.py): each change is kept in note_marks with the state before, so a dream can be undone
+
+    def merge(self, into: str, ids: Sequence[str], dream_id: str, now: datetime) -> int:
+        """Marks kept notes `merged` into the kept note `into`, of the same namespace and kind. A note that isn't
+        kept, or isn't like `into`, is left as it is. Gives how many were merged."""
+        with self.engine.begin() as db:
+            top = db.execute(
+                select(NoteRow.namespace, NoteRow.kind).where(NoteRow.id == into, NoteRow.state == "kept")
+            ).first()
+            if top is None:
+                return 0
+            return self._mark(db, [i for i in ids if i != into], "merged", into, dream_id, now, tuple(top))
+
+    def flag(
+        self, ids: Sequence[str], mark: str, dream_id: str, now: datetime, other: str | None = None
+    ) -> int:
+        """Marks kept notes: `clashing` (out of use until the owner settles it, beside the kept note `other`), `old`
+        (only marked, still in use) or `retired` (one of her own lessons, out of use for good unless the dream is
+        undone). Gives how many were marked."""
+        if mark not in ("clashing", "old", "retired"):
+            raise ValueError("a mark that isn't clashing, old or retired")
+        with self.engine.begin() as db:
+            like = None
+            if other is not None:
+                top = db.execute(
+                    select(NoteRow.namespace, NoteRow.kind).where(
+                        NoteRow.id == other, NoteRow.state == "kept"
+                    )
+                ).first()
+                if top is None:
+                    return 0
+                like = tuple(top)
+            return self._mark(db, [i for i in ids if i != other], mark, other, dream_id, now, like)
+
+    def _mark(self, db, ids, mark, other, dream_id, now, like) -> int:
+        rows = db.execute(
+            select(NoteRow.id, NoteRow.namespace, NoteRow.kind).where(
+                NoteRow.id.in_(list(ids)), NoteRow.state == "kept"
+            )
+        ).all()
+        done = set(
+            db.execute(
+                select(NoteMarkRow.note_id).where(
+                    NoteMarkRow.dream_id == dream_id, NoteMarkRow.note_id.in_(list(ids))
+                )
+            ).scalars()
+        )
+        state = {"merged": "merged", "clashing": "clashing", "retired": "forgotten", "old": "kept"}[mark]
+        n = 0
+        for note_id, namespace, kind in sorted(rows):
+            if note_id in done or (like is not None and (namespace, kind) != like):
+                continue
+            if (
+                mark == "retired" and namespace != "fleur"
+            ):  # the owner's notes are only ever forgotten by the owner
+                continue
+            db.execute(update(NoteRow).where(NoteRow.id == note_id).values(state=state))
+            db.execute(insert(NoteMarkRow).values(
+                dream_id=dream_id, note_id=note_id, mark=mark, other=other, was="kept", made_at=now
+            ))  # fmt: skip
+            n += 1
+        return n
+
+    def restore(self, dream_id: str, now: datetime) -> tuple[int, int]:
+        """Undoes a dream: each note it marked goes back to its state before, if it still holds the state the dream
+        gave it. Gives (put back, left because the note changed since). Undoing it again changes nothing more."""
+        restored = left = 0
+        with self.engine.begin() as db:
+            marks = db.execute(
+                select(NoteMarkRow.note_id, NoteMarkRow.mark, NoteMarkRow.was).where(
+                    NoteMarkRow.dream_id == dream_id, NoteMarkRow.undone_at.is_(None)
+                )
+            ).all()
+            for note_id, mark, was in marks:
+                set_to = {"merged": "merged", "clashing": "clashing", "retired": "forgotten", "old": was}[
+                    mark
+                ]
+                changed = db.execute(
+                    update(NoteRow).where(NoteRow.id == note_id, NoteRow.state == set_to).values(state=was)
+                ).rowcount
+                restored, left = restored + changed, left + (1 - changed)
+                db.execute(
+                    update(NoteMarkRow)
+                    .where(NoteMarkRow.dream_id == dream_id, NoteMarkRow.note_id == note_id)
+                    .values(undone_at=now)
+                )
+            db.execute(update(DreamRow).where(DreamRow.id == dream_id, DreamRow.undone_at.is_(None))
+                       .values(undone_at=now))  # fmt: skip
+        return restored, left
+
+    def marks(self, dream_id: str) -> list[tuple[str, str, str | None, str | None]]:
+        """(note ID, mark, the other note's ID, when it was undone) for each change a dream made."""
+        query = (
+            select(NoteMarkRow.note_id, NoteMarkRow.mark, NoteMarkRow.other, NoteMarkRow.undone_at)
+            .where(NoteMarkRow.dream_id == dream_id)
+            .order_by(NoteMarkRow.mark, NoteMarkRow.note_id)
+        )
+        with self.engine.connect() as db:
+            return [tuple(r) for r in db.execute(query)]
+
+    def marked_old(self) -> set[str]:
+        """Kept notes a dream marked as looking old, not undone."""
+        query = (
+            select(NoteMarkRow.note_id)
+            .join(NoteRow, NoteRow.id == NoteMarkRow.note_id)
+            .where(NoteMarkRow.mark == "old", NoteMarkRow.undone_at.is_(None), NoteRow.state == "kept")
+        )
+        with self.engine.connect() as db:
+            return set(db.execute(query).scalars())
+
+
+class Dreams:
+    """Each night's dream, and where the next one starts: after the last new note it looked at."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def since(self) -> tuple[datetime, str] | None:
+        """The last new note any dream looked at, as (made at, ID), or None before the first."""
+        query = (
+            select(DreamRow.through_at, DreamRow.through_id)
+            .where(DreamRow.through_at.is_not(None))
+            .order_by(DreamRow.through_at.desc(), DreamRow.through_id.desc())
+            .limit(1)
+        )
+        with self.engine.connect() as db:
+            row = db.execute(query).first()
+        return None if row is None else (row[0], row[1])
+
+    def done(self, dream_id: str, at: datetime, through: tuple[datetime, str] | None) -> None:
+        with self.engine.begin() as db:
+            db.execute(insert(DreamRow).values(
+                id=dream_id, at=at, through_at=None if through is None else through[0],
+                through_id=None if through is None else through[1],
+            ))  # fmt: skip
+
+    def last(self) -> str | None:
+        """The latest dream's ID."""
+        with self.engine.connect() as db:
+            return db.execute(select(DreamRow.id).order_by(DreamRow.at.desc()).limit(1)).scalar()
 
 
 def _note_row(n: Note) -> dict:

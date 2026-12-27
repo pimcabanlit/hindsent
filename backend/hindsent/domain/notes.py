@@ -2,9 +2,10 @@
 docs/architecture.md, Her memory).
 
 A note is a kind, a subject, the kind's own fields, where it came from, when it was made and last used, and its state.
-`notes` in owner.db is the source of truth; Pinecone is only the search over it, and holds each note as `record(n)`:
-its ID, its sentence and a few fields to filter by. A search gives back IDs, and the notes themselves are read from
-owner.db, so what she uses is always what the owner can read on the memory page.
+`notes` in her own database is the source of truth; Pinecone is only the search over it, and holds each note as
+`record(n)`: its ID, its sentence and a few fields to filter by. A search gives back IDs, and the notes themselves are
+read from that database, so what she uses is always what the owner can read on the memory page. (The rehearsal loads
+this module through dreaming, so it never names that database's file.)
 
 Where a note may come from is fixed by its kind (`KINDS`), and no kind comes from an email:
 

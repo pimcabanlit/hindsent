@@ -403,6 +403,7 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, 
             > settings.dollars_a_day * MILLION
         ):
             counts["spend_cap"], counts["tasks_left"] = 1, len(tasks) - n
+            ran.trouble = ran.trouble or "spend"
             break
         if lease is not None and clock() - lease_at > timedelta(minutes=settings.lease_minutes / 2):
             lease.keep_awake(settings.lease_minutes)
@@ -524,6 +525,7 @@ def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, l
         > settings.dollars_a_day * MILLION
     ):
         counts["spend_cap"] = 1
+        ran.trouble = ran.trouble or "spend"
         return 0
     if lease is not None:
         lease.keep_awake(settings.lease_minutes)

@@ -223,6 +223,7 @@ TROUBLE = {
     "sheets": "I couldn't read your sheets this morning, so I changed nothing after that.",
     "planner": "I couldn't read your planner this morning, so I didn't look ahead.",
     "thinking": "Part of my reading didn't finish this morning. What I didn't get to waits for tomorrow's run.",
+    "spend": "I reached today's limit on what I may spend thinking, so some of my work waits for tomorrow's run.",
     "log": "I couldn't finish writing your log this morning, so I stopped there and changed nothing more.",
     "other": "Part of this morning's work didn't finish, so I changed nothing after it.",
     "no_start": "I haven't been told where to start reading your email yet, so I logged nothing.",

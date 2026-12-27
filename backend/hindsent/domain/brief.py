@@ -14,7 +14,7 @@ from typing import Literal
 COMING_MAX = 3  # as tables.COMING_MAX: coming costs one note names
 ASKS_MAX = 5  # as tables.ASKS_MAX: questions one note names
 TITLE_MAX = 80  # as tables.SHORT
-Trouble = Literal["mail", "sheets", "planner", "thinking", "log", "other", "no_start", "no_run"]
+Trouble = Literal["mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run"]
 
 
 @dataclass(frozen=True)

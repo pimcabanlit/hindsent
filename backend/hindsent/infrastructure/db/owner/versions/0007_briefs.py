@@ -14,7 +14,7 @@ SHORT = 80
 NAME = 40
 TIME = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9][0-9][0-9][0-9]"
 DAY = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"
-TROUBLE = ("mail", "sheets", "planner", "thinking", "log", "other", "no_start", "no_run")
+TROUBLE = ("mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run")
 PUSH_HOST = "web.push.apple.com"
 
 

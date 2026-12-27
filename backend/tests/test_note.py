@@ -225,6 +225,8 @@ class TheRunReadsThePlanner(WithPlanner):
         ran = self.run_once(dollars_a_day=1.0, task_dollars=2.0)
         self.assertEqual((ran.counts["spend_cap"], self.looker.slices), (1, []))
         self.assertFalse(self.brief().looked_ahead)
+        self.assertEqual(self.brief().trouble, "spend")  # said, not left as "nothing needs you"
+        self.assertIn("today's limit", fleur.note(self.brief())[1])
 
     def test_without_a_planner_there_is_no_look_ahead(self):
         self.start()

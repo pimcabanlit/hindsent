@@ -370,7 +370,8 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
      dream counts how far over it is.
   6. `note_marks` keeps each change with the state before. `dreaming undo` puts a dream back, apart from a note the
      owner changed since. The next sync deletes the records of every note that isn't kept, by ID, so a search never
-     finds a merged or clashing note.
+     finds a merged or clashing note. The owner's reason for a correction whose note was merged joins the kept note it
+     was merged into (`Notes.merged_into`).
 
   Nothing she hands in can write a note, change its words or change how she works: it is note numbers, and the only
   changes are the states above, made by plain code. A dream reads no email.
@@ -502,7 +503,13 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    for are booked within the cap. It needs a task's spend left in the day, like her reading. With her memory, the
    past expenses sent are those around the past entries it finds like the coming ones (Her memory, above); one that
    can't be reached is counted, and the slice keeps the latest 400.
-10. It writes one `wake_up` diary line with the counts, and one `task` line for each of her tasks with its tokens and
+10. Her dreaming, last, and only when every step before it finished (Her memory, Dreaming): plain code merges exact
+   repeats, she looks at the notes made since the last dream on one fork within the day's spend, at most $0.50, and
+   plain code checks each finding before a note changes. With her memory, the index is synced in the same step, so a
+   merged or clashing note is out of every search before the note goes. A task that fails or is refused changes no
+   note, the run ends as `couldnt_finish` and the next dream looks at the same notes; with no room in the day's spend
+   only plain code's part runs. The dream's own counts go in a `dream` diary line under the run's job.
+11. It writes one `wake_up` diary line with the counts, and one `task` line for each of her tasks with its tokens and
    cost. Whatever happened, it then writes the day's note to `briefs` (Overnight, below). Then the lease is released
    and Fly lets the Sprite sleep. `public_status` is still to come.
 
@@ -518,8 +525,8 @@ next fork is tried again, at most five times, 2 s apart (measured Dec 27).
 
 1. **Dreaming**, once a night: the notes made since the last dream go to a fork, which says which repeat, clash or look
    old. Plain code merges repeats, marks clashes for the owner and keeps the number of notes under its limit (Her
-   memory, Dreaming). Her answer is note numbers, so nothing in it can change how she works. In code since Dec 27 as
-   `python -m hindsent.services.dreaming run`; it joins the daily run after the corrections' wiring.
+   memory, Dreaming). Her answer is note numbers, so nothing in it can change how she works. It is the daily run's
+   last step (The daily run, step 10), and `python -m hindsent.services.dreaming run` runs one by hand.
 2. **Look ahead:** the next two months of the planner are checked for costs with no line (The daily run, step 9).
    For now each goes to the note; a proposal for each comes with Phase 6.
 3. **The note:** plain code writes `briefs` at the end of the daily run, from counts the tables hold: what she logged

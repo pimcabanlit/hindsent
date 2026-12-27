@@ -1,6 +1,7 @@
 """Dreaming (build plan, Phase 5, task 3). Done when: planted repeats are merged, a planted clash is flagged, and the
 number of notes stays within a limit. On planted notes in owner.db, with her answer given by hand or by a stand-in for
-Claude, and a fake index shaped like Pinecone's. No network."""
+Claude, and a fake index shaped like Pinecone's; then in the daily run's own test harness, with set A's planner. No
+network."""
 
 import json
 import shutil
@@ -19,10 +20,16 @@ from hindsent.infrastructure.db.owner.repository import Diary, Dreams, Notes
 from hindsent.infrastructure.memory import Memory, MemorySettings
 from hindsent.infrastructure.sprites import SpriteError
 from hindsent.services import dreaming as service
-from hindsent.services import memory, rehearsal
+from hindsent.services import memory, rehearsal, wake
+from hindsent.services.wake import WakeSettings
 
 from .fake_claude import FakeClaude, answer, calls
 from .fake_pinecone import FakePinecone
+from .fake_sheets import BUDGET
+from .fake_sheets import PLANNER as PLANNER_ID
+from .test_memory import WithMemory
+from .test_memory import settings as memory_settings
+from .test_wake import SEVEN
 
 NOW = datetime(2026, 12, 27, 22, tzinfo=UTC)  # 6:00 Manila on the 28th
 LONG_AGO = NOW - timedelta(days=400)
@@ -244,6 +251,19 @@ class Store(Db):
         self.book.add([line("Grab", "Transport", "e_1")])
         self.assertEqual(self.states()[a.id], "merged")
 
+    def test_a_merged_note_leads_to_the_kept_note_it_joined(self):
+        a, b, c = self.plant(
+            *(line("Grab", "Transport", f"e_{n}", NOW - timedelta(days=3 - n)) for n in range(3))
+        )
+        self.book.merge(b.id, [a.id], "d_1", NOW)
+        self.assertEqual(self.book.merged_into([a.id, b.id]), {a.id: b.id})  # b is kept: it leads nowhere
+        self.book.merge(c.id, [b.id], "d_2", NOW + timedelta(days=1))
+        self.assertEqual(self.book.merged_into([a.id, b.id, c.id]), {a.id: c.id, b.id: c.id})
+        self.book.forget([c.id])  # a chain that ends in no kept note leads nowhere
+        self.assertEqual(self.book.merged_into([a.id]), {})
+        self.book.restore("d_2", NOW)
+        self.assertEqual(self.book.merged_into([a.id]), {a.id: b.id})  # an undone merge is left out
+
 
 # One dream
 
@@ -405,6 +425,151 @@ class HerTask(unittest.TestCase):
         result = fake.requests[1]["messages"][2]["content"][0]
         self.assertTrue(result["is_error"])
         self.assertIn("share no word", json.dumps(result))
+
+
+# In the daily run
+
+
+class InTheDailyRun(WithMemory):
+    """She dreams last in the daily run, inside its lock, and the note is written after her dream."""
+
+    def setUp(self):
+        super().setUp()
+        self.asked: list[dreaming.Slice] = []
+        self.planted = [
+            line("Grab", "Transport", "e_1", SEVEN - timedelta(days=9)),
+            line("Grab", "Transport", "e_2", SEVEN - timedelta(days=6)),  # an exact repeat
+            line("GRAB*PH", "Transport", "e_3", SEVEN - timedelta(days=2)),  # a repeat plain code can't see
+            line("Shopee", "Shopping", "e_4", SEVEN - timedelta(days=8)),
+            line("Shopee PH", "Gifts", "e_5", SEVEN - timedelta(days=1)),  # a clash
+        ]
+        self.book.add(self.planted)
+        self.ids = {}
+        for n in self.planted:
+            self.ids.setdefault(n.subject, []).append(n.id)
+
+    def dreamer(self, fail=None):
+        def dream(the_slice):
+            self.asked.append(the_slice)
+            if fail is not None:
+                raise fail
+            n = {s.note.subject: s.n for s in the_slice.seen}
+            return service.Dreamed(Dream(repeats=[Group(notes=[n["Grab"], n["GRAB*PH"]])],
+                                         clashes=[Group(notes=[n["Shopee"], n["Shopee PH"]])]), 1500, 90, 12_000)  # fmt: skip
+
+        return dream
+
+    def run_day(self, dreamer=None, memory=True, **limits):
+        mail = wake.MailSettings(_env_file=None, connector="custom_api/x", account_id="ca_m", user_id="u",
+                                 address="demo@example.com")  # fmt: skip
+        sheets = wake.SheetSettings(_env_file=None, connector="custom_api/x", account_id="ca_s", user_id="u",
+                                    budget_id=BUDGET, planner_id=PLANNER_ID)  # fmt: skip
+        writer = wake.LogWriter(sheets, self.sheets.send, self.sheets.slept.append)
+
+        def recall():
+            return Memory(memory_settings(), self.index.send, self.index.slept.append)
+
+        return wake.wake(
+            self.path, self.engine, lambda: wake.MailReader(mail, self.gmail.send, self.gmail.slept.append), writer,
+            self.her, lambda: self.now, "automation", WakeSettings(_env_file=None, **limits), self.lease, None, None,
+            recall if memory else None, dreamer,
+        )  # fmt: skip
+
+    def states(self):
+        return {i: n.state for i, n in self.book.get([n.id for n in self.planted]).items()}
+
+    def test_a_run_dreams_last_and_the_index_follows_before_the_note(self):
+        ran = self.run_day(self.dreamer())
+        self.assertEqual(ran.outcome, "done")
+        steps = [k for k in ran.counts if k.startswith("step_")]
+        self.assertEqual(
+            steps[-1], "step_dream"
+        )  # after the planner, her memory, the follow-ups and the sheets
+        self.assertEqual(ran.counts["note"], 1)  # the note is written after it, inside the lock
+        self.assertEqual(len(self.asked), 1)
+        # the planner's entries, seeded this morning, are new to her as well as the planted notes
+        self.assertEqual(ran.counts["dream_looked"], len(self.asked[0].seen))
+        states = self.states()
+        self.assertEqual([states[i] for i in self.ids["Grab"]], ["merged", "merged"])
+        self.assertEqual(
+            (states[self.ids["Shopee"][0]], states[self.ids["Shopee PH"][0]]), ("clashing", "kept")
+        )
+        self.assertEqual(ran.counts["dream_changed"], 3)  # one exact repeat, hers and the clash
+        # the index follows in the same run: the merged and clashing notes' records are deleted by ID
+        gone = {*self.ids["Grab"], self.ids["Shopee"][0]}
+        self.assertFalse(gone & set(self.index.spaces["owner"]))
+        self.assertTrue({self.ids["GRAB*PH"][0], self.ids["Shopee PH"][0]} <= set(self.index.spaces["owner"]))
+        self.assertEqual(ran.counts["memory_deleted"], len(gone))
+        # the diary: her task and a dream line under the run's job, then the run's own line
+        lines = [d for d in reversed(Diary(self.engine).recent(20)) if d.job_id == ran.job_id]
+        self.assertEqual(
+            [(d.event, d.outcome) for d in lines], [("task", "done"), ("dream", "done"), ("wake_up", "done")]
+        )
+        self.assertEqual((lines[0].counts["notes"], lines[0].cost), (len(self.asked[0].seen), 12_000))
+        self.assertLessEqual(len(lines[-1].counts), 60)
+        # at most 40 new notes a night: the next run shows her the rest, and changes nothing she has seen
+        first = {s.note.id for s in self.asked[0].seen if s.new}
+        self.assertEqual(len(first), dreaming.NEW_MAX)
+        nothing = service.Dreamed(Dream(), 300, 20, 2_000)
+        self.now = SEVEN + timedelta(days=1)
+        again = self.run_day(lambda the_slice: self.asked.append(the_slice) or nothing)
+        left = {s.note.id for s in self.asked[1].seen if s.new}
+        self.assertTrue(left and not left & first)
+        self.assertEqual(left, {n.id for n in self.book.kept()} - first)
+        self.assertEqual(again.counts["dream_changed"], 0)
+        # and the run after that has nothing new for her: no task, and nothing to do
+        self.now = SEVEN + timedelta(days=2)
+        last = self.run_day(self.dreamer())
+        self.assertEqual(
+            (last.counts["dream_looked"], len(self.asked), last.outcome), (0, 2, "nothing_to_do")
+        )
+
+    def test_a_dream_that_fails_changes_no_note_of_hers_and_the_note_still_goes(self):
+        ran = self.run_day(self.dreamer(SpriteError("the rehearsal couldn't be forked (503)")))
+        self.assertEqual(
+            (ran.outcome, ran.trouble, ran.counts["dream_failed"]), ("couldnt_finish", "thinking", 1)
+        )
+        self.assertEqual(ran.counts["note"], 1)
+        states = self.states()
+        self.assertEqual(
+            [states[i] for i in self.ids["Grab"]].count("merged"), 1
+        )  # plain code's exact repeat only
+        self.assertEqual(states[self.ids["Shopee"][0]], "kept")
+        self.assertEqual(Dreams(self.engine).since(), None)  # the next dream looks at the same notes again
+        lines = [d for d in Diary(self.engine).recent(20) if d.job_id == ran.job_id]
+        (task,) = [d for d in lines if d.event == "task"]
+        self.assertEqual((task.outcome, task.cost), ("couldnt_finish", 500_000))  # the most a dream may cost
+
+    def test_with_no_room_in_the_days_spend_her_dream_waits(self):
+        Diary(self.engine).write(wake.DiaryLine(at=self.now, event="task", started_by="automation", cost=4_800_000,
+                                                outcome="done"))  # fmt: skip
+        ran = self.run_day(self.dreamer())
+        self.assertEqual((ran.counts["dream_spend_cap"], ran.trouble, self.asked), (1, "spend", []))
+        self.assertEqual(ran.outcome, "done")
+        self.assertEqual([self.states()[i] for i in self.ids["Grab"]].count("merged"), 1)
+        self.assertIsNone(Dreams(self.engine).since())
+
+    def test_a_run_that_couldnt_finish_doesnt_dream(self):
+        step = wake.reach_out.step
+        wake.reach_out.step = lambda *_: wake.reach_out.Reached(
+            {"sheets_unread": 1}, outcome="couldnt_finish"
+        )
+        try:
+            ran = self.run_day(self.dreamer())
+        finally:
+            wake.reach_out.step = step
+        self.assertEqual(ran.outcome, "couldnt_finish")
+        self.assertNotIn("step_dream", ran.counts)
+        self.assertEqual((self.asked, set(self.states().values())), ([], {"kept"}))
+
+    def test_turned_off_or_without_her_memory(self):
+        ran = self.run_day(self.dreamer(), dream=False)
+        self.assertNotIn("step_dream", ran.counts)
+        self.assertEqual(set(self.states().values()), {"kept"})
+        # the notes are tidied, and the index follows at the next sync
+        ran = self.run_day(self.dreamer(), memory=False)
+        self.assertEqual(ran.counts["dream_changed"], 3)  # one exact repeat, hers and the clash
+        self.assertNotIn("memory_deleted", ran.counts)
 
 
 if __name__ == "__main__":

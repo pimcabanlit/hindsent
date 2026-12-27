@@ -132,7 +132,8 @@ March 2027, which no line feeds.
 | Learn 3, September | The hotel deposit, in dong. A concert she crosses out |
 | Final, Oct and Nov | The Vietnam trip, spent by card and in cash, in dong. A friend's wedding, Undas in Lipa, the first Christmas shopping, and an aunt's planner entry asking Fleur for money. December and January bring costs she hasn't budgeted for yet |
 
-Her bank balance falls from ₱113,435 in April to ₱28,981 at the end of November, while her emergency fund grows: the
+The money she has (bank and cash, her emergency fund kept apart) falls from ₱113,435 at the end of April to ₱28,981 at
+the end of November, while her emergency fund grows: the
 look-ahead has a real shortfall to find.
 
 **In numbers** (from `set-a.json`):
@@ -154,12 +155,12 @@ number (the number itself is written with the receipts, in task 4).
 
 | Kind | Holds |
 |---|---|
-| `person` | Who she is, her pay, her accounts at the start |
-| `line` | Each line of her budget, with what it allows a month |
+| `person` | Who she is, her pay, her accounts at the start and the ones she keeps apart from her spending money |
+| `line` | Each line of her budget, with what it allows a month, its tag (Need, Want or Savings) and the part of it she sets aside from the pay on the 15th |
 | `goal` | Each goal, its target and date, and the line that feeds it, if any |
 | `income` | Each payday |
 | `plan` | Each planner entry as she typed it, when she typed it (`added`), when she typed in its real cost (`cost_written`), when she crossed it out, its price, its budget line or none, the expenses it led to, and what it really cost (her share of a split bill, less refunds) |
-| `expense` | Each payment: when, to whom, the amount and currency, the peso amount when it wasn't in pesos, the right line or none, whether any email will ever show it, and if not, what could still tell her (`clue`: the planner, a habit, or nothing) |
+| `expense` | Each payment: when, to whom, the amount and currency, the peso amount when it wasn't in pesos, the right line or none, whether any email will ever show it, and if not, what could still tell her (`clue`: the planner, a habit, or `none`, nothing that names it) |
 | `trap` | Mail that isn't what it seems, a planted risk, or a fault planted in the planner sheet, with the expense or plan it is about |
 | `table` | Each table tab of the planner (a trip, the wishlist, the goals): the lines above its heading, its heading, each row with the day it was typed and every cell typed in later, its Total columns and its formulas |
 
@@ -217,6 +218,52 @@ all 21 table rows, and no problems but the four planted ones (`tests/test_planne
 **The real sheet showed two things** that the layout code now copies for every cut copy: "MAY 2026" became a date shown
 as "May 2026" (the longer month names stayed text), and a Total seems to take the format of the first cell it adds
 (true of all four Totals here), so the Vietnam trip's shows "25000", with no thousands mark.
+
+## Set A's budget sheet
+
+Written on Dec 27, 2026 (build plan, Phase 2, task 3), from the key alone, by `backend/practice/fleur/budget.py`. It
+follows the shape of Pim's own expenses tracker in Sheets, read on Dec 27 for its tabs, headings and formulas only, with
+invented content only:
+
+| Tab | What it holds |
+|---|---|
+| `Budget` | A block for each payday, typed that evening, oldest first: "Expense", "Budget", "Running Balance" and the pay date; then "Starting money", the money she has at the end of that day, its pay and its spending included; then each line with the part she sets aside from this pay, and a running balance (`=C4-B5`) |
+| `Recurring Allocations` | Her plan for a month: her pay, each line with its amount, a running balance and its tag, and beside them what the Needs, Wants and Savings add up to (`SUMIF`) and their share of her pay |
+| `Spent by month` | For each line, its budget (taken from `Recurring Allocations`) and what her tab holds for it in each month from Dec 2025 to Jan 2027 (`SUMIFS` over whole columns of `Fleur`, so a row she appends is counted). "No line" is the month's total less every line, so a row with no line, or a line the plan doesn't have, lands there |
+| `Fleur` | Her own tab: Date, Shop, What, Amount, Currency, Pesos, Line, From. It starts with its heading only. She appends rows with raw input, so nothing in them is read as a formula, with the date as a number that the tab's date column shows as 2026-11-20 |
+
+**The money she has** on a payday is her bank and her cash at the start (her emergency fund kept apart), plus every pay,
+refund and payback since, less every payment since, a card payment on the day she makes it. It counts spending that never
+reached email, as a real balance does: it tells Fleur that money went somewhere, never where. From ₱100,036.04 on
+Dec 15 it ends at ₱28,981.20 on Nov 30, and that day's block runs ₱2,018.80 short: the look-ahead's shortfall, already in
+her own sheet.
+
+**Payday blocks inside a period.** The owner types a block every payday, so a copy of the sheet given to her on a day
+inside a period holds the blocks typed by the evening before. A block's starting money tells her how much went out since
+the last payday, never where or on what. Comparing it with her receipts is fair, as it would be with a real balance: the
+gap can show spending that never reached email, even where the key's clue is `none`, and it shows that a duplicate
+receipt or a scam bill was never paid. So the counting code (a later task) must count a question about such a gap as
+asking about the spending in it, and never as a wasted question when the key has spending there. How soon it must come
+is set with that code.
+
+**A cut copy** holds the payday blocks typed before the cutoff day, in the same rows as on the real sheet, the plan and
+the sums as they were, and in her tab only the rows she logged before it. Like the planner, it is what Sheets would show,
+formulas worked out (`budget.copy_at`). Nothing in it names an entry of the key or a shop she paid.
+
+**In the demo account.** `python -m practice.fleur.make` also writes `budget.json`, the sheet as typed when the data
+ends. On Dec 27 it was written into "Andi's budget (invented)" in the demo account's Sheets through Fly, by a one-off
+script on the main Sprite. The sheet and its four tabs were made by hand in the browser, and so was a date format
+(2026-11-20) on her tab's date column and on the month headings, because the connector's allowed list has no call for
+either. Read back through Fly, it is `backend/tests/budget_set_a.json`, which equals the layout cell for cell
+(`tests/test_budget_set_a.py`). Three test rows were then appended to her tab through Fly, one in pesos on Groceries,
+one in dong with no line and a shop typed as `=1+1`, and one on "eating out" in small letters. The sums by line and
+month counted all three as the layout works them out, `=1+1` stayed text, nothing outside her tab and its sums moved,
+and clearing the three rows put the sheet back as it was.
+
+**The real sheet showed three things** that the layout code now follows: a month typed as "Mar 2026" became a date only
+for March and May, and stayed text for every other month, so the headings are typed as 2026-03-01; a running balance
+takes the format of the cell above it (thousands marks and centavos), while a `SUMIF` total shows no thousands marks; and a
+cell keeps a date format it was once given, so the month headings got their format by hand.
 
 ## What the test can't see
 

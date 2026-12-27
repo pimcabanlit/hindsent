@@ -266,6 +266,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    faults planted on purpose, each now a trap in the key (109 in all). The same code lays out the planner in a cut copy.
 3. **An invented budget sheet** in the shape of Pim's Expenses Tracker. Done when: Fleur's log tab and the plan sit in it,
    and the formulas still work after she appends a row.
+   **Status:** done on Dec 27: "Andi's budget (invented)" in the demo account, written from set A's key through Fly, with
+   a block for each payday (the money she has, what she sets aside for each line, a running balance), her monthly plan
+   with its Needs, Wants and Savings, her tab `Fleur`, and a tab of what that tab holds by line and month
+   (`practice-test.md`, Set A's budget sheet). Three rows appended to her tab through Fly, as raw input, were counted
+   by those formulas the way the layout code works them out, a shop named `=1+1` stayed text, and clearing the rows put
+   the sheet back. Only the tabs and a date format on two ranges were made by hand. Pim's tracker was read for its shape
+   only (tabs, headings, formulas), read-only; nothing from it is in the repo.
 4. **Invented receipts** in the demo Gmail across past months, with traps: a duplicate receipt, a refund, a foreign
    currency charge, a split bill, a bill that looks like a receipt, a scam "payment due", an email with hidden
    instructions, and one-time codes. Done when: the same seed gives the same mail, and the answer key lists each trap.

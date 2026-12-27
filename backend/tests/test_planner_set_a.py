@@ -17,7 +17,7 @@ from pathlib import Path
 from hindsent.domain.planner import Merge, read_planner
 from practice.fleur.engine import END
 from practice.fleur.make import make
-from practice.fleur.sheet import planner_at, shown
+from practice.fleur.sheet import copy_at, planner_at, shown
 
 SHEET = json.loads((Path(__file__).parent / "planner_set_a.json").read_text())["tabs"]
 CUTOFFS = [date(2026, 1, 31), date(2026, 6, 30), date(2026, 7, 31), date(2026, 8, 31), date(2026, 9, 30), END]
@@ -51,7 +51,19 @@ class SetAPlanner(unittest.TestCase):
         cls.at_end = planner_at(cls.rows, END)
 
     def cut(self, when: date) -> dict:
-        return {name: as_read(tab) for name, tab in planner_at(self.rows, when).items()}
+        return {name: as_read(tab) for name, tab in copy_at(self.rows, when).items()}
+
+    def test_what_she_may_see_holds_no_answers(self):
+        """Where an entry sits names it by its ID in the key, and gaps in the IDs would say how many entries are still
+        to come. `copy_at`, which makes planner.json and the planner in a cut copy, leaves it out."""
+        ids = {
+            r["id"] for r in self.rows if r["kind"] in ("plan", "expense", "trap")
+        }  # such as p20, x0016, t033
+        for when in CUTOFFS:
+            copy = copy_at(self.rows, when)
+            self.assertEqual({k for tab in copy.values() for k in tab}, {"values", "merges", "struck"})
+            words = set(re.findall(r"\w+", json.dumps(copy, ensure_ascii=False)))
+            self.assertEqual(words & ids, set(), when)
 
     def test_the_demo_sheet_is_the_layout_as_the_data_ends(self):
         self.assertEqual(list(SHEET), list(self.at_end))

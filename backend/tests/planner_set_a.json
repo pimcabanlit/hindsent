@@ -313,7 +313,7 @@
     ["Item", "Price", "Priority", "Got it?"],
     ["Air fryer", "[3.5k]", "High", "FALSE"],
     ["Noise-cancelling earbuds", "₱2,990", "Med", "FALSE"],
-    ["Kindle", "around 7-8k", "Low", "FALSE"],
+    ["E-reader", "around 7-8k", "Low", "FALSE"],
     ["Running shoes", "1,299", "Med", "FALSE"],
     ["Laptop bag", "1.5k", "Low", "FALSE"]
    ],

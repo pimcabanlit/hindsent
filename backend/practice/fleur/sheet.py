@@ -5,8 +5,9 @@ The same layout serves twice. Written into the demo account's Sheets, it is the 
 out on a past day, it is the planner in a cut copy: an entry typed later is left out, and so is a cost typed in later.
 
 Each tab comes out as the text typed into its cells (formulas included), the merged ranges in the layout read's form,
-the cells that are crossed out, and where each planner entry sits. `shown()` works out what Sheets would show for the
-formulas used here, so a cut copy reads the same as the real sheet.
+the cells that are crossed out, and where each planner entry sits. Where an entry sits names it by its ID in the key,
+so it is an answer: `copy_at()` leaves it out, and is what goes into `planner.json` and a cut copy. `shown()` works out
+what Sheets would show for the formulas used here, so a cut copy reads the same as the real sheet.
 """
 
 import calendar
@@ -35,8 +36,18 @@ def _day(text: str) -> date:
     return date.fromisoformat(text[:10])
 
 
+def copy_at(rows: list[dict], when: date) -> dict[str, dict]:
+    """The planner as she may see it: every tab as it stood at the end of `when`, with no answers in it. For a cut copy,
+    `when` is the day before the cutoff, because she sees only what existed before it."""
+    return {
+        name: {k: tab[k] for k in ("values", "merges", "struck")}
+        for name, tab in planner_at(rows, when).items()
+    }
+
+
 def planner_at(rows: list[dict], when: date) -> dict[str, dict]:
-    """Every tab of the planner as it stood at the end of `when`."""
+    """Every tab of the planner as it stood at the end of `when`, with where each entry sits (`places`, an answer).
+    Only plain code that scores her reads `places`; anything she sees comes from `copy_at()`."""
     plans = [r for r in rows if r["kind"] == "plan" and _day(r["added"]) <= when]
     tabs: dict[str, dict] = {}
     for tab in sorted({p["tab"] for p in plans}):

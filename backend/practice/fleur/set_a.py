@@ -900,7 +900,7 @@ def planner_tables(b: Book) -> None:
         [
             (d(2025, 12, 1), ["Air fryer", "[3.5k]", "High", "FALSE"]),
             (d(2026, 1, 10), ["Noise-cancelling earbuds", "₱2,990", "Med", "FALSE"]),
-            (d(2026, 2, 3), ["Kindle", "around 7-8k", "Low", "FALSE"]),
+            (d(2026, 2, 3), ["E-reader", "around 7-8k", "Low", "FALSE"]),
             (d(2026, 5, 20), ["Running shoes", "1,299", "Med", "FALSE"], [(3, d(2026, 7, 3), "TRUE"), (3, d(2026, 7, 14), "FALSE")]),
             (d(2026, 6, 15), ["Laptop bag", "1.5k", "Low", "FALSE"]),
         ],

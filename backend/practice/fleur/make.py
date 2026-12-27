@@ -1,7 +1,7 @@
 """Writes a practice set's answer key: `python3 -m practice.fleur.make --out DIR` (run from backend/).
 
 It also writes `planner.json`, the planner as it stands when the data ends, laid out for Sheets: what goes into the
-demo account's planner. It holds no answers: where each entry sits stays in the layout code.
+demo account's planner. It holds no answers: where each entry sits is left out (`sheet.copy_at`).
 
 The key stays out of git, because it is the answers. `practice/fleur/set-a.json` holds its counts and hash, so a change
 to the set always shows in a pull request. It is written by plain code from the seed, and never sent to a rehearsal.
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .engine import END, lines, sha256
 from .set_a import build
-from .sheet import planner_at
+from .sheet import copy_at
 
 RECORD = Path(__file__).with_name("set-a.json")
 
@@ -27,9 +27,7 @@ def make() -> tuple[bytes, dict]:
 
 
 def planner(rows: list[dict]) -> bytes:
-    tabs = planner_at(rows, END)
-    shape = {name: {k: tab[k] for k in ("values", "merges", "struck")} for name, tab in tabs.items()}
-    return (json.dumps(shape, ensure_ascii=False, indent=1) + "\n").encode()
+    return (json.dumps(copy_at(rows, END), ensure_ascii=False, indent=1) + "\n").encode()
 
 
 def main() -> None:

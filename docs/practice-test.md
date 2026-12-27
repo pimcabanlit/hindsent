@@ -188,9 +188,11 @@ follows the shape of a planner kept in Sheets that spike 3 read (build plan, Spi
 | `Goals` | Her two goals, with a target, what is saved (typed in on the 1st of each month) and a progress formula |
 
 Each calendar tab holds every one of its months from the start, even in a cut copy, so an entry sits in the same cell
-in every copy and on the real sheet, and where things sit gives nothing away. A cut copy holds only what was typed by
-the cutoff: an entry added later, a trip row added later and a cost or note typed in later are all left out, and a
-crossing-out shows only once it was made. The cut copy shows what Sheets would show, formulas worked out.
+in every copy and on the real sheet, and where things sit gives nothing away. A cut copy holds only what was typed
+before the cutoff day: an entry added later, a trip row added later and a cost or note typed in later are all left out,
+and a crossing-out shows only once it was made. The cut copy shows what Sheets would show, formulas worked out. Which
+entry sits in which cell is an answer, because it names each entry by its ID in the key: only the code that scores her
+reads it, and `planner.json` and every cut copy leave it out (`sheet.copy_at`).
 
 **Four faults are planted**, the kind people leave in their own sheets. Each is a trap of type `sheet` in the key, with
 its tab and what the planner reader should report:

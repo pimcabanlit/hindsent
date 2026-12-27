@@ -708,8 +708,12 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    **Nothing kept:** every answer of her site says `Cache-Control: no-store` and sets no cookie, the helper has no fetch
    handler and touches no storage, and the page's script uses none; in Chromium, after the page loaded twice under its
    helper, the caches, IndexedDB, both storages and cookies were empty, and no request was answered by the helper.
-   `test_iphone.py` and `tests/iphone.test.mjs` cover both. Still to do: a tap opening the page a note is about, once
-   her website's pages exist (task 1), and the off switch tried on Pim's iPhone.
+   `test_iphone.py` and `tests/iphone.test.mjs` cover both. **Taps:** each note carries the page of her site it is
+   about, chosen by plain code (`brief.tap`): her questions, at the first one the note names (`/checkins#c_ID`), when
+   any wait; the note's own page when costs are coming with no line, since it names them; the diary when something went
+   wrong; her budget when she logged something; otherwise the note. The 8:00 sender sends only a path of her own site,
+   and the helper checks it again on the push and on the tap, opening the note for anything else. Still to do: both
+   tried on Pim's iPhone, and `/coming` in place of the note's page once task 1 adds it.
 4. **Inside the tools you already use.** Her log is a tab in your budget sheet. Done when: it shows on a phone without
    the add-on. Her email is read-only (Pim, Dec 27), so she puts no label on a receipt she logged.
    **Status:** done on Dec 27, 21:05 Manila, on Pim's iPhone in the Google Sheets app, with no add-on: her tab, with four

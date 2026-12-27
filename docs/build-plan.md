@@ -622,7 +622,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    five planted corrections): she dreams after the look-ahead and before the note; the index drops the merged and
    clashing notes in the same run; at most 40 new notes a night, so the next run shows her the rest; a fork that fails
    changes none of her findings, says the run couldn't finish and still sends the note; with the day's spend used, only
-   plain code's merges run. An owner's reason for a correction whose note was merged reaches the kept note.
+   plain code's merges run. An owner's reason for a correction whose note was merged reaches the kept note. **Deployed on Dec 27:** the main Sprite runs `main` at `106ad77` and her forks start from the checkpoint `fleur-106ad77`; from it, with no code laid over, the same 21 invented notes gave the same result (2 exact merges, 3 repeats, 2 clashes, 1 old note, 14 kept, $0.022). The first nightly dream is the 7:00 run on Dec 28.
 4. **The memory page.** Every note, where it came from, and a button to forget it, which removes it from Pinecone too.
    *Learns, Governed.* Done when: a forgotten note no longer comes back in a search.
    **Status:** in code and tests on Dec 27 (`/memory` in `services/owner.py`, with `MemoryPage` and `FormTokens` in

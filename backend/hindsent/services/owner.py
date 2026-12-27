@@ -30,6 +30,7 @@ import binascii
 import html
 import json
 import re
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode
@@ -237,12 +238,16 @@ def _shell(title: str, body: str) -> bytes:
     ).encode()
 
 
-def memory_page(book: MemoryPage, old: set[str], token: str, page: int, said: str | None) -> bytes:
+def memory_page(
+    book: MemoryPage, old: set[str], mint: Callable[[], str], page: int, said: str | None
+) -> bytes:
+    """`mint` makes the page's one-time token, called only when the page holds a form."""
     states = book.states()
     kept_n = states.get("kept", 0)
     shown = book.kept((page - 1) * PER_PAGE, PER_PAGE)
     repeats = book.repeats([n.id for n in shown])
     clashes = book.clashes() if page == 1 else []
+    token = mint() if clashes else ""
     out = []
     if said in fleur.MEMORY_SAID:
         out.append(f'<p class="said" role="status">{html.escape(fleur.MEMORY_SAID[said])}</p>')
@@ -376,6 +381,11 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
             and request.headers.get("sec-fetch-site", "same-origin") == "same-origin"
         )
 
+    def a_page(request: Request) -> bool:
+        """Opened as a page, not loaded by another site as an image, script or frame, which would only make tokens
+        that push the owner's own out (FormTokens.MOST)."""
+        return request.headers.get("sec-fetch-dest", "document") == "document"
+
     async def form(request: Request, names: tuple[str, ...]) -> dict[str, str] | Response:
         """The form's fields once it came from her page with a token good for it, or the answer that refuses it."""
         if not from_her_page(request):
@@ -455,15 +465,19 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         return answer(b"", "text/plain", status=204)
 
     @api.get("/memory")
-    def memory_list(page: str = "1", said: str = "") -> Response:
+    def memory_list(request: Request, page: str = "1", said: str = "") -> Response:
         number = int(page) if page.isdigit() and 0 < len(page) <= 4 else 0
         if number < 1:
             return answer(b"not found", "text/plain", status=404)
-        token = tokens.make("memory", datetime.now(UTC))
-        return memory_answer(memory_page(memory, book.marked_old(), token, number, said or None))
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
+        mint = lambda: tokens.make("memory", datetime.now(UTC))
+        return memory_answer(memory_page(memory, book.marked_old(), mint, number, said or None))
 
     @api.get("/memory/forget")
-    def memory_ask(note: str = "") -> Response:
+    def memory_ask(request: Request, note: str = "") -> Response:
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
         found = book.get([note]).get(note) if NOTE_ID.fullmatch(note) else None
         if found is None or found.state == "forgotten":
             return back("changed")

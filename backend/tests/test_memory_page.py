@@ -256,6 +256,24 @@ class AnotherSite(Site):
 
 
 class Tokens(Site):
+    def test_a_page_with_no_form_makes_no_token_and_another_sites_image_makes_none(self):
+        n = line("Grab", "Transport", "e_1")
+        self.book.add([n])
+        count = lambda: self.engine.connect().execute(select(func.count()).select_from(FormTokenRow)).scalar()
+        self.client.get("/memory")
+        self.assertEqual(count(), 0)  # nothing to settle, so no form
+        for dest in ("image", "script", "iframe", "style"):
+            for path in ("/memory", f"/memory/forget?note={n.id}"):
+                self.assertEqual(self.client.get(path, headers={"Sec-Fetch-Dest": dest}).status_code, 403)
+        self.assertEqual(count(), 0)
+        self.assertEqual(
+            self.client.get(
+                f"/memory/forget?note={n.id}", headers={"Sec-Fetch-Dest": "document"}
+            ).status_code,
+            200,
+        )
+        self.assertEqual(count(), 1)
+
     def test_a_token_is_good_once_for_an_hour_and_only_its_hash_is_kept(self):
         tokens = FormTokens(self.engine)
         token = tokens.make("memory", NOW)

@@ -43,7 +43,7 @@ class ComposioSettings(BaseSettings):
 
     model_config = SettingsConfigDict(extra="ignore", hide_input_in_errors=True)
 
-    connector: str  # custom_api/<id>
+    connector: str = Field(pattern=r"^custom_api/[A-Za-z0-9_-]+$")  # it goes into the gateway's address
     account_id: str  # Composio's connected account: Gmail and Sheets each have their own
     user_id: str
 

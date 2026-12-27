@@ -9,6 +9,7 @@ A line is made by calling DiaryLine(...), whose refusal names only the fields it
 key of `counts`, never an unknown field's name, and with no error chained to it that could.
 """
 
+import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -77,6 +78,7 @@ class Diary:
 # Her log (docs/architecture.md, The daily run, and Approve, apply, undo)
 
 OPEN = ("planned", "sent")  # a write that a crash may have left halfway
+_SOURCE = re.compile(r"[A-Za-z0-9_.:!#-]{1,80}")
 _ORDER = literal_column("log_writes.rowid")  # the order they were planned in, within the same second
 
 
@@ -91,6 +93,7 @@ class LogWrite:
     state: str
     kept: int
     planned_at: datetime
+    sent_at: datetime | None
 
     @property
     def last_row(self) -> int:
@@ -118,6 +121,8 @@ class LogWrites:
         self.engine = engine
 
     def plan(self, first_row: int, hashes: Sequence[str], sources: Sequence[str], now: datetime) -> LogWrite:
+        if not 1 <= len(hashes) == len(sources) or not all(_SOURCE.fullmatch(s) for s in sources):
+            raise ValueError("one receipt ID for each row's hash")
         write_id = f"w_{uuid.uuid4().hex[:20]}"
         place = f"Fleur!A{first_row}:H{first_row + len(hashes) - 1}"
         with self.engine.begin() as db:
@@ -228,5 +233,5 @@ def _hash(text: str) -> str:
 def _write(row) -> LogWrite:
     return LogWrite(
         row["id"], row["place"], row["first_row"], row["rows"], tuple(row["hashes"][i : i + 64] for i in range(0, len(row["hashes"]), 64)), tuple(row["sources"]),
-        row["state"], row["kept"], row["planned_at"],
+        row["state"], row["kept"], row["planned_at"], row["sent_at"],
     )  # fmt: skip

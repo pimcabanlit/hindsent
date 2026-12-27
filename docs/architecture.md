@@ -318,8 +318,9 @@ Once a day, at 7:00 Manila, before the 8 AM note. There is no hourly wake-up (Pi
    already in `expenses`, in a write that may have reached the sheet, or in her tab's From column isn't written again.
    After a crash or any error, every write still at `planned` or `sent` is read from the sheet first, before anything
    else is written: rows that hold what she wrote make it `done`; empty rows, with none of its receipts anywhere in her
-   tab, make it `not_written` and free its receipts; anything else stops the log until the owner looks
-   (`services/logbook.py`).
+   tab, make it `not_written` and free its receipts, but never within 10 minutes of sending, when it may still be on
+   its way; anything else stops the log until the owner looks (`services/logbook.py`). One job at a time holds her
+   log, by a lock beside `owner.db` that goes with the process if it dies.
 5. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count.
 6. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended.
 7. It writes the diary, updates `public_status` and lets the Sprite sleep. A run longer than 30 seconds holds a
@@ -359,7 +360,8 @@ the agreed quiet days with no sheet change and no answer, she adds one nudge. No
    reports. It works after a crash halfway, and running it twice changes nothing more.
 4. Undoing her logging clears only the rows `log_writes` says she wrote, and only if they still hold what she wrote:
    each row is compared with its hash, cleared, and read back empty. A row the owner changed since is left, counted,
-   and its expense stays logged. It works after a crash halfway, and running it twice changes nothing more. An undone
+   and its expense stays logged. A receipt whose row sits elsewhere in her tab, moved or put lower by Sheets, stops the
+   undo for the owner to look. It works after a crash halfway, and running it twice changes nothing more. An undone
    receipt is never logged again.
 
 Each row in `changes` and `log_writes` moves `planned` → `sent` → `done`, or `undone`. A write also ends

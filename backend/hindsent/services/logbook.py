@@ -15,13 +15,19 @@ and Approve, apply, undo). Run on the main Sprite only.
 
 She never moves, deletes or inserts a row, so a row number she saved stays the row she wrote. A row cleared in the
 middle stays empty: the next write goes after the last row that holds anything. What this prints is counts and IDs.
+- **One job at a time.** `held` locks her log for a job, and a write sent less than SETTLE_AFTER ago is never called
+  `not_written`: it may still be on its way. A receipt whose row sits elsewhere in her tab stops an undo too.
+
 """
 
 import argparse
+import fcntl
 import json
-from collections.abc import Sequence
+import os
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from hindsent.core.settings import Settings
@@ -32,9 +38,33 @@ from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Expense, LogWrite, LogWrites
 from hindsent.infrastructure.mail import APPEND_MAX, LogWriter, SheetSettings, TooMuch, sprite_gateway
 
+# A write sent this recently may still be on its way to the sheet, so empty rows don't yet mean it left nothing. Far
+# longer than the mail module's tries and waits for one call (3 tries of 60 seconds at most, and the waits between)
+SETTLE_AFTER = timedelta(minutes=10)
+LOCK = "log.lock"
+
 
 class Stuck(Exception):
     """Her tab doesn't hold what a write says. Nothing more is written until the owner looks. The words are ours."""
+
+
+class Busy(Exception):
+    """Another job holds her log, or a write is too recent to settle. Try again later; nothing was changed."""
+
+
+@contextmanager
+def held(path: Path) -> Iterator[None]:
+    """Her log, for one job at a time: write, finish and undo each run inside it. The lock sits beside owner.db, in
+    the folder only its owner can open, and goes with the process if it dies."""
+    fd = os.open(path.parent / LOCK, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Busy("another job holds her log") from None
+        yield
+    finally:
+        os.close(fd)
 
 
 @dataclass(frozen=True)
@@ -84,7 +114,7 @@ def write(rows: Sequence[LogRow], writer: LogWriter, book: LogWrites, now: datet
             raise Stuck(f"write {planned.id}: the rows read back aren't the rows she wrote")
         book.done(planned.id, [_expense(r) for r in back], now)
         done.append(planned.id)
-        tab = list(tab) + [[] for _ in range(first - 1 - len(tab))] + back
+        tab = list(tab[: first - 1]) + [[] for _ in range(first - 1 - len(tab))] + back
     return Written(tuple(done), len(new), tuple(skipped))
 
 
@@ -98,6 +128,8 @@ def finish(writer: LogWriter, book: LogWrites, now: datetime) -> Finished:
             book.done(w.id, [_expense(r) for r in back], now)
             done.append(w.id)
         elif all(is_empty(r) for r in back) and not set(w.sources) & logbook.sources(tab):
+            if w.state == "sent" and w.sent_at and now - w.sent_at < SETTLE_AFTER:
+                raise Busy(f"write {w.id} was sent moments ago: it may still be on its way")
             book.not_written(w.id, now)
             not_written.append(w.id)
         else:
@@ -109,9 +141,15 @@ def undo(write_id: str, writer: LogWriter, book: LogWrites, now: datetime) -> Un
     w = book.get(write_id)
     if w.state in ("undone", "not_written"):
         return Undone(0, 0, w.kept, again=True)
-    back = _rows(writer.tab(), w)  # still her tab, with her heading
+    tab = writer.tab()  # still her tab, with her heading
+    back = _rows(tab, w)
     mine = [i for i, row in enumerate(back) if fingerprint(row) == w.hashes[i]]
     empty = [i for i, row in enumerate(back) if is_empty(row)]
+    elsewhere = {w.sources[i] for i in empty} & logbook.sources(tab)
+    if elsewhere:  # her row is in her tab, but not where the write says: moved, or put lower by Sheets
+        raise Stuck(
+            f"write {w.id}: {len(elsewhere)} of its rows are elsewhere in her tab, so the owner has to look"
+        )
     for first, last in logbook.runs([w.first_row + i for i in mine]):
         writer.clear(first, last)
     after = writer.rows(w.first_row, w.last_row)
@@ -155,16 +193,17 @@ def main() -> None:
         else SheetSettings()
     )
     writer = LogWriter(settings, sprite_gateway(settings))
-    now = datetime.now(UTC)
-    if args.command == "finish":
-        result = finish(writer, book, now)
-        print(f"{len(result.done)} done, {len(result.not_written)} not written, {writer.calls} calls")
-    else:
-        result = undo(args.write_id, writer, book, now)
-        print(
-            f"{result.cleared} cleared, {result.empty} already empty, {result.kept} kept"
-            f"{', undone before' if result.again else ''}, {writer.calls} calls"
-        )
+    with held(path):
+        now = datetime.now(UTC)
+        if args.command == "finish":
+            result = finish(writer, book, now)
+            print(f"{len(result.done)} done, {len(result.not_written)} not written, {writer.calls} calls")
+        else:
+            result = undo(args.write_id, writer, book, now)
+            print(
+                f"{result.cleared} cleared, {result.empty} already empty, {result.kept} kept"
+                f"{', undone before' if result.again else ''}, {writer.calls} calls"
+            )
 
 
 if __name__ == "__main__":

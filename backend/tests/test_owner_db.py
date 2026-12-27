@@ -173,6 +173,14 @@ class OwnerDb(unittest.TestCase):
         self.refused(LogWriteRow, state="cleared")
         self.refused(LogWriteRow, kept=-1)
         self.refused(LogWriteRow, place="F" * 81)
+        self.refused(LogWriteRow, place="Budget!A2:H3")  # the place is its rows on her tab, nothing else
+        self.refused(LogWriteRow, place="Fleur!A2:H4")
+        self.refused(LogWriteRow, first_row=20_000, place="Fleur!A20000:H20001")
+        self.refused(LogWriteRow, kept=3)
+        self.refused(LogWriteRow, sources=["a,b", "c"])
+        self.refused(LogWriteRow, sources=["a", 1])
+        self.refused(LogWriteRow, sources=["", "a"])
+        self.refused(LogWriteRow, sources=[["a"], "b"])
 
     def test_a_nul_hides_nothing(self):
         """SQLite's length() and GLOB stop at the first NUL, so each rule on text refuses one."""

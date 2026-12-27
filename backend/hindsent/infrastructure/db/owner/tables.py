@@ -293,14 +293,22 @@ class LogWriteRow(Base):
             " AND instr(hashes, char(0)) = 0",
             name="hashes_are_hashes",
         ),
+        # a list of the rows' receipt IDs: each one quoted, none empty, no comma or bracket inside one
         CheckConstraint(
             "json_valid(sources) AND json_type(sources) = 'array' AND json_array_length(sources) = rows"
             " AND length(sources) <= 17000 AND sources NOT GLOB '*[^]A-Za-z0-9_.:!#\",[-]*'"
+            " AND length(sources) - length(replace(sources, '\"', '')) = 2 * rows"
+            " AND length(sources) - length(replace(sources, ',', '')) = rows - 1"
+            " AND length(sources) - length(replace(sources, '[', '')) = 1 AND instr(sources, '\"\"') = 0"
             " AND instr(sources, char(0)) = 0",
             name="sources_are_ids",
         ),
+        CheckConstraint(
+            "place = 'Fleur!A' || first_row || '\\:H' || (first_row + rows - 1) AND first_row + rows - 1 <= 20000",
+            name="place_is_its_rows",
+        ),
         one_of("state", "planned", "sent", "done", "undone", "not_written"),
-        count("kept"),
+        CheckConstraint("typeof(kept) = 'integer' AND kept BETWEEN 0 AND rows", name="kept_a_count"),
         a_time("planned_at"), a_time("sent_at"), a_time("done_at"), a_time("undone_at"),
         Index("log_writes_open", "state", "planned_at"),
     )  # fmt: skip

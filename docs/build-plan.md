@@ -80,6 +80,7 @@ How the article's parts map onto ours (read Dec 26):
 | Partner (Dec 26) | **Pinecone**, as her long-term memory (Pim). Box is dropped |
 | Data sources (Dec 26) | Gmail for receipts, Google Sheets for the planner and the budget, both through Composio on a Fly Custom API connector |
 | Demo data (Dec 26) | The demo Google account with an invented person, planner, budget and receipts. Pim's real Gmail, planner and budget stay out unless Pim decides otherwise (open decision 3) |
+| Any tracker's layout (Dec 27) | **Fleur maps the owner's own sheet, and the owner confirms it** (Pim). She reads the layout once, and again when it changes, and names the cells that hold the pay and each line; plain code checks that each cell she names is there and holds what she says, the owner says yes, and from then on plain code reads by that map. Her own log tab keeps its fixed columns, as the one place she writes. Phase 4, task 7 |
 | No planner or sheet (Dec 26) | Fleur keeps her own budget and plans on her Sprite, entered on her website. The planner and the sheets are optional extras |
 | Two Sprites (Dec 26) | The main Sprite holds the Gmail, Sheets and Pinecone connectors and applies changes with plain code. The rehearsal Sprite runs the AI and can reach only Claude |
 | Stack (Dec 26) | FastAPI and Pydantic, SQLite on the Sprite, a Next.js static export with Tailwind and shadcn/ui, Claude through Fly's connector, a Fly automation for the wake-ups, Pinecone through Fly's connector. Pinecone is off Pim's `my-stack` default (pgvector), and is the contest's partner |
@@ -427,6 +428,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 6. **Picks up where she left off.** Waiting approvals, check-ins and follow-ups are saved in SQLite, so a crash or a
    restart loses nothing. A lock stops two runs at once. *Designed.*
    Done when: a run stopped halfway finishes on the next run without logging anything twice.
+7. **Her map of the owner's sheet** (Pim, Dec 27). Any tracker's layout, not only the one `budget.py` reads now: she
+   reads the sheet's tabs on the rehearsal Sprite and hands in a map in fixed fields (which tab and cells hold the
+   pay, each line's name, its monthly amount and its tag); plain code checks every cell named against the sheet; the
+   owner confirms the map on her website; `budget.py` and `standing.py` read by it. A changed layout makes the map
+   unsure until she maps it again and the owner confirms. *Designed.*
+   Done when: Andi's sheet and two other invented layouts, one of them messy, are each mapped and read with the same
+   lines and amounts as their answer keys, and a map that names a wrong cell is refused.
 
 ### Phase 5: Gets better over time (Learns, Observed)
 

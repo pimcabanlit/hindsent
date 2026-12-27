@@ -6,7 +6,7 @@ import re
 import shutil
 import tempfile
 import unittest
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -30,7 +30,7 @@ from hindsent.infrastructure.mail import (
     WrongSheet,
 )
 from hindsent.services import logbook as book_service
-from hindsent.services.logbook import Stuck
+from hindsent.services.logbook import Busy, Stuck
 
 from .fake_gmail import FLY_REFUSES, TOO_FAST, failed, ok
 from .fake_sheets import BUDGET, FLY_ALLOWS, HEADING, FakeSheets
@@ -166,6 +166,8 @@ class SheetPowers(Case):
             )
         with self.assertRaises(ValueError):
             SheetSettings(_env_file=None, connector="c", account_id="a", user_id="u", budget_id="../../x")
+        with self.assertRaises(ValueError):  # it goes into the gateway's address
+            self.settings(connector="custom_api/../../v1/other")
 
     def test_a_range_comes_back_whole_or_not_at_all(self):
         reader = self.writer(SheetReader)
@@ -359,7 +361,9 @@ class Crashes(Case):
         with self.assertRaises(Unavailable):
             self.write([row(1)])
         self.assertEqual(len(self.tab()), 1)
-        finished = book_service.finish(self.writer(), self.book, NOW)
+        with self.assertRaises(Busy):  # it may still be on its way
+            book_service.finish(self.writer(), self.book, NOW + timedelta(minutes=9))
+        finished = book_service.finish(self.writer(), self.book, NOW + timedelta(minutes=11))
         self.assertEqual((len(finished.done), len(finished.not_written)), (0, 1))
         got = self.write([row(1)])  # a write that left nothing frees its receipts
         self.assertEqual(got.rows, 1)
@@ -453,6 +457,39 @@ class Undoing(Case):
         self.assertEqual(
             self.tab()[2][7], row(4).source
         )  # a later undo of the old write can't touch the new row
+
+    def test_rows_found_elsewhere_stop_an_undo(self):
+        """Sheets put them lower than planned, or the owner moved them: the undo must not call them gone."""
+        self.sheets.append_lands = 2
+        with self.assertRaises(WrongSheet):
+            self.write([row(1), row(2)])
+        self.sheets.append_lands = 0
+        (w,) = self.book.recent(1)
+        with self.assertRaises(Stuck):
+            book_service.undo(w.id, self.writer(), self.book, NOW)
+        self.assertEqual(self.book.get(w.id).state, "sent")
+        del self.tab()[3:]  # the owner deletes them by hand
+        self.assertEqual(book_service.undo(w.id, self.writer(), self.book, NOW).empty, 2)
+        self.assertEqual(self.book.get(w.id).state, "undone")
+
+    def test_one_job_at_a_time(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        with (
+            book_service.held(folder / "owner.db"),
+            self.assertRaises(Busy),
+            book_service.held(folder / "owner.db"),
+        ):
+            pass
+        with book_service.held(folder / "owner.db"):  # and free again once the job ends
+            pass
+
+    def test_a_write_record_takes_ids_only(self):
+        for sources in (["ana@example.com"], ["a,b"], [""], ["two words"]):
+            with self.assertRaises(ValueError):
+                self.book.plan(2, ["0" * 64], sources, NOW)
+        with self.assertRaises(ValueError):
+            self.book.plan(2, ["0" * 64, "1" * 64], ["a"], NOW)
 
     def test_an_unknown_write(self):
         with self.assertRaises(KeyError):

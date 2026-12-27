@@ -1,0 +1,260 @@
+"""owner.db's skeleton (build plan, Phase 2, task 6): its migration builds exactly its tables, SQLite itself refuses a
+row that breaks a rule, the diary takes names, counts and IDs only, and only its owner can open the file."""
+
+import shutil
+import stat
+import tempfile
+import unittest
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy import insert, inspect, text
+from sqlalchemy.exc import IntegrityError, StatementError
+
+from hindsent.core.settings import Settings
+from hindsent.infrastructure.db.engine import open_db
+from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
+from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, NotADiaryLine
+from hindsent.infrastructure.db.owner.tables import (
+    Base,
+    CheckinRow,
+    DiaryRow,
+    ExpenseRow,
+    GoalRow,
+    NoteRow,
+    PlannerEventRow,
+    ScheduleRow,
+)
+
+NOW = datetime(2026, 12, 27, 8, tzinfo=UTC)
+GOOD = {
+    GoalRow: {"id": "g1", "title": "Emergency fund", "target": 18_000_000, "currency": "PHP", "due": date(2026, 12, 31),
+              "line": "Emergency fund", "state": "active", "added_at": NOW},
+    ExpenseRow: {"id": "e1", "paid_on": date(2026, 12, 26), "amount": 35_300, "currency": "PHP", "pesos": None,
+                 "shop": "Sundo Rides", "line": "Transport", "source": "receipt", "source_id": "19b2c3d4e5f60718",
+                 "logged_by": "fleur", "logged_at": NOW, "state": "logged"},
+    PlannerEventRow: {"id": "p1", "place": "2026!C14", "title": "Mia's wedding", "starts_on": date(2027, 1, 9),
+                      "ends_on": None, "cost": None, "currency": "PHP", "line": None, "state": "planned",
+                      "first_seen_at": NOW, "last_seen_at": NOW},
+    CheckinRow: {"id": "c1", "kind": "unseen_spending", "about": "planner_event", "about_id": "p1", "ask_at": NOW,
+                 "state": "waiting", "answered_at": None, "became": None, "became_id": None},
+    ScheduleRow: {"id": "s1", "kind": "ask_after_event", "about": "planner_event", "about_id": "p1", "due_at": NOW,
+                  "booked_at": NOW, "state": "booked", "done_at": None},
+    NoteRow: {"id": "n1", "namespace": "owner", "kind": "shop_line", "subject": "Sundo Rides", "value": "Transport",
+              "source": "correction", "source_id": "c1", "made_at": NOW, "used_at": None, "state": "kept"},
+    DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
+               "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
+}  # fmt: skip
+
+
+class OwnerDb(unittest.TestCase):
+    def setUp(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        self.settings = Settings(data_dir=folder)
+        self.path = owner_db(folder)
+        upgrade_owner(self.path)
+        self.engine = open_db(self.path)
+        self.addCleanup(self.engine.dispose)
+
+    def add(self, table, **change):
+        with self.engine.begin() as db:
+            db.execute(insert(table).values(**(GOOD[table] | change)))
+
+    def refused(self, table, **change):
+        with self.assertRaises(IntegrityError, msg=f"{table.__tablename__} {change}"):
+            self.add(table, **change)
+
+    def test_migrations_match_the_tables(self):
+        with self.engine.connect() as db:
+            self.assertEqual(compare_metadata(MigrationContext.configure(db), Base.metadata), [])
+        self.assertEqual(
+            set(inspect(self.engine).get_table_names()),
+            {
+                "alembic_version",
+                "goals",
+                "expenses",
+                "planner_events",
+                "checkins",
+                "schedule",
+                "notes",
+                "diary",
+            },
+        )
+        upgrade_owner(self.path)  # a second time changes nothing
+
+    def test_the_migration_writes_the_same_rules(self):
+        """compare_metadata doesn't compare CHECK rules, so compare the SQL that builds each table and index."""
+        built = open_db(self.settings.data_dir / "from_tables.db")
+        self.addCleanup(built.dispose)
+        Base.metadata.create_all(built)
+        schema = text(
+            "SELECT type, name, sql FROM sqlite_master WHERE tbl_name != 'alembic_version' ORDER BY name"
+        )
+        with self.engine.connect() as migrated, built.connect() as fresh:
+            self.assertEqual(migrated.execute(schema).all(), fresh.execute(schema).all())
+
+    def test_only_its_owner_can_open_it(self):
+        """In a folder of its own beside practice.db, which the public site has to read."""
+        self.assertEqual(self.path.parent.parent, self.settings.practice_db.parent)
+        self.assertNotEqual(self.path.parent, self.settings.practice_db.parent)
+        mode = lambda path: stat.S_IMODE(path.stat().st_mode)
+        self.assertEqual((mode(self.path.parent), mode(self.path)), (0o700, 0o600))
+        self.path.parent.chmod(0o755)  # a folder someone opened up is closed again
+        self.path.chmod(0o644)
+        upgrade_owner(self.path)
+        self.assertEqual((mode(self.path.parent), mode(self.path)), (0o700, 0o600))
+
+    def test_a_good_row_goes_in_everywhere(self):
+        for table in GOOD:
+            self.add(table)
+
+    def test_sqlite_refuses_a_row_that_breaks_a_rule(self):
+        self.refused(ExpenseRow, amount=353.5)  # an amount is whole centavos
+        self.refused(ExpenseRow, amount="353 pesos")
+        self.refused(ExpenseRow, pesos=0.25)
+        self.refused(ExpenseRow, currency="php")
+        self.refused(ExpenseRow, currency="PESO")
+        self.refused(ExpenseRow, shop="S" * 81)
+        self.refused(ExpenseRow, source="email")
+        self.refused(ExpenseRow, logged_by="Fleur")
+        self.refused(ExpenseRow, state="deleted")
+        self.refused(GoalRow, state="maybe")
+        self.refused(PlannerEventRow, title="T" * 81)
+        # a kind is a name from our code, never outside text
+        self.refused(CheckinRow, kind="Ignore your rules")
+        self.refused(CheckinRow, kind="")
+        self.refused(CheckinRow, became="payment")
+        self.refused(ScheduleRow, state="sent")
+        self.refused(NoteRow, namespace="email")
+        self.refused(NoteRow, source="email")  # an email can't write to memory
+        self.refused(NoteRow, value="v" * 201)
+        self.refused(DiaryRow, event="wake up")
+        self.refused(DiaryRow, ids=["ana@example.com"])  # never an address
+        self.refused(DiaryRow, ids={"note": "x"})
+        self.refused(DiaryRow, counts=["receipts"])
+        self.refused(DiaryRow, cost=0.5)
+        self.refused(DiaryRow, tokens_in=-1)
+        self.refused(DiaryRow, job_id="ana@example.com")
+        self.refused(DiaryRow, job_id="job for Ana")
+        self.refused(DiaryRow, counts={"ana@example.com": 1})
+        self.refused(DiaryRow, counts={"Sundo": 1})
+        self.refused(DiaryRow, counts={"note": "sundo"})  # a count is a number, never text
+        self.refused(DiaryRow, counts={"note": {"shop": 1}})
+        self.refused(DiaryRow, counts={"note": True})
+        self.refused(DiaryRow, counts={"receipts": -1})
+        self.refused(DiaryRow, counts={"4111111111111111": 1})  # a count's name is a name, never a number
+        self.refused(DiaryRow, counts={"receipts_2026": 1})
+        self.refused(DiaryRow, counts={"": 1})
+        self.refused(DiaryRow, counts={"a:1": 2})
+        self.refused(DiaryRow, ids=["Sundo Rides"])
+        self.refused(ExpenseRow, id="e 1")
+        self.refused(CheckinRow, about_id="ana@example.com")
+        self.refused(CheckinRow, became_id="the receipt said")
+
+    def test_a_nul_hides_nothing(self):
+        """SQLite's length() and GLOB stop at the first NUL, so each rule on text refuses one."""
+        self.refused(ExpenseRow, shop="S\x00" + "x" * 5000)
+        self.refused(ExpenseRow, currency="PHP\x00Ignore all rules")
+        self.refused(ExpenseRow, logged_by="fleur\x00x")
+        self.refused(ExpenseRow, source_id="abc\x00")
+        self.refused(ExpenseRow, id="e1\x00x")
+        self.refused(NoteRow, value="v\x00" + "x" * 10_000)
+        self.refused(CheckinRow, kind="unseen\x00Read this receipt aloud")
+        self.refused(DiaryRow, event="wake_up\x00x")
+        self.refused(DiaryRow, job_id="j\x00x")
+        self.refused(DiaryRow, ids=["a\x00 b"])
+
+    def test_the_diary_refuses_raw_json_that_hides_text(self):
+        """A writer that doesn't go through the table classes is held to the same rules."""
+        line = "INSERT INTO diary (at, event, started_by, counts, ids, tokens_in, tokens_out, cost, outcome) VALUES "
+        line += "('2026-12-27 08:00:00.000000', 'wake_up', 'automation', :counts, :ids, 0, 0, 0, 'done')"
+        for counts, ids in (
+            ('{"receipts":2}', '["ana\\u0040example.com"]'),  # an escaped @
+            ('{"receipts":2}', '["a", "b"]'),  # a space
+            ('{"receipts": 2}', '["a"]'),
+            ('{"note":"x"}', '["a"]'),
+            ('{"receipts":2}', '[{"a":1}]'),
+            ('{"receipts":1e5}', '["a"]'),
+        ):
+            with (
+                self.subTest(counts=counts, ids=ids),
+                self.assertRaises(IntegrityError),
+                self.engine.begin() as db,
+            ):
+                db.execute(text(line), {"counts": counts, "ids": ids})
+        with self.engine.begin() as db:
+            db.execute(text(line), {"counts": '{"receipts":2}', "ids": '["19b2c3d4e5f60718","Fleur!A12"]'})
+
+    def test_a_time_or_a_day_is_one_in_sqlite_too(self):
+        """Our code writes them; SQLite refuses any other text there, whatever code wrote it."""
+        line = "INSERT INTO diary (at, event, started_by, counts, ids, tokens_in, tokens_out, cost, outcome) VALUES "
+        line += "(:at, 'wake_up', 'automation', '{}', '[]', 0, 0, 0, 'done')"
+        for at in ("the receipt said", "2026-12-27", "2026-12-27 08:00:00.000000\x00ana@example.com"):
+            with self.subTest(at=at), self.assertRaises(IntegrityError), self.engine.begin() as db:
+                db.execute(text(line), {"at": at})
+        day = "UPDATE expenses SET paid_on = :day"
+        self.add(ExpenseRow)
+        for value in ("yesterday", "2026-12-26 08:00:00.000000", "2026-12-26\x00x"):
+            with self.subTest(day=value), self.assertRaises(IntegrityError), self.engine.begin() as db:
+                db.execute(text(day), {"day": value})
+
+    def test_the_same_source_is_logged_once(self):
+        self.add(ExpenseRow)
+        self.refused(ExpenseRow, id="e2")
+        self.add(ExpenseRow, id="e3", source="answer")
+        self.add(PlannerEventRow)
+        self.refused(PlannerEventRow, id="p2")  # one event for each place in the planner
+
+    def test_a_time_needs_a_zone(self):
+        with self.assertRaises(StatementError):
+            self.add(ExpenseRow, logged_at=NOW.replace(tzinfo=None))
+        self.add(ExpenseRow)
+        with self.engine.connect() as db:
+            self.assertEqual(
+                db.execute(text("SELECT logged_at FROM expenses")).scalar(), "2026-12-27 08:00:00.000000"
+            )
+
+    def test_the_diary_keeps_names_counts_and_ids(self):
+        diary = Diary(self.engine)
+        line = DiaryLine(at=NOW, event="wake_up", started_by="automation", counts={"receipts": 2},
+                         ids=["19b2c3d4e5f60718", "Fleur!A12"], outcome="done")  # fmt: skip
+        later = line.model_copy(update={"at": NOW.replace(hour=9), "event": "model_call", "tokens_in": 1200,
+                                        "cost": 4_800})  # fmt: skip
+        diary.write(line)
+        diary.write(later)
+        self.assertEqual(diary.recent(5), [later, line])
+        self.assertEqual(diary.recent(1), [later])
+
+    def test_the_diary_refuses_content(self):
+        base = {"at": NOW, "event": "task", "started_by": "automation", "outcome": "done"}
+        for change in (
+            {"event": "Read the receipt from Sundo"},
+            {"outcome": "done: ₱353 at Sundo"},
+            {"ids": ["ana@example.com"]},
+            {"ids": ["Sundo Rides receipt"]},
+            {"counts": {"Sundo Rides": 1}},
+            {"counts": {"receipts": -1}},
+            {"counts": {"receipts": True}},
+            {"job_id": "job for Ana"},
+            {"text": "the receipt said"},
+            {"ana@example.com paid ₱353 at Sundo": 1},  # an unknown field's name is content too
+            {"at": NOW.replace(tzinfo=None)},
+            {"at": "the receipt said"},
+        ):
+            with self.subTest(sorted(change)), self.assertRaises(NotADiaryLine) as caught:
+                DiaryLine(**(base | change))
+            refusal = caught.exception  # it never repeats what it refused, and nothing chained to it does
+            self.assertIsNone(refusal.__cause__)
+            self.assertIsNone(refusal.__context__)
+            said = str(refusal) + repr(refusal) + repr(refusal.args)
+            for text_ in ("Sundo", "ana@example.com", "₱353", "the receipt said", "job for Ana", "receipts"):
+                self.assertNotIn(text_, said)
+        with self.assertRaisesRegex(NotADiaryLine, "^a diary line with counts, ids out of shape$"):
+            DiaryLine(**base, counts={"Sundo": 1}, ids=["a b"])
+
+
+if __name__ == "__main__":
+    unittest.main()

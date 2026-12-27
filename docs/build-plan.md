@@ -285,6 +285,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    repo with its date.
 6. **Skeleton.** The tables for goals, expenses, plans, check-ins, schedule, notes and the diary. Done when: one command
    runs every check.
+   **Status:** done on Dec 27: `owner.db` with those seven tables, built by its own migration (`architecture.md`, Data).
+   SQLite itself refuses a row that breaks a rule: whole centavos, a three-letter currency, capped text, kinds and states
+   from our code, IDs that can't hold a sentence or an address, each receipt logged once, times and days in one shape, and
+   a diary of names, whole numbers, IDs and times only. Each rule on text also refuses a hidden NUL character. A test
+   tries each rule and checks that the migration writes the same rules as the tables. The file sits in a folder only its
+   owner can open, and a check of the code finds no import of these tables or the file's name in what the public site
+   and the rehearsal load. `node check.mjs` runs all 12 checks, 250 backend tests among them.
 
 ### Phase 3: Working toward a goal (Goal, Designed)
 

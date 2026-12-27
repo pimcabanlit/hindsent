@@ -113,7 +113,7 @@ backend/
       memory.py     the only code that calls Pinecone
       model.py      the only code that calls Claude
       sprites.py    the only code that creates, forks, restores or deletes a Sprite
-      db/           one folder for each database: its tables, migrations and repository classes
+      db/           one folder for each database, `owner/` and `practice/`: its tables, migrations and repository classes
     services/
       public.py  owner.py  worker.py  rehearsal.py
       pages.py   hands out the built pages, with the browser rules below
@@ -132,8 +132,12 @@ extension/        the Chrome add-on: a settings file, the side panel page, the 8
 - **The inbox cleaner's code stays until it is replaced:** `domain/` `mailbox.py`, `threads.py`, `numbers.py`,
   `rules.py`, `periods.py`, `regrets.py` and `baselines.py`, the files directly in `practice/` for mailbox A, and `services/load_practice.py`.
   `codes.py`, `cutcopy.py` and `mail.py` carry over and grow.
-- Inner folders never import outer ones, and a test checks it. The same test proves that `public.py` and `rehearsal.py`
-  can't reach `mail.py`, `memory.py` or `sprites.py`, even indirectly.
+- Inner folders never import outer ones, and a test checks it. The same test checks that `public.py` and `rehearsal.py`
+  don't reach `mail.py`, `memory.py`, `sprites.py`, the owner's tables in `db/owner/` or the migration code in
+  `db/migrate.py`, even indirectly, and that nothing they load names `owner.db`, uses `owner_db` or calls `importlib`
+  or `__import__`. It reads the code, so it can't see every way in: a file name put together from pieces, a search of
+  the data folder, or another module that imports by name would pass it. That is why `owner.db` also sits in a folder
+  only its owner can open (Data, below).
 - `mail.py`, `memory.py`, `model.py` and `sprites.py` each have a recorded version for tests. **The whole app runs
   without any account.**
 - **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
@@ -153,8 +157,31 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 | **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
-- A table is added by the task that first uses it. `public` opens `practice.db` read-only, and SQLite itself refuses a
-  change.
+- A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
+  `goals`, `expenses`, `planner_events`, `checkins`, `schedule`, `notes` and `diary`. `public` opens `practice.db`
+  read-only, and SQLite itself refuses a change.
+- **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
+  - an amount is a whole number of centavos, and a currency three capital letters;
+  - text is capped: 80 characters for a shop, a title, a subject or a place in a sheet, 200 for a note's value;
+  - a kind is a word from our code (small letters and `_`), and a state, a source or a namespace one of a fixed list;
+  - each table's own ID, and what a check-in or a follow-up is about or became, is letters, digits and `_.:!#-` only,
+    so never a sentence or an address. Where a receipt or a note came from (`source_id`) is capped text, as it can be
+    a place in a sheet;
+  - the same receipt is logged once, and each place in the planner holds one entry;
+  - the diary's counts are names of small letters and `_` with whole numbers of 0 or more, its IDs a list of IDs and
+    its job an ID, so no space, @ or escape such as `\u0040`. Counts and IDs are written as JSON with no spaces, so
+    these rules can say which characters they may hold;
+  - a time or a day is in the shape SQLAlchemy writes it, the time in UTC, and nothing else.
+
+  SQLite's `length()` and `GLOB` stop at a NUL character, so each rule on text also refuses one. A time without its zone
+  is refused by our code before it is written. A pattern can't tell an ID from a number shaped like one, so callers pass
+  only IDs from our own records and Gmail's. `tests/test_owner_db.py` tries each rule, and checks that the migration
+  writes the same rules as the tables.
+- **`owner.db` sits in a folder of its own,** `data/owner/`, beside `practice.db`, which `public` has to read.
+  `upgrade_owner` leaves that folder open to its owner only (`0700`, SQLite's own `-wal` and `-journal` files included)
+  and the file `0600`, so once `public` runs as its own user (above), it can't open the owner's data, whatever its code
+  does. Its place and its upgrade are in `db/owner/migrate.py`, which the layers test keeps `public` and `rehearsal`
+  from loading. A live test as `public`'s user comes with the main Sprite's services.
 - **Fixed fields, not free text.** An expense is a date, an amount in centavos, a currency, a shop name (capped), a line,
   where it came from (a receipt's ID, an owner's answer, a sheet row) and who logged it. A note is a kind, a subject, a
   value, its source, when it was made and last used, and its state. Text from an email is never a field that is read

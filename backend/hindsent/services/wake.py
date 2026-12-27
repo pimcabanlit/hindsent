@@ -51,8 +51,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
 from hindsent.core.settings import Settings
-from hindsent.domain import lookahead, receipts
-from hindsent.domain.budget import MAX_ROWS, PLAN_TAB, read_plan
+from hindsent.domain import lookahead, receipts, sheetmap
 from hindsent.domain.logbook import LogRow, NotARow, from_outcome
 from hindsent.domain.planner import Planner
 from hindsent.domain.receipts import MANILA, Readings, Receipt
@@ -68,7 +67,7 @@ from hindsent.infrastructure.mail import (
     sprite_gateway,
 )
 from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
-from hindsent.services import followups, logbook, overnight, reach_out
+from hindsent.services import followups, logbook, overnight, reach_out, sheet_map
 from hindsent.services.logbook import Busy, Stuck
 
 OVERLAP = timedelta(hours=1)  # mail is read from an hour before the last message handled
@@ -184,6 +183,30 @@ def fork_looker(rehearsals: Rehearsals, task_dollars: float) -> Looker:
     return look
 
 
+def fork_mapper(rehearsals: Rehearsals, task_dollars: float) -> sheet_map.Mapper:
+    """Her map of the budget sheet, on a fresh fork, which may spend at most `task_dollars` on Claude. What the fork
+    printed is checked for its shape only: the map is checked against the sheet by the caller (`sheet_map.step`)."""
+
+    def map_it(tabs: Sequence[sheetmap.SeenTab]) -> sheet_map.MapReading:
+        code, printed = rehearsals.task("map", sheetmap.to_json(tabs), task_dollars)
+        try:
+            answer = json.loads(printed)
+        except ValueError:
+            answer = None
+        if not isinstance(answer, dict):
+            raise sheet_map.MapFault("no_answer")
+        used, known = _used(answer.get("used")), isinstance(answer.get("used"), dict)
+        if code != 0 or "answer" not in answer:
+            fault = answer.get("fault")
+            raise sheet_map.MapFault(fault if fault in FAULTS else "no_answer", *used, known=known)
+        try:
+            return sheet_map.MapReading(sheetmap.Given.model_validate(answer["answer"]), *used)
+        except ValidationError:
+            raise sheet_map.MapFault("rejected", *used, known=known) from None
+
+    return map_it
+
+
 def _used(used: object) -> tuple[int, int, int]:
     """Tokens in, tokens out and cost in millionths of a dollar, from the model module's `Used`."""
     if not isinstance(used, dict):
@@ -230,6 +253,7 @@ def wake(
     settings: WakeSettings,
     lease: Rehearsals | None = None,
     looker: Looker | None = None,
+    mapper: sheet_map.Mapper | None = None,
 ) -> Ran:
     """One daily run, holding her log. Whatever happens, it ends with one diary line, and, unless another job held the
     log, with the morning's note (`overnight.write_note`)."""
@@ -240,7 +264,7 @@ def wake(
             if lease is not None:
                 ran.counts["lease"] = int(lease.keep_awake(settings.lease_minutes))
             try:
-                _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker)
+                _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper)
             except (MailError, Stuck, SpriteError, NotARow, ReadFault) as fault:
                 ran.outcome = "couldnt_finish"
                 ran.counts[_name(fault)] = 1
@@ -268,7 +292,7 @@ def wake(
 
 # The step a run had reached, to the word the note says it by
 STEPS = {
-    "step_settle": "log", "step_plan": "sheets", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
+    "step_settle": "log", "step_plan": "sheets", "step_map": "thinking", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
     "step_record": "other", "step_planner": "planner", "step_followups": "other", "step_reach_out": "sheets",
     "step_look_ahead": "thinking",
 }  # fmt: skip
@@ -291,7 +315,7 @@ def _note(ran: Ran, engine: Engine, clock: Clock) -> None:
         ran.counts["note_unwritten"] = 1
 
 
-def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker) -> None:
+def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper) -> None:
     seen, book, diary, counts = MailSeen(engine), LogWrites(engine), Diary(engine), ran.counts
     cursor = seen.cursor()
     if cursor is None:  # the owner hasn't said where her reading starts
@@ -316,11 +340,26 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, 
             _task(diary, ran, clock(), started_by, 0, 0, 0, swept * round(settings.task_dollars * MILLION),
                   "couldnt_finish", "killed", True, kind="forks", size=swept)  # fmt: skip
 
-    # 2. Her line names, and the mail since the cursor
+    # 2. Her line names, by the owner's confirmed map of their sheet, and her map when it needs one
+    # (services/sheet_map.py). Then the mail since the cursor
     counts["step_plan"] = 1
-    (values,) = writer.values("budget", [f"'{PLAN_TAB}'!A1:Z{MAX_ROWS + 1}"])
-    plan = read_plan(values)
+    for_run = sheet_map.plan(engine, writer)
+    plan = for_run.plan
     counts["plan_lines"], counts["plan_problems"] = len(plan.lines), len(plan.problems)
+    counts[f"plan_by_{for_run.by}"] = 1
+    if mapper is not None and not sheet_map.sure(for_run):
+        counts["step_map"] = 1
+        day_start = datetime.combine(clock().astimezone(MANILA).date(), time(0), MANILA)
+        room = (
+            diary.cost_since("task", day_start) + settings.task_dollars * MILLION
+            <= settings.dollars_a_day * MILLION
+        )
+        mapped = sheet_map.step(engine, writer, mapper, for_run, clock(), ran.job_id, started_by, room,
+                                settings.task_dollars)  # fmt: skip
+        counts.update(mapped.counts)
+        ran.ids += mapped.ids
+        if mapped.outcome != "done":
+            ran.outcome = "couldnt_finish"
     if not plan.lines:  # with no lines she would put every expense on none: wait until the plan can be read
         ran.outcome = "couldnt_finish"
         return
@@ -615,6 +654,7 @@ def main(argv: list[str] | None = None) -> int:
         LogWriter(sheet_settings, sprite_gateway(sheet_settings)),
         fork_reader(rehearsals, wake_settings.task_dollars), lambda: datetime.now(UTC), args.by, wake_settings,
         rehearsals, fork_looker(rehearsals, wake_settings.task_dollars),
+        fork_mapper(rehearsals, wake_settings.task_dollars),
     )  # fmt: skip
     print(ran.job_id, ran.outcome, json.dumps(dict(ran.counts), sort_keys=True))
     return 0 if ran.outcome in ("done", "nothing_to_do") else 1

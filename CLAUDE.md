@@ -35,8 +35,10 @@ reader (`budget.py`), the goal reader (`goals.py`), the look-ahead (`lookahead.p
 proposal (`proposal.py`), whether a month is in budget (`standing.py`), her reading of
 receipts, with plain code's checks (`receipts.py`), and her log on the budget sheet, with its undo (`logbook.py`, with
 the writing in `services/logbook.py`), the quiet-days count with her one nudge (`checkins.py`, with its step in
-`services/reach_out.py`), and her daily run (`services/wake.py`, which reads in forks of the rehearsal Sprite through
-`infrastructure/sprites.py`, set as the 7:00 Manila automation `fleur-daily`), are new, written for Fleur.
+`services/reach_out.py`), her map of the owner's own sheet layout, which the owner confirms (`sheetmap.py`, with the
+run's plan and the owner's yes in `services/sheet_map.py`), and her daily run (`services/wake.py`, which reads in forks
+of the rehearsal Sprite through `infrastructure/sprites.py`, set as the 7:00 Manila automation `fleur-daily`), are new,
+written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -250,6 +252,10 @@ python -m hindsent.services.rehearsal afford F      # on the rehearsal Sprite on
 python -m hindsent.services.rehearsal ask F         # on the rehearsal Sprite only: her reply to an open question, from a desk file
 python -m hindsent.services.rehearsal keep F        # on the rehearsal Sprite only: the changes she suggests to keep a month in budget
 python -m hindsent.services.rehearsal read F        # on the rehearsal Sprite only: her reading of up to 20 receipts, from a task file
+python -m hindsent.services.rehearsal map F         # on the rehearsal Sprite only: her map of a budget sheet, from the tabs she is shown
+python -m hindsent.services.sheet_map show          # on the main Sprite only: the map waiting for the owner's yes and the plan read by it
+                                                   # (--confirmed for the one in use); map maps the sheet now in a fork;
+                                                   # confirm MAP_ID FINGERPRINT is the owner's yes, decline MAP_ID their no
 ```
 
 From `frontend/`, after `npm ci`:

@@ -2,14 +2,13 @@
 `push_subscriptions`, the phones signed up for it. The rules are copied here as they were on Dec 27, so a later change
 to tables.py can't change this step.
 
-The sheet map (Phase 4, task 7) is written at the same time as 0006; whichever merges second points its
-`down_revision` at the other."""
+Written beside the sheet map's 0006 (Phase 4, task 7), which merged first, so this step follows it."""
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0005"
-down_revision = "0004"
+revision = "0007"
+down_revision = "0006"
 
 SHORT = 80
 NAME = 40

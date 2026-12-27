@@ -1,0 +1,1756 @@
+{
+ "about": "Her maps from the live run on Dec 27, 2026: each task on a fork of the locked rehearsal Sprite, from the task files sheetmap.to_json wrote for the three invented sheets (practice/fleur/layouts.py), then the fork was deleted.",
+ "runs": [
+  {
+   "sheet": "andi",
+   "answer": {
+    "tab": "Recurring Allocations",
+    "pay": [
+     {
+      "cell": "B2",
+      "holds": "62,000"
+     }
+    ],
+    "lines": [
+     {
+      "name": {
+       "cell": "A3",
+       "holds": "Rent"
+      },
+      "monthly": [
+       {
+        "cell": "B3",
+        "holds": "18,000"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D3",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A4",
+       "holds": "Electricity"
+      },
+      "monthly": [
+       {
+        "cell": "B4",
+        "holds": "2,800"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D4",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A5",
+       "holds": "Water"
+      },
+      "monthly": [
+       {
+        "cell": "B5",
+        "holds": "500"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D5",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A6",
+       "holds": "Internet"
+      },
+      "monthly": [
+       {
+        "cell": "B6",
+        "holds": "1,699"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D6",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A7",
+       "holds": "Mobile"
+      },
+      "monthly": [
+       {
+        "cell": "B7",
+        "holds": "999"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D7",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A8",
+       "holds": "Groceries"
+      },
+      "monthly": [
+       {
+        "cell": "B8",
+        "holds": "7,000"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D8",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A9",
+       "holds": "Eating out"
+      },
+      "monthly": [
+       {
+        "cell": "B9",
+        "holds": "4,500"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "D9",
+       "holds": "Want"
+      }
+     },
+     {
+      "name": {
+       "cell": "A10",
+       "holds": "Transport"
+      },
+      "monthly": [
+       {
+        "cell": "B10",
+        "holds": "3,000"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D10",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A11",
+       "holds": "Health"
+      },
+      "monthly": [
+       {
+        "cell": "B11",
+        "holds": "1,500"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D11",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A12",
+       "holds": "Personal care"
+      },
+      "monthly": [
+       {
+        "cell": "B12",
+        "holds": "800"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D12",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A13",
+       "holds": "Subscriptions"
+      },
+      "monthly": [
+       {
+        "cell": "B13",
+        "holds": "900"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "D13",
+       "holds": "Want"
+      }
+     },
+     {
+      "name": {
+       "cell": "A14",
+       "holds": "Shopping"
+      },
+      "monthly": [
+       {
+        "cell": "B14",
+        "holds": "2,500"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "D14",
+       "holds": "Want"
+      }
+     },
+     {
+      "name": {
+       "cell": "A15",
+       "holds": "Gifts"
+      },
+      "monthly": [
+       {
+        "cell": "B15",
+        "holds": "1,500"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "D15",
+       "holds": "Want"
+      }
+     },
+     {
+      "name": {
+       "cell": "A16",
+       "holds": "Family"
+      },
+      "monthly": [
+       {
+        "cell": "B16",
+        "holds": "5,000"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D16",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A17",
+       "holds": "Emergency fund"
+      },
+      "monthly": [
+       {
+        "cell": "B17",
+        "holds": "8,000"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "D17",
+       "holds": "Savings"
+      }
+     }
+    ]
+   },
+   "model": "claude-opus-5-6",
+   "steps": 1,
+   "tokens_in": 15018,
+   "tokens_out": 1279,
+   "dollars": 0.100666
+  },
+  {
+   "sheet": "andi",
+   "answer": {
+    "tab": "Recurring Allocations",
+    "pay": [
+     {
+      "cell": "B2",
+      "holds": "62,000"
+     }
+    ],
+    "lines": [
+     {
+      "name": {
+       "cell": "A3",
+       "holds": "Rent"
+      },
+      "monthly": [
+       {
+        "cell": "B3",
+        "holds": "18,000"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D3",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A4",
+       "holds": "Electricity"
+      },
+      "monthly": [
+       {
+        "cell": "B4",
+        "holds": "2,800"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D4",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A5",
+       "holds": "Water"
+      },
+      "monthly": [
+       {
+        "cell": "B5",
+        "holds": "500"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D5",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A6",
+       "holds": "Internet"
+      },
+      "monthly": [
+       {
+        "cell": "B6",
+        "holds": "1,699"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D6",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A7",
+       "holds": "Mobile"
+      },
+      "monthly": [
+       {
+        "cell": "B7",
+        "holds": "999"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D7",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A8",
+       "holds": "Groceries"
+      },
+      "monthly": [
+       {
+        "cell": "B8",
+        "holds": "7,000"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D8",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A9",
+       "holds": "Eating out"
+      },
+      "monthly": [
+       {
+        "cell": "B9",
+        "holds": "4,500"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "D9",
+       "holds": "Want"
+      }
+     },
+     {
+      "name": {
+       "cell": "A10",
+       "holds": "Transport"
+      },
+      "monthly": [
+       {
+        "cell": "B10",
+        "holds": "3,000"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D10",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A11",
+       "holds": "Health"
+      },
+      "monthly": [
+       {
+        "cell": "B11",
+        "holds": "1,500"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D11",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A12",
+       "holds": "Personal care"
+      },
+      "monthly": [
+       {
+        "cell": "B12",
+        "holds": "800"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D12",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A13",
+       "holds": "Subscriptions"
+      },
+      "monthly": [
+       {
+        "cell": "B13",
+        "holds": "900"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "D13",
+       "holds": "Want"
+      }
+     },
+     {
+      "name": {
+       "cell": "A14",
+       "holds": "Shopping"
+      },
+      "monthly": [
+       {
+        "cell": "B14",
+        "holds": "2,500"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "D14",
+       "holds": "Want"
+      }
+     },
+     {
+      "name": {
+       "cell": "A15",
+       "holds": "Gifts"
+      },
+      "monthly": [
+       {
+        "cell": "B15",
+        "holds": "1,500"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "D15",
+       "holds": "Want"
+      }
+     },
+     {
+      "name": {
+       "cell": "A16",
+       "holds": "Family"
+      },
+      "monthly": [
+       {
+        "cell": "B16",
+        "holds": "5,000"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "D16",
+       "holds": "Need"
+      }
+     },
+     {
+      "name": {
+       "cell": "A17",
+       "holds": "Emergency fund"
+      },
+      "monthly": [
+       {
+        "cell": "B17",
+        "holds": "8,000"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "D17",
+       "holds": "Savings"
+      }
+     }
+    ]
+   },
+   "model": "claude-opus-5-6",
+   "steps": 1,
+   "tokens_in": 15018,
+   "tokens_out": 1279,
+   "dollars": 0.028599
+  },
+  {
+   "sheet": "bea",
+   "answer": {
+    "tab": "2027 Budget",
+    "pay": [
+     {
+      "cell": "B4",
+      "holds": "21,500.00"
+     },
+     {
+      "cell": "C4",
+      "holds": "21,500.00"
+     },
+     {
+      "cell": "C5",
+      "holds": "5,000.00"
+     }
+    ],
+    "lines": [
+     {
+      "name": {
+       "cell": "A8",
+       "holds": "Rent"
+      },
+      "monthly": [
+       {
+        "cell": "C8",
+        "holds": "12,000.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A9",
+       "holds": "Meralco"
+      },
+      "monthly": [
+       {
+        "cell": "B9",
+        "holds": "2,200.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A10",
+       "holds": "Maynilad"
+      },
+      "monthly": [
+       {
+        "cell": "B10",
+        "holds": "450.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A11",
+       "holds": "PLDT Fiber"
+      },
+      "monthly": [
+       {
+        "cell": "C11",
+        "holds": "1,699.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A12",
+       "holds": "Groceries"
+      },
+      "monthly": [
+       {
+        "cell": "B12",
+        "holds": "3,000.00"
+       },
+       {
+        "cell": "C12",
+        "holds": "3,000.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A13",
+       "holds": "Commute"
+      },
+      "monthly": [
+       {
+        "cell": "B13",
+        "holds": "1,500.00"
+       },
+       {
+        "cell": "C13",
+        "holds": "1,500.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A17",
+       "holds": "Dining out"
+      },
+      "monthly": [
+       {
+        "cell": "B17",
+        "holds": "1,500.00"
+       },
+       {
+        "cell": "C17",
+        "holds": "1,500.00"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "A16",
+       "holds": "WANTS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A18",
+       "holds": "Netflix + Spotify"
+      },
+      "monthly": [
+       {
+        "cell": "C18",
+        "holds": "698.00"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "A16",
+       "holds": "WANTS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A19",
+       "holds": "Hobbies"
+      },
+      "monthly": [
+       {
+        "cell": "B19",
+        "holds": "1,000.00"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "A16",
+       "holds": "WANTS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A23",
+       "holds": "Emergency fund"
+      },
+      "monthly": [
+       {
+        "cell": "B23",
+        "holds": "2,500.00"
+       },
+       {
+        "cell": "C23",
+        "holds": "2,500.00"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A22",
+       "holds": "SAVINGS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A24",
+       "holds": "Travel fund"
+      },
+      "monthly": [
+       {
+        "cell": "B24",
+        "holds": "1,000.00"
+       },
+       {
+        "cell": "C24",
+        "holds": "1,000.00"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A22",
+       "holds": "SAVINGS"
+      }
+     }
+    ]
+   },
+   "model": "claude-opus-5-6",
+   "steps": 1,
+   "tokens_in": 3535,
+   "tokens_out": 1182,
+   "dollars": 0.041311
+  },
+  {
+   "sheet": "bea",
+   "answer": {
+    "tab": "2027 Budget",
+    "pay": [
+     {
+      "cell": "B4",
+      "holds": "21,500.00"
+     },
+     {
+      "cell": "C4",
+      "holds": "21,500.00"
+     },
+     {
+      "cell": "C5",
+      "holds": "5,000.00"
+     }
+    ],
+    "lines": [
+     {
+      "name": {
+       "cell": "A8",
+       "holds": "Rent"
+      },
+      "monthly": [
+       {
+        "cell": "C8",
+        "holds": "12,000.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A9",
+       "holds": "Meralco"
+      },
+      "monthly": [
+       {
+        "cell": "B9",
+        "holds": "2,200.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A10",
+       "holds": "Maynilad"
+      },
+      "monthly": [
+       {
+        "cell": "B10",
+        "holds": "450.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A11",
+       "holds": "PLDT Fiber"
+      },
+      "monthly": [
+       {
+        "cell": "C11",
+        "holds": "1,699.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A12",
+       "holds": "Groceries"
+      },
+      "monthly": [
+       {
+        "cell": "B12",
+        "holds": "3,000.00"
+       },
+       {
+        "cell": "C12",
+        "holds": "3,000.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A13",
+       "holds": "Commute"
+      },
+      "monthly": [
+       {
+        "cell": "B13",
+        "holds": "1,500.00"
+       },
+       {
+        "cell": "C13",
+        "holds": "1,500.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A17",
+       "holds": "Dining out"
+      },
+      "monthly": [
+       {
+        "cell": "B17",
+        "holds": "1,500.00"
+       },
+       {
+        "cell": "C17",
+        "holds": "1,500.00"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "A16",
+       "holds": "WANTS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A18",
+       "holds": "Netflix + Spotify"
+      },
+      "monthly": [
+       {
+        "cell": "C18",
+        "holds": "698.00"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "A16",
+       "holds": "WANTS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A19",
+       "holds": "Hobbies"
+      },
+      "monthly": [
+       {
+        "cell": "B19",
+        "holds": "1,000.00"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "A16",
+       "holds": "WANTS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A23",
+       "holds": "Emergency fund"
+      },
+      "monthly": [
+       {
+        "cell": "B23",
+        "holds": "2,500.00"
+       },
+       {
+        "cell": "C23",
+        "holds": "2,500.00"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A22",
+       "holds": "SAVINGS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A24",
+       "holds": "Travel fund"
+      },
+      "monthly": [
+       {
+        "cell": "B24",
+        "holds": "1,000.00"
+       },
+       {
+        "cell": "C24",
+        "holds": "1,000.00"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A22",
+       "holds": "SAVINGS"
+      }
+     }
+    ]
+   },
+   "model": "claude-opus-5-6",
+   "steps": 1,
+   "tokens_in": 3535,
+   "tokens_out": 1182,
+   "dollars": 0.024362
+  },
+  {
+   "sheet": "cris",
+   "answer": {
+    "tab": "money stuff 💸",
+    "pay": [
+     {
+      "cell": "B2",
+      "holds": "₱38,000"
+     }
+    ],
+    "lines": [
+     {
+      "name": {
+       "cell": "A5",
+       "holds": "rent - share w/ joy"
+      },
+      "monthly": [
+       {
+        "cell": "B5",
+        "holds": "9500"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A6",
+       "holds": "kuryente"
+      },
+      "monthly": [
+       {
+        "cell": "B6",
+        "holds": "2,000.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A7",
+       "holds": "water"
+      },
+      "monthly": [
+       {
+        "cell": "B7",
+        "holds": "350"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A8",
+       "holds": "globe postpaid"
+      },
+      "monthly": [
+       {
+        "cell": "B8",
+        "holds": "1299"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A9",
+       "holds": "wifi"
+      },
+      "monthly": [
+       {
+        "cell": "B9",
+        "holds": "1,599"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A10",
+       "holds": "gas + parking 🚗"
+      },
+      "monthly": [
+       {
+        "cell": "B10",
+        "holds": "4,000"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "E5",
+       "holds": "eat out / grab food"
+      },
+      "monthly": [
+       {
+        "cell": "F5",
+        "holds": "3k"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "E4",
+       "holds": "fun 🎉 (wants)"
+      }
+     },
+     {
+      "name": {
+       "cell": "E6",
+       "holds": "shopee/lazada"
+      },
+      "monthly": [
+       {
+        "cell": "F6",
+        "holds": "2000"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "E4",
+       "holds": "fun 🎉 (wants)"
+      }
+     },
+     {
+      "name": {
+       "cell": "E7",
+       "holds": "gym"
+      },
+      "monthly": [
+       {
+        "cell": "F7",
+        "holds": "1.5k"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "E4",
+       "holds": "fun 🎉 (wants)"
+      }
+     },
+     {
+      "name": {
+       "cell": "E9",
+       "holds": "netflix"
+      },
+      "monthly": [
+       {
+        "cell": "F9",
+        "holds": "549"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "E4",
+       "holds": "fun 🎉 (wants)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A14",
+       "holds": "emergency"
+      },
+      "monthly": [
+       {
+        "cell": "B14",
+        "holds": "5,000"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A13",
+       "holds": "ipon (savings!!)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A15",
+       "holds": "japan trip 2027 ✈️"
+      },
+      "monthly": [
+       {
+        "cell": "B15",
+        "holds": "5,000"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A13",
+       "holds": "ipon (savings!!)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A16",
+       "holds": "mp2"
+      },
+      "monthly": [
+       {
+        "cell": "B16",
+        "holds": "2,000"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A13",
+       "holds": "ipon (savings!!)"
+      }
+     }
+    ]
+   },
+   "model": "claude-opus-5-6",
+   "steps": 1,
+   "tokens_in": 2647,
+   "tokens_out": 1243,
+   "dollars": 0.038091
+  },
+  {
+   "sheet": "cris",
+   "answer": {
+    "tab": "money stuff 💸",
+    "pay": [
+     {
+      "cell": "B2",
+      "holds": "₱38,000"
+     }
+    ],
+    "lines": [
+     {
+      "name": {
+       "cell": "A5",
+       "holds": "rent - share w/ joy"
+      },
+      "monthly": [
+       {
+        "cell": "B5",
+        "holds": "9500"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A6",
+       "holds": "kuryente"
+      },
+      "monthly": [
+       {
+        "cell": "B6",
+        "holds": "2,000.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A7",
+       "holds": "water"
+      },
+      "monthly": [
+       {
+        "cell": "B7",
+        "holds": "350"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A8",
+       "holds": "globe postpaid"
+      },
+      "monthly": [
+       {
+        "cell": "B8",
+        "holds": "1299"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A9",
+       "holds": "wifi"
+      },
+      "monthly": [
+       {
+        "cell": "B9",
+        "holds": "1,599"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A10",
+       "holds": "gas + parking 🚗"
+      },
+      "monthly": [
+       {
+        "cell": "B10",
+        "holds": "4,000"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A4",
+       "holds": "BILLS (needs)"
+      }
+     },
+     {
+      "name": {
+       "cell": "E5",
+       "holds": "eat out / grab food"
+      },
+      "monthly": [
+       {
+        "cell": "F5",
+        "holds": "3k"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "E4",
+       "holds": "fun 🎉 (wants)"
+      }
+     },
+     {
+      "name": {
+       "cell": "E6",
+       "holds": "shopee/lazada"
+      },
+      "monthly": [
+       {
+        "cell": "F6",
+        "holds": "2000"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "E4",
+       "holds": "fun 🎉 (wants)"
+      }
+     },
+     {
+      "name": {
+       "cell": "E7",
+       "holds": "gym"
+      },
+      "monthly": [
+       {
+        "cell": "F7",
+        "holds": "1.5k"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "E4",
+       "holds": "fun 🎉 (wants)"
+      }
+     },
+     {
+      "name": {
+       "cell": "E9",
+       "holds": "netflix"
+      },
+      "monthly": [
+       {
+        "cell": "F9",
+        "holds": "549"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "E4",
+       "holds": "fun 🎉 (wants)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A14",
+       "holds": "emergency"
+      },
+      "monthly": [
+       {
+        "cell": "B14",
+        "holds": "5,000"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A13",
+       "holds": "ipon (savings!!)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A15",
+       "holds": "japan trip 2027 ✈️"
+      },
+      "monthly": [
+       {
+        "cell": "B15",
+        "holds": "5,000"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A13",
+       "holds": "ipon (savings!!)"
+      }
+     },
+     {
+      "name": {
+       "cell": "A16",
+       "holds": "mp2"
+      },
+      "monthly": [
+       {
+        "cell": "B16",
+        "holds": "2,000"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A13",
+       "holds": "ipon (savings!!)"
+      }
+     }
+    ]
+   },
+   "model": "claude-opus-5-6",
+   "steps": 1,
+   "tokens_in": 2647,
+   "tokens_out": 1243,
+   "dollars": 0.025405
+  },
+  {
+   "sheet": "bea_changed",
+   "answer": {
+    "tab": "2027 Budget",
+    "pay": [
+     {
+      "cell": "B4",
+      "holds": "21,500.00"
+     },
+     {
+      "cell": "C4",
+      "holds": "21,500.00"
+     },
+     {
+      "cell": "C5",
+      "holds": "5,000.00"
+     }
+    ],
+    "lines": [
+     {
+      "name": {
+       "cell": "A8",
+       "holds": "Rent"
+      },
+      "monthly": [
+       {
+        "cell": "C8",
+        "holds": "12,000.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A9",
+       "holds": "Insurance"
+      },
+      "monthly": [
+       {
+        "cell": "B9",
+        "holds": "500.00"
+       },
+       {
+        "cell": "C9",
+        "holds": "500.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A10",
+       "holds": "Meralco"
+      },
+      "monthly": [
+       {
+        "cell": "B10",
+        "holds": "2,200.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A11",
+       "holds": "Maynilad"
+      },
+      "monthly": [
+       {
+        "cell": "B11",
+        "holds": "450.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A12",
+       "holds": "PLDT Fiber"
+      },
+      "monthly": [
+       {
+        "cell": "C12",
+        "holds": "1,699.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A13",
+       "holds": "Groceries"
+      },
+      "monthly": [
+       {
+        "cell": "B13",
+        "holds": "3,000.00"
+       },
+       {
+        "cell": "C13",
+        "holds": "3,000.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A14",
+       "holds": "Commute"
+      },
+      "monthly": [
+       {
+        "cell": "B14",
+        "holds": "1,500.00"
+       },
+       {
+        "cell": "C14",
+        "holds": "1,500.00"
+       }
+      ],
+      "tag": "need",
+      "tag_from": {
+       "cell": "A7",
+       "holds": "NEEDS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A18",
+       "holds": "Dining out"
+      },
+      "monthly": [
+       {
+        "cell": "B18",
+        "holds": "1,500.00"
+       },
+       {
+        "cell": "C18",
+        "holds": "1,500.00"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "A17",
+       "holds": "WANTS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A19",
+       "holds": "Netflix + Spotify"
+      },
+      "monthly": [
+       {
+        "cell": "C19",
+        "holds": "698.00"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "A17",
+       "holds": "WANTS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A20",
+       "holds": "Hobbies"
+      },
+      "monthly": [
+       {
+        "cell": "B20",
+        "holds": "1,000.00"
+       }
+      ],
+      "tag": "want",
+      "tag_from": {
+       "cell": "A17",
+       "holds": "WANTS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A24",
+       "holds": "Emergency fund"
+      },
+      "monthly": [
+       {
+        "cell": "B24",
+        "holds": "2,500.00"
+       },
+       {
+        "cell": "C24",
+        "holds": "2,500.00"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A23",
+       "holds": "SAVINGS"
+      }
+     },
+     {
+      "name": {
+       "cell": "A25",
+       "holds": "Travel fund"
+      },
+      "monthly": [
+       {
+        "cell": "B25",
+        "holds": "1,000.00"
+       },
+       {
+        "cell": "C25",
+        "holds": "1,000.00"
+       }
+      ],
+      "tag": "savings",
+      "tag_from": {
+       "cell": "A23",
+       "holds": "SAVINGS"
+      }
+     }
+    ]
+   },
+   "model": "claude-opus-5-6",
+   "steps": 1,
+   "tokens_in": 3613,
+   "tokens_out": 1281,
+   "dollars": 0.043681
+  }
+ ]
+}

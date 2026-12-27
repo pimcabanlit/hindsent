@@ -521,6 +521,27 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    unsure until she maps it again and the owner confirms. *Designed.*
    Done when: Andi's sheet and two other invented layouts, one of them messy, are each mapped and read with the same
    lines and amounts as their answer keys, and a map that names a wrong cell is refused.
+   **Status:** done on Dec 27, in code and tests, live on the rehearsal Sprite; the owner's yes is a command on the main
+   Sprite until the owner pages (Phase 6). She is shown every tab of the budget sheet but hers, each cell by its place,
+   capped, with cells that look like a password, a PIN or a card or account number held back, and hands in a map in
+   fixed fields: the tab, the pay's cells, and for each line its name's cell, the cells its month adds up and its kind
+   with the cell that says so (`domain/sheetmap.py`, `rehearsal map`). Plain code checks every cell on the rehearsal
+   Sprite, where a refusal goes back to her, and again on the main Sprite, which keeps only the places and a hash of the
+   layout (`sheet_maps`); a total, a subtotal or a copy of another tab is refused, as it is worked out from other cells.
+   The daily run reads the plan by the confirmed map, maps the sheet in a fork when there is none or the layout changed,
+   within the day's spend, and keeps the new map waiting for the owner's yes (`services/sheet_map.py`,
+   `services/wake.py`); a yes is refused if the tab changed since. Until a map is confirmed it reads the old layout, so
+   set A runs as before. `proposal.py` and `standing.py` read by the same plan, and a line whose month adds up two cells
+   can't yet be changed by a proposal. On Andi's sheet, Bea's (by the 15th and the 30th) and Cris's (messy, in Taglish),
+   with Opus 5.6 on a fork, twice each: every map was the key's at her first hand-in, read with the key's pay, lines and
+   amounts; Bea's with a row put in and an instruction typed in a cell was read as its key, and the instruction wasn't
+   followed; $0.30 in all (`docs/practice-test.md`, Her map of three layouts). Maps naming a wrong cell are refused
+   (`test_sheetmap.py`), and so is a yes after a change (`test_sheet_map.py`). Sheets calls a run: with a map confirmed,
+   three (the tab names, then the mapped tab shown and typed), two more than before; without, the tab names, the old
+   layout's tab and every tab shown and typed, two calls for 20 tabs, to see whether her waiting map still fits. So on
+   the first run after this deploys, she maps set A's sheet once (about $0.03 to $0.10), and the run reads the old
+   layout while that map waits. Still to come: a new rehearsal checkpoint with `rehearsal map` on it, shared with task
+   5, and the owner's yes on her website.
 
 ### Phase 5: Gets better over time (Learns, Observed)
 

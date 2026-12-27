@@ -9,7 +9,7 @@ length() and GLOB stop at a NUL character, so each rule on text also refuses one
 import json
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Index, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, Index, Text, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
@@ -477,3 +477,48 @@ class PushSubscriptionRow(Base):
     state: Mapped[str]
     sent_at: Mapped[datetime | None] = mapped_column(UtcTime)
     last_status: Mapped[int | None]  # the push service's answer to the last note, 0 for none
+
+
+class SheetMapRow(Base):
+    """Her map of the owner's budget sheet (domain/sheetmap.py): the tab that holds the plan and the places of its
+    cells, never what they hold, with a hash of the tab's layout and the fingerprint the owner says yes to. One waits
+    for the owner's yes at a time, and one is confirmed at a time; a newer one replaces the one before."""
+
+    __tablename__ = "sheet_maps"
+    __table_args__ = (
+        an_id("id"), one_of("sheet", "budget"), capped("tab", 100),
+        CheckConstraint("length(tab) >= 1", name="tab_named"),
+        CheckConstraint(
+            "json_valid(body) AND json_type(body) = 'object' AND length(body) <= 20000 AND instr(body, char(0)) = 0",
+            name="body_is_a_map",
+        ),
+        CheckConstraint(
+            "typeof(layout) = 'text' AND length(layout) = 64 AND layout NOT GLOB '*[^0-9a-f]*'"
+            " AND instr(layout, char(0)) = 0",
+            name="layout_is_a_hash",
+        ),
+        CheckConstraint(
+            "typeof(fingerprint) = 'text' AND length(fingerprint) = 64 AND fingerprint NOT GLOB '*[^0-9a-f]*'"
+            " AND instr(fingerprint, char(0)) = 0",
+            name="fingerprint_is_a_hash",
+        ),
+        CheckConstraint("typeof(lines) = 'integer' AND lines BETWEEN 1 AND 100", name="lines_a_count"),
+        one_of("state", "waiting", "confirmed", "replaced", "declined"), an_id("job_id"),
+        a_time("made_at"), a_time("decided_at"),
+        CheckConstraint("(state = 'waiting') = (decided_at IS NULL)", name="decided_unless_waiting"),
+        CheckConstraint("decided_at IS NULL OR decided_at >= made_at", name="decided_after_made"),
+        Index("one_map_waiting", "state", unique=True, sqlite_where=text("state = 'waiting'")),
+        Index("one_map_confirmed", "state", unique=True, sqlite_where=text("state = 'confirmed'")),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    sheet: Mapped[str]
+    tab: Mapped[str]
+    body: Mapped[str]  # the map's cells, as sheetmap.Map.as_json gives them
+    layout: Mapped[str]  # sheetmap.layout of the tab when she mapped it
+    fingerprint: Mapped[str]  # sheetmap.fingerprint: what the owner says yes to
+    lines: Mapped[int]
+    state: Mapped[str]
+    job_id: Mapped[str]
+    made_at: Mapped[datetime] = mapped_column(UtcTime)
+    decided_at: Mapped[datetime | None] = mapped_column(UtcTime)

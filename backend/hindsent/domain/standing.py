@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .budget import MAX_TEXT, Plan, amount_cell, read_plan, words
 from .planner import Problem, cell_name
-from .proposal import CELLS_MAX, NotAProposal, Proposal, amount, check, fits
+from .proposal import CELLS_MAX, NotAProposal, PlanOf, Proposal, amount, check, fits
 
 LOG_TAB = "Fleur"
 LOG_HEADING = ("Date", "Shop", "What", "Amount", "Currency", "Pesos", "Line", "From")
@@ -62,17 +62,18 @@ class Waiting:
     lines_after: Decimal
 
 
-def waiting(proposal: Proposal, values: Sequence[Sequence[object]]) -> Waiting:
-    """A proposal checked against the plan tab as it is now. One that no longer fits, because a cell changed since or
-    a cell now holds another line's amount, is refused: it can't be approved as it stands."""
-    check(proposal, values)
+def waiting(proposal: Proposal, values: Sequence[Sequence[object]], plan_of: PlanOf = read_plan) -> Waiting:
+    """A proposal checked against the plan tab as it is now, read the same way it was made (`plan_of`). One that no
+    longer fits, because a cell changed since or a cell now holds another line's amount, is refused: it can't be
+    approved as it stands."""
+    check(proposal, values, plan_of)
     if not fits(proposal, values):
         raise ValueError("the plan changed since this proposal was made, so it no longer fits")
-    plan = read_plan(values)
+    plan = plan_of(values)
     by_cell = {amount_cell(values, line): line for line in plan.lines}
     after = {i.range: Decimal(i.after) for i in proposal.items}
     changes = tuple((i.line, by_cell[i.range].monthly, Decimal(i.after)) for i in proposal.items)
-    total = sum((after.get(c, line.monthly) for c, line in by_cell.items()), Decimal(0))
+    total = sum((after.get(amount_cell(values, line), line.monthly) for line in plan.lines), Decimal(0))
     return Waiting(proposal, changes, total)
 
 

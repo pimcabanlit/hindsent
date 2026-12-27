@@ -381,10 +381,16 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
   "Things she finds" are counted outcomes: plain code's counts, never her own words. A note whose text holds a code,
   a password or PIN, a login, or a number of 9 digits or more is never made. She keeps 2,000 notes at most.
-- **Pinecone is the search over it.** Each kept note is one record in the index `fleur-memory`: its ID, its sentence
-  (a template in `notes.py`, with text from outside in quotes) and its kind, source and day to filter by. The index
-  was made for Pinecone's own embedding model (`llama-text-embed-v2`), so `memory.py` uses Pinecone's records calls
-  (API version 2026-10): upsert and search by text, and delete by ID.
+- **Pinecone is the search over it.** Each kept note is one document in the index `fleur-notes`, made on Dec 28 for
+  Pinecone's Documents API (`memory.INDEX`): its ID, its sentence (`text`, a template in `notes.py`, with text from
+  outside in quotes), its subject (`subject`) and its kind, source and day to filter by. Pinecone's own model
+  (`llama-text-embed-v2`) turns the sentence into numbers when it is saved, and the subject is indexed by its words
+  (BM25, English, with stemming and stop words). A search asks both ways in one request (API version 2026-10), by
+  meaning on the sentence and by words on the subject, and Pinecone merges the two rankings with reciprocal rank
+  fusion; `MemorySettings.search` can ask one way only, to count each (practice-test.md, Her memory's ways of
+  searching). Saves are upserts of at most 96 documents, and deletes name IDs only. The first index, `fleur-memory`
+  (Dec 26), was made for Pinecone's older records calls and searched by meaning only; Starter can't convert it, and
+  Fly can't delete it, so it stays as it was and nothing reads it.
 - **Two namespaces:** `owner` for what she knows about the owner (the planner, answers, corrections), and `fleur` for
   her own lessons about the job (how a month ended). There is one owner (build plan, open decision 2). A live test puts a
   prefix before each (`t1-owner`), so it never touches hers.

@@ -171,11 +171,13 @@ class Note:
 
 @dataclass(frozen=True)
 class Record:
-    """One note as the index holds it. `metadata` is what a search may filter by: never text."""
+    """One note as the index holds it: its sentence, searched by meaning, and its subject, searched by words.
+    `metadata` is what a search may filter by: never text."""
 
     id: str
     namespace: Namespace
     text: str
+    subject: str
     metadata: Mapping[str, str | int]
 
     @property
@@ -184,6 +186,7 @@ class Record:
             "id": self.id,
             "namespace": self.namespace,
             "text": self.text,
+            "subject": self.subject,
             "metadata": dict(self.metadata),
         }
         return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -346,11 +349,12 @@ def text_of(note: Note) -> str:
 
 
 def record(note: Note) -> Record:
-    """The note as the index holds it: its sentence, and its kind, source and day to filter by."""
+    """The note as the index holds it: its sentence, its subject, and its kind, source and day to filter by."""
     return Record(
         note.id,
         note.namespace,
         text_of(note),
+        plain(note.subject, SUBJECT_MAX),
         {"kind": note.kind, "source": note.source, "day": day_number(note.day)},
     )
 

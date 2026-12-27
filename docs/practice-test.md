@@ -271,6 +271,28 @@ item can be the model's own variation. The past Batangas reunion of Dec 2025 was
 receipt of it reaches email, so there was nothing of it to name. Her memory took 19 calls for the five cutoffs (5 saves and 14
 searches, one for each coming entry) and 120 embedding tokens.
 
+**Her memory's ways of searching on set A** (`practice/fleur/recall.py`, `tests/test_recall_set_a.py`, Dec 28). Since
+Dec 28 her memory asks Pinecone two ways at once, by meaning on a note's sentence and by words on its subject, and
+Pinecone fuses the two rankings (architecture.md, Her memory). To see what each way finds, set A's planner was seeded
+as her notes (37) in a test namespace of `fleur-notes`, and 20 questions were asked three ways, live through Fly, every
+record deleted after. The questions, and which planner entries answer each, were written by Claude before any search
+was run: some name a person or a place ("Lia", "Hanoi", "Migs"), some say it in other words ("teeth" for the dentist,
+"new computer" for the laptop, "dinner with friends" for the barkada dinner), some need both ("wedding gift"). Plain
+code counts, in each way's top three:
+
+| Counted by plain code, top three | Meaning alone | Words alone | Both, fused (hers) |
+|---|---|---|---|
+| Questions with an answer found, of 20 | 19 | 18 | 19 |
+| Answering entries found, of the 33 that could be | 28 | 27 | 28 |
+| Calls, embedding tokens | 20, 110 | 20, 0 | 20, 110 |
+
+Fused, she found both weddings for "wedding gift" (meaning found Lia's and then two other gifts) but only one trip
+abroad for "trip abroad" (meaning found Japan and Vietnam; words pulled the Baguio trip up), and "teeth" was found by
+meaning when words found nothing. "Out of town family trip" was missed every way: none found the Batangas reunion or
+Undas in Lipa. Words alone answer a name with only the entries that hold it, where meaning fills its top three with
+whatever is nearest. What this doesn't show: 20 questions of our own on one invented planner, one run, and nothing of
+what she would do with what is found; on this set, fusing changed which entries she finds, not how many.
+
 **Her year:**
 
 | Period | What happens |

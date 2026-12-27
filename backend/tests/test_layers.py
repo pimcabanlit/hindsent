@@ -123,7 +123,11 @@ def misused(app: Path) -> list[tuple[str, str]]:
         if module != MODEL:
             bad += [(module, name) for name in found if name.split(".")[0] == "anthropic"]
         if module != MEMORY:  # Pinecone's calls, by their addresses
-            bad += [(module, text) for text in found if "records/namespaces" in text or "vectors/" in text]
+            bad += [
+                (module, text)
+                for text in found
+                if "records/namespaces" in text or "vectors/" in text or "/documents/" in text
+            ]
         if module not in GATEWAY_USERS:
             bad += [(module, text) for text in found if "sprite.internal" in text]
     return bad + [(w, "services.apply") for w in NEVER_APPLY if "hindsent.services.apply" in reach(w, links)]
@@ -148,6 +152,7 @@ class Layers(unittest.TestCase):
             "infrastructure/other.py": "url = f'http://sprite.internal/v1/{x}'",
             "services/memory.py": "path = f'records/namespaces/{ns}/upsert'",
             "services/wake.py    ": "send('vectors/delete', b'{}')",
+            "services/dreaming.py": "send(f'namespaces/{ns}/documents/delete', 'application/json', b'{}')",
             "services/rehearsal.py": "from anthropic import Anthropic",
             "services/rehearsal.py ": "import anthropic.types as t",
             "services/wake.py ": "from hindsent.services import apply",

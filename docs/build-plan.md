@@ -254,6 +254,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 1. **An invented person.** One person in Manila with a salary, bills, money goals and a year of plans. Written down
    first, with the answer key: every expense, every planned cost, which events have no budget line, and which spending
    never reaches email. Done when: the scan finds no real address and the key is committed.
+   **Status:** written on Dec 27: Andi Navarro, a data analyst in Metro Manila, with 493 expenses, 35 planner entries and
+   105 traps over the year (`practice-test.md`, Set A). The code that writes the key and its hash are committed; the key
+   itself stays out of git. Its own check finds every trap in every scored period and no real address.
 2. **An invented planner** in the demo account's Sheets, in the shape of Pim's (monthly calendar, trip tabs, wishlist,
    goals), with invented content only. Done when: the planner reader reads it with no problems but the ones planted on
    purpose, each in the answer key.

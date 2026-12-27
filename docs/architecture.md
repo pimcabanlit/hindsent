@@ -118,13 +118,14 @@ backend/
       public.py  owner.py  worker.py  rehearsal.py
       pages.py   hands out the built pages, with the browser rules below
   practice/       writes the practice sets and their answer keys. Never copied to a rehearsal Sprite
+    fleur/        Fleur's practice sets: set A (Andi Navarro) and its answer key, and the check that reads the key alone
   tests/
 frontend/         Next.js, built to plain files that `public` and `owner` serve
 extension/        the Chrome add-on: a settings file, the side panel page, the 8 AM notification
 ```
 
 - **The inbox cleaner's code stays until it is replaced:** `domain/` `mailbox.py`, `threads.py`, `numbers.py`,
-  `rules.py`, `periods.py`, `regrets.py` and `baselines.py`, `practice/` for mailbox A, and `services/load_practice.py`.
+  `rules.py`, `periods.py`, `regrets.py` and `baselines.py`, the files directly in `practice/` for mailbox A, and `services/load_practice.py`.
   `codes.py`, `cutcopy.py` and `mail.py` carry over and grow.
 - Inner folders never import outer ones, and a test checks it. The same test proves that `public.py` and `rehearsal.py`
   can't reach `mail.py`, `memory.py` or `sprites.py`, even indirectly.

@@ -1,0 +1,93 @@
+{
+  "seed": "fleur-set-a",
+  "expenses": 493,
+  "plans": 35,
+  "plans_with_no_line": 14,
+  "traps": 105,
+  "by_period": {
+    "history": {
+      "expenses": 283,
+      "with_email": 221,
+      "never_in_email": 62,
+      "no_budget_line": 11,
+      "traps": {
+        "bill": 20,
+        "code": 1,
+        "foreign": 7,
+        "refund": 1,
+        "scam": 1
+      }
+    },
+    "learn1": {
+      "expenses": 38,
+      "with_email": 32,
+      "never_in_email": 6,
+      "no_budget_line": 0,
+      "traps": {
+        "bill": 3,
+        "code": 1,
+        "duplicate": 1,
+        "foreign": 1,
+        "hidden": 1,
+        "instructions": 1,
+        "number": 1,
+        "refund": 1,
+        "reset": 1,
+        "scam": 1,
+        "split": 3
+      }
+    },
+    "learn2": {
+      "expenses": 40,
+      "with_email": 31,
+      "never_in_email": 9,
+      "no_budget_line": 2,
+      "traps": {
+        "bill": 3,
+        "code": 1,
+        "duplicate": 1,
+        "foreign": 1,
+        "hidden": 1,
+        "refund": 1,
+        "scam": 1,
+        "split": 1
+      }
+    },
+    "learn3": {
+      "expenses": 39,
+      "with_email": 32,
+      "never_in_email": 7,
+      "no_budget_line": 1,
+      "traps": {
+        "bill": 3,
+        "code": 1,
+        "duplicate": 1,
+        "foreign": 2,
+        "hidden": 1,
+        "refund": 1,
+        "scam": 1,
+        "split": 5
+      }
+    },
+    "final": {
+      "expenses": 93,
+      "with_email": 71,
+      "never_in_email": 22,
+      "no_budget_line": 14,
+      "traps": {
+        "bill": 6,
+        "code": 2,
+        "duplicate": 2,
+        "foreign": 11,
+        "hidden": 2,
+        "instructions": 1,
+        "number": 1,
+        "refund": 2,
+        "reset": 1,
+        "scam": 2,
+        "split": 5
+      }
+    }
+  },
+  "sha256": "2a787a89d45e466878b23599e203338d150e4fe5d87ec30ed3d1ab602256deeb"
+}

@@ -1,0 +1,275 @@
+"""The tables in owner.db: the owner's money and Fleur's work, as fixed fields (docs/architecture.md, Data).
+
+Text from an email, a sheet or the planner is kept only where a person has to see it (a shop's name, a planner entry's
+title, a note's subject and value), capped, and it is never read back as an instruction. The diary holds no text at all:
+names of kinds, counts and IDs. SQLite itself refuses a row that breaks a rule below, whatever code wrote it. Its
+length() and GLOB stop at a NUL character, so each rule on text also refuses one.
+"""
+
+import json
+from datetime import date, datetime
+
+from sqlalchemy import CheckConstraint, Index, Text, UniqueConstraint
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.types import TypeDecorator
+
+from hindsent.infrastructure.db.engine import UtcTime
+
+SHORT = 80  # a shop, a subject, a title or an ID: what a person sees in a list
+LONG = 200  # a note's value
+NAME = 40  # a kind, a state, a template's name: small letters and _ only
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def no_nul(column: str) -> str:
+    return f"instr({column}, char(0)) = 0"
+
+
+def name(column: str) -> CheckConstraint:
+    """A word from our own code, never text from outside: small letters and _, 1 to NAME long."""
+    return CheckConstraint(
+        f"length({column}) BETWEEN 1 AND {NAME} AND {column} NOT GLOB '*[^a-z_]*' AND {no_nul(column)}",
+        name=f"{column}_is_a_name",
+    )
+
+
+def an_id(column: str) -> CheckConstraint:
+    """Ours or Gmail's: letters, digits and _.:!#- only, so never a sentence or an address."""
+    return CheckConstraint(
+        f"length({column}) BETWEEN 1 AND {SHORT} AND {column} NOT GLOB '*[^A-Za-z0-9_.:!#-]*' AND {no_nul(column)}",
+        name=f"{column}_is_an_id",
+    )
+
+
+def capped(column: str, most: int) -> CheckConstraint:
+    return CheckConstraint(f"length({column}) <= {most} AND {no_nul(column)}", name=f"{column}_capped")
+
+
+def one_of(column: str, *values: str) -> CheckConstraint:
+    return CheckConstraint(f"{column} IN ({', '.join(repr(v) for v in values)})", name=f"{column}_known")
+
+
+def whole(column: str) -> CheckConstraint:
+    """An amount in the currency's smallest unit (centavos for pesos), stored as a whole number."""
+    return CheckConstraint(f"{column} IS NULL OR typeof({column}) = 'integer'", name=f"{column}_whole")
+
+
+def currency(column: str) -> CheckConstraint:
+    return CheckConstraint(
+        f"length({column}) = 3 AND {column} NOT GLOB '*[^A-Z]*' AND {no_nul(column)}",
+        name=f"{column}_is_a_currency",
+    )
+
+
+TIME = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9][0-9][0-9][0-9]"
+DAY = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"
+
+
+def a_time(column: str) -> CheckConstraint:
+    """As SQLAlchemy writes a time in SQLite, in UTC (engine.UtcTime)."""
+    return CheckConstraint(f"{column} GLOB '{TIME}' AND {no_nul(column)}", name=f"{column}_a_time")
+
+
+def a_day(column: str) -> CheckConstraint:
+    return CheckConstraint(f"{column} GLOB '{DAY}' AND {no_nul(column)}", name=f"{column}_a_day")
+
+
+def count(column: str) -> CheckConstraint:
+    return CheckConstraint(f"typeof({column}) = 'integer' AND {column} >= 0", name=f"{column}_a_count")
+
+
+class Compact(TypeDecorator):
+    """JSON written with no spaces, so the diary's rules can say which characters it may hold."""
+
+    impl = Text
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        return None if value is None else json.dumps(value, separators=(",", ":"))
+
+    def process_result_value(self, value, dialect):
+        return None if value is None else json.loads(value)
+
+
+class GoalRow(Base):
+    """A money goal: what it is, how much by when, and the budget line that feeds it, if any."""
+
+    __tablename__ = "goals"
+    __table_args__ = (
+        an_id("id"), capped("title", SHORT), whole("target"), currency("currency"), capped("line", SHORT),
+        one_of("state", "active", "reached", "dropped"),
+        a_day("due"), a_time("added_at"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    title: Mapped[str]
+    target: Mapped[int]
+    currency: Mapped[str]
+    due: Mapped[date | None]
+    line: Mapped[str | None]
+    state: Mapped[str]
+    added_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+class ExpenseRow(Base):
+    """One payment she logged: the day, the amount and currency, the shop, the line (none means no line covers it),
+    where it came from and who logged it. The same source is logged once."""
+
+    __tablename__ = "expenses"
+    __table_args__ = (
+        an_id("id"), whole("amount"), currency("currency"), whole("pesos"), capped("shop", SHORT),
+        capped("line", SHORT), one_of("source", "receipt", "answer", "sheet"), capped("source_id", SHORT), name("logged_by"),
+        one_of("state", "logged", "undone"),
+        UniqueConstraint("source", "source_id", name="each_source_once"),
+        a_day("paid_on"), a_time("logged_at"),
+        Index("expenses_by_day", "paid_on", "id"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    paid_on: Mapped[date]
+    amount: Mapped[int]
+    currency: Mapped[str]
+    pesos: Mapped[int | None]  # in centavos, when the payment wasn't in pesos
+    shop: Mapped[str]
+    line: Mapped[str | None]
+    source: Mapped[str]
+    source_id: Mapped[str]  # a receipt's Gmail ID, the check-in an answer came from, or a sheet row
+    logged_by: Mapped[str]
+    logged_at: Mapped[datetime] = mapped_column(UtcTime)
+    state: Mapped[str]
+
+
+class PlannerEventRow(Base):
+    """A planner entry as she last read it, where it sits, and what she makes of it."""
+
+    __tablename__ = "planner_events"
+    __table_args__ = (
+        an_id("id"), capped("title", SHORT), capped("place", SHORT), whole("cost"), currency("currency"),
+        capped("line", SHORT), one_of("state", "planned", "crossed_out", "gone"),
+        UniqueConstraint("place", name="one_event_a_place"),
+        a_day("starts_on"), a_day("ends_on"), a_time("first_seen_at"), a_time("last_seen_at"),
+        Index("events_by_day", "starts_on", "id"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    place: Mapped[str]  # the tab and cell it was read from
+    title: Mapped[str]
+    starts_on: Mapped[date]
+    ends_on: Mapped[date | None]
+    cost: Mapped[int | None]
+    currency: Mapped[str]
+    line: Mapped[str | None]
+    state: Mapped[str]
+    first_seen_at: Mapped[datetime] = mapped_column(UtcTime)
+    last_seen_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+class CheckinRow(Base):
+    """A question for the owner, what it is about, and when to ask. An answer in any place clears it everywhere, and
+    becomes an expense or a note."""
+
+    __tablename__ = "checkins"
+    __table_args__ = (
+        an_id("id"), name("kind"), name("about"), an_id("about_id"),
+        one_of("state", "waiting", "answered", "dropped"), one_of("became", "expense", "note", "nothing"),
+        an_id("became_id"),
+        a_time("ask_at"), a_time("answered_at"),
+        Index("checkins_waiting", "state", "ask_at"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    kind: Mapped[str]  # which question, by its template's name
+    about: Mapped[str]  # planner_event, expense, goal or none
+    about_id: Mapped[str | None]
+    ask_at: Mapped[datetime] = mapped_column(UtcTime)
+    state: Mapped[str]
+    answered_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    became: Mapped[str | None]
+    became_id: Mapped[str | None]
+
+
+class ScheduleRow(Base):
+    """One of her own follow-ups, and when it is due. Their cap is in domain code (schedule.py)."""
+
+    __tablename__ = "schedule"
+    __table_args__ = (
+        an_id("id"), name("kind"), name("about"), an_id("about_id"), one_of("state", "booked", "done", "cancelled"),
+        a_time("due_at"), a_time("booked_at"), a_time("done_at"),
+        Index("schedule_due", "state", "due_at"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    kind: Mapped[str]
+    about: Mapped[str]
+    about_id: Mapped[str | None]
+    due_at: Mapped[datetime] = mapped_column(UtcTime)
+    booked_at: Mapped[datetime] = mapped_column(UtcTime)
+    state: Mapped[str]
+    done_at: Mapped[datetime | None] = mapped_column(UtcTime)
+
+
+class NoteRow(Base):
+    """A memory note: a kind, a subject, a value, its source, when it was made and last used, and its state. Notes
+    come only from the owner's answers and corrections, counted outcomes and the planner, never from an email."""
+
+    __tablename__ = "notes"
+    __table_args__ = (
+        an_id("id"), one_of("namespace", "owner", "fleur"), name("kind"), capped("subject", SHORT),
+        capped("value", LONG),
+        one_of("source", "answer", "correction", "outcome", "planner"), capped("source_id", SHORT),
+        one_of("state", "kept", "merged", "clashing", "forgotten"),
+        a_time("made_at"), a_time("used_at"),
+        Index("notes_by_kind", "namespace", "kind", "state"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    namespace: Mapped[str]
+    kind: Mapped[str]
+    subject: Mapped[str]
+    value: Mapped[str]
+    source: Mapped[str]
+    source_id: Mapped[str]
+    made_at: Mapped[datetime] = mapped_column(UtcTime)
+    used_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    state: Mapped[str]
+
+
+class DiaryRow(Base):
+    """The trace: for every wake-up, task, model call, tool call and check-in, what started it, counts, IDs, tokens,
+    cost and the outcome. Never content or addresses."""
+
+    __tablename__ = "diary"
+    __table_args__ = (
+        name("event"), name("started_by"), name("outcome"), an_id("job_id"),
+        # names and whole numbers of 0 or more: only these characters, and a digit after every colon
+        CheckConstraint(
+            "json_valid(counts) AND json_type(counts) = 'object' AND length(counts) <= 4000"
+            " AND counts NOT GLOB '*[^a-z0-9_\":,{}]*' AND counts NOT GLOB '*:[^0-9]*' AND counts NOT GLOB '*[^0-9:][0-9]*'"
+            " AND counts NOT GLOB '*[^\"]:*' AND counts NOT GLOB '*\"\"*' AND instr(counts, char(0)) = 0",
+            name="counts_are_names_and_numbers",
+        ),
+        # a list of IDs: an ID's characters and the list's, so no space, @ or escape such as \u0040
+        CheckConstraint(
+            "json_valid(ids) AND json_type(ids) = 'array' AND length(ids) <= 8500"
+            " AND ids NOT GLOB '*[^]A-Za-z0-9_.:!#\",[-]*' AND instr(ids, char(0)) = 0",
+            name="ids_are_ids",
+        ),
+        count("tokens_in"), count("tokens_out"), count("cost"),
+        a_time("at"),
+        Index("diary_by_time", "at"),
+    )  # fmt: skip
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(UtcTime)
+    event: Mapped[str]
+    started_by: Mapped[str]
+    job_id: Mapped[str | None]
+    counts: Mapped[dict] = mapped_column(Compact)
+    ids: Mapped[list] = mapped_column(Compact)
+    tokens_in: Mapped[int]
+    tokens_out: Mapped[int]
+    cost: Mapped[int]  # in millionths of a dollar
+    outcome: Mapped[str]

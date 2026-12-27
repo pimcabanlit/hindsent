@@ -15,7 +15,11 @@ MAY_IMPORT = {
     "services": {"core", "domain", "infrastructure", "services"},
 }
 # Named here before they exist, so the rule is already waiting for them.
-OUTSIDE = {f"hindsent.infrastructure.{name}" for name in ("mail", "attic", "sprites")}
+OUTSIDE = {
+    f"hindsent.infrastructure.{name}" for name in ("mail", "attic", "sprites", "db.owner", "db.migrate")
+}
+# Ways to the owner's database that an import rule can't see: its place by name, and imports made while running.
+OWNER_WAYS = ("owner_db", "importlib", "import_module", "__import__")
 
 # Each way to change a mailbox has one owner. Also named before they exist.
 ONE_USER = {"MailApplier": "hindsent.services.apply", "DemoLoader": "hindsent.services.load_demo"}
@@ -85,10 +89,14 @@ def mentions(path: Path) -> set[str]:
 
 
 def misused(app: Path) -> list[tuple[str, str]]:
-    """Files that use a mail power that isn't theirs, or that talk to the mail service or to Claude themselves."""
-    bad = []
+    """Files that use a mail power that isn't theirs, or that talk to the mail service or to Claude themselves, and
+    code loaded by the public site or the rehearsal that names the owner's database or imports while it runs."""
+    bad, links = [], graph(app)
+    near = reach("hindsent.services.public", links) | reach("hindsent.services.rehearsal", links)
     for path in app.rglob("*.py"):
         module, found = name_of(path, app.parent), mentions(path)
+        if module in near and any(n.split(".")[0] in OWNER_WAYS or "owner.db" in n for n in found):
+            bad.append((module, "a way to owner.db"))
         if module == MAIL:  # it may define the powers, but never hand one out
             bad += [(module, name) for name in ONE_USER if name in found]
             continue
@@ -99,7 +107,6 @@ def misused(app: Path) -> list[tuple[str, str]]:
             bad += [(module, name) for name in found if name.split(".")[0] == "anthropic"]
         if module not in GATEWAY_USERS:
             bad += [(module, text) for text in found if "sprite.internal" in text]
-    links = graph(app)
     return bad + [(w, "services.apply") for w in NEVER_APPLY if "hindsent.services.apply" in reach(w, links)]
 
 
@@ -121,6 +128,12 @@ class Layers(unittest.TestCase):
             "services/wake.py ": "from hindsent.services import apply",
             "services/wake.py  ": "import hindsent.services.apply",
             "infrastructure/mail.py": "def applier(): return MailApplier",
+            "services/public.py": "def owner(settings): return open_db(settings.owner_db)",
+            "core/settings.py": "def owner(s): return s.owner_db",
+            "services/public.py ": "def owner(c): return open_db(c.data_dir / 'owner' / 'owner.db')",
+            "infrastructure/db/engine.py": "import importlib",
+            "services/public.py  ": "from importlib import import_module as load",
+            "services/rehearsal.py  ": "def later(): return __import__('hindsent.infrastructure.db.owner')",
         }.items():
             with self.subTest(where), tempfile.TemporaryDirectory() as folder:
                 app = Path(folder) / "hindsent"
@@ -139,7 +152,7 @@ class Layers(unittest.TestCase):
                 if layer and len(parts) > 1:
                     self.assertIn(parts[1], MAY_IMPORT[layer], f"{module} imports {other}")
 
-    def test_public_and_rehearsal_cannot_reach_the_mailbox(self):
+    def test_public_and_rehearsal_cannot_reach_the_mailbox_or_the_owners_data(self):
         self.assertIn(
             "hindsent.infrastructure.db.practice.repository", reach("hindsent.services.public", GRAPH)
         )
@@ -148,13 +161,17 @@ class Layers(unittest.TestCase):
 
     def test_it_would_notice(self):
         """Each way in is tried on a copy of the app that has a mail module."""
-        for where, line in {
-            "services/public.py": "from hindsent.infrastructure import mail",
-            "services/rehearsal.py": "from hindsent.infrastructure.mail import trash",
-            "infrastructure/__init__.py": "from . import mail",
-            "infrastructure/db/engine.py": "def later():\n    from .. import mail",
-        }.items():
-            with self.subTest(where), tempfile.TemporaryDirectory() as folder:
+        for where, line in (
+            ("services/public.py", "from hindsent.infrastructure import mail"),
+            ("services/rehearsal.py", "from hindsent.infrastructure.mail import trash"),
+            ("infrastructure/__init__.py", "from . import mail"),
+            ("infrastructure/db/engine.py", "def later():\n    from .. import mail"),
+            ("services/public.py", "from hindsent.infrastructure.db.owner.repository import Diary"),
+            ("services/rehearsal.py", "from hindsent.infrastructure.db import owner"),
+            ("infrastructure/db/practice/repository.py", "from ..owner import tables"),
+            ("services/public.py", "from hindsent.infrastructure.db.migrate import upgrade"),
+        ):
+            with self.subTest(where=where, line=line), tempfile.TemporaryDirectory() as folder:
                 app = Path(folder) / "hindsent"
                 shutil.copytree(APP, app, ignore=shutil.ignore_patterns("__pycache__"))
                 (app / "infrastructure/mail.py").touch()

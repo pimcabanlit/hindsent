@@ -13,6 +13,7 @@ const checks = [
   ["No key and no real mailbox address", ".", [...hook, "--scan"]],
   ["No key in the history", ".", ["gitleaks", "git", "--redact", "--no-banner", "."]],
   ["Add-on tests", ".", ["node", "--test", "extension/*.test.mjs"]],
+  ["iPhone app tests", ".", ["node", "--test", "backend/tests/iphone.test.mjs"]],
   ["Backend style", "backend", [...uv, "ruff", "check", "."]],
   ["Backend format", "backend", [...uv, "ruff", "format", "--check", "."]],
   ["Backend tests", "backend", [...uv, "python", "-m", "unittest", "discover", "-s", "tests", "-t", "."]],

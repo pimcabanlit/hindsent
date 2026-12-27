@@ -29,9 +29,10 @@ cleaner's code, kept until the finance agent replaces it: practice mailbox A (`b
 (`backend/hindsent/`). The mail module (`backend/hindsent/infrastructure/mail.py`) is the one part that reaches the demo
 account through Composio, and it carries over, as does the model module, the one part that calls Claude
 (`backend/hindsent/infrastructure/model.py`). The planner reader (`backend/hindsent/domain/planner.py`), the budget plan
-reader (`budget.py`), the goal reader (`goals.py`) and the look-ahead (`lookahead.py`, with her step in
-`services/rehearsal.py`) are new, written for Fleur. `docs/build-plan.md` holds the order of work and the status of each task;
-update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
+reader (`budget.py`), the goal reader (`goals.py`), the look-ahead (`lookahead.py`, with her step in
+`services/rehearsal.py`) and "can I afford this?" (`afford.py`, with her lines in `fleur.py`) are new, written for
+Fleur. `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes
+one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
 any doc differs from the build plan, the build plan wins.
@@ -222,6 +223,7 @@ python -m practice.fleur.check DIR                 # checks that key and its mai
 python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 python -m hindsent.services.rehearsal look-ahead F  # on the rehearsal Sprite only: her look-ahead on a slice file, through the model module
+python -m hindsent.services.rehearsal afford F      # on the rehearsal Sprite only: her reading of a question file (on, question)
 ```
 
 From `frontend/`, after `npm ci`:

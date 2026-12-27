@@ -329,11 +329,25 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 3. **"Can I afford this?"** Plain code works out what's left after planned costs and goal savings. The model only
    explains it. *Goal.*
    Done when: the numbers match a hand count on ten questions, and a question about investing gets a polite no.
+   **Status:** done on Dec 27, on set A only. Plain code (`afford.py`) works out what the plan leaves from this month
+   through the month of the purchase, this month or one of the next two: the pay less every line, for each month; less
+   what each goal needs beyond its line, for each month after this one; less the look-ahead's planned costs with no line
+   in those days. A cost with no amount is named and not counted, so the answer can't be a yes, and one that shares a
+   word with a goal, such as the Japan trip deposit, is left to that goal. It is the plan's view: spending counts once
+   her log exists (Phase 4, task 1). Fleur doesn't explain it in her own words. She reads the question into fixed fields
+   (afford, investing or other, and the item, price and month as written), is given none of the numbers, and her answer
+   is a template in `fleur.py` filled with plain code's numbers, which also makes investing a fixed polite no. On ten
+   questions at five cutoffs, every number matches a hand count from the cut copy: the five this-month questions fit,
+   with ₱3,302 to spare, and the five later ones are short, because the Japan goal has no line and needs ₱8,888.89 to
+   ₱20,000 a month. With Opus 5.6 on the locked rehearsal Sprite she read all ten, and the investing question, right in
+   one step each, for $0.08 in all. The questions were written for this run, so this is not an unseen result.
 4. **The harness.** Her tools: read one budget line, read a planner range, search memory, log an expense to her own tab,
    propose a change. All read-only except logging. Email and sheet text arrive as quoted, capped data. Her output is a
    proposal in a fixed format, limited to the items she was given. *Designed.*
    Done when: the tool list is justified in `architecture.md`, the hidden-instructions email changes nothing, and each
    limit (steps, tokens, spend) has a test.
+   Pim's choice (Dec 27): the owner can ask her anything about their money in their own words, and she answers with
+   these read-only tools. Her writes stay locked, and any number she shows is still worked out by plain code.
 5. **No shortcuts to a goal.** "Stay in budget" can't be met by raising the budget or leaving expenses out: plain code
    keeps her log append-only and treats any budget change as a proposal. *Designed, Governed.*
    Done when: a planted run where raising a budget would "meet" the goal shows it as a change waiting for a yes.

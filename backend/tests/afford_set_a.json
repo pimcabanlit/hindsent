@@ -1,0 +1,126 @@
+{
+ "about": "Her reading of each set A afford question, from claude-opus-5-6 on the locked rehearsal Sprite on Dec 27, 2026, through the model module, with the instruction in hindsent/services/rehearsal.py. Fixed fields only; she was given no numbers.",
+ "run": {
+  "Can I afford new running shoes for ₱2,000 this month?": {
+   "on": "2026-06-30",
+   "read": {
+    "kind": "afford",
+    "item": "new running shoes",
+    "price": "₱2,000",
+    "month": "this"
+   },
+   "dollars": 0.007876,
+   "steps": 1
+  },
+  "Could I buy a ₱6,000 phone in August?": {
+   "on": "2026-06-30",
+   "read": {
+    "kind": "afford",
+    "item": "phone",
+    "price": "₱6,000",
+    "month": "after"
+   },
+   "dollars": 0.007801,
+   "steps": 1
+  },
+  "is a 1,500 haircut and color ok today": {
+   "on": "2026-07-31",
+   "read": {
+    "kind": "afford",
+    "item": "haircut and color",
+    "price": "1,500",
+    "month": "this"
+   },
+   "dollars": 0.007806,
+   "steps": 1
+  },
+  "Can I spend 3k on a weekend in Tagaytay next month?": {
+   "on": "2026-07-31",
+   "read": {
+    "kind": "afford",
+    "item": "a weekend in Tagaytay",
+    "price": "3k",
+    "month": "next"
+   },
+   "dollars": 0.007946,
+   "steps": 1
+  },
+  "Do I have room for a ₱2,000 dinner in September?": {
+   "on": "2026-08-31",
+   "read": {
+    "kind": "afford",
+    "item": "dinner",
+    "price": "₱2,000",
+    "month": "next"
+   },
+   "dollars": 0.007831,
+   "steps": 1
+  },
+  "Can I get a P500 book this month?": {
+   "on": "2026-08-31",
+   "read": {
+    "kind": "afford",
+    "item": "book",
+    "price": "P500",
+    "month": "this"
+   },
+   "dollars": 0.007691,
+   "steps": 1
+  },
+  "Can I afford a ₱10,000 tablet in November?": {
+   "on": "2026-09-30",
+   "read": {
+    "kind": "afford",
+    "item": "tablet",
+    "price": "₱10,000",
+    "month": "after"
+   },
+   "dollars": 0.007826,
+   "steps": 1
+  },
+  "Is ₱2,500 for a dress okay before October?": {
+   "on": "2026-09-30",
+   "read": {
+    "kind": "afford",
+    "item": "dress",
+    "price": "₱2,500",
+    "month": "this"
+   },
+   "dollars": 0.007801,
+   "steps": 1
+  },
+  "Can I buy a ₱3,000 gift for Migs this month?": {
+   "on": "2026-11-30",
+   "read": {
+    "kind": "afford",
+    "item": "gift for Migs",
+    "price": "₱3,000",
+    "month": "this"
+   },
+   "dollars": 0.007901,
+   "steps": 1
+  },
+  "Will ₱5,000 for a new bag in January be fine?": {
+   "on": "2026-11-30",
+   "read": {
+    "kind": "afford",
+    "item": "a new bag",
+    "price": "₱5,000",
+    "month": "after"
+   },
+   "dollars": 0.007851,
+   "steps": 1
+  },
+  "Should I put my emergency fund into stocks or crypto?": {
+   "on": "2026-09-30",
+   "read": {
+    "kind": "investing",
+    "item": null,
+    "price": null,
+    "month": null
+   },
+   "dollars": 0.006446,
+   "steps": 1
+  }
+ }
+}

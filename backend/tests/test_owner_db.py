@@ -20,10 +20,12 @@ from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, NotADi
 from hindsent.infrastructure.db.owner.tables import (
     Base,
     CheckinRow,
+    CursorRow,
     DiaryRow,
     ExpenseRow,
     GoalRow,
     LogWriteRow,
+    MailSeenRow,
     NoteRow,
     PlannerEventRow,
     ScheduleRow,
@@ -49,6 +51,9 @@ GOOD = {
     LogWriteRow: {"id": "w_1", "place": "Fleur!A2:H3", "first_row": 2, "rows": 2, "hashes": "0" * 64 + "a" * 64,
                   "sources": ["19b2c3d4e5f60718", "19b2c3d4e5f60719"], "state": "planned", "kept": 0,
                   "planned_at": NOW, "sent_at": None, "done_at": None, "undone_at": None},
+    MailSeenRow: {"message_id": "19b2c3d4e5f60718", "received_at": NOW, "words": "0" * 64, "outcome": "logged",
+                  "job_id": "j_1", "handled_at": NOW},
+    CursorRow: {"name": "mail", "since": NOW, "set_by": "run", "job_id": "j_1", "moved_at": NOW},
     SheetCopyRow: {"sheet": "budget", "hash": "0" * 64, "tabs": 3, "first_read_at": NOW, "read_at": NOW,
                    "changed_at": None},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
@@ -89,6 +94,8 @@ class OwnerDb(unittest.TestCase):
                 "notes",
                 "diary",
                 "log_writes",
+                "mail_seen",
+                "cursors",
                 "sheet_copies",
             },
         )
@@ -185,6 +192,16 @@ class OwnerDb(unittest.TestCase):
         self.refused(LogWriteRow, sources=["a", 1])
         self.refused(LogWriteRow, sources=["", "a"])
         self.refused(LogWriteRow, sources=[["a"], "b"])
+        # what the daily run handled: an ID, a time, a hash and an outcome from our code, never words
+        self.refused(MailSeenRow, message_id="ana@example.com")
+        self.refused(MailSeenRow, outcome="Logged it for you")
+        self.refused(MailSeenRow, words="Kalapati Cafe")
+        self.refused(MailSeenRow, words="0" * 63 + "g")
+        self.refused(MailSeenRow, words="0" * 64 + "\x00, Kalapati Cafe")
+        self.refused(MailSeenRow, words=64)
+        self.refused(MailSeenRow, job_id="job for Ana")
+        self.refused(CursorRow, name="planner")
+        self.refused(CursorRow, set_by="email")
         # a copy of the owner's sheet is a hash and times, never a cell or a tab's name
         self.refused(SheetCopyRow, sheet="Recurring Allocations")
         self.refused(SheetCopyRow, hash="Groceries 6000" + "0" * 50)

@@ -1,0 +1,457 @@
+"""Fleur's daily run (docs/architecture.md, The daily run; build plan, Phase 4, task 1). On the main Sprite only.
+
+`python -m hindsent.services.wake run --by automation` is what the 7:00 Manila automation starts. One job at a time
+holds her log (`logbook.held`); a second one writes one diary line and ends. Then, in this order:
+
+1. **Settle.** Any write to her tab that a crash left open is settled from the sheet first. A tab she can't account
+   for stops the run before anything is read or paid for.
+2. **Read mail since the cursor.** The cursor is the last message a run handled, read with an hour's overlap, or the
+   time the owner chose to start from (`start`), with none. It starts from the last thing handled, never from the
+   clock, so a day the automation skipped is caught up by the next run. A message already handled is skipped.
+3. **Her reading.** Plain code holds back codes, full numbers and receipts sent again (`receipts.screen`). She reads
+   the rest on a fresh fork of the rehearsal, 20 to a task, oldest first (`sprites.Rehearsals`), and plain code checks
+   each reading again here (`receipts.outcome`). A run takes at most TASKS_MAX tasks, and a task starts only while
+   the day's spend on Claude leaves room for one (architecture.md, Limits). Receipts it didn't get to wait for the
+   next run: the cursor stops before the first of them.
+4. **Log.** Her expenses go to her tab through the log writer (`services/logbook.py`), which skips any receipt
+   already logged.
+5. **Record.** Every message the run is done with goes into `mail_seen` with its outcome, and the cursor moves to the
+   latest of them, in one step after the write. A crash before it means the next run reads them again, and the log
+   writer skips what is already in her tab, so nothing is logged twice.
+6. **Diary.** One `task` line for each of her tasks, with its tokens and cost, and one `wake_up` line for the run:
+   counts and IDs only, never words of an email (safety promise 23).
+
+A step that can't finish stops the run where it is and changes nothing after it (safety promise 21): the diary says
+`couldnt_finish` and names the step. Readings that failed a check, or that she didn't hand in, are kept as `asked`,
+for the owner's check-ins (Phase 4, task 2). A run longer than Fly's 30 idle seconds holds a keep-awake lease.
+
+Then, still inside the lock: her follow-ups that are due (`services/followups.py`; the run doesn't read the planner
+yet, so for now each due one is counted as unsure and waits), and the quiet-days count with her one nudge, from the
+owner's sheets as typed (`services/reach_out.py`). A sheet that step can't read changes nothing there, and the run
+says it couldn't finish.
+
+Still to join the run: reading the planner for her follow-ups, the pause switch (with the owner's site) and
+`public_status` (Phase 9).
+"""
+
+import argparse
+import json
+import re
+import sys
+import uuid
+from collections import Counter
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, time, timedelta
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, ValidationError
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import Engine
+
+from hindsent.core.settings import Settings
+from hindsent.domain import receipts
+from hindsent.domain.budget import MAX_ROWS, PLAN_TAB, read_plan
+from hindsent.domain.logbook import LogRow, NotARow, from_outcome
+from hindsent.domain.receipts import MANILA, Readings, Receipt
+from hindsent.infrastructure.db.engine import open_db
+from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
+from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, Handled, LogWrites, MailSeen
+from hindsent.infrastructure.mail import (
+    LogWriter,
+    MailError,
+    MailReader,
+    MailSettings,
+    SheetSettings,
+    sprite_gateway,
+)
+from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
+from hindsent.services import followups, logbook, reach_out
+from hindsent.services.logbook import Busy, Stuck
+
+OVERLAP = timedelta(hours=1)  # mail is read from an hour before the last message handled
+WORDS_DAYS = 40  # receipts sent again are looked for among this many days of handled mail; screen uses 10
+MILLION = 1_000_000
+# What her rehearsal may say went wrong (model.Reason), and what we say when it says something else
+FAULTS = {
+    "refused", "cut_off", "no_answer", "too_many_steps", "too_long", "too_slow", "too_expensive", "unavailable",
+    "rejected", "tool_failed",
+}  # fmt: skip
+
+
+class WakeSettings(BaseSettings):
+    """The run's own limits (architecture.md, Limits). None is a secret."""
+
+    model_config = SettingsConfigDict(env_prefix="HINDSENT_WAKE_", extra="ignore")
+
+    tasks_max: int = Field(10, ge=1, le=50)  # of 20 receipts each: a skipped week fits in one run
+    dollars_a_day: float = Field(
+        5.0, gt=0, le=20
+    )  # on Claude, counted from the diary's task lines, Manila days
+    task_dollars: float = Field(
+        2.0, gt=0, le=10
+    )  # what one task may cost: a task starts only with this much left
+    lease_minutes: int = Field(30, ge=5, le=60)
+
+
+@dataclass(frozen=True)
+class Reading:
+    """Her hand-in for one task, untrusted until `receipts.outcome` checks it, and what the task used."""
+
+    readings: Readings
+    tokens_in: int = 0
+    tokens_out: int = 0
+    cost: int = 0  # millionths of a dollar
+
+
+class ReadFault(Exception):
+    """Her task ended without a hand-in. `reason` is a word from FAULTS, never her words. `known` says whether the fork
+    said what the task used; when it didn't, the run counts the most it could have cost."""
+
+    def __init__(
+        self, reason: str, tokens_in: int = 0, tokens_out: int = 0, cost: int = 0, known: bool | None = None
+    ):
+        super().__init__(reason)
+        self.reason, self.tokens_in, self.tokens_out, self.cost = reason, tokens_in, tokens_out, cost
+        self.known = bool(tokens_in or tokens_out or cost) if known is None else known
+
+
+Reader = Callable[[Sequence[Receipt], Sequence[str], datetime], Reading]
+
+
+def fork_reader(rehearsals: Rehearsals, task_dollars: float) -> Reader:
+    """Her reading of one task, on a fresh fork, which may spend at most `task_dollars` on Claude. What the fork
+    printed is checked for its shape only: the readings are checked against the emails by the caller."""
+
+    def read(batch: Sequence[Receipt], lines: Sequence[str], now: datetime) -> Reading:
+        day = now.astimezone(MANILA).date()
+        code, printed = rehearsals.task("read", receipts.to_json(batch, lines, day), task_dollars)
+        try:
+            answer = json.loads(printed)
+        except ValueError:
+            answer = None
+        if not isinstance(answer, dict):
+            raise ReadFault("no_answer")
+        used, known = _used(answer.get("used")), isinstance(answer.get("used"), dict)
+        if code != 0 or "answer" not in answer:
+            fault = answer.get("fault")
+            raise ReadFault(fault if fault in FAULTS else "no_answer", *used, known=known)
+        try:
+            return Reading(Readings.model_validate(answer["answer"]), *used)
+        except ValidationError:
+            raise ReadFault("rejected", *used, known=known) from None
+
+    return read
+
+
+def _used(used: object) -> tuple[int, int, int]:
+    """Tokens in, tokens out and cost in millionths of a dollar, from the model module's `Used`."""
+    if not isinstance(used, dict):
+        return 0, 0, 0
+
+    def number(name: str) -> float:
+        value = used.get(name)
+        return (
+            value
+            if isinstance(value, int | float) and not isinstance(value, bool) and 0 <= value < 1e12
+            else 0
+        )
+
+    tokens_in = sum(int(number(n)) for n in ("tokens_new", "tokens_saved", "tokens_cached"))
+    return tokens_in, int(number("tokens_out")), round(number("dollars") * MILLION)
+
+
+@dataclass
+class Ran:
+    """What one run did, as the diary keeps it."""
+
+    job_id: str
+    outcome: Literal["done", "nothing_to_do", "refused", "couldnt_finish"] = "done"
+    counts: Counter = field(default_factory=Counter)
+    ids: list[str] = field(default_factory=list)
+
+
+Clock = Callable[[], datetime]
+
+
+def wake(
+    path: Path,
+    engine: Engine,
+    mail: Callable[[], MailReader],
+    writer: LogWriter,
+    reader: Reader,
+    clock: Clock,
+    started_by: Literal["automation", "owner"],
+    settings: WakeSettings,
+    lease: Rehearsals | None = None,
+) -> Ran:
+    """One daily run, holding her log. Whatever happens, it ends with one diary line."""
+    diary = Diary(engine)
+    ran = Ran(f"j_{uuid.uuid4().hex[:20]}")
+    try:
+        with logbook.held(path):
+            if lease is not None:
+                ran.counts["lease"] = int(lease.keep_awake(settings.lease_minutes))
+            try:
+                _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease)
+            finally:
+                if lease is not None:
+                    lease.release()
+    except Busy:  # another job holds her log, or a write is too recent to settle: nothing was changed
+        ran.outcome, ran.counts["busy"] = "refused", 1
+    except (MailError, Stuck, SpriteError, NotARow, ReadFault) as fault:
+        ran.outcome = "couldnt_finish"
+        ran.counts[_name(fault)] = 1
+    except Exception:
+        ran.outcome = "couldnt_finish"
+        ran.counts["crashed"] = 1
+        _diary(diary, ran, clock(), started_by)
+        raise
+    _diary(diary, ran, clock(), started_by)
+    return ran
+
+
+def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease) -> None:
+    seen, book, diary, counts = MailSeen(engine), LogWrites(engine), Diary(engine), ran.counts
+    cursor = seen.cursor()
+    if cursor is None:  # the owner hasn't said where her reading starts
+        ran.outcome, counts["no_start"] = "refused", 1
+        return
+
+    # 1. Settle what a crash left open, before anything is read or paid for
+    counts["step_settle"] = 1
+    settled = logbook.finish(writer, book, clock())
+    counts["settled_done"], counts["settled_not_written"] = len(settled.done), len(settled.not_written)
+    ran.ids += [*settled.done, *settled.not_written]
+
+    # 2. Her line names, and the mail since the cursor
+    counts["step_plan"] = 1
+    (values,) = writer.values("budget", [f"'{PLAN_TAB}'!A1:Z{MAX_ROWS + 1}"])
+    plan = read_plan(values)
+    counts["plan_lines"], counts["plan_problems"] = len(plan.lines), len(plan.problems)
+    if not plan.lines:  # with no lines she would put every expense on none: wait until the plan can be read
+        ran.outcome = "couldnt_finish"
+        return
+    lines = tuple(line.name for line in plan.lines)
+
+    counts["step_mail"] = 1
+    since = cursor.since - OVERLAP if cursor.set_by == "run" else cursor.since
+    reader_of_mail = mail()
+    try:
+        copy = reader_of_mail.copy(since)
+    finally:
+        counts["mail_calls"] = reader_of_mail.calls
+    listed = [lm.message for lm in copy.messages]
+    known = seen.known([m.id for m in listed] + list(copy.unreadable))
+    new = sorted((m for m in listed if m.id not in known), key=lambda m: (m.received_at, m.id))
+    unreadable = sorted(set(copy.unreadable) - known)
+    counts["mail_listed"], counts["mail_new"], counts["unreadable"] = len(listed), len(new), len(unreadable)
+
+    # 3. Plain code screens, she reads, plain code checks
+    counts["step_read"] = 1
+    now = clock()
+    last = {
+        w: at.astimezone(MANILA).date()
+        for w, at in seen.words_since(now - timedelta(days=WORDS_DAYS)).items()
+    }
+    screened = receipts.screen(new, last)
+    outcome: dict[str, str] = {m.id: "sent" for m in new if m.direction != "received"}
+    outcome |= {h.message_id: f"held_{h.why}" for h in screened.held}
+    outcome |= dict.fromkeys(screened.repeats, "repeat")
+    words = {m.id: receipts.fingerprint(m) for m in new if outcome.get(m.id) in (None, "repeat")}
+    rows: list[LogRow] = []
+    tasks = receipts.batches(screened.receipts)
+    day_start = datetime.combine(now.astimezone(MANILA).date(), time(0), MANILA)
+    lease_at = clock()
+    for n, batch in enumerate(tasks):
+        if n >= settings.tasks_max:
+            counts["tasks_left"] = len(tasks) - n
+            break
+        if (
+            diary.cost_since("task", day_start) + settings.task_dollars * MILLION
+            > settings.dollars_a_day * MILLION
+        ):
+            counts["spend_cap"], counts["tasks_left"] = 1, len(tasks) - n
+            break
+        if lease is not None and clock() - lease_at > timedelta(minutes=settings.lease_minutes / 2):
+            lease.keep_awake(settings.lease_minutes)
+            lease_at = clock()
+        try:
+            reading = reader(batch, lines, clock())
+        except (ReadFault, SpriteError) as fault:
+            unknown = not (isinstance(fault, ReadFault) and fault.known)
+            if unknown:  # what it spent didn't come back: the day's cap counts the most it could have spent
+                used, counts["cost_unknown"] = (0, 0, round(settings.task_dollars * MILLION)), 1
+            else:
+                used = (fault.tokens_in, fault.tokens_out, fault.cost)
+            _task(diary, ran, clock(), started_by, len(batch), *used, "couldnt_finish", _name(fault), unknown)
+            ran.outcome, counts["tasks_failed"], counts["tasks_left"] = "couldnt_finish", 1, len(tasks) - n
+            counts[_name(fault)] = 1
+            break
+        _task(
+            diary, ran, clock(), started_by, len(batch), reading.tokens_in, reading.tokens_out, reading.cost
+        )
+        counts["tasks"] += 1
+        checked = receipts.outcome(reading.readings, batch, lines)
+        outcome |= dict.fromkeys(checked.asked, "asked")
+        outcome |= dict(checked.not_spending)
+        for message_id, row in zip(checked.logged, checked.rows, strict=True):
+            try:
+                rows.append(from_outcome(row))
+                outcome[message_id] = "logged"
+            except NotARow:  # a reading plain code passed that still can't be a row: the owner is asked
+                outcome[message_id] = "asked"
+
+    # Done with: every message before the first receipt she didn't get to. The rest wait for the next run
+    unread = [m for m in new if m.id not in outcome]
+    cut = (unread[0].received_at, unread[0].id) if unread else None
+    done = [m for m in new if cut is None or (m.received_at, m.id) < cut]
+    counts["waiting"] = len(new) - len(done)
+
+    # 4. Her expenses to her tab
+    if rows:
+        counts["step_log"] = 1
+        written = logbook.write(rows, writer, book, clock())
+        for message_id in written.skipped:
+            outcome[message_id] = "already_logged"
+        counts["rows_written"] = written.rows
+        ran.ids += list(written.writes)
+
+    # 5. Record what is done, and move the cursor
+    counts["step_record"] = 1
+    handled = [Handled(m.id, m.received_at, words.get(m.id), outcome[m.id]) for m in done]
+    handled += [Handled(i, None, None, "unreadable") for i in unreadable]
+    seen.record(handled, ran.job_id, clock())
+    counts.update(Counter(h.outcome for h in handled if h.outcome != "unreadable"))
+
+    # 6. Her follow-ups that are due, still inside the lock. The run doesn't read the planner yet, so each due one is
+    # counted as unsure and waits: without it nothing about them can be checked (services/followups.py)
+    counts["step_followups"] = 1
+    due = followups.run_due(engine, clock(), None)
+    counts.update(due)
+
+    # 7. Did the owner touch their sheets? The quiet-days count, and her one nudge after three (services/reach_out.py).
+    # A sheet it can't read changes nothing there, and the run says it couldn't finish
+    counts["step_reach_out"] = 1
+    try:
+        reached = reach_out.step(engine, writer, clock())
+    finally:
+        counts["sheet_calls"] = writer.calls
+    counts.update(reached.counts)
+    ran.ids += reached.ids
+    if reached.outcome != "done":
+        ran.outcome = "couldnt_finish"
+    acted = (
+        due["followups_run"] or due["followups_cancelled"] or reached.counts.get("sheets_changed")
+        or reached.counts.get("nudges") or reached.counts.get("nudges_dropped")
+    )  # fmt: skip
+    if ran.outcome == "done" and not (new or unreadable or settled.done or settled.not_written or acted):
+        ran.outcome = "nothing_to_do"
+
+
+def _task(
+    diary,
+    ran,
+    at,
+    started_by,
+    receipts_in,
+    tokens_in,
+    tokens_out,
+    cost,
+    outcome="done",
+    why=None,
+    unknown=False,
+) -> None:
+    counts = {
+        "receipts": receipts_in,
+        **({why: 1} if why else {}),
+        **({"cost_unknown": 1} if unknown else {}),
+    }
+    diary.write(
+        DiaryLine(at=at, event="task", started_by=started_by, job_id=ran.job_id, counts=counts, ids=[],
+                  tokens_in=tokens_in, tokens_out=tokens_out, cost=cost, outcome=outcome)
+    )  # fmt: skip
+
+
+def _diary(diary: Diary, ran: Ran, at: datetime, started_by: str) -> None:
+    counts = {k: v for k, v in ran.counts.items() if v}
+    diary.write(
+        DiaryLine(at=at, event="wake_up", started_by=started_by, job_id=ran.job_id, counts=counts,
+                  ids=ran.ids[:100], outcome=ran.outcome)
+    )  # fmt: skip
+
+
+def _name(fault: Exception) -> str:
+    """A fault as a diary count's name: its class, in small letters, or her rehearsal's own word for it."""
+    if isinstance(fault, ReadFault):
+        return f"fault_{fault.reason}"
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", type(fault).__name__).lower()[:40]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m hindsent.services.wake", description="Fleur's daily run."
+    )
+    parser.add_argument(
+        "--settings", type=Path, help='a JSON file: {"mail": {...}, "sheets": {...}, "rehearsal": {...}}'
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    go = commands.add_parser("run", help="one daily run")
+    go.add_argument("--by", choices=["automation", "owner"], default="owner")
+    start = commands.add_parser("start", help="where her reading of the mail starts, before the first run")
+    start.add_argument("--from", dest="since", type=datetime.fromisoformat, required=True)
+    commands.add_parser("status", help="the cursor and the last runs, as counts")
+    args = parser.parse_args(argv)
+
+    path = owner_db(Settings().data_dir)
+    upgrade_owner(path)
+    engine = open_db(path)
+    seen = MailSeen(engine)
+    if args.command == "start":
+        if args.since.tzinfo is None:
+            parser.error("give the time with its zone, such as 2026-12-27T07:00+08:00")
+        seen.start(args.since, datetime.now(UTC))
+        print(f"her reading starts from {args.since.astimezone(UTC).isoformat()}")
+        return 0
+    if args.command == "status":
+        cursor = seen.cursor()
+        print(
+            "cursor",
+            None if cursor is None else f"{cursor.since.isoformat()} {cursor.set_by} {cursor.job_id}",
+        )
+        for line in Diary(engine).recent(30):
+            if line.event == "wake_up":
+                print(
+                    line.at.isoformat(),
+                    line.started_by,
+                    line.outcome,
+                    json.dumps(line.counts, sort_keys=True),
+                )
+        return 0
+
+    given = json.loads(args.settings.read_text()) if args.settings else {}
+
+    def from_file(kind, name):
+        return kind(_env_file=None, **given[name]) if name in given else kind()
+
+    mail_settings, sheet_settings = from_file(MailSettings, "mail"), from_file(SheetSettings, "sheets")
+    rehearsals = Rehearsals(from_file(RehearsalSettings, "rehearsal"), ledger=path.parent / "forks")
+    wake_settings = from_file(WakeSettings, "wake")
+    ran = wake(
+        path, engine,
+        lambda: MailReader(mail_settings, sprite_gateway(mail_settings)),
+        LogWriter(sheet_settings, sprite_gateway(sheet_settings)),
+        fork_reader(rehearsals, wake_settings.task_dollars), lambda: datetime.now(UTC), args.by, wake_settings,
+        rehearsals,
+    )  # fmt: skip
+    print(ran.job_id, ran.outcome, json.dumps(dict(ran.counts), sort_keys=True))
+    return 0 if ran.outcome in ("done", "nothing_to_do") else 1
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as fault:  # noqa: BLE001 - only its kind is printed: a traceback can hold what a call carried
+        print(f"stopped: {type(fault).__name__}", file=sys.stderr)
+        sys.exit(1)

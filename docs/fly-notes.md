@@ -122,6 +122,10 @@ Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
   Tested Dec 26: one set for 22:59 Manila was listed as 14:59 UTC and fired on the minute, from sleep.
 - Making an automation needs a token, and no Sprite holds one: from the main Sprite the API answered 401 (tested Dec 26).
   So Fleur books her follow-ups in her own table, and the daily run runs the ones that are due.
+- **An automation's command keeps the Sprite awake while it runs,** and only one automation runs at a time on a Sprite.
+  Tested Dec 27 with the daily run, `fleur-daily`: run by hand while the main Sprite was cold, it woke it, ran for 25 s
+  with a fork, exited 0 and let it sleep. From inside the main Sprite, `sprite-env automation list` reads its
+  automations; making one from there wasn't tried.
 
 Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
 
@@ -137,6 +141,16 @@ Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
   `http://sprite-env/v1/sprites/<name>/control/fork` over `/.sprite/api.sock`. The fork's name is chosen by Fly.
 - `sprite.destroy` also covers the starting rehearsal, because labels match both. Our code deletes only names that contain `-fork-`.
 - With three Sprites, a new fork is refused until the last one has finished deleting, a few seconds later.
+- **Running a command in a fork** needs a grant for `sprite.exec` as well. From the main Sprite,
+  `sprite-env sprite exec <fork> --no-stream --timeout-ms N --max-output-bytes M -- <argv>` answers one JSON object
+  with `exit_status`, `stdout`, `stderr` and `truncated` (tested Dec 27). What we learned there:
+  - **stdin isn't passed on:** a command that reads it waits until the time limit. So a task's file goes in the
+    arguments, gzipped and in base64.
+  - **Each argument is at most 8,192 bytes** (8,193 was refused as `invalid_argv`). 64 arguments of 8,000 went
+    through and 120 didn't, so `sprites.py` sends at most 60.
+  - **`--timeout-ms` is at most 600,000,** 10 minutes, as for a command over the API (`timeout_ms_too_large` above it).
+  - A fork took about 1.3 s and its delete 0.2 s, and the daily run's grants (`sprite.fork`, `sprite.exec`,
+    `sprite.destroy`, `ct-main` to `ct-rehearsal`) were made on Dec 27.
 
 Source: `sprites-2/scoped-tokens.mdx`, `sprites-2/internal-network.mdx`.
 

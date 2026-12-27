@@ -19,9 +19,11 @@ The accounts, connectors and files Fleur needs. No key, password or email addres
 | Pinecone connector in Fly | Done on Dec 26: Fly's own Pinecone connector, limited to `ct-main` and to the index `fleur-memory`. It passed the lock test |
 | Fly token | Done: a network secret for `api.sprites.dev`. It expires 30 days after Dec 26, so after the contest |
 | Main Sprite | Done: `hindsent-main`, label `ct-main`, private URL. Suspended when not in use, to save credit |
+| Her daily run | Set on Dec 27, with Pim's yes: the automation `fleur-daily` on `hindsent-main`, at 7:00 Asia/Manila, runs `~/fleur-app/run.sh run --by automation`, which lets the Sprite sleep again after. `~/fleur-app` (open to its owner only) holds the backend, its packages and `settings.json`, which names the demo accounts, the budget sheet and the rehearsal's checkpoint. It holds no key. Until the run's PR merges, that copy is the PR's branch. The leftover hourly test automation, `hourly-check`, was paused the same day, since there is no hourly wake-up |
+| Grants for her forks | Made on Dec 27, Pim's choice: `sprite.fork`, `sprite.exec` and `sprite.destroy`, from `ct-main` to `ct-rehearsal`. Her code deletes only names with `-fork-` |
 | iPhone notifications | Tested on Dec 27 (build plan, Spike log 19). Fleur's test page is on Pim's iPhone's Home Screen with notifications allowed. The web push signing key was made on the main Sprite and only root can read it; it is not in the repo or in a Fly connector. No Apple account was needed |
 | Claude connector in Fly | Done: limited to `ct-rehearsal`, and to messages and token counts. It uses $86.85 of promotional credit that expires on Jan 15, 2027 |
-| Starting rehearsal Sprite | Done: `hindsent-rehearsal`, label `ct-rehearsal`, all traffic denied. Still empty. The inbox cleaner's leftover fork was deleted on Dec 26, with Pim's approval, so two of the three Sprites are in use |
+| Starting rehearsal Sprite | Done: `hindsent-rehearsal`, label `ct-rehearsal`, all traffic denied. Since Dec 27 it holds her reading's code in `/home/sprite/fleur` (`core`, `domain`, `model.py`, `rehearsal.py`, their packages and the Claude connector's ID, no key), saved as the checkpoint `fleur-read-2f80d28` that her forks start from. The inbox cleaner's leftover fork was deleted on Dec 26, with Pim's approval, so two of the three Sprites are in use |
 | Box | Dropped on Dec 26: Pinecone is the partner |
 | Billing | The step below |
 

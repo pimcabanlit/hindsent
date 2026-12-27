@@ -327,6 +327,51 @@ class LogWriteRow(Base):
     undone_at: Mapped[datetime | None] = mapped_column(UtcTime)
 
 
+# What the daily run handled (docs/architecture.md, The daily run). Every outcome a message can have, as a word
+HANDLED = (
+    "logged", "already_logged", "refund", "money_in", "asks_to_pay", "not_money", "asked", "held_code",
+    "held_full_number", "repeat", "unreadable", "sent",
+)  # fmt: skip
+
+
+class MailSeenRow(Base):
+    """One message the daily run handled, by Gmail's ID: when it came, a hash of its sender, subject and text (so the
+    same receipt sent again is known), what became of it and which run. No words of an email."""
+
+    __tablename__ = "mail_seen"
+    __table_args__ = (
+        an_id("message_id"), an_id("job_id"), one_of("outcome", *HANDLED),
+        CheckConstraint(
+            "words IS NULL OR (typeof(words) = 'text' AND length(words) = 64 AND words NOT GLOB '*[^0-9a-f]*' AND instr(words, char(0)) = 0)",
+            name="words_a_hash",
+        ),
+        a_time("received_at"), a_time("handled_at"),
+        Index("mail_seen_by_time", "received_at"),
+    )  # fmt: skip
+
+    message_id: Mapped[str] = mapped_column(primary_key=True)
+    received_at: Mapped[datetime | None] = mapped_column(UtcTime)  # None for a message that couldn't be read
+    words: Mapped[str | None]
+    outcome: Mapped[str]
+    job_id: Mapped[str]
+    handled_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+class CursorRow(Base):
+    """Where the daily run reads from: the last message it handled, or the time the owner chose to start from."""
+
+    __tablename__ = "cursors"
+    __table_args__ = (
+        one_of("name", "mail"), an_id("job_id"), one_of("set_by", "owner", "run"), a_time("since"), a_time("moved_at"),
+    )  # fmt: skip
+
+    name: Mapped[str] = mapped_column(primary_key=True)
+    since: Mapped[datetime] = mapped_column(UtcTime)
+    set_by: Mapped[str]
+    job_id: Mapped[str | None]
+    moved_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
 class SheetCopyRow(Base):
     """What one of the owner's spreadsheets held the last time she read it, as a hash, for the quiet-days count
     (domain/checkins.py): when she first read it, when she last did, and when what it held last changed. No cell, no

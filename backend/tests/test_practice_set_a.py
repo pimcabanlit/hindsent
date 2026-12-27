@@ -11,11 +11,11 @@ from practice.fleur.make import RECORD, make
 class SetA(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.key, cls.facts = make()
+        cls.key, cls.facts, cls.mail = make()
         cls.rows = [json.loads(line) for line in cls.key.decode().splitlines()]
 
     def test_same_seed_same_key(self):
-        again, _ = make()
+        again, _, _ = make()
         self.assertEqual(again, self.key)
         self.assertEqual(
             json.loads(RECORD.read_text()), self.facts, "run practice.fleur.make --record and commit it"

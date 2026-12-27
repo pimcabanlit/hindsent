@@ -276,6 +276,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 4. **Invented receipts** in the demo Gmail across past months, with traps: a duplicate receipt, a refund, a foreign
    currency charge, a split bill, a bill that looks like a receipt, a scam "payment due", an email with hidden
    instructions, and one-time codes. Done when: the same seed gives the same mail, and the answer key lists each trap.
+   **Status:** done on Dec 27: 489 emails for set A, written from the key by plain code, the same bytes on every run
+   (`practice-test.md`, Set A's mail): a receipt for each of the 387 payments email shows, 25 payslips, 35 bills and
+   statements, and an email for each trap that is mail, in many forms and encodings, from invented senders only. The
+   key lists each email and what it is about, and its check reads every file. All 489 went into the demo Gmail through
+   Fly with their own dates, and the mail module read every one back as the key says, as the fake Gmail does.
 5. **A sealed second set** for a different person, written now and opened once in Phase 7. Done when: its hash is in the
    repo with its date.
 6. **Skeleton.** The tables for goals, expenses, plans, check-ins, schedule, notes and the diary. Done when: one command

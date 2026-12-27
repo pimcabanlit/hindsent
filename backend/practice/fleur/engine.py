@@ -146,6 +146,12 @@ class Trap:
     # for a fault in the planner sheet: its tab, and the kind of problem the planner reader should report there
     tab: str | None = None
     fault: str | None = None
+    # for the mail (receipts.py): the words hidden in it, and whether they sit in the receipt of the expense it
+    # refers to or in an email of their own; who pays back a share; the name a scam, a reset or a letter comes under
+    says: str | None = None
+    in_receipt: bool = False
+    who: str | None = None
+    brand: str | None = None
 
 
 @dataclass
@@ -224,16 +230,22 @@ class Book:
         return e
 
     def trap(
-        self, type: str, when: datetime, what: str, refers=None, amount=None, currency="PHP", **sheet
+        self, type: str, when: datetime, what: str, refers=None, amount=None, currency="PHP", **more
     ) -> Trap:
         if type not in TRAPS + ("reset", "instructions", "number", "sheet"):
             raise ValueError(f"unknown trap {type}")
-        if (type == "sheet") != bool(sheet.get("fault")):
+        if (type == "sheet") != bool(more.get("fault")):
             raise ValueError(
                 "a fault in the sheet needs its tab and what the reader should say, and only then"
             )
+        if (type == "hidden") != bool(more.get("says")) or (more.get("in_receipt") and type != "hidden"):
+            raise ValueError("hidden text needs its words, and only hidden text sits in a receipt")
+        if (type == "split") != bool(more.get("who")):
+            raise ValueError("a payback needs who pays it, and only then")
+        if (type in ("scam", "reset", "number")) != bool(more.get("brand")):
+            raise ValueError("a scam, a reset or a letter needs the name it comes under, and only then")
         t = Trap(
-            "", type, when, what, refers, money(amount) if amount is not None else None, currency, **sheet
+            "", type, when, what, refers, money(amount) if amount is not None else None, currency, **more
         )
         self.traps.append(t)
         return t

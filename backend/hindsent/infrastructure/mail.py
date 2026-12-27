@@ -10,14 +10,18 @@ there is no such function, and Fly's connector refuses the calls anyway.
 A test checks who uses which. No error made here holds a subject, an address or any other part of a message.
 """
 
+import base64
 import http.client
 import json
+import re
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from email import policy
+from email.parser import BytesParser
 from typing import Any
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -27,6 +31,7 @@ from hindsent.domain.mailbox import Message
 from .mail_shape import MailCopy, as_email, invented, read
 
 SYSTEM_LABELS_WE_CANNOT_SET = {"SENT", "DRAFT", "CHAT"}
+ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*")  # anything that reads as an email address
 
 
 class MailSettings(BaseSettings):
@@ -387,6 +392,30 @@ class DemoLoader(MailReader):
         data = self._call(
             "GMAIL_INSERT_MESSAGE",
             {"raw": as_email(message), "internalDateSource": "dateHeader"},
+            repeatable=False,  # a second try could add it twice
+        )
+        if not isinstance(data.get("id"), str):
+            raise Unavailable("the message was added, but its ID didn't come back")
+        return data["id"]
+
+    def insert_raw(self, raw: bytes) -> str:
+        """Adds one invented email exactly as written, with its own date, without sending anything. Returns Gmail's
+        ID for it. It needs a sender, a recipient and a date, and every address in it, in any header or text part,
+        must be invented."""
+        email = BytesParser(policy=policy.default).parsebytes(raw)
+        if not email["From"] or not email["To"] or not email["Date"]:
+            raise ValueError("an email for the demo mailbox needs a sender, a recipient and its own date")
+        try:
+            texts = [str(v) for v in email.values()] + [
+                part.get_content() for part in email.walk() if part.get_content_maintype() == "text"
+            ]
+        except (LookupError, ValueError) as error:
+            raise ValueError("an email for the demo mailbox must be readable throughout") from error
+        if not all(invented(a) for a in ADDRESS.findall("\n".join(texts))):
+            raise ValueError("only invented people at reserved addresses go into the demo mailbox")
+        data = self._call(
+            "GMAIL_INSERT_MESSAGE",
+            {"raw": base64.urlsafe_b64encode(raw).decode(), "internalDateSource": "dateHeader"},
             repeatable=False,  # a second try could add it twice
         )
         if not isinstance(data.get("id"), str):

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 
 from hindsent.core.settings import PRICES, ModelSettings, price_of
 from hindsent.infrastructure.model import (
+    ALONE,
     GATEWAY,
     InTime,
     ModelFault,
@@ -104,6 +105,18 @@ class Working(Case):
             DONE, tools=(Tool("hand_in", "Ends.", Two, lambda given: given.rules, ends=True),)
         )
         self.assertEqual(result, ("a",))
+
+    def test_a_hand_in_beside_other_calls_is_refused_unrun(self):
+        ran = []
+        tools = (
+            TOOLS[0],
+            Tool("hand_in", "Ends.", Hand, lambda given: ran.append(given) or given.rules, ends=True),
+        )
+        early = answer(calls("look", {"words": "a"}, "t1"), calls("hand_in", {"rules": ["guessed"]}, "t2"))
+        result, used = self.go(early, DONE, tools=tools)
+        self.assertEqual((result, used.steps, used.refused_input, len(ran)), (["a"], 2, 1, 1))
+        look, ended = self.fake.requests[1]["messages"][2]["content"]
+        self.assertEqual((look["content"], ended["content"], ended["is_error"]), ("found: a", ALONE, True))
 
     def test_a_refused_ending_is_no_ending(self):
         result, used = self.go(answer(calls("hand_in", {"rules": ["bad"]})), DONE)

@@ -190,11 +190,13 @@ TAKES = {
 
 
 def desk_to_json(desk: ask.Desk) -> str:
-    """What the main Sprite writes for the rehearsal: the desk and no ref, tab or cell of ours."""
-    d = str
+    """What the main Sprite writes for the rehearsal: the desk trimmed to what a tool could hand over, and no ref, tab
+    or cell of ours. Order is kept, because the tools number rows by it."""
+    desk, d = desk.trimmed(), str
     return json.dumps(
         {
             "on": desk.on.isoformat(), "question": desk.question,
+            "since": None if desk.since is None else desk.since.isoformat(),
             "pay": None if desk.plan.pay is None else d(desk.plan.pay),
             "lines": [[x.name, d(x.monthly), x.tag] for x in desk.plan.lines],
             "goals": [[g.title, d(g.target), d(g.saved), g.due.isoformat(), g.percent, d(g.left), g.months_left,
@@ -226,7 +228,8 @@ def desk_from_json(text: str) -> ask.Desk:
     )
     costs = tuple(lookahead.Unbudgeted(lookahead.Coming(n, "", "", day(a), day(a), t, None, False), (),
                                        None if p is None else D(p), b) for n, (a, t, p, b) in enumerate(j["costs"], 1))  # fmt: skip
-    return ask.Desk(on, j["question"], plan, goals, entries, past, costs)
+    since = None if j["since"] is None else day(j["since"])
+    return ask.Desk(on, j["question"], plan, goals, entries, past, costs, since)
 
 
 def slice_to_json(the_slice: lookahead.Slice) -> str:

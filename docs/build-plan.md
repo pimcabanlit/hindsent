@@ -366,7 +366,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    the same kind of answer, the entry shown only as a quote: the entry changed nothing. The hidden words in receipts
    don't reach this desk, which holds a payment's shop and what was bought as its receipt shows them; their test comes
    with reading receipts (Phase 4). The steps, length, spend and time limits are the model module's, tested in
-   `test_model.py` and again through her step. The questions were written for this run.
+   `test_model.py` and again through her step. The questions were written for this run. The security review found
+   five things, all fixed with a test each: rows are now numbered the same on both Sprites, a hand-in beside another
+   call is refused, a search word with nothing to search is refused instead of counting every payment, a sum never
+   starts before the first day the desk holds whole, and only the slice a tool could hand over goes to the rehearsal.
+   Run again after the fixes, she gave the same eleven replies with the same calls for $0.15.
 5. **No shortcuts to a goal.** "Stay in budget" can't be met by raising the budget or leaving expenses out: plain code
    keeps her log append-only and treats any budget change as a proposal. *Designed, Governed.*
    Done when: a planted run where raising a budget would "meet" the goal shows it as a change waiting for a yes.

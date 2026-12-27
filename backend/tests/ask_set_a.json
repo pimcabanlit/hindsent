@@ -7,7 +7,7 @@
     "facts": []
    },
    "calls": [],
-   "dollars": 0.011626,
+   "dollars": 0.011211,
    "steps": 1
   },
   "gift": {
@@ -28,7 +28,7 @@
     [
      "can_afford",
      {
-      "price": "₱3,000",
+      "price": "\u20b13,000",
       "month": "this"
      }
     ],
@@ -39,7 +39,7 @@
      }
     ]
    ],
-   "dollars": 0.016365400000000002,
+   "dollars": 0.016412200000000002,
    "steps": 2
   },
   "groceries": {
@@ -60,7 +60,7 @@
      }
     ]
    ],
-   "dollars": 0.0138444,
+   "dollars": 0.0138912,
    "steps": 2
   },
   "japan": {
@@ -79,7 +79,7 @@
      {}
     ]
    ],
-   "dollars": 0.0140638,
+   "dollars": 0.0141106,
    "steps": 2
   },
   "july-without": {
@@ -109,7 +109,7 @@
      }
     ]
    ],
-   "dollars": 0.006209,
+   "dollars": 0.0062126,
    "steps": 2
   },
   "july": {
@@ -143,7 +143,7 @@
      }
     ]
    ],
-   "dollars": 0.017989,
+   "dollars": 0.0181758,
    "steps": 2
   },
   "november-without": {
@@ -173,7 +173,7 @@
      }
     ]
    ],
-   "dollars": 0.0062732000000000005,
+   "dollars": 0.006276799999999999,
    "steps": 2
   },
   "november": {
@@ -207,7 +207,7 @@
      }
     ]
    ],
-   "dollars": 0.0167136,
+   "dollars": 0.0167604,
    "steps": 2
   },
   "september": {
@@ -237,7 +237,7 @@
      }
     ]
    ],
-   "dollars": 0.0159642,
+   "dollars": 0.016011,
    "steps": 2
   },
   "sundo": {
@@ -262,7 +262,7 @@
      }
     ]
    ],
-   "dollars": 0.016640000000000002,
+   "dollars": 0.0167418,
    "steps": 2
   },
   "weather": {
@@ -271,7 +271,7 @@
     "facts": []
    },
    "calls": [],
-   "dollars": 0.011641,
+   "dollars": 0.011226,
    "steps": 1
   }
  }

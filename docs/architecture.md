@@ -90,14 +90,18 @@ over a little: the context loads just in time, never the whole sheet.
 |---|---|---|
 | `read_line` | What a line gets is the most asked thing about a budget | One line, by its exact name |
 | `read_planner` | Most questions about money are about something planned | 20 entries between two days at most 62 days apart, up to two months on and a year back, with how many more there are |
-| `search_spending` | "How much did I spend on..." needs her past payments, and a sum plain code makes | 20 payments matching up to five words, latest first, and a summary that counts and adds up every match |
+| `search_spending` | "How much did I spend on..." needs her past payments, and a sum plain code makes | 20 payments matching up to five words, latest first, and a summary that counts and adds up every match. A word with no letter a to z or digit is refused rather than dropped, and the summary starts no earlier than the first day the desk holds whole, which it names |
 | `read_goals` | Progress on a goal is plain code's numbers, which she shouldn't work out | Each goal's numbers from `goals.py` |
 | `can_afford` | "Can I afford this?" inside a longer question | Plain code's count from `afford.py`, with the price checked against the question |
-| `hand_in` | Ends the task | Nothing: it takes her reply and checks every fact points at a row she was given |
+| `hand_in` | Ends the task | Nothing: it takes her reply and checks every fact points at a row she was given. The model module refuses a hand-in that comes in the same turn as another call, so she can only point at results she has read |
 
 Searching her memory joins with the memory module (Phase 5). Logging an expense and proposing a change are not tools
 here: logging is plain code's job when a receipt arrives (Phase 4), and a change is proposed by its own task with its
 own approval, so an open question can never lead to a write. At most 12 results and 8 facts in one answer.
+
+The desk goes to the rehearsal trimmed to what a tool could hand over (entries from a year back to two months on,
+payments from a year back to today), with no ref, tab or cell of ours. Rows are numbered by day and then by place on
+the desk, never by our IDs, so when the main Sprite runs her calls again on its own desk, row 3 is the row she saw.
 
 **Most work needs no AI.** A receipt from a shop she already knows, with an amount in a known place, is logged by plain
 code. Sums, what's left, goal progress and the 8 AM note's numbers are always plain code. The model never does the

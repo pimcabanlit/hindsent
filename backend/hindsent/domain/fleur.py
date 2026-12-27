@@ -97,6 +97,7 @@ ASKED = {
 def ask(reply: "asking.Reply", session: "asking.Session") -> list[Said]:
     """Her reply to an open question, after `ask.check`: a fixed lead, then each row she pointed at, in her order,
     said by a template. Every number is plain code's; every typed word is a quote beside a sentence."""
+    asking.check(reply, session)  # again, so no caller can render a row she wasn't given
     out = [Said(ASKED[reply.kind])]
     by_n = {r.n: r for r in session.results}
     for fact in reply.facts:

@@ -16,7 +16,7 @@ from pathlib import Path
 from hindsent.domain import ask, fleur
 from hindsent.domain.budget import read_plan
 from hindsent.domain.goals import read_goals
-from hindsent.domain.lookahead import Answer, joined, unbudgeted
+from hindsent.domain.lookahead import MAX_PAST, Answer, joined, unbudgeted
 from hindsent.domain.planner import Merge, read_planner
 from hindsent.services import rehearsal
 from practice.fleur import budget, sheet
@@ -59,7 +59,7 @@ def desk(rows, slices, on: date, question: str, orders: bool = True) -> ask.Desk
     costs = unbudgeted(Answer.model_validate(look.RUN["run"][on.isoformat()]["answer"]), slices[on])
     s = slices[on]
     return ask.Desk(on, question, plan, tuple(read_goals(planner, plan.lines, on).goals), tuple(entries), s.past,
-                    tuple(costs))  # fmt: skip
+                    tuple(costs), ask.whole_since(s.past, MAX_PAST))  # fmt: skip
 
 
 def desks(rows, slices) -> dict[str, ask.Desk]:

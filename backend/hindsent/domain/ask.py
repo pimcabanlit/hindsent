@@ -12,12 +12,13 @@ only point at rows she was given: she has no tool that writes, sends or moves an
 the owner. Every number shown is one plain code worked out.
 """
 
+import dataclasses
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -36,6 +37,12 @@ FACTS_MAX = 8
 RESULTS_MAX = 12  # tool results in one answer
 
 
+def whole_since(past: Sequence[PastExpense], cap: int) -> date | None:
+    """When a list of payments was cut at `cap`, latest first, the first day it still holds whole: the day after its
+    earliest, which may be missing some. None when nothing was cut."""
+    return min(p.day for p in past) + timedelta(days=1) if len(past) >= cap else None
+
+
 @dataclass(frozen=True)
 class Desk:
     """What one question may need. `entries` are the planner's, joined (`lookahead.joined`), crossed-out ones included
@@ -48,6 +55,21 @@ class Desk:
     entries: tuple[Event, ...]
     past: tuple[PastExpense, ...]
     costs: tuple[Unbudgeted, ...]
+    since: date | None = None  # the first day `past` is complete from, when it doesn't go back a whole year
+
+    def complete_from(self) -> date:
+        back = self.on - timedelta(days=BACK_DAYS)
+        return back if self.since is None else max(back, self.since)
+
+    def trimmed(self) -> "Desk":
+        """Only what a tool could ever hand over: entries within a year back and two months on, payments within a
+        year up to today. This is all that goes to the rehearsal."""
+        back, ahead = self.on - timedelta(days=BACK_DAYS), window_end(self.on)
+        return dataclasses.replace(
+            self,
+            entries=tuple(e for e in self.entries if e.last_day >= back and e.day <= ahead),
+            past=tuple(p for p in self.past if back <= p.day <= self.on),
+        )
 
     def opening(self) -> str:
         return json.dumps(
@@ -117,7 +139,9 @@ class ReadPlanner(_Fixed):
 
 
 class SearchSpending(_Fixed):
-    words: list[str] = Field(default_factory=list, max_length=WORDS_MAX)
+    words: list[Annotated[str, Field(max_length=WORD_MAX)]] = Field(
+        default_factory=list, max_length=WORDS_MAX
+    )
     first: date
     last: date
 
@@ -154,8 +178,13 @@ def read_line(s: Session, asked: ReadLine) -> str:
 
 def read_planner(s: Session, asked: ReadPlanner) -> str:
     _range(s.desk.on, asked.first, asked.last, ahead=True)
-    found = [e for e in s.desk.entries if e.day <= asked.last and e.last_day >= asked.first]
-    found.sort(key=lambda e: (e.day, e.tab, e.cell))
+    # by day, then by place on the desk, which is the same on both Sprites
+    found = [
+        (e.day, i, e)
+        for i, e in enumerate(s.desk.entries)
+        if e.day <= asked.last and e.last_day >= asked.first
+    ]
+    found = [e for *_, e in sorted(found, key=lambda x: x[:2])]
     shown = found[:ROWS_MAX]
     r = s.add("planner", shown, len(found) - len(shown))
     return _out(r, [{"row": i, "first_day": e.day.isoformat(), "last_day": e.last_day.isoformat(),
@@ -166,17 +195,22 @@ def read_planner(s: Session, asked: ReadPlanner) -> str:
 
 def search_spending(s: Session, asked: SearchSpending) -> str:
     _range(s.desk.on, asked.first, asked.last, ahead=False)
-    wanted = [tuple(words(w[:WORD_MAX])) for w in asked.words]
-    wanted = [w for w in wanted if w]
-    found = [p for p in s.desk.past if asked.first <= p.day <= asked.last and p.day <= s.desk.on
+    wanted = [tuple(words(w)) for w in asked.words]
+    if not all(wanted):
+        raise Refused("each word must hold letters a to z or digits; give no words to find every payment")
+    first = max(asked.first, s.desk.complete_from())  # the summary counts only days the desk holds whole
+    found = [(p.day, i, p) for i, p in enumerate(s.desk.past) if first <= p.day <= asked.last and p.day <= s.desk.on
              and (not wanted or any(_has(words(p.shop) + words(p.what), w) for w in wanted))]  # fmt: skip
-    found.sort(key=lambda p: (p.day, p.ref), reverse=True)
+    found = [
+        p for *_, p in sorted(found, key=lambda x: (-x[0].toordinal(), x[1]))
+    ]  # latest day first, then desk order: the same on both Sprites
     shown = found[:ROWS_MAX]
     total = sum((p.pesos for p in found), Decimal(0))
-    r = s.add("spending", shown, (len(found), total, asked.first, min(asked.last, s.desk.on)))
+    r = s.add("spending", shown, (len(found), total, first, min(asked.last, s.desk.on)))
     return _out(r, [{"row": i, "day": p.day.isoformat(), "shop": p.shop[:SHOP_MAX], "what": p.what[:SHOP_MAX],
                      "pesos": str(p.pesos)} for i, p in enumerate(shown, 1)],
-                summary={"payments": len(found), "pesos_in_all": str(total)}, more=len(found) - len(shown))  # fmt: skip
+                summary={"payments": len(found), "pesos_in_all": str(total), "from": first.isoformat()},
+                more=len(found) - len(shown))  # fmt: skip
 
 
 def read_goals(s: Session, asked: ReadGoals) -> str:

@@ -1,6 +1,7 @@
 """Ask Fleur anything (build plan, Phase 3, task 4): her read-only tools, the check of her reply, Fleur's words for it,
 and her step with Claude faked, limits included."""
 
+import dataclasses
 import json
 import unittest
 from datetime import date
@@ -81,12 +82,38 @@ class Tools(unittest.TestCase):
         out = json.loads(ask.search_spending(s, ask.SearchSpending(words=["sundo"], first=date(2026, 3, 1),
                                                                    last=date(2026, 3, 31))))  # fmt: skip
         self.assertEqual([r["pesos"] for r in out["rows"]], ["300", "250.50"])
-        self.assertEqual(out["summary"], {"payments": 2, "pesos_in_all": "550.50"})
+        self.assertEqual(out["summary"], {"payments": 2, "pesos_in_all": "550.50", "from": "2026-03-01"})
         self.assertEqual(s.results[0].summary, (2, D("550.50"), date(2026, 3, 1), ON))
         every = json.loads(
             ask.search_spending(s, ask.SearchSpending(first=date(2026, 2, 1), last=date(2026, 3, 9)))
         )
         self.assertEqual(every["summary"]["payments"], 4)
+
+    def test_words_with_nothing_to_search_are_refused_not_dropped(self):
+        for empty in (["すき家"], ["—"], ["sundo", "!!"]):
+            with self.assertRaises(ask.Refused):
+                ask.search_spending(ask.Session(DESK), ask.SearchSpending(words=empty, first=date(2026, 3, 1),
+                                                                          last=date(2026, 3, 9)))  # fmt: skip
+        with self.assertRaises(ValueError):  # each word is capped as it comes in, so no long one is ever kept
+            ask.SearchSpending(
+                words=["a" * (ask.WORD_MAX + 1)], first=date(2026, 3, 1), last=date(2026, 3, 9)
+            )
+
+    def test_a_sum_counts_only_days_the_desk_holds_whole(self):
+        since = dataclasses.replace(DESK, since=date(2026, 3, 1))
+        s = ask.Session(since)
+        out = json.loads(
+            ask.search_spending(s, ask.SearchSpending(first=date(2026, 2, 1), last=date(2026, 3, 9)))
+        )
+        self.assertEqual((out["summary"]["payments"], out["summary"]["from"]), (3, "2026-03-01"))
+        self.assertEqual(s.results[0].summary[2], date(2026, 3, 1))
+        self.assertIn("from Mar 1 to Mar 9", fleur.ask(ask.Reply(kind="answered", facts=[ask.Fact(result=1)]),
+                                                        s)[1].text)  # fmt: skip
+
+    def test_a_cut_list_is_whole_only_from_the_day_after_its_earliest(self):
+        past = [PastExpense(f"z{n}", date(2026, 3, 9 - n // 2), "Shop", "Thing", D(1)) for n in range(6)]
+        self.assertEqual(ask.whole_since(past, 6), date(2026, 3, 8))
+        self.assertIsNone(ask.whole_since(past, 7))
 
     def test_spending_after_today_is_never_shown(self):
         later = (*DESK.past, PastExpense("x9", date(2026, 3, 12), "Sundo Rides", "Ride", D(999)))
@@ -219,6 +246,37 @@ class HerStep(unittest.TestCase):
         _, session, _ = self.run_with(answer(calls("search_spending", search)),
                                       answer(calls("hand_in", {"kind": "answered", "facts": [{"result": 1}]}, "t2")))  # fmt: skip
         self.assertEqual(rehearsal.replay(DESK, session.calls).results, session.results)
+
+    def test_a_replay_on_the_main_sprite_numbers_rows_as_she_saw_them(self):
+        # Same-day payments whose refs sort the other way from their place on the desk, and same-day planner entries
+        same = dataclasses.replace(
+            DESK,
+            entries=(event(date(2026, 3, 14), "Zed"), event(date(2026, 3, 14), "Abe"), *DESK.entries),
+            past=tuple(
+                PastExpense(f"x{n}", date(2026, 3, 5), f"Shop {n}", "Thing", D(n)) for n in (10, 9, 2, 11)
+            ),
+        )
+        theirs = rehearsal.desk_from_json(rehearsal.desk_to_json(same))
+        steps = [("search_spending", {"first": "2026-03-01", "last": "2026-03-10"}),
+                 ("read_planner", {"first": "2026-03-01", "last": "2026-03-31"})]  # fmt: skip
+        ours, seen = rehearsal.replay(same, steps), rehearsal.replay(theirs, steps)
+        plain = lambda r: [
+            (x.day, getattr(x, "shop", None) or x.title, getattr(x, "pesos", None)) for x in r.rows
+        ]
+        self.assertEqual([plain(r) for r in ours.results], [plain(r) for r in seen.results])
+        self.assertEqual([x.shop for x in ours.results[0].rows], ["Shop 10", "Shop 9", "Shop 2", "Shop 11"])
+
+    def test_the_rehearsal_gets_only_what_a_tool_could_hand_over(self):
+        wide = dataclasses.replace(
+            DESK,
+            entries=(*DESK.entries, event(date(2024, 1, 1), "Long ago"), event(date(2026, 9, 1), "Far ahead")),
+            past=(*DESK.past, PastExpense("y1", date(2024, 1, 1), "Old Shop", "Old", D(1)),
+                  PastExpense("y2", date(2026, 3, 11), "Tomorrow Shop", "Later", D(1))),
+        )  # fmt: skip
+        sent = rehearsal.desk_to_json(wide)
+        for never in ("Long ago", "Far ahead", "Old Shop", "Tomorrow Shop"):
+            self.assertNotIn(never, sent)
+        self.assertIn("Mia's bday", sent)
 
     def test_a_fact_she_wasnt_given_goes_back(self):
         bad = answer(calls("hand_in", {"kind": "answered", "facts": [{"result": 1}]}))

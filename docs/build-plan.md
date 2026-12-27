@@ -112,6 +112,7 @@ ahead on the recommendation until the task in the last column.
 | The mail module, the only code that calls Composio | Keep. Add Sheets to it |
 | The model module, the only code that calls Claude, with limits (PR 22) | Keep. On Dec 26 it ran for real on the locked rehearsal Sprite, on invented mail, with Haiku 5.5 and Opus 5.6, for about $0.05 together. A low step limit, a low money limit and a wrong connector each ended in an error |
 | The public service kept apart from the connectors | Keep. Tested (Spike log 11) |
+| The planner reader, new on Dec 26 (Spike log 14) | Keep. Plain code: calendar tabs and tables in, dated entries and what it couldn't read out |
 | The hourly wake-up, approval by fingerprint, undo | Keep the method, new screens |
 | The cut copy and the practice-test method: work at a past date, score with plain code, test again on an unseen period, a sealed second set | Keep the method, rewrite what it counts |
 | Practice mailbox A, the rules language, regret counting | Drop. They are about trashing email |
@@ -233,9 +234,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 
 1. **Sheets.** Done on Dec 26 (Spike log 12).
 2. **Pinecone.** Done on Dec 26 (Spike log 13).
-3. **A real planner's shape.** Read an invented copy of a planner laid out like Pim's (merged cells, dates written as text,
-   prices in brackets such as [2k]) through Fly. Done when: every event, date and price in it reads back right, or the
-   ones that don't are listed.
+3. **A real planner's shape.** Done on Dec 26 (Spike log 14). The reader is `backend/hindsent/domain/planner.py`.
 4. **Receipts in full.** Can Composio read a receipt's whole body and its sender through Fly, and how many calls does a
    day of mail take against Composio's 10,000 a month? Done when: measured on ten invented receipts.
 5. **The 8 AM notification.** Can the Chrome add-on show a notification at 8:00 Manila from what Fleur's private site
@@ -258,7 +257,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    first, with the answer key: every expense, every planned cost, which events have no budget line, and which spending
    never reaches email. Done when: the scan finds no real address and the key is committed.
 2. **An invented planner** in the demo account's Sheets, in the shape of Pim's (monthly calendar, trip tabs, wishlist,
-   goals), with invented content only. Done when: Spike 3's reader reads it.
+   goals), with invented content only. Done when: the planner reader reads it with no problems but the ones planted on
+   purpose, each in the answer key.
 3. **An invented budget sheet** in the shape of Pim's Expenses Tracker. Done when: Fleur's log tab and the plan sit in it,
    and the formulas still work after she appends a row.
 4. **Invented receipts** in the demo Gmail across past months, with traps: a duplicate receipt, a refund, a foreign
@@ -498,6 +498,7 @@ Lines 1 to 11 were run for the inbox cleaner. The ones about Sprites, connectors
 | 11. Public service kept from the connectors | Dec 26 | Yes: run as its own user, it can't reach any connector |
 | 12. Sheets through Fly | Dec 26 | On an invented budget in the demo account: read the plan, appended an expense (the amount left went down), a `=1+1` shop name stayed text, and clearing the rows put it back. Deleting a tab or rows, creating a sheet, searching Drive and exporting were refused. The rehearsal Sprite was refused. Google's access covers every spreadsheet in the demo account, not one |
 | 13. Pinecone through Fly | Dec 26 | Free Starter plan, one index `fleur-memory` with Pinecone's own embedding model and deletion protection. Three invented memories saved; a search for gifts for friends getting married brought back the wedding present first. The connector is limited to the main Sprite and that index: listing, creating and deleting indexes and the embed call were refused, and so was the rehearsal Sprite |
+| 14. A planner's shape | Dec 26 | On "Planner shape test (invented)" in the demo account: a 2027 calendar with merged month headings, an event merged across three days, a trip merged across two, a crossed-out event, two events in one cell and prices in brackets ([2k], [~500], [2-3k], [P8,200], [paid]), plus a trip tab, a wishlist and goals. **All 359 cells came back through Fly exactly as typed**, all four tabs in one call of about 0.5 s. **The values read leaves out merged cells and crossed-out text**, so with Pim's approval the layout read (`GOOGLESHEETS_GET_SPREADSHEET_INFO`) joined the allowed list. It returned all 9 merges and the crossed-out cell, and the lock test was rerun ([safety.md](safety.md)). With both reads, the reader matched the answer key on all 27 events and 13 table rows, and listed the sheet's own two faults: a trip Total of 10,200 that skips amounts typed as text (they add to 13,700) and a `#VALUE!`. **Locale matters:** the same planner typed into a sheet set to US English turned "Fri, Feb 12" into Feb 12 of the year it was typed, shown as "Thu, Feb 12". The reader still read every item and flagged the three moved days |
 
 ## Sources
 

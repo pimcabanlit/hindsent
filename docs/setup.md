@@ -14,7 +14,7 @@ The accounts, connectors and files Fleur needs. No key, password or email addres
 | Demo Google account | Done: made by Pim, used for nothing else. Its Gmail holds the invented receipts and its Sheets the invented planner and budget |
 | Composio | Account and project made, and the demo Gmail connected and **Active** (`hindsent-gmail`). The access lapses on June 24, 2027. One key is left, `fly-hindsent-gmail`, used only by Fly's connector |
 | Google Sheets in Composio | Done on Dec 26: a second auth config, `hindsent-sheets`, asking Google for spreadsheets and the email address only, and the demo account connected. It covers every spreadsheet in the demo account. An unfinished second connection was deleted on Dec 26, with Pim's approval |
-| Mail connector in Fly | Done: a **Custom API** connector named `hindsent-gmail`, limited to `ct-main` and to seven Gmail and five Sheets actions (un-trash left the list on Dec 26). It passed the lock test ([safety.md](safety.md), What each connector allows) |
+| Mail connector in Fly | Done: a **Custom API** connector named `hindsent-gmail`, limited to `ct-main` and to seven Gmail and six Sheets actions (un-trash left the list on Dec 26; the layout read joined it the same day). It passed the lock test ([safety.md](safety.md), What each connector allows) |
 | Pinecone | Done on Dec 26: the free Starter plan, signed up with the demo account. One index, `fleur-memory`, with Pinecone's own embedding model and deletion protection on |
 | Pinecone connector in Fly | Done on Dec 26: Fly's own Pinecone connector, limited to `ct-main` and to the index `fleur-memory`. It passed the lock test |
 | Fly token | Done: a network secret for `api.sprites.dev`. It expires 30 days after Dec 26, so after the contest |
@@ -48,7 +48,8 @@ These need Pim's own sign-ins. Never paste a key or a password in chat.
    the environment, save it as a network secret for `api.sprites.dev`.
 6. **Google Sheets in Composio.** Done on Dec 26. Under **Auth Configs**, a Google Sheets config with Composio's own sign-in,
    cut to `https://www.googleapis.com/auth/spreadsheets` and `userinfo.email` (no Drive). Then **Connect Account** with the
-   demo account. Claude added the five Sheets actions to the Fly connector's allowed list through the Connectors API.
+   demo account. Claude added the five Sheets actions to the Fly connector's allowed list through the Connectors API, and later
+   a sixth, the layout read `GOOGLESHEETS_GET_SPREADSHEET_INFO`, with Pim's approval (build plan, Spike log 14).
 7. **Pinecone.** Done on Dec 26. Sign up for the free Starter plan with the demo account. Pinecone makes a key named `default`:
    copy it with the copy button, without revealing it, and paste it into Fly's **Pinecone** connector with the label `ct-main`.
    Claude then made the index and limited the connector to it.

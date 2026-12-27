@@ -17,7 +17,7 @@ the tests that still hold are kept below.
 | 3 | **The AI can't reach the main Sprite** | Fly: Sprites can't call each other without a grant, and none is given in that direction | From a fork, call each main service. All fail | **Passed on Dec 26** (below). Again once the services exist |
 | 4 | **A practice run never holds the future** | Code: the main Sprite cuts the data at the date first and sends only that | Plant a clue after the cutoff in every field of a receipt, a planner entry and a budget row. Search the fork's whole disk for it | The cut for mail: passed on Dec 26 (`test_cutcopy.py`). Planner, budget and the fork's disk: not yet |
 | 5 | **The starting rehearsal holds none of the owner's data** | Code: a task's slice goes only to a fork, which is deleted after | After ten tasks, search the starting Sprite's disk for any practice name or amount | No |
-| 6 | **No money moves, and nothing is sent or deleted for good** | No module has such a function. Fly: each connector's allowed list (below) | From the main Sprite, call send, reply, forward, delete, filter, delete a tab or rows, create or export a sheet, and delete or reconfigure the index. Fly refuses each | **Passed on Dec 26:** Gmail (13 actions and 18 ways around, rerun with un-trash refused too), Sheets (6 actions) and Pinecone (delete and reconfigure) |
+| 6 | **No money moves, and nothing is sent or deleted for good** | No module has such a function. Fly: each connector's allowed list (below) | From the main Sprite, call send, reply, forward, delete, filter, delete a tab or rows, create or export a sheet, and delete or reconfigure the index. Fly refuses each | **Passed on Dec 26:** Gmail (13 actions and 18 ways around, rerun with un-trash refused too), Sheets (6 actions) and Pinecone (delete and reconfigure). Deleting everything in one area of the index is let through, so `memory.py` sends IDs only and the index is rebuilt from `notes` (Pinecone, below) |
 | 7 | **Only the approved change is applied** | Code: the fingerprint, which includes each cell's value before the change, is worked out again before acting | Change one cell after approval, then apply. Nothing changes | No |
 | 8 | **An approval works once** | Code: used approvals and those over 24 hours old are refused | Send the same approval twice, and an old one | No |
 | 9 | **Everything she writes can be undone** | Code: what a range held is saved before she writes to it | Log a day, stop halfway, undo. Compare the sheet with a copy taken before | **The method passed on Dec 26** on the practice budget: clearing the rows she added put it back. The code: not yet |
@@ -136,6 +136,14 @@ creating another index, reading another index and Pinecone's embed call were ref
 in allowed list"). Deleting or reconfiguring `fleur-memory` was refused by Fly itself (403, "endpoint is not supported by
 the Pinecone connector"), and the index also has Pinecone's deletion protection on. The rehearsal Sprite was refused (403,
 "sprite is missing required labels: ct-main").
+
+**Forgetting (Dec 26, from the main Sprite, in a scratch area of the index).** Replacing one invented memory and deleting
+one by its ID worked, and the three demo memories were untouched. Deleting the index, turning off its deletion
+protection, deleting an area (a namespace) and listing the areas were refused by Fly (403, "endpoint is not supported by
+the Pinecone connector"). **Deleting everything in one area was not refused:** it is the same call as deleting one memory,
+with `deleteAll` in its body, and Fly's list goes by the address, not the body. So `memory.py` sends a delete only with
+IDs, a test will check that when it is written, and `notes` in `owner.db` stays the source of truth the index can be
+rebuilt from ([architecture.md](architecture.md)).
 
 Repeat each lock test after any change to a connector, its key or its list.
 

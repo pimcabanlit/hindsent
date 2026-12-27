@@ -32,7 +32,9 @@ says it couldn't finish.
 
 Her memory, when the settings name it (`services/memory.py`): after the planner is read, each of its entries becomes a
 note, and the index is synced with her notes. Nothing here reads an email. One that can't be reached is counted in the
-diary and changes nothing more: she works on without it, and the next run's sync finishes the index.
+diary and changes nothing more: she works on without it, and the next run's sync finishes the index. Her look-ahead
+then gets the past expenses around the past entries her memory finds like the coming ones, and the latest 400 when it
+finds none or can't be reached (`overnight.like_before`).
 
 Still to join the run: reading the planner for her follow-ups, the pause switch (with the owner's site) and
 `public_status` (Phase 9).
@@ -562,6 +564,29 @@ def _remember(ran: Ran, engine: Engine, clock: Clock) -> None:
         counts["memory_embed_tokens"] = index.used.embed_tokens
 
 
+def _like_before(ran: Ran, engine: Engine, the_slice, past, clock: Clock):
+    """The slice with the past expenses around the past entries her memory finds like the coming ones
+    (`overnight.like_before`), or as it was when there is no memory, it finds nothing or can't be reached. Only the
+    days of what it finds are used, so nothing from a note reaches the rehearsal."""
+    if ran.memory is None:
+        return the_slice
+    counts, index = ran.counts, ran.memory
+    try:
+        recalled = overnight.like_before(engine, index, the_slice, clock())
+    except MemoryFault as fault:
+        counts["memory_unavailable"], counts[_name(fault)] = 1, 1
+        ran.memory = None
+        return the_slice
+    finally:
+        counts["memory_calls"] = index.used.calls
+        counts["memory_embed_tokens"] = index.used.embed_tokens
+    counts["recall_searched"], counts["recall_held"] = recalled.searched, recalled.held
+    counts["recall_found"] = recalled.found
+    near = lookahead.around(the_slice, past, recalled.spans)
+    counts["past_near"] = int(near is not the_slice)
+    return near
+
+
 def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker) -> int:
     """Her look-ahead, when there is a planner: what's coming with no line goes to the note, and the follow-ups she
     asks for are booked. Gives how many were booked."""
@@ -592,6 +617,8 @@ def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, l
         return 0
     if lease is not None:
         lease.keep_awake(settings.lease_minutes)
+    the_slice = _like_before(ran, engine, the_slice, past, clock)
+    counts["past_sent"] = len(the_slice.past)
     try:
         looked = looker(the_slice)
     except (ReadFault, SpriteError) as fault:

@@ -71,7 +71,7 @@ class DiaryLine(BaseModel):
     event: Name  # wake_up, task, model_call, tool_call, checkin
     started_by: Name  # automation, owner, schedule
     job_id: Id | None = None
-    counts: dict[Name, Count] = Field(default_factory=dict, max_length=30)
+    counts: dict[Name, Count] = Field(default_factory=dict, max_length=60)
     ids: list[Id] = Field(default_factory=list, max_length=100)
     tokens_in: Count = 0
     tokens_out: Count = 0

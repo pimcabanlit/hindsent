@@ -5,7 +5,8 @@
   14). Her follow-ups that are due are checked against it, and the look-ahead reads it.
 - **The look-ahead,** once a run, on a fresh fork: the next two months of the planner, the plan's line names and her
   past expenses from her tab. Plain code checks her answer again here, books the follow-ups she asks for under the cap
-  (`services/followups.py`) and adds up the suggested amounts (`lookahead.unbudgeted`).
+  (`services/followups.py`) and adds up the suggested amounts (`lookahead.unbudgeted`). With her memory, the past
+  expenses sent are those around the past entries most like the coming ones (`like_before`, `lookahead.around`).
 - **The note,** written last: plain code counts each field from the tables (`briefs`), and `fleur.py` says it. The
   8:00 sender (`services/note.py`) sends it; the owner's site shows it.
 
@@ -13,20 +14,23 @@ Counts and IDs only go to the diary, never a title, a shop or an amount.
 """
 
 from collections.abc import Sequence
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime
 
 from sqlalchemy import Engine
 
 from hindsent.domain import brief as briefing
-from hindsent.domain import lookahead, schedule
+from hindsent.domain import lookahead, notes, schedule
 from hindsent.domain.budget import Line
 from hindsent.domain.checkins import NUDGE
 from hindsent.domain.logbook import NotARow, from_sheet
 from hindsent.domain.planner import Merge, Planner, read_planner
 from hindsent.domain.receipts import MANILA
-from hindsent.infrastructure.db.owner.repository import Briefs, Checkins
+from hindsent.infrastructure.db.owner.repository import Briefs, Checkins, Notes
 from hindsent.infrastructure.mail import SheetReader, tab_range
+from hindsent.infrastructure.memory import Memory
 from hindsent.services import followups, reach_out
+from hindsent.services import memory as remember
 
 RANGES_A_CALL = 20  # as SheetReader.values and .layout take
 
@@ -70,6 +74,34 @@ def make_slice(engine: Engine, the_planner: Planner, lines: Sequence[Line], past
     return lookahead.make_slice(
         the_planner, lines, past_expenses, now.astimezone(MANILA).date(), booked, left, full
     )
+
+
+@dataclass(frozen=True)
+class Recalled:
+    """The days of the past planner entries her memory found like the coming ones, and how many it was asked about."""
+
+    spans: frozenset[tuple[date, date]]  # each one's first and last day
+    searched: int  # coming entries searched for
+    held: int  # coming entries not searched for: their text holds a code, a password or a long number
+    found: int  # past entries found, each once
+
+
+def like_before(engine: Engine, memory: Memory, the_slice: lookahead.Slice, now: datetime) -> Recalled:
+    """For each coming entry, the past entries of the planner most like it, from before the slice's day, as her notes
+    hold them. Only the entry's words are searched for, and only planner notes are found. A fault stops the step
+    (`MemoryFault`)."""
+    book, spans, found, searched, held = Notes(engine), set(), set(), 0, 0
+    for c in the_slice.coming:
+        text = notes.plain(c.title, notes.SUBJECT_MAX)
+        if not text or notes.sensitive(c.title):
+            held += 1
+            continue
+        searched += 1
+        for n in remember.recall(book, memory, "owner", text, lookahead.RECALL_TOP, now,
+                                 kinds=("planner_entry",), before=the_slice.on):  # fmt: skip
+            spans.add((n.fields.first, n.fields.last))
+            found.add(n.id)
+    return Recalled(frozenset(spans), searched, held, len(found))
 
 
 def asks(engine: Engine, the_planner: Planner | None, now: datetime) -> list[briefing.Ask]:

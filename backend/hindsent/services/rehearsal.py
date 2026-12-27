@@ -138,7 +138,10 @@ def keep_in_budget(
 
 
 def standing_to_json(s: standing.Standing, on: date) -> str:
-    """What the main Sprite writes for the rehearsal: plain code's numbers for each line, and no row of the log."""
+    """What the main Sprite writes for the rehearsal: plain code's numbers for each line, and no row of the log. A month
+    it couldn't count whole is never sent, so she can't suggest a change from part of it."""
+    if s.verdict == "unsure":
+        raise ValueError("the month couldn't be counted whole, so nothing goes to the rehearsal")
     return json.dumps({"on": on.isoformat(), "month": s.month.isoformat(), "pay": None if s.pay is None else str(s.pay),
                        "lines": [[x.name, str(x.budget), str(x.spent)] for x in s.lines],
                        "no_line": str(s.no_line)}, ensure_ascii=False)  # fmt: skip

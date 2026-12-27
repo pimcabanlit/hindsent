@@ -63,15 +63,15 @@ class Waiting:
 
 
 def waiting(proposal: Proposal, values: Sequence[Sequence[object]]) -> Waiting:
-    """A proposal checked against the plan tab as it is now. One that no longer fits, because a cell changed since, is
-    refused: it can't be approved as it stands."""
+    """A proposal checked against the plan tab as it is now. One that no longer fits, because a cell changed since or
+    a cell now holds another line's amount, is refused: it can't be approved as it stands."""
     check(proposal, values)
     if not fits(proposal, values):
         raise ValueError("the plan changed since this proposal was made, so it no longer fits")
     plan = read_plan(values)
     by_cell = {amount_cell(values, line): line for line in plan.lines}
     after = {i.range: Decimal(i.after) for i in proposal.items}
-    changes = tuple((by_cell[c].name, by_cell[c].monthly, a) for c, a in after.items())
+    changes = tuple((i.line, by_cell[i.range].monthly, Decimal(i.after)) for i in proposal.items)
     total = sum((after.get(c, line.monthly) for c, line in by_cell.items()), Decimal(0))
     return Waiting(proposal, changes, total)
 

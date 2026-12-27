@@ -239,13 +239,15 @@ What the owner approves is an exact change to exact cells, not an idea.
   "made_at": "2026-12-28T07:30:00+08:00",
   "kind": "budget_change",
   "items": [
-    { "sheet": "Budget", "range": "B7", "before": "3000", "after": "4500", "why": "event:wedding-2027-05" }
+    { "sheet": "Recurring Allocations", "range": "B7", "line": "Gifts", "before": "3,000", "after": "4500", "why": "event:wedding-2027-05" }
   ]
 }
 ```
 
 - **Fingerprint:** SHA-256 of the proposal as JSON, with sorted keys, items sorted by range and no spaces.
 - **The `before` values are part of it.** If the owner changed a cell since, the proposal no longer fits and is refused.
+- **So is each line's name.** If the owner moved rows so that the cell now holds another line's amount, even an equal
+  one, the proposal is refused: a yes is for a line, not only for a cell.
 - **Approval** stores the fingerprint and the time. It lasts 24 hours and works once.
 - The worker reads every cell again and works the fingerprint out again right before it writes. If anything differs,
   nothing is written.

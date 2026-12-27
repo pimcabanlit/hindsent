@@ -31,6 +31,7 @@ class NotAProposal(ValueError):
 class Item:
     sheet: str
     range: str
+    line: str  # the line's name as plain code read it, so a yes covers the line as well as the cell
     before: str  # the cell's text as it was read
     after: str  # a plain amount, such as 4500 or 4500.50
     why: str
@@ -92,7 +93,7 @@ def budget_change(
         if new == line.monthly:
             raise NotAProposal(f"change {n}: the line already gets that amount")
         cell = amount_cell(values, line)
-        items.append(Item(PLAN_TAB, cell, _text(values, cell), _plain(new), why))
+        items.append(Item(PLAN_TAB, cell, line.name, _text(values, cell), _plain(new), why))
     proposal = Proposal(proposal_id, made_at, "budget_change", tuple(items))
     check(proposal, values)
     return proposal
@@ -108,12 +109,14 @@ def check(proposal: Proposal, values: Sequence[Sequence[object]]) -> None:
     plan = read_plan(values)
     if plan.problems:
         raise NotAProposal("the plan tab has problems, so no change to it can be checked")
-    cells = {amount_cell(values, line) for line in plan.lines}
+    cells = {amount_cell(values, line): line.name for line in plan.lines}
     if len({i.range for i in proposal.items}) != len(proposal.items):
         raise NotAProposal("a cell is changed twice")
     for n, item in enumerate(proposal.items, 1):
         if item.sheet != PLAN_TAB or item.range not in cells:
             raise NotAProposal(f"item {n}: only a line's monthly amount in the plan tab can be changed")
+        if cells[item.range] != item.line:
+            raise NotAProposal(f"item {n}: that cell is not that line's amount now")
         amount(item.after)
         if not _WHY.fullmatch(item.why):
             raise NotAProposal(f"item {n}: why must be a reference, such as over:2026-11")

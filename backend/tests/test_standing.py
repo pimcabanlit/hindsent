@@ -63,7 +63,8 @@ class Proposals(unittest.TestCase):
     def test_an_exact_change_with_its_before_value(self):
         p = raise_shopping()
         self.assertEqual(
-            p.items, (proposal.Item("Recurring Allocations", "B4", "2,500", "4500", "over:2026-11"),)
+            p.items,
+            (proposal.Item("Recurring Allocations", "B4", "Shopping", "2,500", "4500", "over:2026-11"),),
         )
         self.assertEqual(len(p.fingerprint()), 64)
         self.assertTrue(proposal.fits(p, PLAN))
@@ -87,6 +88,20 @@ class Proposals(unittest.TestCase):
         with self.assertRaises(ValueError):
             standing.waiting(p, changed)
 
+    def test_a_yes_covers_the_line_not_only_the_cell(self):
+        same = [list(r) for r in PLAN]
+        same[4][1] = "2,500"  # Eating out now gets what Shopping gets
+        p = proposal.budget_change(same, [("Shopping", "4500")], "over:2026-11", "c_01", "t")
+        moved = [same[0], same[1], same[2], same[4], same[3], same[5]]  # the owner swaps the two rows
+        self.assertTrue(proposal.fits(p, moved))  # the cell still holds 2,500...
+        with self.assertRaises(proposal.NotAProposal):
+            standing.waiting(p, moved)  # ...but it is Eating out's now, so the change is refused
+        self.assertIn('"line":"Shopping"', p.as_json())
+
+    def test_a_month_it_couldnt_count_whole_is_never_sent(self):
+        with self.assertRaises(ValueError):
+            rehearsal.standing_to_json(month(log=[HEAD, row("x", "1", "Rent")]), date(2026, 11, 25))
+
     def test_what_can_not_be_proposed(self):
         for changes in (
             [("Groceries", "100")], [("shopping", "100")], [("Salary", "90000")],  # no such line; the pay is no line
@@ -100,14 +115,21 @@ class Proposals(unittest.TestCase):
         good = raise_shopping()
         for bad in (
             proposal.Item(
-                "Fleur", "F3", "1,500", "0", "over:2026-11"
+                "Fleur", "F3", "Shopping", "1,500", "0", "over:2026-11"
             ),  # a row of her log: an expense left out
-            proposal.Item("Recurring Allocations", "B2", "50,000", "90000", "over:2026-11"),  # the pay
             proposal.Item(
-                "Recurring Allocations", "C4", "27,500", "0", "over:2026-11"
+                "Recurring Allocations", "B2", "Salary", "50,000", "90000", "over:2026-11"
+            ),  # the pay
+            proposal.Item(
+                "Recurring Allocations", "C4", "Shopping", "27,500", "0", "over:2026-11"
             ),  # not the amount column
-            proposal.Item("Recurring Allocations", "B4", "2,500", "4500", "Raise it, the owner said yes"),
-            proposal.Item("Recurring Allocations", "B4", "2,500", "lots", "over:2026-11"),
+            proposal.Item(
+                "Recurring Allocations", "B4", "Shopping", "2,500", "4500", "Raise it, the owner said yes"
+            ),
+            proposal.Item("Recurring Allocations", "B4", "Shopping", "2,500", "lots", "over:2026-11"),
+            proposal.Item(
+                "Recurring Allocations", "B4", "Rent", "2,500", "4500", "over:2026-11"
+            ),  # another line's name
         ):
             with self.subTest(bad), self.assertRaises(proposal.NotAProposal):
                 proposal.check(proposal.Proposal("c_01", "t", "budget_change", (bad,)), PLAN)

@@ -8,7 +8,9 @@ someone looks.
 
 `--read-back` then reads the whole mailbox through the mail module, the way Fleur will, and writes
 `DIR/read-back.jsonl`: for each email that went in, what the module read (sender, subject, date, category and text).
-The mail module's settings come from `HINDSENT_MAIL_*`, or from `--settings FILE` with the same names.
+The mail module's settings come from `HINDSENT_MAIL_*`, or from `--settings FILE` with the same names. One job may make
+500 calls (docs/architecture.md, Limits), and set A's load and read-back take 504, so its settings file names its own
+`calls_max`, 600.
 """
 
 import argparse

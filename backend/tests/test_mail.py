@@ -372,6 +372,7 @@ class Calls(Case):
             self.assertEqual(client.copy().messages, ())
 
     def test_a_job_has_a_limit(self):
+        self.assertEqual(mail.MailSettings.model_fields["calls_max"].default, 500)  # architecture.md, Limits
         ids = self.fill(10)
         client = self.client(calls_max=5)
         with self.assertRaisesRegex(mail.TooMuch, "5 calls"):

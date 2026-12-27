@@ -133,6 +133,7 @@ class SetAMail(unittest.TestCase):
                 account_id="ca_x",
                 user_id="u",
                 address="demo@example.com",
+                calls_max=600,  # set A's load and read-back take 504, as its one-off load's settings file allows
             )
             client = DemoLoader(settings, gmail.send, gmail.slept.append)
             folder = Path(tempfile.mkdtemp())

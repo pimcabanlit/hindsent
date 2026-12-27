@@ -316,6 +316,10 @@ and never the text, is checked against the fake (`tests/test_mail_set_a.py`). Ev
 back as written, so the masking before anything goes to Claude (safety promise 14) has real cases to catch. The twelve
 receipts from spike 15, for another invented person on Dec 24, 2026, are still in the demo inbox.
 
+Those 504 calls in one job are more than the 500 an ordinary job may make (`architecture.md`, Limits). The mail
+module allowed 3,000 then; it now allows 500, as the docs say, so a load names its own limit in the settings file it is
+given: `"calls_max": 600` for set A.
+
 ## Set B
 
 A different owner, with different shops, plans, traps and ways of writing receipts, in the same files as set A: the

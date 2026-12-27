@@ -332,7 +332,7 @@ All in one settings file, with a test for each. First values, changed only in a 
 | Length of one conversation, and of one answer | 200,000 and 32,000 tokens |
 | Spend on Claude | $5 a day, and $8 for one practice run, then it stops as "couldn't finish" |
 | Tries for a failed outside call | 3, with a growing wait, and never after a refusal. For Claude, only when it was too busy to start, because anything later may have been paid for |
-| Calls to Composio in one job | 500 |
+| Calls to Composio in one job | 500. The one-off load of a practice set into the demo Gmail names its own in its settings file: 600 for set A, whose load and read-back took 504 |
 | Calls to Pinecone in one job | 200 |
 | Notes in memory | 2,000 |
 | Her own follow-ups | 5 a day, never more often than hourly |

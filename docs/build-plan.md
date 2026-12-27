@@ -675,8 +675,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    months with no budget line (up to 50, the rest counted) are kept in owner.db (`coming_look`, `coming_costs`,
    migration 0014) and shown as the note's page words them, with when she read the planner (`test_coming_page.py`,
    `test_note.py`). Still to come: approvals (shown as waiting until Phase 8, task 3), and the
-   judges' pages (after Phase 7, task 2). Every owner page is behind Fly's sign-in; the live test that each refuses a
-   visitor comes with the last of them.
+   judges' pages (after Phase 7, task 2). **Live on the main Sprite since Dec 27, 21:38 Manila** (main at `da9ab7c`,
+   migration 0014, with Pim's yes): every owner page answered 200 on the Sprite, and **every owner page refused a
+   visitor**: from outside with no sign-in, `/`, `/iphone`, `/panel`, `/budget`, `/coming`, `/checkins`, `/diary`,
+   `/memory`, `/note.json` and the questions page's two forms were each sent to Fly's sign-in (302); past the sign-in,
+   each page refused to load as an image, a frame or a script (403) and sent `frame-ancestors 'none'`, and each form
+   refused another origin, `Origin: null`, a cross-site request and a bad token. Approvals will get the same check when
+   they come.
 2. **The Chrome add-on.** Fleur in the side panel beside your sheet or any page, and the 8 AM notification. It asks for
    the side panel, notifications, alarms, its own storage and Fleur's address only, holds no key and no data, and an
    approval in it goes through the same check as on the website. Done when: a check of its settings file fails if it
@@ -746,7 +751,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    it (task 2). The note itself now shows its questions and nudge as they stand (`brief.as_now`): her page, the panel,
    the add-on's notification (`/note.json`) and the 8:00 push count them again from the table, so a question answered
    at 7:30 isn't pushed at 8:00 and one answered at 9:00 leaves the note at once (`test_one_state.py`). On the main
-   Sprite: with the next deploy.
+   Sprite since Dec 27 (main at `da9ab7c`).
 6. ~~**A second person.**~~ **Dropped by Pim on Dec 27** (open decision 2): Fleur has one owner. Nothing else waited on
    it: every owner page stays behind Fly's sign-in for the one owner, and no table holds a person.
 

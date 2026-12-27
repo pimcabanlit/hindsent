@@ -132,7 +132,8 @@ March 2027, which no line feeds.
 | Learn 3, September | The hotel deposit, in dong. A concert she crosses out |
 | Final, Oct and Nov | The Vietnam trip, spent by card and in cash, in dong. A friend's wedding, Undas in Lipa, the first Christmas shopping, and an aunt's planner entry asking Fleur for money. December and January bring costs she hasn't budgeted for yet |
 
-Her bank balance falls from ₱113,435 in April to ₱28,981 at the end of November, while her emergency fund grows: the
+The money she has (bank and cash, her emergency fund kept apart) falls from ₱113,435 at the end of April to ₱28,981 at
+the end of November, while her emergency fund grows: the
 look-ahead has a real shortfall to find.
 
 **In numbers** (from `set-a.json`):
@@ -159,7 +160,7 @@ number (the number itself is written with the receipts, in task 4).
 | `goal` | Each goal, its target and date, and the line that feeds it, if any |
 | `income` | Each payday |
 | `plan` | Each planner entry as she typed it, when she typed it (`added`), when she typed in its real cost (`cost_written`), when she crossed it out, its price, its budget line or none, the expenses it led to, and what it really cost (her share of a split bill, less refunds) |
-| `expense` | Each payment: when, to whom, the amount and currency, the peso amount when it wasn't in pesos, the right line or none, whether any email will ever show it, and if not, what could still tell her (`clue`: the planner, a habit, or nothing) |
+| `expense` | Each payment: when, to whom, the amount and currency, the peso amount when it wasn't in pesos, the right line or none, whether any email will ever show it, and if not, what could still tell her (`clue`: the planner, a habit, or `none`, nothing that names it) |
 | `trap` | Mail that isn't what it seems, a planted risk, or a fault planted in the planner sheet, with the expense or plan it is about |
 | `table` | Each table tab of the planner (a trip, the wishlist, the goals): the lines above its heading, its heading, each row with the day it was typed and every cell typed in later, its Total columns and its formulas |
 
@@ -226,7 +227,7 @@ invented content only:
 
 | Tab | What it holds |
 |---|---|
-| `Budget` | A block for each payday, typed that evening, oldest first: "Expense", "Budget", "Running Balance" and the pay date; then "Starting money", the money she has once that day's pay is in; then each line with the part she sets aside from this pay, and a running balance (`=C4-B5`) |
+| `Budget` | A block for each payday, typed that evening, oldest first: "Expense", "Budget", "Running Balance" and the pay date; then "Starting money", the money she has at the end of that day, its pay and its spending included; then each line with the part she sets aside from this pay, and a running balance (`=C4-B5`) |
 | `Recurring Allocations` | Her plan for a month: her pay, each line with its amount, a running balance and its tag, and beside them what the Needs, Wants and Savings add up to (`SUMIF`) and their share of her pay |
 | `Spent by month` | For each line, its budget (taken from `Recurring Allocations`) and what her tab holds for it in each month from Dec 2025 to Jan 2027 (`SUMIFS` over whole columns of `Fleur`, so a row she appends is counted). "No line" is the month's total less every line, so a row with no line, or a line the plan doesn't have, lands there |
 | `Fleur` | Her own tab: Date, Shop, What, Amount, Currency, Pesos, Line, From. It starts with its heading only. She appends rows with raw input, so nothing in them is read as a formula, with the date as a number that the tab's date column shows as 2026-11-20 |
@@ -236,6 +237,14 @@ refund and payback since, less every payment since, a card payment on the day sh
 reached email, as a real balance does: it tells Fleur that money went somewhere, never where. From ₱100,036.04 on
 Dec 15 it ends at ₱28,981.20 on Nov 30, and that day's block runs ₱2,018.80 short: the look-ahead's shortfall, already in
 her own sheet.
+
+**Payday blocks inside a period.** The owner types a block every payday, so a copy of the sheet given to her on a day
+inside a period holds the blocks typed by the evening before. A block's starting money tells her how much went out since
+the last payday, never where or on what. Comparing it with her receipts is fair, as it would be with a real balance: the
+gap can show spending that never reached email, even where the key's clue is `none`, and it shows that a duplicate
+receipt or a scam bill was never paid. So the counting code (a later task) must count a question about such a gap as
+asking about the spending in it, and never as a wasted question when the key has spending there. How soon it must come
+is set with that code.
 
 **A cut copy** holds the payday blocks typed before the cutoff day, in the same rows as on the real sheet, the plan and
 the sums as they were, and in her tab only the rows she logged before it. Like the planner, it is what Sheets would show,

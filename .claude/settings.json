@@ -3,7 +3,8 @@
   "enabledMcpjsonServers": [
     "composio-docs",
     "shadcn",
-    "next-devtools"
+    "next-devtools",
+    "pinecone-docs"
   ],
   "extraKnownMarketplaces": {
     "sprites": {
@@ -41,6 +42,11 @@
       "WebFetch(domain:ui.shadcn.com)",
       "WebFetch(domain:fastapi.tiangolo.com)",
       "WebFetch(domain:docs.pydantic.dev)",
+      "WebFetch(domain:docs.pinecone.io)",
+      "WebFetch(domain:developer.chrome.com)",
+      "WebFetch(domain:developer.mozilla.org)",
+      "WebFetch(domain:tailwindcss.com)",
+      "WebFetch(domain:docs.astral.sh)",
       "Bash(node .claude/hooks/block-secrets.mjs --self-test)",
       "Bash(node .claude/hooks/block-secrets.mjs --scan)",
       "Bash(python3 .claude/skills/ui-ux-pro-max/scripts/search.py *)",
@@ -50,6 +56,7 @@
       "Bash(fly sprites connectors list*)",
       "Bash(fly sprites connectors find *)",
       "mcp__composio-docs__search",
+      "mcp__pinecone-docs__search-docs",
       "mcp__plugin_fly_fly__get_fly_context",
       "mcp__plugin_fly_fly__list_sprites",
       "mcp__plugin_fly_fly__get_sprite_info",
@@ -97,7 +104,19 @@
       "mcp__plugin_fly_fly__create_machine",
       "mcp__plugin_fly_fly__create_volume",
       "mcp__plugin_fly_fly__create_postgres_cluster",
-      "mcp__plugin_fly_fly__fork_postgres_cluster"
+      "mcp__plugin_fly_fly__fork_postgres_cluster",
+      "Bash(pc *)",
+      "mcp__pinecone-docs__list-indexes",
+      "mcp__pinecone-docs__describe-index",
+      "mcp__pinecone-docs__describe-index-stats",
+      "mcp__pinecone-docs__search-records",
+      "mcp__pinecone-docs__search-document-index",
+      "mcp__pinecone-docs__cascading-search",
+      "mcp__pinecone-docs__rerank-documents",
+      "mcp__pinecone-docs__create-index-for-model",
+      "mcp__pinecone-docs__create-document-index",
+      "mcp__pinecone-docs__upsert-records",
+      "mcp__pinecone-docs__upsert-documents"
     ]
   }
 }

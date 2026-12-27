@@ -1,5 +1,5 @@
-# Gitleaks: the default rules (they cover Fly.io, Anthropic, Google and GitHub keys), plus Composio's,
-# which the defaults don't know. The self-test in .claude/hooks/block-secrets.mjs builds its fake keys from
+# Gitleaks: the default rules (they cover Fly.io, Anthropic, Google and GitHub keys), plus Composio's and
+# Pinecone's, which the defaults don't know. The self-test in .claude/hooks/block-secrets.mjs builds its fake keys from
 # pieces, so nothing in the repo should look like a key. Add an allowlist entry only for a proven false alarm,
 # as narrow as possible, with the reason next to it. There is one, at the end.
 
@@ -11,6 +11,14 @@ id = "composio-api-key"
 description = "Composio API key"
 regex = '''\bu?ak_[A-Za-z0-9_-]{16,}'''
 keywords = ["ak_"]
+
+# Pinecone's keys begin pcsk_; its newer SDK docs describe pckey_<label>_<key>. Older keys were bare UUIDs, which
+# no shape can tell apart, so the hook also refuses any value assigned to PINECONE_API_KEY.
+[[rules]]
+id = "pinecone-api-key"
+description = "Pinecone API key"
+regex = '''\bpc(?:sk|key)_[A-Za-z0-9_-]{20,}'''
+keywords = ["pcsk_", "pckey_"]
 
 # The Chrome add-on's settings file carries a public key under "key", so the add-on keeps one ID. It is a public RSA
 # key, not a secret, and its private key is never in the repo (extension/manifest.test.mjs checks). Allowed only for

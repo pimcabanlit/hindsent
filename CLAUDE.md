@@ -134,7 +134,7 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
 What loads depends on where Claude Code runs:
 
 - **On Pim's computer:** the settings, the key-blocking hook, the `fly` plugin (Fly's own skills and its MCP server,
-  `https://mcp.fly.io`) and the servers in `.mcp.json` (`composio-docs`, `shadcn`, `next-devtools`).
+  `https://mcp.fly.io`) and the servers in `.mcp.json` (`composio-docs`, `pinecone-docs`, `shadcn`, `next-devtools`).
 - **In cloud threads:** this file and the skills in `.claude/skills/` load. **Don't count on the hook, the permission
   rules, the plugin or the MCP servers.** So before every commit, run
   `node .claude/hooks/block-secrets.mjs --scan`, and treat the `ask` and `deny` lists in `.claude/settings.json` as
@@ -145,7 +145,9 @@ What loads depends on where Claude Code runs:
 | Sprites, forks, connectors, tokens | `docs/fly-notes.md`, then https://docs.fly.io/sprites/ or a clone of `superfly/sprites-docs` |
 | Create or inspect Sprites | The `fly` plugin or `fly sprites` on Pim's computer; `https://api.sprites.dev/v1` in cloud threads |
 | Composio's Gmail and Sheets tools | `composio-docs`, or https://docs.composio.dev/llms.txt |
-| Pinecone | Fly's Pinecone connector page, then https://docs.pinecone.io |
+| Pinecone | Fly's Pinecone connector page, then `pinecone-docs` on Pim's computer, or https://docs.pinecone.io/llms.txt and any page with `.md` added. Her memory module calls Pinecone's HTTP API through Fly's connector, so read the API reference, not the SDK pages |
+| Chrome add-on, web push, the iPhone web app | https://developer.chrome.com/docs/extensions and https://developer.mozilla.org (Push API, service workers, the web app manifest) |
+| Tailwind, uv | https://tailwindcss.com/docs, https://docs.astral.sh/uv/ |
 | Claude models, prices, the Messages API | The `claude-api` skill |
 | Next.js | The docs inside the installed package, `node_modules/next/dist/docs/`; `next-devtools` for a running dev server |
 | shadcn/ui components | The `shadcn` server, or https://ui.shadcn.com/docs |
@@ -153,6 +155,13 @@ What loads depends on where Claude Code runs:
 | Stack and security choices | Pim's `my-stack` and `security-basics` skills |
 
 Check the current docs for any API, flag or limit before writing it. Say so if a tool is missing instead of guessing.
+
+**Left out on purpose (Dec 27):** Pinecone's Claude Code plugin and its full MCP server, and Composio's plugin. Each
+works by giving Claude Code its own key or sign-in, which would let it read and write Fleur's memory or the demo
+mailbox outside the memory and mail modules, and keys live only in Fly's connectors. So `pinecone-docs` is Pinecone's
+MCP server with its key set to empty, which leaves it only its documentation search, and `.claude/settings.json`
+refuses its database tools and the Pinecone CLI (`pc`) in case a key is ever set. Never give Claude Code a Pinecone,
+Composio or Claude key.
 
 **Needs Pim's go-ahead:** deleting or restoring a Sprite, changing a connector, its access policy or a network policy
 on a live Sprite, making a Sprite's URL public, anything that raises spending, and touching any Google account,

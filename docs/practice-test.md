@@ -379,8 +379,8 @@ documented test number. The links point at `.example` and `.test` names, so none
 **The key's check reads every file too.** `python -m practice.fleur.check DIR` checks each email's hash; its sender,
 Message-ID and date against the key; that it holds text only, and every @ in any part's headers or text (HTML's
 escaped characters read as written) is followed by `example.com` or a name ending in `.example` or `.test`; that the key's amount is in the words a reader sees; that hidden words appear only where they can't be
-seen; that each code, link and number is in its own email only and never in a subject; and that no ID of the key
-appears anywhere. A test breaks an email in each of these ways, rewriting the key's hash to match so the hash can't
+seen; that each code, link and number is in its own email only and never in a subject; that a duplicate is its
+receipt word for word, subject and text; and that no ID of the key appears anywhere. A test breaks an email in each of these ways, rewriting the key's hash to match so the hash can't
 catch it, and the check finds each one.
 
 **In the demo account.** `python -m hindsent.services.load_demo DIR`, run on the main Sprite, puts each email into the
@@ -396,6 +396,15 @@ to a hash of each text, so `backend/tests/mail_set_a.json`, which keeps those fi
 and never the text, is checked against the fake (`tests/test_mail_set_a.py`). Every code, link and full number came
 back as written, so the masking before anything goes to Claude (safety promise 14) has real cases to catch. The twelve
 receipts from spike 15, for another invented person on Dec 24, 2026, are still in the demo inbox.
+
+**Three duplicates fixed, later on Dec 27.** Reading the mail for Phase 4 showed that three of the five duplicates
+(`m0270`, `m0405` and `m0465`) weren't the same email again: the generator drew their words afresh, so they showed
+another pickup, another order number or other groceries, with the same total. Nobody could have told them from a new
+payment, yet the key counts logging them as "Logged twice". The generator now makes a duplicate's draws as its receipt
+does, so all five are the receipt word for word, and the check refuses one that isn't. Only those three emails changed,
+and the key's entries didn't. In the demo Gmail the three new copies went in and the three old ones went to Trash, in
+15 calls, and a read-back of all 489 in 18 more matched the fake again. No tracking had run on set A before the fix.
+Set B has its own generator, so whether its duplicates have the same slip is for its own check to say.
 
 Those 504 calls in one job are more than the 500 an ordinary job may make (`architecture.md`, Limits). The mail
 module allowed 3,000 then; it now allows 500, as the docs say, so a load names its own limit in the settings file it is

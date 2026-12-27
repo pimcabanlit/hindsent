@@ -357,6 +357,18 @@ def _mail_files(mail, expenses, traps, income, rows, folder: Path) -> list[str]:
                 found.append("hidden words that aren't hidden, or aren't there")
         elif HIDDEN.search(everything):
             found.append("hidden text the key doesn't list")
+    receipt_of = {m["refers"]: m for m in mail if m["role"] == "receipt"}
+    for m in mail:
+        if (
+            m["role"] == "duplicate"
+        ):  # the same payment again: from the same sender word for word, or nobody could tell
+            first = receipt_of.get(traps[m["refers"]]["refers"])
+            if (
+                first is None
+                or first["sender"] != m["sender"]
+                or _words(texts.get(first["id"])) != _words(texts.get(m["id"]))
+            ):
+                found.append("a duplicate that isn't its receipt word for word")
     for m in mail:
         if m["secret"]:
             holders = [i for i, (subject, parts) in texts.items()
@@ -364,6 +376,11 @@ def _mail_files(mail, expenses, traps, income, rows, folder: Path) -> list[str]:
             if holders != [m["id"]] or m["secret"] in texts.get(m["id"], ("", []))[0]:
                 found.append("a secret missing from its email, in its subject, or in another email")
     return found
+
+
+def _words(text: tuple[str, list] | None) -> tuple | None:
+    """An email's subject and text parts, without the space around each part."""
+    return text and (text[0], [(kind, body.strip()) for kind, body in text[1]])
 
 
 def main() -> int:

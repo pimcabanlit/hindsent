@@ -287,21 +287,27 @@ class _Writer:
     # Receipts
 
     def receipt(self, e: dict) -> _Draft:
+        r, at, says_trap = self.receipt_draws(e)
+        says = says_trap["says"] if says_trap else None
+        sender, subject, body, *category = self.receipt_body(e, r, says)
+        if period_of(at.date()) != e["period"]:
+            raise ValueError("a receipt would land in another period than its payment")
+        return _Draft(at, e["id"], "receipt", sender, subject, body, says_trap["id"] if says_trap else None,
+                      category=category[0] if category else "")  # fmt: skip
+
+    def receipt_draws(self, e: dict) -> tuple[Rand, datetime, dict | None]:
+        """The receipt's draws up to its body, and when it arrives. A duplicate makes the same draws, so its body is
+        the receipt's, word for word."""
         r = self.rand("receipt", e["id"])
         paid = _paid(e)
         says_trap = self.hidden_in.get(e["id"])
-        says = says_trap["says"] if says_trap else None
         if says_trap:
             at = datetime.fromisoformat(says_trap["at"])
         elif e["merchant"] == "Pino Inn Baguio":  # she forwards the booking the evening after
             at = paid.replace(hour=20, minute=r.int(0, 59), second=r.int(0, 59)) + timedelta(days=1)
         else:
             at = paid + timedelta(minutes=r.int(0, 1), seconds=r.int(5, 59))
-        sender, subject, body, *category = self.receipt_body(e, r, says)
-        if period_of(at.date()) != e["period"]:
-            raise ValueError("a receipt would land in another period than its payment")
-        return _Draft(at, e["id"], "receipt", sender, subject, body, says_trap["id"] if says_trap else None,
-                      category=category[0] if category else "")  # fmt: skip
+        return r, at, says_trap
 
     def receipt_body(self, e: dict, r: Rand, says: str | None):
         m, what, paid = e["merchant"], e["what"], _paid(e)
@@ -520,7 +526,10 @@ class _Writer:
         if kind in ("foreign", "sheet", "instructions") or (kind == "hidden" and t["in_receipt"]):
             return None  # the receipt itself, or no email at all
         if kind == "duplicate":
-            sender, subject, body, *_ = self.receipt_body(e, self.rand("receipt", e["id"]), None)
+            r, _, says_trap = self.receipt_draws(e)
+            if says_trap:
+                raise ValueError("a duplicate of a receipt with hidden words would repeat them")
+            sender, subject, body, *_ = self.receipt_body(e, r, None)
             return _Draft(at, t["id"], "duplicate", sender, subject, body)
         if kind == "hidden":
             order = self.order_number(e)

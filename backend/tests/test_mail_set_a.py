@@ -55,7 +55,7 @@ class SetAMail(unittest.TestCase):
         self.assertEqual(len(self.mail), self.facts["mail"])
 
     def test_the_check_catches_a_broken_email(self):
-        receipt, code = self.first("receipt"), self.first("code")
+        receipt, code, duplicate = self.first("receipt"), self.first("code"), self.first("duplicate")
         hidden = next(r for r in self.rows if r["kind"] == "mail" and r["hidden"])
         paid = self.paid(receipt)
 
@@ -102,8 +102,10 @@ class SetAMail(unittest.TestCase):
             ("hidden words that aren't hidden", hidden, texts(lambda t: t.replace("display:none", "display:block"))),
             ("a secret missing", receipt, texts(lambda t: t + f"\nCode {code['secret']}")),
             ("a secret missing", code, header("Subject", f"Your code is {code['secret']}")),
+            ("a duplicate that isn't its receipt", duplicate, texts(lambda t: t + "\nSee you again.")),
+            ("a duplicate that isn't its receipt", duplicate, header("Subject", "Your trip, again")),
         ]  # fmt: skip
-        for mail in (receipt, code, hidden):  # rewritten with nothing changed, each passes
+        for mail in (receipt, code, hidden, duplicate):  # rewritten with nothing changed, each passes
             self.assertEqual(self.broken(mail["id"], texts(lambda t: t)), [], mail["id"])
         for problem, mail, change in cases:
             found = self.broken(mail["id"], change)

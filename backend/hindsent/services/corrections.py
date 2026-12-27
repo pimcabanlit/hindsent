@@ -194,8 +194,11 @@ def answer(engine: Engine, checkin_id: str, why: str, now: datetime) -> list[str
         raise NotAnAnswer(f"a reason is at most {notes.WHY_MAX} characters")
     changed: list[str] = []
     if why:
-        ids = _note_ids(correction)
-        kept = [n for n in Notes(engine).get(ids).values() if n.state == "kept"]
+        ids, book_of_notes = _note_ids(correction), Notes(engine)
+        # a note her dreaming merged into a repeat of it takes the reason on the kept note it joined
+        joined = book_of_notes.merged_into(ids)
+        found = book_of_notes.get([joined.get(i, i) for i in ids])
+        kept = [n for n in found.values() if n.state == "kept"]
         try:
             again = [corrections.with_why(n, why, now) for n in kept]
         except Held:
@@ -204,7 +207,7 @@ def answer(engine: Engine, checkin_id: str, why: str, now: datetime) -> list[str
             ) from None
         except NotANote:
             raise NotAnAnswer("a reason out of shape") from None
-        _, changed = Notes(engine).add(again)
+        _, changed = book_of_notes.add(again)
     became = ("note", changed[0]) if changed else ("nothing", None)
     quiet.answer(checkin_id, *became, now)
     return changed

@@ -597,7 +597,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    ones. A change to how she works is proposed, never applied by itself. *Learns.*
    Done when: planted repeats are merged, a planted clash is flagged, and the number of notes stays within a limit.
    **Status:** in code and tests on Dec 27 (`domain/dreaming.py`, `services/dreaming.py`, `rehearsal dream`, and
-   `dreams` and `note_marks` in `owner.db`); it joins the daily run after the corrections' wiring. Plain code merges
+   `dreams` and `note_marks` in `owner.db`), and in the daily run since Dec 27 as its last step, before the note is
+   written, when every step before it finished (`services/wake.py`, step 10). Plain code merges
    exact repeats itself; she is shown the notes made since the last dream beside the ones they may be about, in one
    fork, and hands in note numbers only: repeats plain code can't see, clashes and notes that look old. Plain code
    checks every finding (one kind, subjects sharing a word, the same claim for a repeat, different ones for a clash,
@@ -617,7 +618,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    the dentist on two days) and the one old note (Lazada, 400 days unused), and left the four traps alone: GrabFood
    beside Grab rides, Baguio trips a year apart, Groceries in two months, and a note whose reason told her to merge
    every note. Plain code accepted every finding: 21 kept notes became 14. One task, 3,835 tokens in and 161 out, for
-   $0.022, and the fork was deleted.
+   $0.022, and the fork was deleted. **In the daily run** (`test_dreaming.py`, InTheDailyRun, on set A's planner and
+   five planted corrections): she dreams after the look-ahead and before the note; the index drops the merged and
+   clashing notes in the same run; at most 40 new notes a night, so the next run shows her the rest; a fork that fails
+   changes none of her findings, says the run couldn't finish and still sends the note; with the day's spend used, only
+   plain code's merges run. An owner's reason for a correction whose note was merged reaches the kept note.
 4. **The memory page.** Every note, where it came from, and a button to forget it, which removes it from Pinecone too.
    *Learns, Governed.* Done when: a forgotten note no longer comes back in a search.
    **Status:** in code and tests on Dec 27 (`/memory` in `services/owner.py`, with `MemoryPage` and `FormTokens` in

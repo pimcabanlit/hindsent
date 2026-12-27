@@ -260,7 +260,31 @@ class InTheDailyRun(W.Case):
             (ran.counts["rows_corrected"], ran.counts["asked"], ran.counts["not_asked"]), (5, 3, 2)
         )
         self.assertEqual(Checkins(self.engine).waiting_of(corrections.KINDS), C.ASKS_WAITING_MAX)
-        self.assertEqual(len(Notes(self.engine).kept("owner", ["shop_line"])), 5)  # each still noted
+        # each is noted, and her dreaming merges the two Sundo Rides notes, which say the same, into one
+        book = Notes(self.engine)
+        self.assertEqual(len(book.kept("owner", ["shop_line"])), 4)
+        self.assertEqual(book.tally()[("owner", "shop_line", "merged")], 1)
+
+    def test_a_reason_for_a_note_her_dreaming_merged_joins_the_note_it_was_merged_into(self):
+        for n in range(2):
+            self.gmail.add(
+                W.receipt(W.START + timedelta(hours=2 + n), shop="Sundo Rides", pesos=f"{120 + n}.00")
+            )
+        self.run_once()
+        self.owner_types(6, "Transport", 1)
+        ran = self.run_once(W.SEVEN + timedelta(days=1))
+        (checkin,) = [c for c in ran.ids if c.startswith("c_")]
+        self.owner_types(6, "Transport", 2)  # the next day, the same move again: a note that says the same
+        self.run_once(W.SEVEN + timedelta(days=2))  # her dreaming merges the first into it, the newer
+        book = Notes(self.engine)
+        (kept,) = book.kept("owner", ["shop_line"])
+        asked = Corrections(self.engine).get(Checkins(self.engine).get(checkin)[2])
+        (own,) = [n for n in book.get(corrections._note_ids(asked)).values() if n.kind == "shop_line"]
+        self.assertEqual((own.state, book.merged_into([own.id])), ("merged", {own.id: kept.id}))
+        # the owner answers the first question: the reason reaches the note in use
+        changed = corrections.answer(self.engine, checkin, "rides to the office", W.SEVEN + timedelta(days=2))
+        self.assertEqual(changed, [kept.id])
+        self.assertIn('and said why: "rides to the office"', notes.text_of(book.get([kept.id])[kept.id]))
 
     def test_only_an_amount_note_goes_to_her_and_only_with_a_receipt_that_holds_its_shop(self):
         self.first_run()

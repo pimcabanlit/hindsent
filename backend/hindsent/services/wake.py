@@ -36,6 +36,11 @@ diary and changes nothing more: she works on without it, and the next run's sync
 then gets the past expenses around the past entries her memory finds like the coming ones, and the latest 400 when it
 finds none or can't be reached (`overnight.like_before`).
 
+Last, and only when every step before it finished, her dreaming (`services/dreaming.py`): plain code merges exact
+repeats, she looks at the notes made since the last dream on one fork within the day's spend, and plain code checks
+each finding before a note changes. With her memory the index is synced after it, so a merged note is out of every
+search before the note goes. One that fails changes no note of hers, and the run says it couldn't finish.
+
 Still to join the run: reading the planner for her follow-ups, the pause switch (with the owner's site) and
 `public_status` (Phase 9).
 """
@@ -84,7 +89,7 @@ from hindsent.infrastructure.mail import (
 from hindsent.infrastructure.memory import Memory, MemoryFault, MemorySettings
 from hindsent.infrastructure.memory import sprite_gateway as memory_gateway
 from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
-from hindsent.services import corrections, followups, logbook, overnight, reach_out, sheet_map
+from hindsent.services import corrections, dreaming, followups, logbook, overnight, reach_out, sheet_map
 from hindsent.services import memory as remember
 from hindsent.services.logbook import Busy, Stuck
 
@@ -112,6 +117,9 @@ class WakeSettings(BaseSettings):
     )  # what one task may cost: a task starts only with this much left
     lease_minutes: int = Field(30, ge=5, le=60)
     look_ahead: bool = True  # her look-ahead, one task a run, when the settings name a planner
+    dream: bool = True  # her dreaming, last, when every step before it finished (services/dreaming.py)
+    # what her dream's one task may cost, within the day's spend
+    dream_dollars: float = Field(0.5, gt=0, le=2)
 
 
 @dataclass(frozen=True)
@@ -279,6 +287,7 @@ def wake(
     looker: Looker | None = None,
     mapper: sheet_map.Mapper | None = None,
     memory: Callable[[], Memory] | None = None,
+    dreamer: dreaming.Dreamer | None = None,
 ) -> Ran:
     """One daily run, holding her log. Whatever happens, it ends with one diary line, and, unless another job held the
     log, with the morning's note (`overnight.write_note`)."""
@@ -302,6 +311,7 @@ def wake(
                     looker,
                     mapper,
                     memory,
+                    dreamer,
                 )
             except (MailError, Stuck, SpriteError, NotARow, ReadFault) as fault:
                 ran.outcome = "couldnt_finish"
@@ -332,7 +342,7 @@ def wake(
 STEPS = {
     "step_settle": "log", "step_plan": "sheets", "step_map": "thinking", "step_corrections": "sheets", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
     "step_record": "other", "step_planner": "planner", "step_memory": "other", "step_followups": "other", "step_reach_out": "sheets",
-    "step_look_ahead": "thinking",
+    "step_look_ahead": "thinking", "step_dream": "thinking",
 }  # fmt: skip
 
 
@@ -354,8 +364,9 @@ def _note(ran: Ran, engine: Engine, clock: Clock) -> None:
 
 
 def _run(
-    ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory=None
-) -> None:
+    ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory=None,
+    dreamer=None,
+) -> None:  # fmt: skip
     seen, book, diary, counts = MailSeen(engine), LogWrites(engine), Diary(engine), ran.counts
     ran.memory = None if memory is None else memory()  # one for the whole run, within its calls
     cursor = seen.cursor()
@@ -548,9 +559,14 @@ def _run(
     # 9. The look-ahead: one task on a fork, within the day's spend, then her follow-ups booked under the cap
     booked = _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker)
     counts["sheet_calls"] = writer.calls
+
+    # 10. Her dreaming, last, and only when every step before it finished: plain code merges exact repeats, she looks at
+    # the notes made since the last dream on a fork within the day's spend, and plain code checks each finding before
+    # a note changes (services/dreaming.py). The index follows at once when her memory is here
+    changed = _dream(ran, engine, clock, started_by, settings, lease, dreamer)
     acted = (
         due["followups_run"] or due["followups_cancelled"] or reached.counts.get("sheets_changed")
-        or reached.counts.get("nudges") or reached.counts.get("nudges_dropped") or booked
+        or reached.counts.get("nudges") or reached.counts.get("nudges_dropped") or booked or changed
     )  # fmt: skip
     if ran.outcome == "done" and not (new or unreadable or settled.done or settled.not_written or acted):
         ran.outcome = "nothing_to_do"
@@ -577,6 +593,57 @@ def _remember(ran: Ran, engine: Engine, clock: Clock) -> None:
             counts["notes_held"] = seeded.held
         synced = remember.sync(book, index, clock())
         counts["memory_saved"], counts["memory_deleted"] = len(synced.saved), len(synced.deleted)
+    except (MemoryFault, Full) as fault:
+        counts["memory_unavailable"], counts[_name(fault)] = 1, 1
+        ran.memory = None
+    finally:
+        counts["memory_calls"] = index.used.calls
+        counts["memory_embed_tokens"] = index.used.embed_tokens
+
+
+def _dream(ran, engine, clock, started_by, settings, lease, dreamer) -> int:
+    """One dream, holding the run's lock. Its own counts go in a `dream` diary line under the run's job, when it had
+    anything to look at; the run's line keeps four of them. A task that failed or was refused changes no note, and the run says it couldn't finish. Gives
+    how many notes changed."""
+    counts = ran.counts
+    if not settings.dream or ran.outcome != "done":
+        return 0
+    counts["step_dream"] = 1
+    now = clock()
+    day_start = datetime.combine(now.astimezone(MANILA).date(), time(0), MANILA)
+    room = (
+        Diary(engine).cost_since("task", day_start) + settings.dream_dollars * MILLION
+        <= settings.dollars_a_day * MILLION
+    )
+    if dreamer is not None and lease is not None:
+        lease.keep_awake(settings.lease_minutes)
+    dreamt = dreaming.step(engine, dreamer, now, ran.job_id, started_by, room, settings.dream_dollars)
+    did = {k: v for k, v in dreamt.counts.items() if v}
+    if did.keys() - {"kept", "over_limit"}:  # a night with nothing new and nothing to merge keeps no line
+        Diary(engine).write(DiaryLine(at=clock(), event="dream", started_by=started_by, job_id=ran.job_id, counts=did,
+                                      outcome=dreamt.outcome))  # fmt: skip
+    changed = sum(dreamt.counts[k] for k in ("merged_exact", "merged", "clashing", "old", "retired"))
+    counts["dream_looked"], counts["dream_changed"] = dreamt.counts["looked"], changed
+    counts["dream_kept"], counts["dream_over_limit"] = dreamt.counts["kept"], dreamt.counts["over_limit"]
+    if dreamt.counts["spend_cap"]:
+        counts["dream_spend_cap"] = 1
+        ran.trouble = ran.trouble or "spend"
+    if dreamt.outcome != "done":
+        counts["dream_failed"] = 1
+        ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "thinking"
+    if changed and ran.memory is not None:
+        _sync(ran, engine, clock)
+    return changed
+
+
+def _sync(ran: Ran, engine: Engine, clock: Clock) -> None:
+    """The index in step with her notes after a dream: merged, clashing and retired notes leave it, by ID. A failure is
+    counted and changes nothing more; the next run's sync finishes it, and recall uses kept notes only meanwhile."""
+    counts, index = ran.counts, ran.memory
+    try:
+        synced = remember.sync(Notes(engine), index, clock())
+        counts["memory_saved"] += len(synced.saved)
+        counts["memory_deleted"] += len(synced.deleted)
     except (MemoryFault, Full) as fault:
         counts["memory_unavailable"], counts[_name(fault)] = 1, 1
         ran.memory = None
@@ -772,6 +839,7 @@ def main(argv: list[str] | None = None) -> int:
         rehearsals, fork_looker(rehearsals, wake_settings.task_dollars),
         fork_mapper(rehearsals, wake_settings.task_dollars),
         None if memory_settings is None else lambda: Memory(memory_settings, memory_gateway(memory_settings)),
+        dreaming.fork_dreamer(rehearsals, wake_settings.dream_dollars),
     )  # fmt: skip
     print(ran.job_id, ran.outcome, json.dumps(dict(ran.counts), sort_keys=True))
     return 0 if ran.outcome in ("done", "nothing_to_do") else 1

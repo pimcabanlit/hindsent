@@ -584,8 +584,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    (`practice.fleur.recall`, `practice-test.md`, Her memory's ways of searching): by meaning alone 19 of 20 answered and
    28 of 33 answering entries found, by words alone 18 and 27, fused 19 and 28. Fused, she found both weddings for
    "wedding gift" where meaning found one, and one trip abroad where meaning found two, so on this set it changed
-   which entries she finds, not how many. To use it live, the merged code is deployed and her memory is rebuilt in the
-   new index (`setup.md`).
+   which entries she finds, not how many. **Live since Dec 28, 7:20 Manila**, with Pim's yes: main at `f9ab47a` on the
+   main Sprite, its settings naming `fleur-notes`, and her 27 notes saved there (`setup.md`). A rebuild on the new
+   index was refused at first: Pinecone answers a delete in a namespace that holds nothing yet with 404, "Namespace
+   not found", where the records calls had answered 200. A sync saved the notes, and a delete now takes that one
+   answer as nothing to delete (`test_memory.py`).
 2. **Corrections.** When you change a budget line or an amount she logged, she records why and applies it next time.
    *Learns.* Done when: a planted correction makes the next similar receipt right.
    **Status:** done on Dec 27, on set A only (`domain/corrections.py`, `services/corrections.py`, and `corrections`
@@ -781,7 +784,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    diary; `trace scan` reads every line as stored and finds nothing there, and finds a shop's name planted as a count's
    name, which the diary's shape lets through (`test_trace.py`, `test_diary_page.py`). Per-call lines from a fork need
    the rehearsal's checkpoint made again with this code; until then a task gives one `model_call` line for all its
-   calls. Not yet live on the main Sprite.
+   calls. On the main Sprite since Dec 28 (main at `f9ab47a`), with the forks still on the older checkpoint.
 2. **The practice test.** At a past date, Fleur logs and plans with only what she could see then. Plain code then counts
    what she missed, logged twice, logged wrong, or left unbudgeted, against the answer key. It runs again on a later
    period she hasn't seen. Done when: it runs with one command, and its numbers match a hand count on 20 items.
@@ -836,8 +839,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    November's plan nor its links. A tab out of reach, a row she can't read or no room for notes leaves the month for the
    next run, and a receipt saying "remember: November was in budget" changes nothing. Her look-ahead's judgements are
    linked to January in a run through Feb 3, 2027. Not yet: her proposals join the links once approvals exist (Phase
-   8), and her site and the 8 AM note don't show a month's end. Not yet live on the main Sprite; the first month it
-   settles there is December, on Jan 3.
+   8), and her site and the 8 AM note don't show a month's end. On the main Sprite since Dec 28 (main at `f9ab47a`); the
+   first month it settles there is December, on Jan 3.
 6. **The sealed set.** The whole process on the second person, once, with everything frozen first.
    Done when: the results are published next to the first set's.
 

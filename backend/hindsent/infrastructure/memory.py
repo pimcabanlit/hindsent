@@ -242,9 +242,9 @@ class Memory:
         if not all(isinstance(i, str) and _ID.fullmatch(i) for i in ids):
             raise ValueError("a record's ID out of shape")
         body = json.dumps({"ids": ids}).encode()
-        self._post(f"namespaces/{self._namespace(namespace)}/documents/delete", body)
+        self._post(f"namespaces/{self._namespace(namespace)}/documents/delete", body, no_namespace_ok=True)
 
-    def _post(self, path: str, body: bytes) -> dict:
+    def _post(self, path: str, body: bytes, no_namespace_ok: bool = False) -> dict:
         for attempt in range(1, self.settings.tries + 1):
             if self.used.calls >= self.settings.calls_max:
                 raise TooMuch(f"this job used its {self.settings.calls_max} calls to her memory")
@@ -259,6 +259,8 @@ class Memory:
                 answer = _json(raw)
                 self._count(answer.get("usage"))
                 return answer
+            if status == 404 and no_namespace_ok and _no_namespace(raw):
+                return {}  # nothing was ever saved there, so nothing is left to delete (seen live, Dec 28)
             if 400 <= status < 500 and status != 429:
                 raise Refused(f"her memory refused a call ({status})")
             if attempt < self.settings.tries:
@@ -270,6 +272,17 @@ class Memory:
             for key, field in (("embed_total_tokens", "embed_tokens"), ("read_units", "read_units")):
                 if isinstance(usage.get(key), int) and usage[key] >= 0:
                     setattr(self.used, field, getattr(self.used, field) + usage[key])
+
+
+def _no_namespace(raw: bytes) -> bool:
+    """Pinecone's answer to a delete in a namespace that holds nothing yet, and to nothing else: a missing index or a
+    refusal from Fly says otherwise, and stays a refusal."""
+    error = _json(raw).get("error")
+    return (
+        isinstance(error, dict)
+        and error.get("code") == "NOT_FOUND"
+        and error.get("message") == "Namespace not found"
+    )
 
 
 def _json(raw: bytes) -> dict:

@@ -1,7 +1,8 @@
 """A stand-in for her index behind Fly's Pinecone connector, shaped like the real one: a document index on Pinecone's
 Documents API (version 2026-10, tried through Fly on Dec 28), with documents saved as JSON, searched by meaning, by
 words or by both fused, and deleted by ID. It refuses what Fly refuses (any call outside the index, listing or deleting
-a namespace) and what Pinecone refuses (a field the index doesn't have as text, two rankings without `fusion`), and,
+a namespace) and what Pinecone refuses (a field the index doesn't have as text, two rankings without `fusion`, a delete in a namespace
+nothing was ever saved to), and,
 like Fly, lets a delete of everything or of a filter through, so a test can see whether our code ever sends one.
 
 Its "meaning" counts shared words of the sentence, and its "words" count shared words of the subject, so a search is
@@ -78,7 +79,11 @@ class FakePinecone:
         if path.endswith("/search"):
             return 200, {}, json.dumps(self._search(self.spaces.get(space_name, {}), request)).encode()
         if path.endswith("/delete"):
-            space = self.spaces.get(space_name, {})
+            if (
+                space_name not in self.spaces
+            ):  # as Pinecone answered on Dec 28, before anything was saved there
+                return 404, {}, b'{"error":{"code":"NOT_FOUND","message":"Namespace not found"},"status":404}'
+            space = self.spaces[space_name]
             if request.get("delete_all"):
                 space.clear()  # Fly lets this through: only our code stops it
             if "filter" in request:

@@ -87,6 +87,25 @@ class Index(unittest.TestCase):
                 self.memory.delete("owner", bad)
         self.assertEqual(len(self.index.deletes()), 1)
 
+    def test_a_delete_where_nothing_was_ever_saved_has_nothing_to_delete(self):
+        self.memory.delete("owner", [self.notes[0].id])  # Pinecone answers 404, "Namespace not found"
+        self.assertEqual(len(self.index.calls), 1)
+        self.assertNotIn("owner", self.index.spaces)
+        for answer in (
+            b'{"error":{"code":"NOT_FOUND","message":"Index not found"},"status":404}',
+            b"{}",
+            b"x",
+        ):
+            with self.subTest(answer=answer), self.assertRaises(Refused):
+                Memory(settings(), lambda *_, a=answer: (404, {}, a), self.index.slept.append).delete(
+                    "owner", [self.notes[0].id]
+                )
+        gone = b'{"error":{"code":"NOT_FOUND","message":"Namespace not found"},"status":404}'
+        with self.assertRaises(Refused):  # only a delete takes it as nothing there
+            Memory(settings(), lambda *_: (404, {}, gone), self.index.slept.append).search(
+                "owner", "wedding", 3
+            )
+
     def test_nothing_in_the_app_can_delete_everything(self):
         app = Path(__file__).resolve().parents[1] / "hindsent"
         for path in app.rglob("*.py"):
@@ -281,6 +300,20 @@ class Store(Case):
         self.assertIn(forgotten, done.deleted)
         self.assertEqual(self.searches(), before)
         self.assertEqual(set(self.index.spaces["owner"]), {n.id for n in self.book.kept()})
+
+    def test_a_rebuild_on_a_new_index_saves_every_note(self):
+        service.seed(PLANNER, self.book, NOW)
+        self.book.add([notes.make("shop_line", "Shop 1", {"line": "Groceries"}, "correction", "e_1", NOW)])
+        service.sync(self.book, self.memory, NOW)
+        self.book.forget([n.id for n in self.book.kept() if n.kind == "shop_line"])
+        service.sync(self.book, self.memory, NOW)
+        before = self.searches()
+        self.index = FakePinecone()  # as on Dec 28: fleur-notes held nothing, not even her namespace
+        self.memory = Memory(settings(), self.index.send, self.index.slept.append)
+        done = service.rebuild(self.book, self.memory, NOW)
+        self.assertEqual(len(done.deleted), 1)
+        self.assertEqual(set(self.index.spaces["owner"]), {n.id for n in self.book.kept()})
+        self.assertEqual(self.searches(), before)
 
     def test_a_forgotten_note_is_deleted_by_id_never_used_and_never_comes_back(self):
         service.seed(PLANNER, self.book, NOW)

@@ -81,6 +81,7 @@ Every task that needs judgement goes to a fresh fork with only what that task ne
 | Task | The slice it gets | What comes back |
 |---|---|---|
 | Read new receipts | Up to 20 receipts, numbered: the sender, the day, the subject and the text cut to 3,000 characters (the first 1,000 and the last 2,000, where a total usually sits), with today's date and the budget lines' names. Plain code holds back codes, resets, full card or account numbers and receipts sent again first (`receipts.py`). Notes from her memory join in Phase 5 | For each receipt, in fixed fields: its kind (expense, refund, money in, asks to pay, not money), the amount as plain digits, the currency's code, the shop and what was bought in words from the email, and the line. Plain code checks each one against the email and logs only what it backs; the owner is asked about the rest (`receipts.py`, below) |
+| Map the budget sheet | Every tab of the budget sheet but hers, up to 20 tabs of 500 rows and columns A to Z, 8,000 cells in all and 80 characters a cell, each cell by its place as the owner sees it, with the cells typed as a formula that reads other cells listed. A cell that names a password, a PIN or a code, a login typed with what follows it, or a number of 9 digits or more however spaced, such as a card or account number, is held back as `[held back]`, and so are the cells right of and under such a word (`sheetmap.py`) | The tab that holds the plan, or none; the pay's cells; and for each line the cell of its name, the cells whose amounts add up to its month, and its kind (need, want or savings) with the cell that says so, each cell with what she says it holds. Plain code checks every cell (Her map of the sheet, below), and the owner says yes before anything is read by it |
 | Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first, with no receipt that holds a code or a full number. Until her memory module exists, all of them, up to 400; then the ones her memory finds for similar events | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
 | Answer "can I afford this?" | The owner's question, cut to 300 characters, today's date and the names of this month and the two after it. None of the numbers | What it asks, in fixed fields: afford, investing or other; the price as written in the question, which plain code checks is one whole amount of it in pesos; and the month, of the three. Plain code works out what the plan leaves (`afford.py`), and the answer is a template filled with those numbers (`fleur.py`), so investing gets a fixed polite no |
 | Ask anything | The owner's question, today's date and the budget lines' names. Everything else stays on a desk (`ask.py`) that her read-only tools hand over a little at a time, each result numbered | The kind of answer (answered, nothing found, investing, not about money) and which rows of which results answer it. Plain code says each row with Fleur's templates (`fleur.ask`) |
@@ -113,6 +114,22 @@ neither starts like a formula, and the line is exactly one of the plan's. A read
 didn't read, goes to the owner as a question and is never logged. The main Sprite runs these checks again on what
 comes back, because the rehearsal's answer is untrusted.
 
+**Her map of the owner's sheet** (Pim, Dec 27: any tracker's layout, not one template; build plan, Phase 4, task 7).
+She reads the budget sheet's tabs once, and again when the layout changes, and hands in a map in fixed fields
+(`domain/sheetmap.py`). Plain code checks every cell she names against what she was shown: it must be a cell she saw
+that holds something, not held back, and hold exactly what she says; a name must have a letter and not be an amount;
+an amount must be one plain amount, typed or worked out from numbers alone (`=2500*2`), never from other cells, so
+never a total, a subtotal or a copy of another tab; no cell plays two parts, and no two lines share a name. A refusal
+goes back to her naming fields and cells only. The main Sprite checks it again, keeps only the places of its cells and
+a hash of the tab as typed with the mapped amounts left out (`sheet_maps`), and shows the owner the plan read by it,
+with the amounts it left out between its lines, such as subtotals. Nothing is read by a map until the owner says yes to
+it, by its ID and fingerprint, and a yes is refused if the tab changed since she mapped it (`services/sheet_map.py`).
+From then on plain code reads the plan by the map: an amount the owner changes is read; anything else typed in that tab,
+such as a line added, renamed or moved, makes the plan unsure, and she maps it again for a new yes. Until a map is
+confirmed, the run reads a tab named `Recurring Allocations` with Amount and Type columns, as before maps, when the sheet
+has one. A line whose month adds up two cells, such as the 15th and the 30th, can't yet be changed by a proposal. Her own
+tab keeps its fixed columns, as the one place she writes.
+
 **Most work needs no AI.** Sums, what's left, goal progress and the 8 AM note's numbers are always plain code. The model never does the
 arithmetic that a page shows.
 
@@ -126,7 +143,9 @@ backend/
       money.py      amounts in centavos and currencies, never floats
       receipts.py   which mail she may read, her receipts' task file, and the check of each reading before it's logged
       logbook.py    a row of her tab in fixed fields, typed raw, and how a row read back is compared with what she wrote
-      budget.py     reads the budget's plan: each line, what it gets a month and its tag. What's spent and left come later
+      budget.py     reads the budget's plan by the layout before maps: each line, what it gets a month and its tag
+      sheetmap.py   her map of the owner's budget sheet: what she is shown, the check of each cell she names, the
+                    layout's hash, and the plan read by a confirmed map
       planner.py    reads a planner's calendar tabs and tables into dated entries, with problems it can't read
       goals.py      money goals from the planner: progress, what's left, what each needs a month and the line that feeds it
       lookahead.py  the entries coming in two months, her slice, the check of her answer, the suggested amount, and
@@ -143,8 +162,8 @@ backend/
       codes.py      finds one-time codes, resets, and card or account numbers
       cutcopy.py    makes a cut copy at a date
       practice.py   the practice test's counts
-      fleur.py      Fleur's lines and moods, as templates. So far, the afford answer, open questions, a month's standing and
-                    her follow-ups
+      fleur.py      Fleur's lines and moods, as templates. So far, the afford answer, open questions, a month's standing,
+                    her follow-ups, her nudge and her map of the sheet
     infrastructure/
       mail.py       the only code that calls Composio, for Gmail and Sheets
       mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
@@ -160,6 +179,8 @@ backend/
       followups.py  books the follow-ups her look-ahead asks for, and runs the ones due, for the daily run
       reach_out.py  the quiet-days count's step in the daily run: reads the owner's sheets as typed, keeps a hash,
                     books or drops her nudge. On the main Sprite only
+      sheet_map.py  which plan the run reads, her map of the sheet in a fork when it needs one, and the owner's yes.
+                    On the main Sprite only
       pages.py   hands out the built pages, with the browser rules below
       load_demo.py  puts invented mail into the demo Gmail, on the main Sprite: the only user of `DemoLoader`
   practice/       writes the practice sets and their answer keys. Never copied to a rehearsal Sprite
@@ -201,7 +222,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -212,7 +233,10 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   first and last read it and when it last changed. No cell and no tab's name. The daily run added `mail_seen`, one
   row for each message it has handled: its Gmail ID, when Gmail says it arrived, a hash of its words (to hold back a
   receipt sent again) and the outcome, a word from a fixed list; and `cursors`, where the next run starts reading mail,
-  and whether the owner or a run put it there. `public` opens `practice.db`
+  and whether the owner or a run put it there. Her map of the sheet added `sheet_maps`: for each map she made, the tab,
+  the places of its cells as JSON (never what they hold), a hash of the tab's layout, the fingerprint the owner says
+  yes to, how many lines, and its state (waiting, confirmed, replaced or declined); SQLite lets one wait and one be
+  confirmed at a time. `public` opens `practice.db`
   read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
@@ -331,8 +355,12 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
 1. The automation starts the job. If another job holds the lock, it writes one diary line (`refused`, `busy`) and ends.
    With no cursor yet it refuses too: the first start is the owner's, `wake start --from`, which is refused once any
    mail has been handled. The owner's pause is still to come.
-2. It settles any write left open (step 4), and reads the plan's lines from the budget sheet. With no lines it changes
-   nothing.
+2. It settles any write left open (step 4), and reads the plan's lines from the budget sheet, by the map the owner
+   confirmed (`services/sheet_map.py`; Where the AI thinks, Her map of the owner's sheet): the tab names, then the mapped
+   tab as shown and as typed. With no map confirmed, or one the layout no longer fits, she maps the sheet on a fork of
+   its own, within the run's spend, unless a map already waits for the sheet as it is; the map waits for the owner's
+   yes, and a map that fails or is refused changes nothing and ends the run as `couldnt_finish` after the rest of it.
+   With no lines it changes nothing more.
 3. It reads mail since the cursor in `cursors`, less an hour when the run last moved it, for mail Gmail files late. A
    message already in `mail_seen` is skipped, so the hour's overlap is never logged twice.
 4. Plain code holds back codes, full numbers and receipts sent again (by the hash of their words in `mail_seen`, over
@@ -448,6 +476,7 @@ values, changed only in a PR that says so.
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days, once a quiet stretch |
 | One read of the owner's sheets (`mail.py`, `reach_out.py`) | 60 tabs a spreadsheet, 20 in one call; two calls a sheet a day when it has 20 tabs or fewer |
 | Cells in one proposal | 50 |
+| Her map of the sheet (`sheetmap.py`) | Shown: 20 tabs, 500 rows and columns A to Z a tab, 8,000 cells in all, 80 characters a cell; a tab cut says so. Handed in: 100 lines, 4 cells added up for a line's month or for the pay, ₱10,000,000 a month for a line. One task, counted in the day's spend |
 | One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |
 | One open question (`ask.py`) | 300 characters of the question; 20 rows in a result, 62 days in a range, a year back; 12 results and 8 facts in one answer |
 | One month's standing (`standing.py`) | 20,000 rows of her tab, read whole or not at all; any row it can't read makes the month unsure |

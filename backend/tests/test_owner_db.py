@@ -30,6 +30,7 @@ from hindsent.infrastructure.db.owner.tables import (
     PlannerEventRow,
     ScheduleRow,
     SheetCopyRow,
+    SheetMapRow,
 )
 
 NOW = datetime(2026, 12, 27, 8, tzinfo=UTC)
@@ -56,6 +57,9 @@ GOOD = {
     CursorRow: {"name": "mail", "since": NOW, "set_by": "run", "job_id": "j_1", "moved_at": NOW},
     SheetCopyRow: {"sheet": "budget", "hash": "0" * 64, "tabs": 3, "first_read_at": NOW, "read_at": NOW,
                    "changed_at": None},
+    SheetMapRow: {"id": "map_1", "sheet": "budget", "tab": "2027 Budget", "body": '{"tab":"2027 Budget","pay":[]}',
+                  "layout": "0" * 64, "fingerprint": "1" * 64, "lines": 11, "state": "waiting", "job_id": "j_1",
+                  "made_at": NOW, "decided_at": None},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -97,6 +101,7 @@ class OwnerDb(unittest.TestCase):
                 "mail_seen",
                 "cursors",
                 "sheet_copies",
+                "sheet_maps",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing
@@ -213,6 +218,25 @@ class OwnerDb(unittest.TestCase):
         later = datetime(2026, 12, 28, tzinfo=UTC)
         self.refused(SheetCopyRow, first_read_at=later)  # the first read after the last
         self.refused(SheetCopyRow, changed_at=later)  # a change after the last read
+        self.refused(SheetMapRow, sheet="planner")
+        self.refused(SheetMapRow, tab="")
+        self.refused(SheetMapRow, tab="x" * 101)
+        self.refused(SheetMapRow, body="Rent 12,000")
+        self.refused(SheetMapRow, body="[1]")
+        self.refused(SheetMapRow, layout="Rent" + "0" * 60)
+        self.refused(SheetMapRow, fingerprint="0" * 63)
+        self.refused(SheetMapRow, lines=0)
+        self.refused(SheetMapRow, lines=101)
+        self.refused(SheetMapRow, state="maybe")
+        self.refused(SheetMapRow, state="confirmed")  # a decided map says when
+        self.refused(SheetMapRow, decided_at=NOW)  # and a waiting one hasn't been
+        earlier = datetime(2026, 12, 26, tzinfo=UTC)
+        self.refused(SheetMapRow, state="confirmed", decided_at=earlier)  # decided before it was made
+        self.add(SheetMapRow)
+        self.refused(SheetMapRow, id="map_2")  # one waits at a time
+        self.add(SheetMapRow, id="map_3", state="confirmed", decided_at=NOW)
+        self.refused(SheetMapRow, id="map_4", state="confirmed", decided_at=NOW)  # one is confirmed at a time
+        self.add(SheetMapRow, id="map_5", state="replaced", decided_at=NOW)
 
     def test_a_nul_hides_nothing(self):
         """SQLite's length() and GLOB stop at the first NUL, so each rule on text refuses one."""

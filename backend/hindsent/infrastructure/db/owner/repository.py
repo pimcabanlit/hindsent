@@ -31,6 +31,7 @@ from .tables import (
     MailSeenRow,
     ScheduleRow,
     SheetCopyRow,
+    SheetMapRow,
 )
 
 # a word from our code, never text from outside
@@ -659,3 +660,90 @@ class SheetCopies:
     def last_change(self) -> datetime | None:
         with self.engine.connect() as db:
             return db.execute(select(func.max(SheetCopyRow.changed_at))).scalar()
+
+
+@dataclass(frozen=True)
+class StoredMap:
+    id: str
+    tab: str
+    body: str  # sheetmap.Map.as_json
+    layout: str
+    fingerprint: str
+    lines: int
+    state: str
+    job_id: str
+    made_at: datetime
+    decided_at: datetime | None
+
+
+class NotConfirmed(ValueError):
+    """The owner's yes doesn't match the map waiting: another map, another fingerprint, or none waiting."""
+
+
+class SheetMaps:
+    """Her maps of the budget sheet. A new one waits for the owner's yes and replaces any still waiting; a yes makes
+    it the one plain code reads by, and replaces the one before. Places of cells only, never what they hold."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def _one(self, db, **where) -> StoredMap | None:
+        query = select(SheetMapRow.__table__)
+        for column, value in where.items():
+            query = query.where(getattr(SheetMapRow, column) == value)
+        row = db.execute(query.order_by(SheetMapRow.made_at.desc()).limit(1)).mappings().first()
+        return None if row is None else StoredMap(**{k: v for k, v in row.items() if k != "sheet"})
+
+    def waiting(self) -> StoredMap | None:
+        with self.engine.connect() as db:
+            return self._one(db, state="waiting")
+
+    def confirmed(self) -> StoredMap | None:
+        with self.engine.connect() as db:
+            return self._one(db, state="confirmed")
+
+    def propose(self, tab: str, body: str, layout: str, fingerprint: str, lines: int, job_id: str,
+                now: datetime) -> StoredMap:  # fmt: skip
+        if not (_DIGEST.fullmatch(layout) and _DIGEST.fullmatch(fingerprint)):
+            raise ValueError("a layout and a fingerprint are 64 hex characters")
+        map_id = f"map_{uuid.uuid4().hex[:20]}"
+        with self.engine.begin() as db:
+            db.execute(
+                update(SheetMapRow)
+                .where(SheetMapRow.state == "waiting")
+                .values(state="replaced", decided_at=now)
+            )
+            db.execute(
+                insert(SheetMapRow).values(
+                    id=map_id, sheet="budget", tab=tab, body=body, layout=layout, fingerprint=fingerprint,
+                    lines=lines, state="waiting", job_id=job_id, made_at=now, decided_at=None,
+                )
+            )  # fmt: skip
+            return self._one(db, id=map_id)
+
+    def confirm(self, map_id: str, fingerprint: str, now: datetime) -> StoredMap:
+        """The owner's yes to the map waiting, by its ID and fingerprint. Checking it against the sheet as it is now
+        is the caller's, before this."""
+        with self.engine.begin() as db:
+            waiting = self._one(db, state="waiting")
+            if waiting is None or waiting.id != map_id or waiting.fingerprint != fingerprint:
+                raise NotConfirmed("no map waits with that ID and fingerprint")
+            db.execute(
+                update(SheetMapRow)
+                .where(SheetMapRow.state == "confirmed")
+                .values(state="replaced", decided_at=now)
+            )
+            db.execute(
+                update(SheetMapRow).where(SheetMapRow.id == map_id).values(state="confirmed", decided_at=now)
+            )
+            return self._one(db, id=map_id)
+
+    def decline(self, map_id: str, now: datetime) -> None:
+        with self.engine.begin() as db:
+            done = db.execute(
+                update(SheetMapRow)
+                .where(SheetMapRow.id == map_id, SheetMapRow.state == "waiting")
+                .values(state="declined", decided_at=now)
+            ).rowcount
+        if not done:
+            raise NotConfirmed("no map waits with that ID")

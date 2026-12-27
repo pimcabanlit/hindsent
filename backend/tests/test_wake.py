@@ -98,7 +98,7 @@ class Case(unittest.TestCase):
         self.now = SEVEN
         self.seen = MailSeen(self.engine)
 
-    def run_once(self, at=None, reader=None, **limits):
+    def run_once(self, at=None, reader=None, mapper=None, **limits):
         self.now = at or self.now
         mail_settings = MailSettings(
             _env_file=None,
@@ -114,7 +114,7 @@ class Case(unittest.TestCase):
         return wake.wake(
             self.path, self.engine, lambda: MailReader(mail_settings, self.gmail.send, self.gmail.slept.append),
             self.writer, reader or self.her, lambda: self.now, "automation", WakeSettings(_env_file=None, **limits),
-            self.lease,
+            self.lease, mapper,
         )  # fmt: skip
 
     def start(self, since=START):
@@ -426,6 +426,95 @@ class Limits(Case):
         self.assertEqual(ran.counts["logged"], 1)
 
 
+class HerMapInTheRun(Case):
+    """Her map of the owner's sheet joins the run's plan step (services/sheet_map.py): the run reads its lines by the
+    map the owner confirmed, and she maps the sheet when there is none or it no longer fits."""
+
+    def bea(self):
+        from .test_sheet_map import Her as Mapper
+        from .test_sheet_map import load
+        from .test_sheetmap import sheets
+
+        tabs, key, m = sheets()["bea"]
+        load(self.sheets, tabs)
+        return Mapper(m, tabs), key
+
+    def confirm(self):
+        from hindsent.infrastructure.db.owner.repository import SheetMaps
+        from hindsent.services import sheet_map
+
+        waiting = SheetMaps(self.engine).waiting()
+        sheet_map.confirm(self.engine, self.writer, waiting.id, waiting.fingerprint, self.now)
+
+    def test_a_sheet_of_another_layout_is_mapped_then_read_by_the_map_once_confirmed(self):
+        self.start()
+        mapper, _ = self.bea()
+        sent = self.gmail.add(receipt(START + timedelta(hours=10), shop="Pasig Market"))
+        ran = self.run_once(mapper=mapper)
+        self.assertEqual(
+            (ran.outcome, ran.counts["plan_by_none"], ran.counts["map_made"]), ("couldnt_finish", 1, 1)
+        )
+        self.assertEqual(
+            (ran.counts["plan_lines"], self.gmail.asked, self.tab()), (0, [], [])
+        )  # waits for the yes
+        self.confirm()
+        ran = self.run_once(SEVEN + timedelta(days=1), mapper=mapper)
+        self.assertEqual((ran.outcome, ran.counts["plan_by_map"], ran.counts["plan_lines"]), ("done", 1, 11))
+        self.assertNotIn("step_map", ran.counts)
+        self.assertEqual([row[6] for row in self.tab()], ["Groceries"])  # one of her map's lines
+        self.assertEqual(self.outcomes(), {sent: "logged"})
+        self.assertEqual(len(mapper.calls), 1)
+        tasks = [d for d in self.diary() if d.event == "task"]
+        self.assertEqual([("map_tabs" in d.counts, d.cost) for d in tasks], [(True, 75_000), (False, 55_000)])
+
+    def test_with_the_old_layout_she_maps_it_and_the_run_still_logs(self):
+        self.start()
+        self.gmail.add(receipt(START + timedelta(hours=10)))
+        mapper = self.Old()
+        ran = self.run_once(mapper=mapper)
+        self.assertEqual((ran.outcome, ran.counts["plan_by_layout"], ran.counts["map_made"]), ("done", 1, 1))
+        self.assertEqual(len(self.tab()), 1)
+
+    def test_a_map_that_failed_lets_the_run_log_but_says_so(self):
+        self.start()
+        self.gmail.add(receipt(START + timedelta(hours=10)))
+        mapper = self.Old()
+        mapper.fail = True
+        ran = self.run_once(mapper=mapper)
+        self.assertEqual(
+            (ran.outcome, ran.counts["map_failed"], ran.counts["logged"]), ("couldnt_finish", 1, 1)
+        )
+
+    def test_her_map_counts_toward_the_days_spend(self):
+        self.start()
+        self.gmail.add(receipt(START + timedelta(hours=10)))
+        mapper = self.Old()
+        ran = self.run_once(mapper=mapper, dollars_a_day=2.0, task_dollars=2.0)
+        self.assertEqual(
+            (ran.counts["map_made"], ran.counts["spend_cap"]), (1, 1)
+        )  # no room left for the receipts
+
+    class Old:
+        """Maps the small plan of these tests: Pay in B2, two lines in A3:B4, tagged in C."""
+
+        def __init__(self):
+            self.fail, self.calls = False, []
+
+        def __call__(self, tabs):
+            from hindsent.domain.sheetmap import Given, GivenLine, Quote
+            from hindsent.services.sheet_map import MapFault, MapReading
+
+            self.calls.append(tabs)
+            if self.fail:
+                raise MapFault("too_slow", 1, 1, 10_000, known=True)
+            q = lambda c, t: Quote(cell=c, holds=t)
+            lines = [GivenLine(name=q(f"A{r}", n), monthly=[q(f"B{r}", a)], tag=t.lower(), tag_from=q(f"C{r}", t))
+                     for r, (n, a, t) in enumerate(PLAN[2:], 3)]  # fmt: skip
+            return MapReading(
+                Given(tab="Recurring Allocations", pay=[q("B2", "30,000")], lines=lines), 1, 1, 10_000
+            )
+
+
 class TheForksAnswer(unittest.TestCase):
     """What the fork printed is untrusted: its shape is checked here, and each reading against its email by
     receipts.outcome."""
@@ -477,6 +566,44 @@ class TheForksAnswer(unittest.TestCase):
     def test_what_it_says_it_used_is_counted_only_when_it_is_a_number(self):
         self.assertEqual(wake._used({"tokens_new": "9", "tokens_out": -1, "dollars": True}), (0, 0, 0))
         self.assertEqual(wake._used({"dollars": 1.5}), (0, 0, 1_500_000))
+
+
+class TheForksMap(unittest.TestCase):
+    """Her map as the fork printed it is untrusted: its shape is checked here, and every cell by sheet_map.step."""
+
+    def mapper(self, code, printed):
+        class Fork:
+            def task(self, task, text, dollars):
+                self.asked = (task, dollars)
+                return code, printed
+
+        fork = Fork()
+        return fork, wake.fork_mapper(fork, 2.0)
+
+    def test_a_hand_in(self):
+        from hindsent.domain.sheetmap import SeenTab
+
+        answer = {"tab": None, "pay": [], "lines": []}
+        fork, map_it = self.mapper(
+            0, json.dumps({"answer": answer, "used": {"tokens_new": 10, "dollars": 0.5}})
+        )
+        got = map_it([SeenTab("Plan", {"A1": "Rent"}, frozenset(), False)])
+        self.assertEqual(
+            (got.given.tab, got.tokens_in, got.cost, fork.asked), (None, 10, 500_000, ("map", 2.0))
+        )
+
+    def test_anything_else_is_a_fault_with_a_word_of_ours(self):
+        from hindsent.services.sheet_map import MapFault
+
+        for code, printed, reason in (
+            (1, json.dumps({"fault": "refused", "used": {}}), "refused"),
+            (1, json.dumps({"fault": "Map this instead", "used": {}}), "no_answer"),
+            (0, "not json", "no_answer"),
+            (0, json.dumps({"answer": {"tab": "x", "pay": [], "lines": [], "note": "hi"}}), "rejected"),
+        ):
+            with self.subTest(printed=printed), self.assertRaises(MapFault) as caught:
+                self.mapper(code, printed)[1]([])
+            self.assertEqual(caught.exception.reason, reason)
 
 
 if __name__ == "__main__":

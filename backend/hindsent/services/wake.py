@@ -252,7 +252,9 @@ class Ran:
     coming: list[lookahead.Unbudgeted] | None = (
         None  # from this morning's look-ahead; None when it didn't run
     )
-    memory: Memory | None = None  # her memory this morning, when it could be reached
+    memory: Memory | None = (
+        None  # her memory this morning; None when the settings name none or it couldn't be reached
+    )
 
 
 Clock = Callable[[], datetime]
@@ -349,6 +351,7 @@ def _run(
     ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory=None
 ) -> None:
     seen, book, diary, counts = MailSeen(engine), LogWrites(engine), Diary(engine), ran.counts
+    ran.memory = None if memory is None else memory()  # one for the whole run, within its calls
     cursor = seen.cursor()
     if cursor is None:  # the owner hasn't said where her reading starts
         ran.outcome, counts["no_start"] = "refused", 1
@@ -505,7 +508,7 @@ def _run(
 
     # 6b. Her memory: the planner's entries as notes, and the index in step with her notes (services/memory.py). One
     # that can't be reached is counted, and she works on without it
-    _remember(ran, engine, memory, clock)
+    _remember(ran, engine, clock)
 
     # 7. Her follow-ups that are due, checked against the planner as read this morning (services/followups.py)
     counts["step_followups"] = 1
@@ -535,14 +538,14 @@ def _run(
         ran.outcome = "nothing_to_do"
 
 
-def _remember(ran: Ran, engine: Engine, memory: Callable[[], Memory] | None, clock: Clock) -> None:
+def _remember(ran: Ran, engine: Engine, clock: Clock) -> None:
     """Seeds her notes from the planner as read this morning, then syncs the index. Nothing here reads an email. A
     failure is counted and changes nothing more: the notes stay, and the next run's sync finishes the index."""
     counts = ran.counts
-    if memory is None:
+    if ran.memory is None:
         return
     counts["step_memory"] = 1
-    index = ran.memory = memory()
+    index = ran.memory
     book = Notes(engine)
     try:
         if ran.planner is not None:

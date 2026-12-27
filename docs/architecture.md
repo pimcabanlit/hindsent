@@ -83,7 +83,8 @@ helper, manifest and icons, the add-on's panel (`/panel`, the only page that may
 note and links to her pages, which open in a tab, with no script and no form), `POST /push/subscribe`, `POST
 /push/unsubscribe` (the iPhone's off switch, which deletes that phone's push address), the memory page (`/memory`),
 the budget page (`/budget`, the month as the daily run last
-counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one), her questions (`/checkins`, each
+counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one), what's coming (`/coming`, her last
+look-ahead's costs with no budget line, worded as on the note's page, with when she read the planner), her questions (`/checkins`, each
 waiting question by its check-in ID, `#c_...`, answered there: a reason for a correction through
 `services/corrections.answer`, or "Nothing to add" for a nudge or a follow-up) and her diary (`/diary`, every line of
 the diary table by Manila day, newest first, 100 a page by `?page=N`: what started each, its outcome, a summary of
@@ -255,7 +256,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -286,7 +287,11 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   kept apart from `note_marks` so undoing a dream never puts back what the owner chose. Her budget page added
   `month_standing`, each month's standing as the last run in it counted it from the sheet (in budget, over or unsure,
   the pay, what went on no line and how many cells couldn't be read), and `budget_lines`, its lines: each line's name as
-  typed, what it gets a month and what was spent on it, in centavos. An unsure month keeps no line. `public` opens
+  typed, what it gets a month and what was spent on it, in centavos. An unsure month keeps no line. What's coming
+  added `coming_look`, the day and time of her last look-ahead and how many costs it found with no budget line, and
+  `coming_costs`, up to 50 of them, soonest first: the planner entry's title capped as a title, its days and plain
+  code's suggested amount in centavos with what it rests on (past, typed or none). Only the latest look is kept.
+  `public` opens
   `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
@@ -345,7 +350,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   was made for Pinecone's own embedding model (`llama-text-embed-v2`), so `memory.py` uses Pinecone's records calls
   (API version 2026-10): upsert and search by text, and delete by ID.
 - **Two namespaces:** `owner` for what she knows about the owner (the planner, answers, corrections), and `fleur` for
-  her own lessons about the job (how a month ended). A second person, if added, gets their own. A live test puts a
+  her own lessons about the job (how a month ended). There is one owner (build plan, open decision 2). A live test puts a
   prefix before each (`t1-owner`), so it never touches hers.
 - **A search gives back IDs.** The notes are read from `owner.db`, and only kept ones in that namespace are used, so a
   record the index still holds after its note was forgotten is never used, and the words she sees are the notes'.
@@ -533,6 +538,9 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    for are booked within the cap. It needs a task's spend left in the day, like her reading. With her memory, the
    past expenses sent are those around the past entries it finds like the coming ones (Her memory, above); one that
    can't be reached is counted, and the slice keeps the latest 400.
+   When it ran, what it found with no line is kept for her site in place of the last look (`services/site_copy.py`,
+   `look`: `coming_look` and `coming_costs`), all of it where the note names three, rounded as the note rounds; when it
+   didn't run, or owner.db refused the look, the last one stays, her page says when it was read, and the run goes on.
 10. Her dreaming, last, and only when every step before it finished (Her memory, Dreaming): plain code merges exact
    repeats, she looks at the notes made since the last dream on one fork within the day's spend, at most $0.50, and
    plain code checks each finding before a note changes. With her memory, the index is synced in the same step, so a
@@ -724,8 +732,8 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   off in iOS's Settings does the same the next time her page is opened, since Apple may keep accepting notes for that phone.
   A tap on a note opens the page it is about (`brief.tap`): only a path of her own site, checked by the sender and
   again by the helper.
-- There is one owner. Before a second person uses Fleur she needs real accounts, and this page has to change first
-  (build plan, open decision 2).
+- There is one owner, by Pim's choice on Dec 27 (build plan, open decision 2): a second person is dropped. Should that
+  change, she needs real accounts first, and this page has to change too.
 
 ## What is still open
 

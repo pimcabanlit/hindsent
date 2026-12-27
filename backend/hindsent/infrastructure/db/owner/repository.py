@@ -33,6 +33,8 @@ from .tables import (
     BriefRow,
     BudgetLineRow,
     CheckinRow,
+    ComingCostRow,
+    ComingLookRow,
     CorrectionRow,
     CursorRow,
     DiaryRow,
@@ -1719,3 +1721,61 @@ class Standings:
                     select(MonthStandingRow.month).order_by(MonthStandingRow.month.desc()).limit(most)
                 ).scalars()
             )
+
+
+@dataclass(frozen=True)
+class KeptCost:
+    """A coming cost with no line, as her site keeps it: the entry's title, its days, the suggested amount in centavos
+    (None when there is nothing to go on) and what that amount rests on: past, typed or none."""
+
+    title: str
+    first: date
+    last: date
+    centavos: int | None
+    basis: str
+
+
+@dataclass(frozen=True)
+class KeptLook:
+    """Her last look-ahead: the Manila day it read the planner, when, how many costs it found with no line, and the
+    ones kept, soonest first."""
+
+    day: date
+    read_at: datetime
+    job_id: str | None
+    coming: int
+    costs: tuple[KeptCost, ...]
+
+
+class Looks:
+    """Her last look-ahead for her site to show. Each one replaces the one before, all at once."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def keep(self, look: KeptLook) -> None:
+        if look.read_at.tzinfo is None:
+            raise ValueError("a time without a time zone")
+        with self.engine.begin() as db:
+            db.execute(ComingCostRow.__table__.delete())
+            db.execute(ComingLookRow.__table__.delete())
+            db.execute(insert(ComingLookRow).values(
+                day=look.day, job_id=look.job_id, read_at=look.read_at, coming=look.coming, kept=len(look.costs),
+            ))  # fmt: skip
+            if look.costs:
+                db.execute(insert(ComingCostRow), [
+                    {"position": n, "title": c.title, "first": c.first, "last": c.last, "centavos": c.centavos,
+                     "basis": c.basis}
+                    for n, c in enumerate(look.costs, 1)
+                ])  # fmt: skip
+
+    def latest(self) -> KeptLook | None:
+        with self.engine.connect() as db:
+            row = db.execute(select(ComingLookRow.__table__)).first()
+            if row is None:
+                return None
+            costs = db.execute(
+                select(ComingCostRow.title, ComingCostRow.first, ComingCostRow.last, ComingCostRow.centavos,
+                       ComingCostRow.basis).order_by(ComingCostRow.position)
+            ).all()  # fmt: skip
+        return KeptLook(row.day, row.read_at, row.job_id, row.coming, tuple(KeptCost(*c) for c in costs))

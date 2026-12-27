@@ -576,6 +576,10 @@ def _run(
     # 9. The look-ahead: one task on a fork, within the day's spend, then her follow-ups booked under the cap
     booked = _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker)
     counts["sheet_calls"] = writer.calls
+    if (
+        ran.coming is not None
+    ):  # 9a. what it found, for her site (services/site_copy.py); the last look stays if not
+        counts.update(site_copy.look(engine, ran.coming, clock(), ran.job_id))
 
     # 10. Her dreaming, last, and only when every step before it finished: plain code merges exact repeats, she looks at
     # the notes made since the last dream on a fork within the day's spend, and plain code checks each finding before

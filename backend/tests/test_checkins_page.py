@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from unittest import mock
 from urllib.parse import urlencode
 
 from fastapi.testclient import TestClient
@@ -180,6 +181,20 @@ class Answering(Case):
         self.assertEqual(self.state(other), "waiting")
         gone = self.post("/checkins/nothing", {"token": self.token(), "checkin": "c_" + "0" * 20})
         self.assertEqual(gone.headers["location"], "/checkins?said=changed")
+
+    def test_a_question_booked_ahead_or_a_reason_that_wont_fit_changes_nothing(self):
+        later = self.quiet.add("ask_after_event", "planner_event", "pk_1", NOW + timedelta(days=3))
+        ahead = self.post("/checkins/nothing", {"token": self.token_any(), "checkin": later})
+        self.assertEqual(ahead.headers["location"], "/checkins?said=changed")
+        self.assertEqual(self.state(later), "waiting")
+        checkin = self.line_question()
+        with mock.patch.object(
+            owner.correcting, "answer", side_effect=owner.correcting.NotAnAnswer("a reason out of shape")
+        ):
+            odd = self.post("/checkins/answer", {"token": self.token(), "checkin": checkin, "why": "fine"})
+        self.assertEqual(odd.status_code, 400)
+        self.assertIn(html.escape(fleur.CHECKIN_ODD), odd.text)
+        self.assertEqual(self.state(checkin), "waiting")
 
     def token_any(self) -> str:
         """A good token when nothing waits: the memory page's form mints the same kind."""

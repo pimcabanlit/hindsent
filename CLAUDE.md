@@ -50,7 +50,8 @@ settles a clash, behind the site's cross-site check (`MemoryPage` and `FormToken
 budget page on that site, the month as her daily run counted it from the sheet (`services/site_copy.py`, `Standings` in
 the owner repository), and her Chrome add-on (`extension/`), which shows the site's `/panel` page in Chrome's side
 panel and her 8 AM note as a notification, and only ever reads, and her questions page, where the owner answers her
-(`/checkins`), and her diary (`/diary`), every line of her trace in counts, are new, written for Fleur.
+(`/checkins`), her diary (`/diary`), every line of her trace in counts, and what's coming (`/coming`), her last
+look-ahead kept for her site by `services/site_copy.py`, are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -267,8 +268,8 @@ python -m hindsent.services.reach_out              # on the main Sprite only: re
 python -m hindsent.services.note send               # on the main Sprite only, as root (note.sh): today's note to each phone, once.
                                                    # show prints it; add-phone FILE signs up a phone from a push address file
 uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page, its push sign-up,
-                                                   # its off switch, the memory page (/memory), the budget page (/budget)
-                                                   # and her questions (/checkins).
+                                                   # its off switch, the memory page (/memory), the budget page (/budget),
+                                                   # her questions (/checkins), her diary (/diary) and what's coming (/coming).
                                                    # HINDSENT_OWNER_SITE names its address; on the main Sprite it is fleur-owner
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 python -m hindsent.services.rehearsal look-ahead F  # on the rehearsal Sprite only: her look-ahead on a slice file, through the model module

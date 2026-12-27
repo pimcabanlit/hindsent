@@ -728,3 +728,47 @@ class BudgetLineRow(Base):
     line: Mapped[str]
     budget: Mapped[int]
     spent: Mapped[int]
+
+
+COMING_KEPT = 50  # coming costs with no line that her site keeps from one look-ahead; the rest are counted
+BASES = ("past", "typed", "none")
+
+
+class ComingLookRow(Base):
+    """Her last look-ahead for her site: the Manila day it read the planner, when, and how many coming costs it found
+    with no budget line. Only the latest is kept; its costs are in `coming_costs`. No text."""
+
+    __tablename__ = "coming_look"
+    __table_args__ = (
+        a_day("day"), an_id("job_id"), a_time("read_at"), count("coming"),
+        CheckConstraint(f"typeof(kept) = 'integer' AND kept BETWEEN 0 AND {COMING_KEPT}", name="kept_capped"),
+        CheckConstraint("kept <= coming", name="kept_of_coming"),
+    )  # fmt: skip
+
+    day: Mapped[date] = mapped_column(primary_key=True)  # Manila's
+    job_id: Mapped[str | None]  # the run that looked
+    read_at: Mapped[datetime] = mapped_column(UtcTime)
+    coming: Mapped[int]  # coming costs with no line it found
+    kept: Mapped[int]  # of them, kept in coming_costs
+
+
+class ComingCostRow(Base):
+    """One coming cost with no budget line from her last look-ahead, soonest first: the planner entry's title capped as
+    a title, its days, plain code's suggested amount in centavos and what it rests on (lookahead.unbudgeted)."""
+
+    __tablename__ = "coming_costs"
+    __table_args__ = (
+        CheckConstraint(f"typeof(position) = 'integer' AND position BETWEEN 1 AND {COMING_KEPT}",
+                        name="position_kept"),
+        capped("title", SHORT), CheckConstraint("length(title) >= 1", name="title_named"),
+        a_day("first"), a_day("last"), CheckConstraint("last >= first", name="last_not_before_first"),
+        whole("centavos"), one_of("basis", *BASES),
+        CheckConstraint("(basis = 'none') = (centavos IS NULL)", name="an_amount_unless_none"),
+    )  # fmt: skip
+
+    position: Mapped[int] = mapped_column(primary_key=True)  # from 1, soonest first
+    title: Mapped[str]
+    first: Mapped[date]
+    last: Mapped[date]
+    centavos: Mapped[int | None]
+    basis: Mapped[str]

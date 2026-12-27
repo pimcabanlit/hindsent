@@ -93,9 +93,9 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
   writes to her own rows, Pinecone her one index, which Fly won't let anyone delete. Every write has a recorded way back.
 - **Only the approved change is applied.** It is fingerprinted at approval, and any change cancels it. What she does
   without asking is log an expense to her own tab (with an undo), ask a question and keep a note.
-- **The Chrome add-on is only a window.** It asks for the side panel, notifications and Fleur's own address, never for
-  access to Gmail or Sheets. It holds no key and no data, and an approval in it goes through the same check as on her
-  website.
+- **The Chrome add-on is only a window.** It asks for the side panel, notifications, alarms, its own storage and Fleur's
+  own address, never for access to Gmail or Sheets. It holds no key and no data, and an approval in it goes through the
+  same check as on her website.
 - **Fleur's words are templates in code,** filled with counted numbers. No jokes on approval, undo, error or safety screens.
 - **Sensitive numbers stay out.** One-time codes, password-reset mail and full card or account numbers never go to a
   rehearsal, to Claude, to Pinecone or to a log.
@@ -203,6 +203,7 @@ node .claude/hooks/block-secrets.mjs --self-test   # the hook catches fake keys 
 node .claude/hooks/block-secrets.mjs --scan        # no key and no real mailbox address in any tracked file
 gitleaks git --redact --no-banner .                # keys in the full history, as CI would check. To install:
                                                    # go install github.com/zricethezav/gitleaks/v8@v8.30.1
+node --test extension/*.test.mjs                   # the Chrome add-on's settings file and code, with Chrome faked
 ```
 
 From `backend/`, with [uv](https://docs.astral.sh/uv/) (`uv sync` installs the locked packages). Put `uv run` before each:

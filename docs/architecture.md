@@ -246,7 +246,7 @@ What the owner approves is an exact change to exact cells, not an idea.
 3. **The note:** plain code writes `briefs`: what she logged yesterday, what's coming, what waits for a yes, and any
    question. Every number comes from the tables.
 4. At 8:00 Manila the add-on, signed in through Fly, asks `owner` for the note and shows it as a Chrome notification
-   (spike 5). At 8:00 the worker also sends it to each iPhone that signed up, as a web push through Apple's push service
+   (spike 5, tested Dec 27 with a test page). At 8:00 the worker also sends it to each iPhone that signed up, as a web push through Apple's push service
    (spike 8). The Web Push standard encrypts the note for that phone, so Apple carries it without reading it. If neither
    is on, the note waits on the website.
 
@@ -312,13 +312,15 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 - `owner` sits on its own private Fly address. Fly checks the visitor before the request arrives (tested Dec 26).
 - Every request that changes something must also come from our own page: jobs are created only by a `POST` with a
   matching origin and a one-time form token.
-- Only our own add-on may show the owner's page inside a frame, and only the add-on may ask for the 8 AM note (spike 5).
+- Only our own add-on may show the owner's page inside a frame, and no other website can read the 8 AM note: the note
+  carries no CORS header, so only a page on Fleur's own address, or the add-on once the owner allows it, can read it
+  (spike 5). The add-on's ID comes from a public key in its settings file, so anyone can load a copy with the same ID:
+  the ID keeps other websites out, not other people. Fly's sign-in is still the gate.
 - The iPhone web app is the owner site itself, added to the Home Screen and signed in through Fly inside it (spike 8).
 - There is one owner. Before a second person uses Fleur she needs real accounts, and this page has to change first
   (build plan, open decision 2).
 
 ## What is still open
 
-The build plan's Phase 1 spikes 3 to 8: reading a real planner's shape, reading receipts in full and what a day costs in
-Composio calls, the 8 AM notification from the add-on, a fixed-time automation and her own schedule, deleting one
-memory, and the iPhone web app's sign-in, push and signing key.
+From the build plan's Phase 1 spikes: the iPhone web app's sign-in, push and signing key (spike 8), and the add-on's
+8 AM note fetched while the Sprite is fully asleep (spike 5's last check, Monday 8:00). Spikes 3, 4, 6 and 7 are done.

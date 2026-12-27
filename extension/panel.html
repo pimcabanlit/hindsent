@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fleur</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="icon48.png" alt="" width="32" height="32" />
+      <h1>Fleur <span class="tag">test</span></h1>
+    </header>
+
+    <section id="setup">
+      <h2>Fleur's address</h2>
+      <p>Her private site on Fly. Chrome will ask once to let this add-on reach it, and nothing else.</p>
+      <form id="address-form">
+        <label for="address">Address</label>
+        <input id="address" type="url" placeholder="https://name.sprites.app" autocomplete="off" spellcheck="false" required />
+        <button type="submit">Save</button>
+      </form>
+      <p id="address-state" role="status"></p>
+    </section>
+
+    <section>
+      <h2>Today's note</h2>
+      <div id="note" class="note" aria-live="polite">
+        <p class="muted">No note shown yet.</p>
+      </div>
+      <div class="buttons">
+        <button id="check-now" type="button">Check now</button>
+        <button id="check-signed-out" type="button" class="quiet">Check as signed out</button>
+        <button id="test-alarm" type="button" class="quiet">Test the alarm in 2 minutes</button>
+      </div>
+      <p id="result" role="status"></p>
+      <p class="muted">Next note: <span id="next">not set</span></p>
+    </section>
+
+    <section>
+      <h2>Her page in this panel</h2>
+      <p>A test of whether Fleur's page loads here, still signed in.</p>
+      <div class="buttons">
+        <button id="try-frame" type="button" class="quiet">Try her page here</button>
+        <button id="open-tab" type="button" class="quiet">Open her page in a tab</button>
+      </div>
+      <div id="frame-box"></div>
+    </section>
+
+    <section>
+      <h2>Checks</h2>
+      <ol id="checks" class="checks"></ol>
+      <p class="muted">Add-on ID <code id="add-on-id"></code></p>
+    </section>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 # Gitleaks: the default rules (they cover Fly.io, Anthropic, Google and GitHub keys), plus Composio's,
-# which the defaults don't know. No allowlist: the self-test in .claude/hooks/block-secrets.mjs builds its
-# fake keys from pieces, so nothing in the repo should look like a key. Add an entry only for a proven false
-# alarm, as narrow as possible, with the reason next to it.
+# which the defaults don't know. The self-test in .claude/hooks/block-secrets.mjs builds its fake keys from
+# pieces, so nothing in the repo should look like a key. Add an allowlist entry only for a proven false alarm,
+# as narrow as possible, with the reason next to it. There is one, at the end.
 
 [extend]
 useDefault = true
@@ -11,3 +11,14 @@ id = "composio-api-key"
 description = "Composio API key"
 regex = '''\bu?ak_[A-Za-z0-9_-]{16,}'''
 keywords = ["ak_"]
+
+# The Chrome add-on's settings file carries a public key under "key", so the add-on keeps one ID. It is a public RSA
+# key, not a secret, and its private key is never in the repo (extension/manifest.test.mjs checks). Allowed only for
+# the generic rule, only in that file, and only an RSA public key in that exact form.
+[[allowlists]]
+description = "The Chrome add-on's public key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^extension/manifest\.json$''']
+regexTarget = "secret"
+regexes = ['''^MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA[A-Za-z0-9+/]{300,}={0,2}$''']

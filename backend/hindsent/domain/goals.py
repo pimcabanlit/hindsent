@@ -49,6 +49,7 @@ KINDS = {
     "no_due": "A goal's date can't be read as a day or a month and a year",
     "progress_differs": "The sheet's progress for a goal doesn't match what is saved over its target",
     "lines_match": "More than one Savings line could feed a goal, so none was chosen",
+    "cannot_count": "A goal's numbers couldn't be worked out exactly, so it was left out",
 }
 
 _MONTHS = {name.lower(): n for n, name in enumerate(calendar.month_name) if name}
@@ -105,7 +106,13 @@ def read_goals(planner: Planner, lines: Sequence[Line], on: date) -> Goals:
         return out
     savings = [line for line in lines if words(line.tag) == (SAVINGS_TAG,)]
     for row in rows:
-        goal = _goal(out, row, savings, on)
+        try:
+            goal = _goal(out, row, savings, on)
+        except (
+            InvalidOperation
+        ):  # read_amount keeps amounts far inside what Decimal holds, so this is a last guard
+            out.problems.append(Problem(row.tab, _cell(row, None), "cannot_count"))
+            continue
         if goal:
             out.goals.append(goal)
     return out

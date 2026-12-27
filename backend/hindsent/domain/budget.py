@@ -67,7 +67,11 @@ def read_plan(values: Sequence[Sequence[object]], tab: str = PLAN_TAB) -> Plan:
     pay, seen = Decimal(0), {}
     for r in range(1, len(rows)):
         row = rows[r] + [""] * (max(amount_col, type_col) + 1 - len(rows[r]))
-        name, text, tag = row[0][:MAX_TEXT], row[amount_col], row[type_col][:MAX_TEXT]
+        name, text, tag = (
+            row[0][:MAX_TEXT],
+            row[amount_col],
+            row[type_col][:MAX_TEXT],
+        )  # read_amount bounds the text
         if not name:
             break
         amount = read_amount(text) if text else None

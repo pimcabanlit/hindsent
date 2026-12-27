@@ -18,6 +18,8 @@ from decimal import Decimal, InvalidOperation
 
 MAX_CELLS = 20_000  # a planner bigger than this is read by no one: the reader stops and says so
 MAX_TEXT = 200  # characters kept from one line of a cell
+MAX_AMOUNT_TEXT = 40  # an amount is short: longer text is never read as one
+MAX_DIGITS = 15  # digits before the point: up to 999 trillion pesos, far inside what Decimal holds exactly
 
 _MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
            "november", "december")  # fmt: skip
@@ -142,21 +144,24 @@ def cell_name(row: int, col: int) -> str:
 
 
 def read_amount(text: str) -> Price | None:
-    """2k, 1.5k, P8,200, ₱6,400, ~500, 2-3k or around 7-8k. Anything else is not an amount."""
-    m = _AMOUNT.match(text.strip())
-    if not m:
+    """2k, 1.5k, P8,200, ₱6,400, ~500, 2-3k or around 7-8k. Anything else is not an amount, and neither is text over
+    MAX_AMOUNT_TEXT characters or a number over MAX_DIGITS digits before its point, so nothing typed in a cell can make
+    the sums that follow lose a digit or fail."""
+    text = text.strip()
+    m = _AMOUNT.match(text) if len(text) <= MAX_AMOUNT_TEXT else None
+    if not m or any(len(n.replace(",", "").split(".")[0]) > MAX_DIGITS for n in (m["low"], m["high"] or "")):
         return None
     try:
         low, high = Decimal(m["low"].replace(",", "")), Decimal((m["high"] or m["low"]).replace(",", ""))
+        thousand = Decimal(1000)
+        if m["high"]:  # in 2-3k the k belongs to both ends; in 1.5k-2k each has its own
+            high *= thousand if m["k"] else 1
+            low *= thousand if (m["low_k"] or m["k"]) else 1
+        elif m["low_k"]:
+            low = high = low * thousand
+        return Price(_whole(low), _whole(high), bool(m["about"]))
     except InvalidOperation:
         return None
-    thousand = Decimal(1000)
-    if m["high"]:  # in 2-3k the k belongs to both ends; in 1.5k-2k each has its own
-        high *= thousand if m["k"] else 1
-        low *= thousand if (m["low_k"] or m["k"]) else 1
-    elif m["low_k"]:
-        low = high = low * thousand
-    return Price(_whole(low), _whole(high), bool(m["about"]))
 
 
 def _whole(amount: Decimal) -> Decimal:

@@ -165,6 +165,18 @@ class GoalRules(unittest.TestCase):
                                 "Wishlist": [["Item", "Price", "Priority"], ["Bag", "2k", "Low"]]})  # fmt: skip
         self.assertEqual(read_goals(planner, [], date(2026, 6, 30)).goals, [])
 
+    def test_a_huge_or_long_amount_is_a_problem_not_a_crash(self):
+        """Anyone who can edit the sheet can type any text. Decimal keeps 28 digits, so a longer number would fail the
+        sums; the amount reader refuses one over 15 digits, and text over 40 characters, before any sum."""
+        for text in ("1" * 29, "1" * 27 + "k", "1" * 16, "about" + " " * 50_000 + "x"):
+            plan = read_plan([PLAN[0], ["Rent", text, "", "Need"]])
+            self.assertEqual([p.kind for p in plan.problems], ["unread_amount"], text[:30])
+            found = goals(["Huge", text, "0", "Jun 2026"], ["Real goal", "180,000", "1,000", "Dec 2026"])
+            self.assertEqual([g.title for g in found.goals], ["Real goal"], text[:30])
+            self.assertEqual([p.kind for p in found.problems], ["no_target"], text[:30])
+        (g,) = goals(["Biggest", "999,999,999,999,999k", "0.01", "Jun 2026"]).goals
+        self.assertEqual((g.months_left, g.a_month), (0, Decimal("999999999999998999.99")))
+
     def test_too_many_goals_reads_none(self):
         found = goals(*[[f"Goal {n}", "1,000", "0", "Dec 2026"] for n in range(51)])
         self.assertEqual((found.goals, [p.kind for p in found.problems]), ([], ["too_many"]))

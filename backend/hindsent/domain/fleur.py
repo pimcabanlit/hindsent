@@ -10,7 +10,9 @@ from datetime import date
 from decimal import Decimal
 
 from . import ask as asking
+from . import schedule
 from .afford import Counted
+from .planner import Event
 from .standing import Standing
 
 INVESTING = "I can't help with investing. I can tell you whether something fits your plan."
@@ -135,6 +137,18 @@ def _row(kind: str, row) -> Said:
     )
     return Said(f"This goal has {pesos(row.saved)} of {pesos(row.target)}, {row.percent}%, and needs "
                 f"{pesos(row.a_month)} a month until {day(row.due)} {row.due.year}{short}.", row.title)  # fmt: skip
+
+
+def follow_up(kind: str, entry: Event) -> Said:
+    """One of her own follow-ups, asked on its day (schedule.py), about the entry as the planner holds it now."""
+    when = day(entry.day) if entry.last_day == entry.day else f"{day(entry.day)} to {day(entry.last_day)}"
+    if kind == schedule.KINDS["before"]:
+        return Said(f"This is on {when}. Have you paid for anything for it yet, such as a deposit or a gift? I only "
+                    "see what reaches your email.", entry.title)  # fmt: skip
+    if kind == schedule.KINDS["after"]:
+        return Said(f"This was on {when}. What did it cost you, cash included? I only see what reaches your email.",
+                    entry.title)  # fmt: skip
+    raise ValueError("not a follow-up's kind")
 
 
 def _typed(price) -> str:

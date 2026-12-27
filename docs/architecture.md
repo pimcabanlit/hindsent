@@ -126,20 +126,22 @@ backend/
       budget.py     reads the budget's plan: each line, what it gets a month and its tag. What's spent and left come later
       planner.py    reads a planner's calendar tabs and tables into dated entries, with problems it can't read
       goals.py      money goals from the planner: progress, what's left, what each needs a month and the line that feeds it
-      lookahead.py  the entries coming in two months, her slice, the check of her answer, and the suggested amount
+      lookahead.py  the entries coming in two months, her slice, the check of her answer, the suggested amount, and
+                    the follow-ups she books in it
       ask.py        an open question's desk, her read-only tools, and the check of her reply
       afford.py     what the plan leaves through a purchase's month after goal savings and planned costs, and the check
                     of her reading of the question
       checkins.py   which questions to ask and when, and the quiet-days count: three whole days in Manila with no
                     sheet change and no answer give one nudge a quiet stretch
-      schedule.py   her own follow-ups, with their cap
+      schedule.py   her own follow-ups: the two questions, the rules for their day, an entry's key, and the cap
       notes.py      memory notes as fixed fields, and how each is rendered as text
       proposal.py   a proposed change to the plan's lines, its check and its fingerprint
       standing.py   whether a month is in budget, from every row of her tab; changes waiting for a yes, never counted
       codes.py      finds one-time codes, resets, and card or account numbers
       cutcopy.py    makes a cut copy at a date
       practice.py   the practice test's counts
-      fleur.py      Fleur's lines and moods, as templates. So far, the afford answer, open questions and a month's standing
+      fleur.py      Fleur's lines and moods, as templates. So far, the afford answer, open questions, a month's standing and
+                    her follow-ups
     infrastructure/
       mail.py       the only code that calls Composio, for Gmail and Sheets
       mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
@@ -150,6 +152,7 @@ backend/
     services/
       public.py  owner.py  worker.py  rehearsal.py
       logbook.py    her log on the budget sheet: write, finish what a crash left, undo. On the main Sprite only
+      followups.py  books the follow-ups her look-ahead asks for, and runs the ones due, for the daily run
       reach_out.py  the quiet-days count's step in the daily run: reads the owner's sheets as typed, keeps a hash,
                     books or drops her nudge. On the main Sprite only
       pages.py   hands out the built pages, with the browser rules below
@@ -330,7 +333,11 @@ Once a day, at 7:00 Manila, before the 8 AM note. There is no hourly wake-up (Pi
    (`services/reach_out.py`, `step`, inside the lock). Every tab but hers is read as typed, a formula as its formula, so
    a total that moves because she logged isn't the owner's change. Only a hash is kept. After three quiet days it books
    one nudge; a sheet it can't read changes nothing.
-6. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended.
+6. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended. A due
+   follow-up becomes one waiting check-in, never two about the same entry, and is `done` in the same step; one whose
+   planner entry was moved, renamed or crossed out since is `cancelled`. Its entry is named by a key made from its
+   tab, cell and title (`schedule.py`), checked against the planner as read that morning; without it, nothing runs.
+   At most 5 run in a day, the earliest due first, and the rest wait for the next run.
 7. It writes the diary, updates `public_status` and lets the Sprite sleep. A run longer than 30 seconds holds a
    keep-awake lease (spike 5).
 
@@ -407,7 +414,7 @@ values, changed only in a PR that says so.
 | Calls to Pinecone in one job | 200 |
 | One write to her tab (`mail.py`) | 200 rows, of 8 cells, 200 characters at most in a cell. It starts only with two calls left, to read it back. Her tab: 20,000 rows, read whole or not at all |
 | Notes in memory | 2,000 |
-| Her own follow-ups | 5 a day, each run at the daily run on its day |
+| Her own follow-ups (`schedule.py`) | 5 booked in a day, 5 due on a day and 5 run in a day, each at the daily run on its day. A `before` question before the entry's first day, an `after` one within 14 days after its last; one of each for an entry, ever |
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days, once a quiet stretch |
 | One read of the owner's sheets (`mail.py`, `reach_out.py`) | 60 tabs a spreadsheet, 20 in one call; two calls a sheet a day when it has 20 tabs or fewer |
 | Cells in one proposal | 50 |

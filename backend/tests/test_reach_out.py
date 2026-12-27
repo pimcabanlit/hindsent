@@ -17,7 +17,7 @@ from hindsent.domain import checkins, fleur
 from hindsent.domain.checkins import MANILA, Activity, decide, quiet_days
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import DiaryLine, Quiet, SheetCopies
+from hindsent.infrastructure.db.owner.repository import Checkins, DiaryLine, SheetCopies
 from hindsent.infrastructure.db.owner.tables import CheckinRow
 from hindsent.infrastructure.mail import SheetReader, SheetSettings, TooMuch, Unavailable, tab_range
 from hindsent.services import reach_out
@@ -345,19 +345,24 @@ class FleursWords(Case):
     def test_what_she_says_with_the_nudge(self):
         for day in days(START, 5):
             self.run_on(day)
+        said = lambda when: [s.text for s in reach_out.said(self.engine, when)]
         self.assertEqual(
-            [s.text for s in reach_out.said(self.engine, manila(date(2026, 12, 5), 8))],
+            said(manila(date(2026, 12, 5), 8)),
             ["I haven't seen a change in your sheets or heard from you in 3 days.",
              "If you spent anything I can't see in your email, tell me and I'll log it."],
         )  # fmt: skip
-        self.ask(2)
-        self.assertEqual(
-            reach_out.said(self.engine, manila(date(2026, 12, 6), 8))[1].text,
-            "2 of my questions are waiting for you.",
+        self.ask(2)  # two of her questions waiting, and one she hasn't asked yet
+        with self.engine.begin() as db:
+            db.execute(
+                update(CheckinRow).where(CheckinRow.id == "q_1").values(ask_at=manila(date(2026, 12, 9)))
+            )
+        self.assertEqual(said(manila(date(2026, 12, 5), 8))[1], "One of my questions is waiting for you.")
+        self.assertTrue(
+            all(s.quote is None for s in reach_out.said(self.engine, manila(date(2026, 12, 5), 8)))
         )
-        said = reach_out.said(self.engine, manila(date(2026, 12, 6), 8))
-        self.assertEqual(said[0].text, "I haven't seen a change in your sheets or heard from you in 4 days.")
-        self.assertTrue(all(s.quote is None for s in said))
+        # said on the morning it was booked, and not again: a quiet owner hears it once
+        self.run_on(date(2026, 12, 6))
+        self.assertEqual(said(manila(date(2026, 12, 6), 8)), [])
 
     def test_a_moot_nudge_says_nothing(self):
         self.assertEqual(reach_out.said(self.engine, manila(START)), [])  # she has never read the sheets
@@ -377,10 +382,10 @@ class FleursWords(Case):
 
 class TheRecords(Case):
     def test_a_second_waiting_nudge_is_refused(self):
-        quiet = Quiet(self.engine)
-        quiet.add_nudge(manila(START))
-        with self.assertRaises(ValueError):
-            quiet.add_nudge(manila(date(2026, 12, 2)))
+        quiet = Checkins(self.engine)
+        self.assertIsNotNone(quiet.add_nudge(manila(START)))
+        self.assertIsNone(quiet.add_nudge(manila(date(2026, 12, 2))))
+        self.assertEqual(len(self.nudges()), 1)
 
     def test_the_first_read_is_no_change_and_the_clock_cant_go_back(self):
         copies = SheetCopies(self.engine)
@@ -397,6 +402,10 @@ class TheRecords(Case):
         self.assertEqual(copies.get("planner").hash, "c" * 64)
         with self.assertRaises(ValueError):
             copies.keep({"budget": ("Groceries", 3)}, manila(date(2026, 12, 4)))
+
+    def test_any_character_in_a_cell_hashes(self):
+        self.sheets.set("Budget", 2, 0, "\ud800 lone half of a pair")
+        self.assertEqual(self.run_on(START).outcome, "done")
 
     def test_no_cell_is_kept(self):
         self.sheets.set("Recurring Allocations", 2, 0, "Groceries at Kalapati")

@@ -26,7 +26,7 @@ from hindsent.domain import checkins, fleur
 from hindsent.domain.logbook import LOG_TAB
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Quiet, SheetCopies
+from hindsent.infrastructure.db.owner.repository import Checkins, SheetCopies
 from hindsent.infrastructure.mail import MailError, SheetReader, SheetSettings, sprite_gateway, tab_range
 from hindsent.services.logbook import held
 
@@ -49,7 +49,7 @@ def step(engine, sheets: SheetReader, now: datetime) -> Reached:
         return Reached({"sheets_unread": 1}, outcome="couldnt_finish")
     copies = SheetCopies(engine)
     changed = copies.keep(read, now)
-    quiet = Quiet(engine)
+    quiet = Checkins(engine)
     decision = checkins.decide(
         checkins.Activity(
             watching_since=copies.first_read(),
@@ -60,7 +60,8 @@ def step(engine, sheets: SheetReader, now: datetime) -> Reached:
         now,
     )
     dropped = quiet.drop_nudges(before=decision.last_active) if decision.drop_waiting else []
-    booked = [quiet.add_nudge(now)] if decision.nudge else []
+    nudge = quiet.add_nudge(now) if decision.nudge else None  # None too when one already waits
+    booked = [nudge] if nudge else []
     return Reached(
         {
             "sheets_read": len(read),
@@ -77,27 +78,31 @@ def typed(sheets: SheetReader, sheet: str) -> tuple[str, int]:
     """A hash of every tab of one spreadsheet as typed, in its order and by name, and how many tabs. Her own tab is
     left out: she writes it, so its changes aren't the owner's."""
     names = [n for n in sheets.tabs(sheet) if not (sheet == "budget" and n == LOG_TAB)]
-    tabs = []
+    digest = hashlib.sha256()
     for start in range(0, len(names), RANGES_A_CALL):
         part = names[start : start + RANGES_A_CALL]
-        tabs += zip(part, sheets.values(sheet, [tab_range(n) for n in part], formulas=True))
-    text = json.dumps(tabs, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(text.encode()).hexdigest(), len(tabs)
+        for name, rows in zip(part, sheets.values(sheet, [tab_range(n) for n in part], formulas=True)):
+            # one tab at a time, so a big sheet is never held as one string; ASCII escapes, so any character hashes
+            digest.update(json.dumps([name, rows], separators=(",", ":")).encode() + b"\n")
+    return digest.hexdigest(), len(names)
 
 
 def said(engine, now: datetime) -> list[fleur.Said]:
-    """Fleur's words for the nudge waiting to be sent, or none, counted again now from the tables. A nudge the owner
-    has made moot since, by a change or an answer, says nothing."""
-    quiet, copies = Quiet(engine), SheetCopies(engine)
-    first = copies.first_read()
-    if first is None or not quiet.waiting_nudge():
+    """Fleur's words for the nudge booked this morning, or none, counted again now from the tables. It is said on the
+    Manila day it was booked and never again, so a quiet owner hears it once; a nudge the owner has made moot since, by
+    a change or an answer, says nothing."""
+    quiet, copies = Checkins(engine), SheetCopies(engine)
+    first, nudged = copies.first_read(), quiet.last_nudge()
+    if first is None or nudged is None or not quiet.waiting_nudge():
+        return []
+    if checkins.manila_day(nudged) != checkins.manila_day(now):
         return []
     decision = checkins.decide(
         checkins.Activity(first, copies.last_change(), quiet.last_answer(), quiet.last_nudge()), now
     )
     if decision.drop_waiting:
         return []
-    return fleur.nudge(decision.quiet_days, quiet.waiting())
+    return fleur.nudge(decision.quiet_days, quiet.waiting_others(now))
 
 
 def main() -> None:

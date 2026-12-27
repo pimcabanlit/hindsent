@@ -93,7 +93,7 @@ Every task that needs judgement goes to a fresh fork with only what that task ne
 | Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first, with no receipt that holds a code or a full number. With her memory, those from a month before to three days after the past planner entries it finds most like the coming ones, three for each (`lookahead.around`); without it, or when it finds none, the latest 400 | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
 | Answer "can I afford this?" | The owner's question, cut to 300 characters, today's date and the names of this month and the two after it. None of the numbers | What it asks, in fixed fields: afford, investing or other; the price as written in the question, which plain code checks is one whole amount of it in pesos; and the month, of the three. Plain code works out what the plan leaves (`afford.py`), and the answer is a template filled with those numbers (`fleur.py`), so investing gets a fixed polite no |
 | Ask anything | The owner's question, today's date and the budget lines' names. Everything else stays on a desk (`ask.py`) that her read-only tools hand over a little at a time, each result numbered | The kind of answer (answered, nothing found, investing, not about money) and which rows of which results answer it. Plain code says each row with Fleur's templates (`fleur.ask`) |
-| Dreaming | Her notes from the day, as fixed fields | Which notes repeat, which clash, which look old |
+| Dreaming | Up to 80 notes, numbered, with no ID of ours: the ones made since the last dream (40 at most), beside each the kept notes of its kind that plain code thinks may be about the same thing (5 at most), and up to 10 that plain code says may look old. Each with its kind, subject, fixed fields, source, when it was made and last used (`dreaming.py`) | Note numbers only: groups that repeat, groups that clash, and notes that look old. Plain code checks each finding and makes the change (Her memory, Dreaming, below) |
 
 **Her tools for an open question** (`ask.py`, build plan Phase 3, task 4). Each reads, none writes, and each hands
 over a little: the context loads just in time, never the whole sheet.
@@ -166,6 +166,8 @@ backend/
       schedule.py   her own follow-ups: the two questions, the rules for their day, an entry's key, and the cap
       notes.py      her memory's notes as fixed fields: four kinds, where each may come from, the one way to make
                     one, and the sentence each is searched by
+      dreaming.py   tidying her notes: plain code's exact repeats, what she is shown, the check of her findings, what
+                    each changes, and the limit
       proposal.py   a proposed change to the plan's lines, its check and its fingerprint
       standing.py   whether a month is in budget, from every row of her tab; changes waiting for a yes, never counted
       codes.py      finds one-time codes, resets, and card or account numbers
@@ -200,6 +202,8 @@ backend/
                     Sprite only
       sheet_map.py  which plan the run reads, her map of the sheet in a fork when it needs one, and the owner's yes.
                     On the main Sprite only
+      dreaming.py   one dream: plain code's merges, her task in a fork, the marks, the limit, and undo. On the main
+                    Sprite only
       pages.py   hands out the built pages, with the browser rules below
       load_demo.py  puts invented mail into the demo Gmail, on the main Sprite: the only user of `DemoLoader`
   practice/       writes the practice sets and their answer keys. Never copied to a rehearsal Sprite
@@ -260,7 +264,10 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   the places of its cells as JSON (never what they hold), a hash of the tab's layout, the fingerprint the owner says
   yes to, how many lines, and its state (waiting, confirmed, replaced or declined); SQLite lets one wait and one be
   confirmed at a time. Her memory added `memory_records`: which notes the index holds, and the hash of each as it
-  was sent, with no text, so a sync cut short is finished by the next. `public` opens `practice.db`
+  was sent, with no text, so a sync cut short is finished by the next. Dreaming added `dreams`, each night's dream and
+  the last new note it looked at, where the next one starts, and `note_marks`, each change a dream made to a note (merged
+  into another, clashing with another, looking old, or retired) with the note's state before, IDs only, so a dream can
+  be undone. `public` opens `practice.db`
   read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
@@ -334,6 +341,33 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   planner notes most like it from before today. Only their first and last days are used, to pick the past expenses
   around them, so no note's words reach the rehearsal. An entry whose words hold a code, a password or a long number
   isn't searched for. With no memory, a fault or nothing found, she gets the latest 400 expenses, as before.
+- **Dreaming** tidies the notes once a night (`domain/dreaming.py`, `services/dreaming.py`; build plan, Phase 5,
+  task 3). Corrections make one note for each payment the owner moves, so two Grab rides moved to Transport are two
+  notes that say the same thing; a planner read for a year holds the same trip on two tabs; and a later correction can
+  say the opposite of an earlier one.
+  1. Plain code merges exact repeats itself: one kind and namespace, subjects the same once case, spaces and signs are
+     left out, and fields that say the same (each kind's `claim`: a shop's line, an entry's days and price, a payment's
+     amounts, a month's counts, a line's new amount). The newest stays kept.
+  2. She is shown the notes made since the last dream beside the ones they may be about (Where the AI thinks, above),
+     in one fork, and hands in note numbers: repeats plain code can't see ("GRAB*PH" and "Grab"), clashes (a shop on two
+     lines, an entry with two dates) and notes that look old.
+  3. Plain code checks each finding: one kind and namespace, subjects that share a word, the same month for a month's
+     end, the same claim for a repeat, different claims for a clash, and only kinds that can clash (each amount the
+     owner changed is its own payment, and a line's later amount is its newer state). Old means neither made nor used
+     for 180 days; the day a note is about doesn't count, since a past planner entry is what she remembers it for.
+     Any refused finding refuses the whole answer, and nothing changes.
+  4. A repeat's older notes become `merged` into its newest. In a clash the newest stays in use, the owner's latest
+     word, and the older ones become `clashing`, out of use until the owner settles it on the memory page (Phase 5,
+     task 4). An old note is only marked, for the owner to see.
+  5. Past 1,800 kept notes, plain code retires her own lessons (`fleur`) that are old by its rule, oldest first, so
+     there is always room under the 2,000. The owner's notes are never retired: only the owner forgets them, and the
+     dream counts how far over it is.
+  6. `note_marks` keeps each change with the state before. `dreaming undo` puts a dream back, apart from a note the
+     owner changed since. The next sync deletes the records of every note that isn't kept, by ID, so a search never
+     finds a merged or clashing note.
+
+  Nothing she hands in can write a note, change its words or change how she works: it is note numbers, and the only
+  changes are the states above, made by plain code. A dream reads no email.
 - **Forgetting** deletes the note's record by its ID (spike 17). `memory.py` has no way to send a delete without IDs,
   because Fly lets a delete of a whole namespace through. The index itself can't be deleted through Fly.
 
@@ -473,9 +507,10 @@ next fork is tried again, at most five times, 2 s apart (measured Dec 27).
 
 ### Overnight, then the 8 AM note
 
-1. **Dreaming**, once a night: the day's notes go to a fork, which says which repeat, clash or look old. Plain code merges
-   repeats, marks clashes for the owner and keeps the number of notes under its limit. A change to how she works is
-   written as a proposal, never applied.
+1. **Dreaming**, once a night: the notes made since the last dream go to a fork, which says which repeat, clash or look
+   old. Plain code merges repeats, marks clashes for the owner and keeps the number of notes under its limit (Her
+   memory, Dreaming). Her answer is note numbers, so nothing in it can change how she works. In code since Dec 27 as
+   `python -m hindsent.services.dreaming run`; it joins the daily run after the corrections' wiring.
 2. **Look ahead:** the next two months of the planner are checked for costs with no line (The daily run, step 9).
    For now each goes to the note; a proposal for each comes with Phase 6.
 3. **The note:** plain code writes `briefs` at the end of the daily run, from counts the tables hold: what she logged
@@ -549,7 +584,8 @@ values, changed only in a PR that says so.
 | Calls to Composio in one job | 500. The one-off load of a practice set into the demo Gmail names its own in its settings file: 600 for set A, whose load and read-back took 504 |
 | Calls to Pinecone in one job | 200 |
 | One write to her tab (`mail.py`) | 200 rows, of 8 cells, 200 characters at most in a cell. It starts only with two calls left, to read it back. Her tab: 20,000 rows, read whole or not at all |
-| Notes in memory | 2,000 |
+| Notes in memory | 2,000. A dream retires her own old lessons past 1,800, never the owner's notes |
+| A dream (`dreaming.py`) | One task a night, of at most 80 notes (40 new, 5 beside each, 10 that may be old) and $0.50, within the day's $5. Groups of at most 10 notes, 40 repeats and 40 clashes an answer |
 | Her own follow-ups (`schedule.py`) | 1 a day (Pim, Dec 27): one booked in a day, one due on a day and one run in a day, each at the daily run on its day. A `before` question before the entry's first day, an `after` one within 14 days after its last; one of each for an entry, ever |
 | Unasked notifications | The 8 AM note, and one nudge after the quiet days, once a quiet stretch |
 | The 8 AM note (`fleur.py`, `brief.py`, `push.py`) | Once a Manila day, 300 characters, 3 costs coming named and 5 questions, 4,000 characters of fixed fields in `briefs`; 5 phones, Apple's push service only, a push kept 4 hours and signed for 12, and a sign-up of at most 4,096 bytes |

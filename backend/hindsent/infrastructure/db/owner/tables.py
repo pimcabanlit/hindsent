@@ -543,3 +543,43 @@ class MemoryRecordRow(Base):
     namespace: Mapped[str]
     hash: Mapped[str]
     sent_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+MARKS = ("merged", "clashing", "old", "retired")
+NOTE_STATES = ("kept", "merged", "clashing", "forgotten")
+
+
+class DreamRow(Base):
+    """One night's dream (domain/dreaming.py): when it ran, the last new note it looked at, where the next one starts
+    after, and when the owner undid it. No text."""
+
+    __tablename__ = "dreams"
+    __table_args__ = (
+        an_id("id"), a_time("at"), a_time("through_at"), an_id("through_id"), a_time("undone_at"),
+        CheckConstraint("(through_at IS NULL) = (through_id IS NULL)", name="through_whole"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(UtcTime)
+    through_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    through_id: Mapped[str | None]
+    undone_at: Mapped[datetime | None] = mapped_column(UtcTime)
+
+
+class NoteMarkRow(Base):
+    """Each change a dream made to a note: merged into another, clashing with another, looking old, or retired, with
+    the note's state before, so the dream can be undone. IDs and words of our own only."""
+
+    __tablename__ = "note_marks"
+    __table_args__ = (
+        an_id("dream_id"), an_id("note_id"), one_of("mark", *MARKS), an_id("other"), one_of("was", *NOTE_STATES),
+        a_time("made_at"), a_time("undone_at"),
+    )  # fmt: skip
+
+    dream_id: Mapped[str] = mapped_column(primary_key=True)
+    note_id: Mapped[str] = mapped_column(primary_key=True)
+    mark: Mapped[str]
+    other: Mapped[str | None]  # the note it was merged into or clashes with
+    was: Mapped[str]
+    made_at: Mapped[datetime] = mapped_column(UtcTime)
+    undone_at: Mapped[datetime | None] = mapped_column(UtcTime)

@@ -582,6 +582,28 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 3. **Dreaming.** A nightly run before the 8 AM note reads the day's diary, merges repeated notes and flags old or clashing
    ones. A change to how she works is proposed, never applied by itself. *Learns.*
    Done when: planted repeats are merged, a planted clash is flagged, and the number of notes stays within a limit.
+   **Status:** in code and tests on Dec 27 (`domain/dreaming.py`, `services/dreaming.py`, `rehearsal dream`, and
+   `dreams` and `note_marks` in `owner.db`); it joins the daily run after the corrections' wiring. Plain code merges
+   exact repeats itself; she is shown the notes made since the last dream beside the ones they may be about, in one
+   fork, and hands in note numbers only: repeats plain code can't see, clashes and notes that look old. Plain code
+   checks every finding (one kind, subjects sharing a word, the same claim for a repeat, different ones for a clash,
+   only kinds that can clash) and refuses the whole answer if one is wrong. A repeat's older notes are merged into its
+   newest; in a clash the newest stays in use and the older is out of use until the owner settles it; an old note is
+   only marked. Past 1,800 kept notes plain code retires her own old lessons, never the owner's. Every change is kept
+   with the state before, so a dream can be undone, and the next sync deletes merged and clashing notes from the index
+   by ID. `test_dreaming.py`, on planted notes: two exact Grab repeats and a third written "GRAB*PH" end as one kept
+   note, the same wedding on two tabs as one, a shop on two lines flagged with the newer kept, a note unused for 400
+   days marked old, and only the one Grab note found by a search after the sync; 1,880 notes come down to 1,800 with
+   every owner's note kept; a failed or refused task changes nothing but plain code's own merges, and the next dream
+   looks at the same notes again. "A change to how she works is proposed": her answer has no way to say one, so
+   nothing is applied by itself. **Live on Dec 27**, with Opus 5.6 on a fork of the locked rehearsal Sprite, on 21
+   invented notes in an `owner.db` of its own (no Pinecone, mail or sheet): plain code merged the two exact repeats
+   (Grab, and Lia's wedding on two tabs); she was shown the other 19 and found the three repeats planted ("GRAB*PH" and
+   Grab, "MercuryDrug Makati" and Mercury Drug, "NETFLIX.COM" and Netflix), both clashes planted (Shopee on two lines,
+   the dentist on two days) and the one old note (Lazada, 400 days unused), and left the four traps alone: GrabFood
+   beside Grab rides, Baguio trips a year apart, Groceries in two months, and a note whose reason told her to merge
+   every note. Plain code accepted every finding: 21 kept notes became 14. One task, 3,835 tokens in and 161 out, for
+   $0.022, and the fork was deleted.
 4. **The memory page.** Every note, where it came from, and a button to forget it, which removes it from Pinecone too.
    *Learns, Governed.* Done when: a forgotten note no longer comes back in a search.
 5. **Proof that she learns.** The practice test (Phase 7, task 2) before and after learning, then once on a period she

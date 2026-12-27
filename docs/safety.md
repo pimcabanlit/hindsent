@@ -48,7 +48,7 @@ the tests that still hold are kept below.
 | Reading mail or a sheet | The step stops. Nothing is logged or proposed from part of the data |
 | Writing to her log, halfway | It stops. The diary shows what was written, and the next wake-up finishes it or the owner undoes it |
 | Applying an approved change, halfway | It stops. The page shows what was done, and offers **finish** or **undo** |
-| Pinecone | She works without her memory, and says so in the 8 AM note. Nothing is logged twice |
+| Pinecone | She works without her memory: the run is still done, the diary counts `memory_unavailable`, and the next sync finishes the index (`test_memory.py`). The 8 AM note doesn't say so yet. Nothing is logged twice |
 | The wake-up | One line in the diary. The next one catches up. After three in a row, the page says that Fleur isn't well |
 | The site itself | An error in plain words, without Fleur's jokes and without details of the fault |
 

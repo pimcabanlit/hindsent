@@ -231,17 +231,19 @@ class Book:
         return [_plain(r) for r in rows], self._facts()
 
     def _cost(self, p: Plan) -> Decimal | None:
-        """What a plan really cost in pesos, from the expenses linked to it. None when it is still to come."""
+        """What a plan really cost in pesos, from the expenses linked to it: her share of a split bill, less anything
+        refunded. None when it is still to come."""
         linked = [e for e in self.expenses if e.plan == p.id]
         if not linked:
             return None
-        return sum(
-            (
-                (e.share if e.share is not None else (e.php if e.php is not None else e.amount))
-                for e in linked
-            ),
-            Decimal(0),
-        )
+        total = Decimal(0)
+        for e in linked:
+            paid = e.php if e.php is not None else e.amount
+            back = sum(
+                (t.amount for t in self.traps if t.type == "refund" and t.refers in (e, e.id)), Decimal(0)
+            )
+            total += (e.share if e.share is not None else paid) - money(back * paid / e.amount)
+        return total
 
     def _facts(self) -> dict:
         by_period = {}

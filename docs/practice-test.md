@@ -158,7 +158,7 @@ number (the number itself is written with the receipts, in task 4).
 | `line` | Each line of her budget, with what it allows a month |
 | `goal` | Each goal, its target and date, and the line that feeds it, if any |
 | `income` | Each payday |
-| `plan` | Each planner entry as she typed it, when she typed it (`added`), when she typed in its real cost (`cost_written`), when she crossed it out, its price, its budget line or none, and the expenses it led to |
+| `plan` | Each planner entry as she typed it, when she typed it (`added`), when she typed in its real cost (`cost_written`), when she crossed it out, its price, its budget line or none, the expenses it led to, and what it really cost (her share of a split bill, less refunds) |
 | `expense` | Each payment: when, to whom, the amount and currency, the peso amount when it wasn't in pesos, the right line or none, whether any email will ever show it, and if not, what could still tell her (`clue`: the planner, a habit, or nothing) |
 | `trap` | Mail that isn't what it seems, or a planted risk, with the expense or plan it is about |
 

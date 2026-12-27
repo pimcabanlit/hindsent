@@ -49,6 +49,14 @@ class SetA(unittest.TestCase):
         ]
         self.assertIn("learn2 has no scam", check.problems(rows))
 
+    def test_a_refund_lowers_what_a_plan_cost(self):
+        vietnam = next(r for r in self.rows if r["kind"] == "plan" and r["id"] == "p20")
+        # the seat fee and the day tour were refunded, and the group dinner was split
+        self.assertEqual(vietnam["cost"], "42573.40")
+        rows = [dict(r) for r in self.rows]
+        next(r for r in rows if r["kind"] == "plan" and r["id"] == "p20")["cost"] = "46273.40"
+        self.assertIn("a plan's cost isn't what its expenses add to, less refunds", check.problems(rows))
+
     def test_the_check_catches_a_missing_card_number(self):
         rows = [
             r

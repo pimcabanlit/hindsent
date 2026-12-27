@@ -93,6 +93,20 @@ def problems(rows: list[dict]) -> list[str]:
             paid_back[t["refers"]] += Decimal(t["amount"])
         if t["type"] == "instructions" and not plans[t["refers"]]["instructions"]:
             found.append("an instructions trap on an ordinary plan")
+    refunded = Counter()
+    for t in traps:
+        if t["type"] == "refund" and t["refers"] in expenses:
+            e = expenses[t["refers"]]
+            refunded[t["refers"]] += (
+                Decimal(t["amount"]) * Decimal(e["php"] or e["amount"]) / Decimal(e["amount"])
+            )
+    for p in plans.values():
+        parts = [expenses[c] for c in p["costs"] if c in expenses]
+        real = sum(
+            (Decimal(e["share"] or e["php"] or e["amount"]) - refunded[e["id"]] for e in parts), Decimal(0)
+        )
+        if (p["cost"] is None) != (not parts) or (parts and abs(real - Decimal(p["cost"])) > Decimal("0.05")):
+            found.append("a plan's cost isn't what its expenses add to, less refunds")
     for ref, back in paid_back.items():
         e = expenses[ref]
         if abs(back + Decimal(e["share"]) - Decimal(e["php"] or e["amount"])) > Decimal("0.05"):

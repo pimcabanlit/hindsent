@@ -27,6 +27,7 @@ from hindsent.infrastructure.db.owner.tables import (
     NoteRow,
     PlannerEventRow,
     ScheduleRow,
+    SheetCopyRow,
 )
 
 NOW = datetime(2026, 12, 27, 8, tzinfo=UTC)
@@ -48,6 +49,8 @@ GOOD = {
     LogWriteRow: {"id": "w_1", "place": "Fleur!A2:H3", "first_row": 2, "rows": 2, "hashes": "0" * 64 + "a" * 64,
                   "sources": ["19b2c3d4e5f60718", "19b2c3d4e5f60719"], "state": "planned", "kept": 0,
                   "planned_at": NOW, "sent_at": None, "done_at": None, "undone_at": None},
+    SheetCopyRow: {"sheet": "budget", "hash": "0" * 64, "tabs": 3, "first_read_at": NOW, "read_at": NOW,
+                   "changed_at": None},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -86,6 +89,7 @@ class OwnerDb(unittest.TestCase):
                 "notes",
                 "diary",
                 "log_writes",
+                "sheet_copies",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing
@@ -181,6 +185,17 @@ class OwnerDb(unittest.TestCase):
         self.refused(LogWriteRow, sources=["a", 1])
         self.refused(LogWriteRow, sources=["", "a"])
         self.refused(LogWriteRow, sources=[["a"], "b"])
+        # a copy of the owner's sheet is a hash and times, never a cell or a tab's name
+        self.refused(SheetCopyRow, sheet="Recurring Allocations")
+        self.refused(SheetCopyRow, hash="Groceries 6000" + "0" * 50)
+        self.refused(SheetCopyRow, hash="0" * 63)
+        self.refused(SheetCopyRow, hash="0" * 63 + "\x00")
+        self.refused(SheetCopyRow, hash=1)
+        self.refused(SheetCopyRow, tabs=-1)
+        self.refused(SheetCopyRow, tabs="Budget")
+        later = datetime(2026, 12, 28, tzinfo=UTC)
+        self.refused(SheetCopyRow, first_read_at=later)  # the first read after the last
+        self.refused(SheetCopyRow, changed_at=later)  # a change after the last read
 
     def test_a_nul_hides_nothing(self):
         """SQLite's length() and GLOB stop at the first NUL, so each rule on text refuses one."""

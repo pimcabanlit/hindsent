@@ -131,7 +131,8 @@ backend/
       ask.py        an open question's desk, her read-only tools, and the check of her reply
       afford.py     what the plan leaves through a purchase's month after goal savings and planned costs, and the check
                     of her reading of the question
-      checkins.py   which questions to ask and when, and the quiet-days count
+      checkins.py   which questions to ask and when, and the quiet-days count: three whole days in Manila with no
+                    sheet change and no answer give one nudge a quiet stretch
       schedule.py   her own follow-ups: the two questions, the rules for their day, an entry's key, and the cap
       notes.py      memory notes as fixed fields, and how each is rendered as text
       proposal.py   a proposed change to the plan's lines, its check and its fingerprint
@@ -152,6 +153,8 @@ backend/
       public.py  owner.py  worker.py  rehearsal.py
       logbook.py    her log on the budget sheet: write, finish what a crash left, undo. On the main Sprite only
       followups.py  books the follow-ups her look-ahead asks for, and runs the ones due, for the daily run
+      reach_out.py  the quiet-days count's step in the daily run: reads the owner's sheets as typed, keeps a hash,
+                    books or drops her nudge. On the main Sprite only
       pages.py   hands out the built pages, with the browser rules below
       load_demo.py  puts invented mail into the demo Gmail, on the main Sprite: the only user of `DemoLoader`
   practice/       writes the practice sets and their answer keys. Never copied to a rehearsal Sprite
@@ -192,13 +195,15 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
   `goals`, `expenses`, `planner_events`, `checkins`, `schedule`, `notes` and `diary`. The log writer added
   `log_writes`: for each write, where it went, how many rows, a hash of each row as she wrote it and the receipt of
-  each (Gmail IDs), its state and the rows an undo left. No words of an email. `public` opens `practice.db`
+  each (Gmail IDs), its state and the rows an undo left. No words of an email. Reaching out first added
+  `sheet_copies`: for the budget sheet and the planner, a hash of every tab but hers as typed, how many tabs, when she
+  first and last read it and when it last changed. No cell and no tab's name. `public` opens `practice.db`
   read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
   - an amount is a whole number of centavos, and a currency three capital letters;
@@ -324,7 +329,10 @@ Once a day, at 7:00 Manila, before the 8 AM note. There is no hourly wake-up (Pi
    tab, make it `not_written` and free its receipts, but never within 10 minutes of sending, when it may still be on
    its way; anything else stops the log until the owner looks (`services/logbook.py`). One job at a time holds her
    log, by a lock beside `owner.db` that goes with the process if it dies.
-5. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count.
+5. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count
+   (`services/reach_out.py`, `step`, inside the lock). Every tab but hers is read as typed, a formula as its formula, so
+   a total that moves because she logged isn't the owner's change. Only a hash is kept. After three quiet days it books
+   one nudge; a sheet it can't read changes nothing.
 6. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended. A due
    follow-up becomes one waiting check-in, never two about the same entry, and is `done` in the same step; one whose
    planner entry was moved, renamed or crossed out since is `cancelled`. Its entry is named by a key made from its
@@ -357,7 +365,9 @@ anyone send that phone a note, so neither is logged.
 
 A question is a row in `checkins` with what it is about and when to ask. It shows in the 8 AM note, the side panel and
 the website, and an answer in any one clears it everywhere. An answer becomes an expense or a note in fixed fields. After
-the agreed quiet days with no sheet change and no answer, she adds one nudge. Nothing else is sent unasked.
+the agreed quiet days with no sheet change and no answer, she adds one nudge, a check-in of kind `nudge` about
+nothing. One quiet stretch gets one; a change or an answer drops a nudge still waiting and starts the count again.
+Nothing else is sent unasked.
 
 ### Approve, apply, undo
 
@@ -405,7 +415,8 @@ values, changed only in a PR that says so.
 | One write to her tab (`mail.py`) | 200 rows, of 8 cells, 200 characters at most in a cell. It starts only with two calls left, to read it back. Her tab: 20,000 rows, read whole or not at all |
 | Notes in memory | 2,000 |
 | Her own follow-ups (`schedule.py`) | 5 booked in a day, 5 due on a day and 5 run in a day, each at the daily run on its day. A `before` question before the entry's first day, an `after` one within 14 days after its last; one of each for an entry, ever |
-| Unasked notifications | The 8 AM note, and one nudge after the quiet days |
+| Unasked notifications | The 8 AM note, and one nudge after the quiet days, once a quiet stretch |
+| One read of the owner's sheets (`mail.py`, `reach_out.py`) | 60 tabs a spreadsheet, 20 in one call; two calls a sheet a day when it has 20 tabs or fewer |
 | Cells in one proposal | 50 |
 | One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |
 | One open question (`ask.py`) | 300 characters of the question; 20 rows in a result, 62 days in a range, a year back; 12 results and 8 facts in one answer |

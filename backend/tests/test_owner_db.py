@@ -26,6 +26,7 @@ from hindsent.infrastructure.db.owner.tables import (
     GoalRow,
     LogWriteRow,
     MailSeenRow,
+    MemoryRecordRow,
     NoteRow,
     PlannerEventRow,
     ScheduleRow,
@@ -60,6 +61,7 @@ GOOD = {
     SheetMapRow: {"id": "map_1", "sheet": "budget", "tab": "2027 Budget", "body": '{"tab":"2027 Budget","pay":[]}',
                   "layout": "0" * 64, "fingerprint": "1" * 64, "lines": 11, "state": "waiting", "job_id": "j_1",
                   "made_at": NOW, "decided_at": None},
+    MemoryRecordRow: {"note_id": "n_0123456789abcdef01234567", "namespace": "owner", "hash": "0" * 64, "sent_at": NOW},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -104,6 +106,7 @@ class OwnerDb(unittest.TestCase):
                 "sheet_maps",
                 "briefs",
                 "push_subscriptions",
+                "memory_records",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing
@@ -154,6 +157,9 @@ class OwnerDb(unittest.TestCase):
         self.refused(NoteRow, namespace="email")
         self.refused(NoteRow, source="email")  # an email can't write to memory
         self.refused(NoteRow, value="v" * 201)
+        self.refused(MemoryRecordRow, note_id="a note about rent")  # the index's rows hold no text
+        self.refused(MemoryRecordRow, namespace="scratch")
+        self.refused(MemoryRecordRow, hash="Rent to Ana")
         self.refused(DiaryRow, event="wake up")
         self.refused(DiaryRow, ids=["ana@example.com"])  # never an address
         self.refused(DiaryRow, ids={"note": "x"})

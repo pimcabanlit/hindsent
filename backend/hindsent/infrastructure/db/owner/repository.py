@@ -19,7 +19,8 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 from sqlalchemy import Engine, and_, case, exists, func, insert, literal, literal_column, select, update
 
-from hindsent.domain import schedule
+from hindsent.domain import notes, schedule
+from hindsent.domain.notes import Note, Record
 
 from .tables import (
     HANDLED,
@@ -32,6 +33,8 @@ from .tables import (
     ExpenseRow,
     LogWriteRow,
     MailSeenRow,
+    MemoryRecordRow,
+    NoteRow,
     PushSubscriptionRow,
     ScheduleRow,
     SheetCopyRow,
@@ -923,3 +926,163 @@ class SheetMaps:
             ).rowcount
         if not done:
             raise NotConfirmed("no map waits with that ID")
+
+
+# Her memory (docs/architecture.md, Her memory; domain/notes.py)
+
+
+class Full(ValueError):
+    """She keeps at most notes.NOTES_MAX notes: a new one waits until dreaming or the owner makes room."""
+
+
+class Notes:
+    """Her notes, the source of truth her index is built from, and which of them the index holds.
+
+    A note comes only from `notes.make`. Made again from the same source it is the same note: a kept one takes the
+    new fields, and one that was forgotten, merged or marked as clashing stays as it is, so a forgotten note never
+    comes back by itself."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def add(self, made: Sequence[Note]) -> tuple[list[str], list[str]]:
+        """Keeps new notes and new fields for kept ones, all or none. Gives the IDs added and the IDs changed."""
+        if any(not isinstance(n, Note) or n.id != notes.note_id(n.namespace, n.kind, n.source, n.source_id)
+               for n in made):  # fmt: skip
+            raise ValueError("a note that notes.make didn't make")
+        added, changed = [], []
+        with self.engine.begin() as db:
+            have = {
+                r["id"]: r
+                for r in db.execute(
+                    select(NoteRow.id, NoteRow.value, NoteRow.state).where(
+                        NoteRow.id.in_([n.id for n in made])
+                    )
+                ).mappings()
+            }
+            kept = db.execute(
+                select(func.count()).select_from(NoteRow).where(NoteRow.state == "kept")
+            ).scalar_one()
+            for n in made:
+                row = have.get(n.id)
+                if row is None:
+                    if kept >= notes.NOTES_MAX:
+                        raise Full(f"she keeps at most {notes.NOTES_MAX} notes")
+                    db.execute(insert(NoteRow).values(_note_row(n)))
+                    have[n.id] = {"id": n.id, "value": n.value, "state": "kept"}
+                    added.append(n.id)
+                    kept += 1
+                elif row["state"] == "kept" and row["value"] != n.value:
+                    db.execute(update(NoteRow).where(NoteRow.id == n.id).values(value=n.value))
+                    row = have[n.id] = {**row, "value": n.value}
+                    changed.append(n.id)
+        return added, changed
+
+    def get(self, ids: Sequence[str]) -> dict[str, Note]:
+        """The notes with these IDs, in any state."""
+        with self.engine.connect() as db:
+            rows = db.execute(select(NoteRow.__table__).where(NoteRow.id.in_(list(ids)))).mappings().all()
+        return {r["id"]: _note(r) for r in rows}
+
+    def kept(self, namespace: str | None = None, kinds: Sequence[str] | None = None) -> list[Note]:
+        query = select(NoteRow.__table__).where(NoteRow.state == "kept")
+        if namespace is not None:
+            query = query.where(NoteRow.namespace == namespace)
+        if kinds is not None:
+            query = query.where(NoteRow.kind.in_(list(kinds)))
+        with self.engine.connect() as db:
+            rows = db.execute(query.order_by(NoteRow.made_at, NoteRow.id)).mappings().all()
+        return [_note(r) for r in rows]
+
+    def count(self) -> int:
+        """Kept notes."""
+        with self.engine.connect() as db:
+            return db.execute(
+                select(func.count()).select_from(NoteRow).where(NoteRow.state == "kept")
+            ).scalar_one()
+
+    def tally(self) -> dict[tuple[str, str, str], int]:
+        """How many notes, by namespace, kind and state."""
+        query = select(NoteRow.namespace, NoteRow.kind, NoteRow.state, func.count()).group_by(
+            NoteRow.namespace, NoteRow.kind, NoteRow.state
+        )
+        with self.engine.connect() as db:
+            return {(r[0], r[1], r[2]): r[3] for r in db.execute(query)}
+
+    def forget(self, ids: Sequence[str]) -> int:
+        """Marks notes forgotten. Their records leave the index at the next sync. Gives how many changed."""
+        with self.engine.begin() as db:
+            return db.execute(
+                update(NoteRow)
+                .where(NoteRow.id.in_(list(ids)), NoteRow.state != "forgotten")
+                .values(state="forgotten")
+            ).rowcount
+
+    def used(self, ids: Sequence[str], now: datetime) -> None:
+        with self.engine.begin() as db:
+            db.execute(update(NoteRow).where(NoteRow.id.in_(list(ids))).values(used_at=now))
+
+    # what the index should hold
+
+    def unsent(self) -> list[Note]:
+        """Kept notes the index doesn't hold as they are now: never sent, or sent with other words."""
+        sent = self.sent_hashes()
+        return [n for n in self.kept() if sent.get(n.id) != notes.record(n).hash]
+
+    def unwanted(self) -> list[tuple[str, str]]:
+        """(ID, namespace) of each record in the index whose note isn't kept any more."""
+        query = (
+            select(MemoryRecordRow.note_id, MemoryRecordRow.namespace)
+            .outerjoin(NoteRow, NoteRow.id == MemoryRecordRow.note_id)
+            .where((NoteRow.state.is_(None)) | (NoteRow.state != "kept"))
+            .order_by(MemoryRecordRow.note_id)
+        )
+        with self.engine.connect() as db:
+            return [(r[0], r[1]) for r in db.execute(query)]
+
+    def not_kept(self) -> list[tuple[str, str]]:
+        """(ID, namespace) of every note that isn't kept, sent or not: what a rebuild deletes from the index."""
+        query = select(NoteRow.id, NoteRow.namespace).where(NoteRow.state != "kept").order_by(NoteRow.id)
+        with self.engine.connect() as db:
+            return [(r[0], r[1]) for r in db.execute(query)]
+
+    def sent_hashes(self) -> dict[str, str]:
+        with self.engine.connect() as db:
+            return {r[0]: r[1] for r in db.execute(select(MemoryRecordRow.note_id, MemoryRecordRow.hash))}
+
+    def mark_sent(self, records: Sequence[Record], now: datetime) -> None:
+        """After the index said yes to these records."""
+        with self.engine.begin() as db:
+            for r in records:
+                values = {"namespace": r.namespace, "hash": r.hash, "sent_at": now}
+                if (
+                    db.execute(
+                        update(MemoryRecordRow).where(MemoryRecordRow.note_id == r.id).values(**values)
+                    ).rowcount
+                    == 0
+                ):
+                    db.execute(insert(MemoryRecordRow).values(note_id=r.id, **values))
+
+    def mark_deleted(self, ids: Sequence[str]) -> None:
+        """After the index said yes to deleting these records."""
+        with self.engine.begin() as db:
+            db.execute(MemoryRecordRow.__table__.delete().where(MemoryRecordRow.note_id.in_(list(ids))))
+
+    def mark_all_unsent(self) -> None:
+        """For a rebuild: as if the index held nothing."""
+        with self.engine.begin() as db:
+            db.execute(MemoryRecordRow.__table__.delete())
+
+
+def _note_row(n: Note) -> dict:
+    return {
+        "id": n.id, "namespace": n.namespace, "kind": n.kind, "subject": n.subject, "value": n.value,
+        "source": n.source, "source_id": n.source_id, "made_at": n.made_at, "used_at": n.used_at, "state": n.state,
+    }  # fmt: skip
+
+
+def _note(row) -> Note:
+    return Note(
+        row["id"], row["namespace"], row["kind"], row["subject"], notes.read_value(row["kind"], row["value"]),
+        row["source"], row["source_id"], row["made_at"], row["used_at"], row["state"],
+    )  # fmt: skip

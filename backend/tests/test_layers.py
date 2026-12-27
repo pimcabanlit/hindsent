@@ -16,7 +16,8 @@ MAY_IMPORT = {
 }
 # Named here before they exist, so the rule is already waiting for them.
 OUTSIDE = {
-    f"hindsent.infrastructure.{name}" for name in ("mail", "attic", "sprites", "db.owner", "db.migrate")
+    f"hindsent.infrastructure.{name}"
+    for name in ("mail", "memory", "attic", "sprites", "db.owner", "db.migrate")
 }
 # Ways to the owner's database that an import rule can't see: its place by name, and imports made while running.
 OWNER_WAYS = ("owner_db", "importlib", "import_module", "__import__")
@@ -27,9 +28,13 @@ ONE_USER = {"DemoLoader": "hindsent.services.load_demo"}
 FEW_USERS = {"LogWriter": {"hindsent.services.logbook", "hindsent.services.wake"}}
 # Fleur's mail is read-only (Pim, Dec 27). The inbox cleaner's ways to change mail are gone, and stay gone everywhere
 GONE = ("MailApplier", "put_back", "put_back_in_inbox", "add_labels", "labels_now")
-MAIL, MODEL = "hindsent.infrastructure.mail", "hindsent.infrastructure.model"
+MAIL, MODEL, MEMORY = (
+    "hindsent.infrastructure.mail",
+    "hindsent.infrastructure.model",
+    "hindsent.infrastructure.memory",
+)
 # Modules that may call Fly's gateway, and services that must never load the code that applies an approved change
-GATEWAY_USERS = {MAIL, MODEL, "hindsent.infrastructure.attic"}
+GATEWAY_USERS = {MAIL, MODEL, MEMORY, "hindsent.infrastructure.attic"}
 NEVER_APPLY = ("hindsent.services.wake", "hindsent.services.public", "hindsent.services.rehearsal")
 
 
@@ -117,6 +122,8 @@ def misused(app: Path) -> list[tuple[str, str]]:
         bad += [(module, name) for name in ("_modify", "_call") if name in found]
         if module != MODEL:
             bad += [(module, name) for name in found if name.split(".")[0] == "anthropic"]
+        if module != MEMORY:  # Pinecone's calls, by their addresses
+            bad += [(module, text) for text in found if "records/namespaces" in text or "vectors/" in text]
         if module not in GATEWAY_USERS:
             bad += [(module, text) for text in found if "sprite.internal" in text]
     return bad + [(w, "services.apply") for w in NEVER_APPLY if "hindsent.services.apply" in reach(w, links)]
@@ -139,6 +146,8 @@ class Layers(unittest.TestCase):
             "services/wake.py   ": "client.put_back(saved)",
             "services/page.py": "client._call('x', {})",
             "infrastructure/other.py": "url = f'http://sprite.internal/v1/{x}'",
+            "services/memory.py": "path = f'records/namespaces/{ns}/upsert'",
+            "services/wake.py    ": "send('vectors/delete', b'{}')",
             "services/rehearsal.py": "from anthropic import Anthropic",
             "services/rehearsal.py ": "import anthropic.types as t",
             "services/wake.py ": "from hindsent.services import apply",

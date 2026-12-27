@@ -522,3 +522,24 @@ class SheetMapRow(Base):
     job_id: Mapped[str]
     made_at: Mapped[datetime] = mapped_column(UtcTime)
     decided_at: Mapped[datetime | None] = mapped_column(UtcTime)
+
+
+class MemoryRecordRow(Base):
+    """Which notes are in the index, and the hash of each as it was sent (domain/notes.py, Record.hash). A kept note
+    with no row, or another hash, waits to be sent; a row whose note isn't kept waits to be deleted from the index by
+    its ID. No text: the notes themselves are in `notes`, which the index is rebuilt from."""
+
+    __tablename__ = "memory_records"
+    __table_args__ = (
+        an_id("note_id"), one_of("namespace", "owner", "fleur"),
+        CheckConstraint(
+            "typeof(hash) = 'text' AND length(hash) = 64 AND hash NOT GLOB '*[^0-9a-f]*' AND instr(hash, char(0)) = 0",
+            name="hash_is_a_hash",
+        ),
+        a_time("sent_at"),
+    )  # fmt: skip
+
+    note_id: Mapped[str] = mapped_column(primary_key=True)
+    namespace: Mapped[str]
+    hash: Mapped[str]
+    sent_at: Mapped[datetime] = mapped_column(UtcTime)

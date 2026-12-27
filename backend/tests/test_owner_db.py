@@ -29,6 +29,7 @@ from hindsent.infrastructure.db.owner.tables import (
     NoteRow,
     PlannerEventRow,
     ScheduleRow,
+    SheetCopyRow,
 )
 
 NOW = datetime(2026, 12, 27, 8, tzinfo=UTC)
@@ -53,6 +54,8 @@ GOOD = {
     MailSeenRow: {"message_id": "19b2c3d4e5f60718", "received_at": NOW, "words": "0" * 64, "outcome": "logged",
                   "job_id": "j_1", "handled_at": NOW},
     CursorRow: {"name": "mail", "since": NOW, "set_by": "run", "job_id": "j_1", "moved_at": NOW},
+    SheetCopyRow: {"sheet": "budget", "hash": "0" * 64, "tabs": 3, "first_read_at": NOW, "read_at": NOW,
+                   "changed_at": None},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -93,6 +96,7 @@ class OwnerDb(unittest.TestCase):
                 "log_writes",
                 "mail_seen",
                 "cursors",
+                "sheet_copies",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing
@@ -193,10 +197,22 @@ class OwnerDb(unittest.TestCase):
         self.refused(MailSeenRow, outcome="Logged it for you")
         self.refused(MailSeenRow, words="Kalapati Cafe")
         self.refused(MailSeenRow, words="0" * 63 + "g")
+        self.refused(MailSeenRow, words="0" * 64 + "\x00, Kalapati Cafe")
         self.refused(MailSeenRow, words=64)
         self.refused(MailSeenRow, job_id="job for Ana")
         self.refused(CursorRow, name="planner")
         self.refused(CursorRow, set_by="email")
+        # a copy of the owner's sheet is a hash and times, never a cell or a tab's name
+        self.refused(SheetCopyRow, sheet="Recurring Allocations")
+        self.refused(SheetCopyRow, hash="Groceries 6000" + "0" * 50)
+        self.refused(SheetCopyRow, hash="0" * 63)
+        self.refused(SheetCopyRow, hash="0" * 63 + "\x00")
+        self.refused(SheetCopyRow, hash=1)
+        self.refused(SheetCopyRow, tabs=-1)
+        self.refused(SheetCopyRow, tabs="Budget")
+        later = datetime(2026, 12, 28, tzinfo=UTC)
+        self.refused(SheetCopyRow, first_read_at=later)  # the first read after the last
+        self.refused(SheetCopyRow, changed_at=later)  # a change after the last read
 
     def test_a_nul_hides_nothing(self):
         """SQLite's length() and GLOB stop at the first NUL, so each rule on text refuses one."""

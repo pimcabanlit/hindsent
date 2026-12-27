@@ -122,6 +122,7 @@ Templates in code (`domain/fleur.py`). `{n}` is a count from a real run. Each ha
 | Paused | Asleep | "Paused. I won't wake up until you switch me on." |
 | Her own question, before an entry | Needs your yes | "This is on {days}. Have you paid for anything for it yet, such as a deposit or a gift? I only see what reaches your email." The entry is quoted beside it |
 | Her own question, after an entry | Needs your yes | "This was on {days}. What did it cost you, cash included? I only see what reaches your email." The entry is quoted beside it |
+| Three quiet days (`nudge`) | Needs your yes | "I haven't seen a change in your sheets or heard from you in {n} days." Then, when any wait, "{n} of my questions are waiting for you." Then "If you spent anything I can't see in your email, tell me and I'll log it." Sent once a quiet stretch |
 
 **Diary lines,** one for each wake-up: "Woke at {time}. {n} new letters. Nothing needed me." · "Woke at {time}. Put one letter back." ·
 "Woke at {time}, {n} hours late. All caught up." · "Slept through. You had paused me."

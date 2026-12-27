@@ -25,11 +25,13 @@ A step that can't finish stops the run where it is and changes nothing after it 
 `couldnt_finish` and names the step. Readings that failed a check, or that she didn't hand in, are kept as `asked`,
 for the owner's check-ins (Phase 4, task 2). A run longer than Fly's 30 idle seconds holds a keep-awake lease.
 
-Then her follow-ups that are due run, still inside the lock (`services/followups.py`). The run doesn't read the
-planner yet, so for now each due one is counted as unsure and waits.
+Then, still inside the lock: her follow-ups that are due (`services/followups.py`; the run doesn't read the planner
+yet, so for now each due one is counted as unsure and waits), and the quiet-days count with her one nudge, from the
+owner's sheets as typed (`services/reach_out.py`). A sheet that step can't read changes nothing there, and the run
+says it couldn't finish.
 
-Still to join the run, each with its own task: the planner and the budget's changes and the quiet-days count (task 3),
-reading the planner for her follow-ups, the pause switch (with the owner's site) and `public_status` (Phase 9).
+Still to join the run: reading the planner for her follow-ups, the pause switch (with the owner's site) and
+`public_status` (Phase 9).
 """
 
 import argparse
@@ -65,7 +67,7 @@ from hindsent.infrastructure.mail import (
     sprite_gateway,
 )
 from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
-from hindsent.services import followups, logbook
+from hindsent.services import followups, logbook, reach_out
 from hindsent.services.logbook import Busy, Stuck
 
 OVERLAP = timedelta(hours=1)  # mail is read from an hour before the last message handled
@@ -104,36 +106,41 @@ class Reading:
 
 
 class ReadFault(Exception):
-    """Her task ended without a hand-in. `reason` is a word from FAULTS, never her words."""
+    """Her task ended without a hand-in. `reason` is a word from FAULTS, never her words. `known` says whether the fork
+    said what the task used; when it didn't, the run counts the most it could have cost."""
 
-    def __init__(self, reason: str, tokens_in: int = 0, tokens_out: int = 0, cost: int = 0):
+    def __init__(
+        self, reason: str, tokens_in: int = 0, tokens_out: int = 0, cost: int = 0, known: bool | None = None
+    ):
         super().__init__(reason)
         self.reason, self.tokens_in, self.tokens_out, self.cost = reason, tokens_in, tokens_out, cost
+        self.known = bool(tokens_in or tokens_out or cost) if known is None else known
 
 
 Reader = Callable[[Sequence[Receipt], Sequence[str], datetime], Reading]
 
 
-def fork_reader(rehearsals: Rehearsals) -> Reader:
-    """Her reading of one task, on a fresh fork. What the fork printed is checked for its shape only: the readings are
-    checked against the emails by the caller."""
+def fork_reader(rehearsals: Rehearsals, task_dollars: float) -> Reader:
+    """Her reading of one task, on a fresh fork, which may spend at most `task_dollars` on Claude. What the fork
+    printed is checked for its shape only: the readings are checked against the emails by the caller."""
 
     def read(batch: Sequence[Receipt], lines: Sequence[str], now: datetime) -> Reading:
-        code, printed = rehearsals.task("read", receipts.to_json(batch, lines, now.astimezone(MANILA).date()))
+        day = now.astimezone(MANILA).date()
+        code, printed = rehearsals.task("read", receipts.to_json(batch, lines, day), task_dollars)
         try:
             answer = json.loads(printed)
         except ValueError:
             answer = None
         if not isinstance(answer, dict):
             raise ReadFault("no_answer")
-        used = _used(answer.get("used"))
+        used, known = _used(answer.get("used")), isinstance(answer.get("used"), dict)
         if code != 0 or "answer" not in answer:
             fault = answer.get("fault")
-            raise ReadFault(fault if fault in FAULTS else "no_answer", *used)
+            raise ReadFault(fault if fault in FAULTS else "no_answer", *used, known=known)
         try:
             return Reading(Readings.model_validate(answer["answer"]), *used)
         except ValidationError:
-            raise ReadFault("rejected", *used) from None
+            raise ReadFault("rejected", *used, known=known) from None
 
     return read
 
@@ -273,10 +280,12 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease) 
         try:
             reading = reader(batch, lines, clock())
         except (ReadFault, SpriteError) as fault:
-            used = (
-                (fault.tokens_in, fault.tokens_out, fault.cost) if isinstance(fault, ReadFault) else (0, 0, 0)
-            )
-            _task(diary, ran, clock(), started_by, len(batch), *used, "couldnt_finish", _name(fault))
+            unknown = not (isinstance(fault, ReadFault) and fault.known)
+            if unknown:  # what it spent didn't come back: the day's cap counts the most it could have spent
+                used, counts["cost_unknown"] = (0, 0, round(settings.task_dollars * MILLION)), 1
+            else:
+                used = (fault.tokens_in, fault.tokens_out, fault.cost)
+            _task(diary, ran, clock(), started_by, len(batch), *used, "couldnt_finish", _name(fault), unknown)
             ran.outcome, counts["tasks_failed"], counts["tasks_left"] = "couldnt_finish", 1, len(tasks) - n
             counts[_name(fault)] = 1
             break
@@ -315,23 +324,50 @@ def _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease) 
     handled += [Handled(i, None, None, "unreadable") for i in unreadable]
     seen.record(handled, ran.job_id, clock())
     counts.update(Counter(h.outcome for h in handled if h.outcome != "unreadable"))
-    counts["sheet_calls"] = writer.calls
 
     # 6. Her follow-ups that are due, still inside the lock. The run doesn't read the planner yet, so each due one is
     # counted as unsure and waits: without it nothing about them can be checked (services/followups.py)
     counts["step_followups"] = 1
     due = followups.run_due(engine, clock(), None)
     counts.update(due)
-    # Joining here, inside the lock: the sheets' changes with the quiet-days count (reach_out.step, task 3)
-    acted = due["followups_run"] or due["followups_cancelled"]
+
+    # 7. Did the owner touch their sheets? The quiet-days count, and her one nudge after three (services/reach_out.py).
+    # A sheet it can't read changes nothing there, and the run says it couldn't finish
+    counts["step_reach_out"] = 1
+    try:
+        reached = reach_out.step(engine, writer, clock())
+    finally:
+        counts["sheet_calls"] = writer.calls
+    counts.update(reached.counts)
+    ran.ids += reached.ids
+    if reached.outcome != "done":
+        ran.outcome = "couldnt_finish"
+    acted = (
+        due["followups_run"] or due["followups_cancelled"] or reached.counts.get("sheets_changed")
+        or reached.counts.get("nudges") or reached.counts.get("nudges_dropped")
+    )  # fmt: skip
     if ran.outcome == "done" and not (new or unreadable or settled.done or settled.not_written or acted):
         ran.outcome = "nothing_to_do"
 
 
 def _task(
-    diary, ran, at, started_by, receipts_in, tokens_in, tokens_out, cost, outcome="done", why=None
+    diary,
+    ran,
+    at,
+    started_by,
+    receipts_in,
+    tokens_in,
+    tokens_out,
+    cost,
+    outcome="done",
+    why=None,
+    unknown=False,
 ) -> None:
-    counts = {"receipts": receipts_in, **({why: 1} if why else {})}
+    counts = {
+        "receipts": receipts_in,
+        **({why: 1} if why else {}),
+        **({"cost_unknown": 1} if unknown else {}),
+    }
     diary.write(
         DiaryLine(at=at, event="task", started_by=started_by, job_id=ran.job_id, counts=counts, ids=[],
                   tokens_in=tokens_in, tokens_out=tokens_out, cost=cost, outcome=outcome)
@@ -400,12 +436,14 @@ def main(argv: list[str] | None = None) -> int:
         return kind(_env_file=None, **given[name]) if name in given else kind()
 
     mail_settings, sheet_settings = from_file(MailSettings, "mail"), from_file(SheetSettings, "sheets")
-    rehearsals = Rehearsals(from_file(RehearsalSettings, "rehearsal"))
+    rehearsals = Rehearsals(from_file(RehearsalSettings, "rehearsal"), ledger=path.parent / "forks")
+    wake_settings = from_file(WakeSettings, "wake")
     ran = wake(
         path, engine,
         lambda: MailReader(mail_settings, sprite_gateway(mail_settings)),
         LogWriter(sheet_settings, sprite_gateway(sheet_settings)),
-        fork_reader(rehearsals), lambda: datetime.now(UTC), args.by, from_file(WakeSettings, "wake"), rehearsals,
+        fork_reader(rehearsals, wake_settings.task_dollars), lambda: datetime.now(UTC), args.by, wake_settings,
+        rehearsals,
     )  # fmt: skip
     print(ran.job_id, ran.outcome, json.dumps(dict(ran.counts), sort_keys=True))
     return 0 if ran.outcome in ("done", "nothing_to_do") else 1

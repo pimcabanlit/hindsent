@@ -5,7 +5,9 @@ ct-main to the label ct-rehearsal, for sprite.fork, sprite.exec and sprite.destr
 One task, one fork: `Rehearsals.task` forks the starting rehearsal from its checkpoint, runs one of her tasks on the
 fork with the task's file, and deletes the fork, also when the task failed. The starting rehearsal itself never gets a
 file, and a fork is deleted only by a name Fly gave it, which holds `-fork-`. Her answer comes back as the fork printed
-it, and it is untrusted: the caller checks it.
+it, and it is untrusted: the caller checks it. The task's limits on time and spend are set on the fork after its
+`model.env`, so that file can't raise them. Each fork's name is noted in a ledger beside `owner.db` until it is
+deleted, so a fork that a killed run left, with its task's file, is deleted before the next one is made.
 
 `keep_awake` and `release` take and end the main Sprite's own keep-awake lease (docs/fly-notes.md, Sleeping, waking
 and memory), so a run longer than Fly's 30 idle seconds isn't put to sleep halfway.
@@ -23,6 +25,7 @@ import re
 import socket
 import subprocess
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field
@@ -102,23 +105,58 @@ def post_here(path: str, body: dict, seconds: float) -> tuple[int, bytes]:
 
 
 class Rehearsals:
-    def __init__(self, settings: RehearsalSettings, run: Run = run_here, post: Post = post_here):
-        self._settings, self._run, self._post = settings, run, post
+    """`ledger`, a file only the owner's user can open, holds the name of each fork until it is deleted, so a fork a
+    killed run left behind, with its task's file, is deleted before the next fork is made."""
 
-    def task(self, task: Task, text: str) -> tuple[int, str]:
+    def __init__(
+        self,
+        settings: RehearsalSettings,
+        run: Run = run_here,
+        post: Post = post_here,
+        ledger: Path | None = None,
+    ):
+        self._settings, self._run, self._post, self._ledger = settings, run, post, ledger
+
+    def task(self, task: Task, text: str, dollars: float) -> tuple[int, str]:
         """Runs one of her tasks on a fresh fork: the exit code of `rehearsal TASK FILE` and what it printed. The fork
-        is deleted whatever happened."""
+        is deleted whatever happened. `dollars` is the most the task may spend on Claude."""
         if task != "read":
             raise ValueError("an unknown task")
+        if not 0 < dollars <= 10:
+            raise ValueError("a task's spend is more than 0 and at most $10")
         packed = base64.b64encode(gzip.compress(text.encode(), mtime=0)).decode()
         pieces = [packed[i : i + PIECE] for i in range(0, len(packed), PIECE)]
         if not 1 <= len(pieces) <= PIECES_MAX:
             raise SpriteError("the task's file is larger than a fork can be given")
+        self.sweep()
         fork = self._fork()
+        self._note(fork, True)
         try:
-            return self._task(fork, task, pieces)
+            return self._task(fork, task, pieces, dollars)
         finally:
             self._delete(fork)
+            self._note(fork, False)
+
+    def sweep(self) -> int:
+        """Deletes every fork the ledger still names. Raises Unsure, and keeps the name, if one may not be gone."""
+        names = self._noted()
+        for name in names:
+            if not name.startswith(f"{self._settings.starting}-fork-"):
+                raise Unsure("the ledger names a Sprite that isn't one of our forks")
+            self._delete(name)
+            self._note(name, False)
+        return len(names)
+
+    def _noted(self) -> list[str]:
+        if self._ledger is None or not self._ledger.exists():
+            return []
+        return [n for n in self._ledger.read_text().split() if n]
+
+    def _note(self, name: str, kept: bool) -> None:
+        if self._ledger is None:
+            return
+        names = [n for n in self._noted() if n != name] + ([name] if kept else [])
+        self._ledger.write_text("".join(f"{n}\n" for n in names))
 
     def _fork(self) -> str:
         s = self._settings
@@ -130,12 +168,14 @@ class Rehearsals:
             raise Unsure("the fork came back with a name that isn't a fork's")
         return name
 
-    def _task(self, fork: str, task: str, pieces: list[str]) -> tuple[int, str]:
+    def _task(self, fork: str, task: str, pieces: list[str], dollars: float) -> tuple[int, str]:
         s = self._settings
-        # On the fork: the pieces put back into the file, then her task on it, with only the model's settings
+        # On the fork: the pieces put back into the file, then her task on it, with only the model's settings. The
+        # limits on time and spend are set after model.env, so it can't raise them
         script = (
             'umask 077 && printf %s "$@" | base64 -d | gunzip > "$FILE" && cd "$FOLDER"'
             " && set -a && . ./model.env && set +a"
+            ' && export HINDSENT_MODEL_SECONDS_MAX="$LIMIT_SECONDS" HINDSENT_MODEL_DOLLARS_MAX="$LIMIT_DOLLARS"'
             " && exec ./venv/bin/python -I -c \"import sys; sys.path.insert(0, '.');"
             ' from hindsent.services.rehearsal import main; sys.exit(main(sys.argv[1:]))" "$TASK" "$FILE"'
         )
@@ -143,7 +183,8 @@ class Rehearsals:
             "sprite-env", "sprite", "exec", fork, "--no-stream", "--timeout-ms", str(s.task_seconds * 1000),
             "--max-output-bytes", str(s.answer_bytes_max), "--",
             "/usr/bin/env", f"FOLDER={s.folder}", f"TASK={task}", f"FILE={TASK_FILE}",
-            f"HINDSENT_MODEL_SECONDS_MAX={s.task_seconds - 60}", "/bin/sh", "-c", script, "sh", *pieces,
+            f"LIMIT_SECONDS={s.task_seconds - 60}", f"LIMIT_DOLLARS={dollars:.2f}",
+            "/bin/sh", "-c", script, "sh", *pieces,
         ]  # fmt: skip
         code, raw = self._run(argv, s.task_seconds + 30)
         answer = _json(raw)

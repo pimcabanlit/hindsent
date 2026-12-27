@@ -44,7 +44,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("message_id"),
         an_id("message_id"), an_id("job_id"), one_of("outcome", *HANDLED),
         sa.CheckConstraint(
-            "words IS NULL OR (typeof(words) = 'text' AND length(words) = 64 AND words NOT GLOB '*[^0-9a-f]*')",
+            "words IS NULL OR (typeof(words) = 'text' AND length(words) = 64 AND words NOT GLOB '*[^0-9a-f]*' AND instr(words, char(0)) = 0)",
             name="words_a_hash",
         ),
         a_time("received_at"), a_time("handled_at"),

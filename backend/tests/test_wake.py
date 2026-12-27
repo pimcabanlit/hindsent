@@ -181,6 +181,27 @@ class TheDailyRun(Case):
             [f.id for f in plan.due(SEVEN)], [booked]
         )  # still booked, for a run that reads the planner
 
+    def test_the_owners_sheets_are_read_for_the_quiet_days_count(self):
+        self.start()
+        ran = self.run_once()
+        self.assertEqual(ran.outcome, "nothing_to_do")  # the first read starts the count: never a change
+        self.assertEqual((ran.counts["sheets_read"], ran.counts["sheets_changed"]), (1, 0))
+        self.assertIn("quiet_days", ran.counts)
+
+    def test_a_sheet_the_quiet_days_count_cant_read_means_the_run_couldnt_finish(self):
+        self.start()
+        sent = self.gmail.add(receipt(START + timedelta(hours=10)))
+        step = wake.reach_out.step
+        wake.reach_out.step = lambda *_: wake.reach_out.Reached(
+            {"sheets_unread": 1}, outcome="couldnt_finish"
+        )
+        try:
+            ran = self.run_once()
+        finally:
+            wake.reach_out.step = step
+        self.assertEqual((ran.outcome, ran.counts["sheets_unread"]), ("couldnt_finish", 1))
+        self.assertEqual(self.outcomes(), {sent: "logged"})  # what was logged before it stays logged, once
+
     def test_a_skipped_day_is_caught_up(self):
         """The automation skips a run more than an hour late. The next one reads from the last message handled."""
         self.start()
@@ -303,6 +324,19 @@ class WhenAStepCantFinish(Case):
         self.assertEqual(self.outcomes(), {})
         self.assertEqual(self.seen.cursor().set_by, "owner")
 
+    def test_a_task_whose_spend_didnt_come_back_counts_the_most_it_could_have_cost(self):
+        self.start()
+        self.gmail.add(receipt(START + timedelta(hours=2)))
+
+        def cut_off(*_):
+            raise SpriteError("her answer came back cut off")
+
+        ran = self.run_once(reader=cut_off)
+        self.assertEqual(ran.counts["cost_unknown"], 1)
+        (line,) = [d for d in self.diary() if d.event == "task"]
+        self.assertEqual((line.cost, line.counts["cost_unknown"]), (2_000_000, 1))  # task_dollars, $2
+        self.assertEqual(Diary(self.engine).cost_since("task", START), 2_000_000)
+
     def test_a_crash_after_the_write_logs_nothing_twice(self):
         self.start()
         ids = [self.gmail.add(receipt(START + timedelta(minutes=n + 1), n=n)) for n in range(3)]
@@ -398,11 +432,11 @@ class TheForksAnswer(unittest.TestCase):
 
     def reader(self, code, printed):
         class Fork:
-            def task(self, task, text):
+            def task(self, task, text, dollars):
                 self.text = text
                 return code, printed
 
-        return wake.fork_reader(Fork())
+        return wake.fork_reader(Fork(), 2.0)
 
     def batch(self):
         from hindsent.domain.receipts import screen
@@ -437,6 +471,7 @@ class TheForksAnswer(unittest.TestCase):
         ):
             with self.subTest(printed=printed), self.assertRaises(ReadFault) as caught:
                 self.reader(code, printed)(self.batch(), LINES, SEVEN)
+            self.assertEqual(caught.exception.known, "used" in printed)  # said what it used, even nothing
             self.assertEqual(caught.exception.reason, reason)
 
     def test_what_it_says_it_used_is_counted_only_when_it_is_a_number(self):

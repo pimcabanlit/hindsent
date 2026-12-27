@@ -198,3 +198,15 @@ def standing(s: Standing) -> list[Said]:
                 )
             )
     return out
+
+
+def nudge(quiet_days: int, waiting: int) -> list[Said]:
+    """Her one nudge after the quiet days (checkins.py): how long it has been, any of her questions still waiting, and
+    what she can do with an answer. No begging, no feelings about the owner, nobody's typed words."""
+    days = "a day" if quiet_days == 1 else f"{quiet_days} days"
+    out = [Said(f"I haven't seen a change in your sheets or heard from you in {days}.")]
+    if waiting:
+        out.append(Said("One of my questions is waiting for you." if waiting == 1
+                        else f"{waiting} of my questions are waiting for you."))  # fmt: skip
+    out.append(Said("If you spent anything I can't see in your email, tell me and I'll log it."))
+    return out

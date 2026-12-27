@@ -51,7 +51,7 @@ class Case(unittest.TestCase):
 
 class OneTaskOneFork(Case):
     def test_fork_run_delete(self):
-        code, printed = self.rehearsals.task("read", '{"on": "2026-12-28"}')
+        code, printed = self.rehearsals.task("read", '{"on": "2026-12-28"}', 2.0)
         self.assertEqual((code, printed), (0, '{"answer": {}}'))
         self.assertEqual(
             self.sprite.posted,
@@ -69,18 +69,18 @@ class OneTaskOneFork(Case):
             with self.subTest(answer=answer):
                 self.sprite.ran, self.sprite.exec_answer = [], answer
                 with self.assertRaises(SpriteError):
-                    self.rehearsals.task("read", "{}")
+                    self.rehearsals.task("read", "{}", 2.0)
                 self.assertEqual(self.deleted(), [FORK])
 
     def test_her_task_failing_is_hers_to_say(self):
         self.sprite.exit_status, self.sprite.printed = 1, '{"fault": "too_slow"}'
-        self.assertEqual(self.rehearsals.task("read", "{}"), (1, '{"fault": "too_slow"}'))
+        self.assertEqual(self.rehearsals.task("read", "{}", 2.0), (1, '{"fault": "too_slow"}'))
         self.assertEqual(self.deleted(), [FORK])
 
     def test_no_fork_no_task(self):
         self.sprite.fork_answer = (403, b'{"error": {"code": "forbidden"}}')
         with self.assertRaises(SpriteError):
-            self.rehearsals.task("read", "{}")
+            self.rehearsals.task("read", "{}", 2.0)
         self.assertEqual(self.sprite.ran, [])
 
     def test_only_a_fork_is_ever_deleted(self):
@@ -94,7 +94,7 @@ class OneTaskOneFork(Case):
                 self.sprite.ran = []
                 self.sprite.fork_answer = (200, json.dumps({"sprite_name": name}).encode())
                 with self.assertRaises(Unsure):
-                    self.rehearsals.task("read", "{}")
+                    self.rehearsals.task("read", "{}", 2.0)
                 self.assertEqual(self.sprite.ran, [])
         with self.assertRaises(Unsure):
             self.rehearsals._delete("hindsent-rehearsal")
@@ -104,16 +104,16 @@ class OneTaskOneFork(Case):
         self.sprite.run = lambda argv, s: (1, b"") if argv[2] == "destroy" else run(argv, s)
         self.rehearsals = Rehearsals(self.rehearsals._settings, self.sprite.run, self.sprite.post)
         with self.assertRaises(Unsure):
-            self.rehearsals.task("read", "{}")
+            self.rehearsals.task("read", "{}", 2.0)
 
     def test_a_file_too_large_for_a_fork_is_refused_before_one_is_made(self):
         with self.assertRaises(SpriteError):
-            self.rehearsals.task("read", os.urandom(400_000).hex())
+            self.rehearsals.task("read", os.urandom(400_000).hex(), 2.0)
         self.assertEqual(self.sprite.posted, [])
 
     def test_only_her_tasks(self):
         with self.assertRaises(ValueError):
-            self.rehearsals.task("rm", "{}")
+            self.rehearsals.task("rm", "{}", 2.0)
 
 
 class TheFileOnTheFork(Case):
@@ -122,7 +122,7 @@ class TheFileOnTheFork(Case):
         text = json.dumps(
             {"receipts": [["₱1,560.00 " * 30, "ÿ" * 500, os.urandom(12000).hex()]]}, ensure_ascii=False
         )
-        self.rehearsals.task("read", text)
+        self.rehearsals.task("read", text, 2.0)
         argv = self.sprite.ran[0]
         pieces = argv[argv.index("sh", argv.index("-c")) + 1 :]
         self.assertGreater(len(pieces), 1)
@@ -130,17 +130,83 @@ class TheFileOnTheFork(Case):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "venv/bin").mkdir(parents=True)
-            (root / "model.env").write_text("HINDSENT_MODEL_CONNECTOR=test\n")
+            # model.env can't raise the task's limits: they are set after it
+            (root / "model.env").write_text(
+                "HINDSENT_MODEL_CONNECTOR=test\nHINDSENT_MODEL_SECONDS_MAX=5000\nHINDSENT_MODEL_DOLLARS_MAX=9\n"
+            )
             python = root / "venv/bin/python"
-            python.write_text('#!/bin/sh\necho "$HINDSENT_MODEL_CONNECTOR"\nshift 3\necho "$1"\ncat "$2"\n')
+            python.write_text(
+                '#!/bin/sh\necho "$HINDSENT_MODEL_CONNECTOR $HINDSENT_MODEL_SECONDS_MAX $HINDSENT_MODEL_DOLLARS_MAX"'
+                '\nshift 3\necho "$1"\ncat "$2"\n'
+            )
             python.chmod(0o700)
             command = argv[argv.index("--") + 1 :]
             command = [c.replace("FOLDER=/home/sprite/fleur", f"FOLDER={root}") for c in command]
             command = [c.replace(f"FILE={sprites.TASK_FILE}", f"FILE={root}/task.json") for c in command]
             done = subprocess.run(command, capture_output=True, check=True)
             connector, task, given = done.stdout.decode().split("\n", 2)
-            self.assertEqual((connector, task, given), ("test", "read", text))
+            self.assertEqual((connector, task, given), ("test 540 2.00", "read", text))
             self.assertEqual((root / "task.json").stat().st_mode & 0o077, 0)
+
+
+class ForksLeftBehind(Case):
+    def setUp(self):
+        super().setUp()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.ledger = Path(folder.name) / "forks"
+        settings = RehearsalSettings(_env_file=None, checkpoint="fleur-read-2f80d28")
+        self.rehearsals = Rehearsals(settings, self.sprite.run, self.sprite.post, self.ledger)
+
+    def test_each_fork_is_noted_until_it_is_deleted(self):
+        noted = []
+        run = self.sprite.run
+
+        def watch(argv, seconds):
+            if argv[:3] == ["sprite-env", "sprite", "exec"]:
+                noted.append(self.ledger.read_text())
+            return run(argv, seconds)
+
+        self.sprite.run = watch
+        self.rehearsals = Rehearsals(self.rehearsals._settings, watch, self.sprite.post, self.ledger)
+        self.rehearsals.task("read", "{}", 2.0)
+        self.assertEqual(noted, [f"{FORK}\n"])
+        self.assertEqual(self.ledger.read_text(), "")
+
+    def test_a_fork_a_killed_run_left_is_deleted_before_the_next_is_made(self):
+        self.ledger.write_text("hindsent-rehearsal-fork-old1\n")
+        self.rehearsals.task("read", "{}", 2.0)
+        self.assertEqual(self.deleted(), ["hindsent-rehearsal-fork-old1", FORK])
+        self.assertEqual(self.ledger.read_text(), "")
+
+    def test_one_that_may_still_be_there_stops_the_next_fork_and_stays_noted(self):
+        self.ledger.write_text("hindsent-rehearsal-fork-old1\n")
+        run = self.sprite.run
+        self.rehearsals = Rehearsals(
+            self.rehearsals._settings,
+            lambda argv, seconds: (
+                (1, b"") if argv[:3] == ["sprite-env", "sprite", "destroy"] else run(argv, seconds)
+            ),
+            self.sprite.post,
+            self.ledger,
+        )
+        with self.assertRaises(Unsure):
+            self.rehearsals.task("read", "{}", 2.0)
+        self.assertEqual(self.sprite.posted, [])
+        self.assertEqual(self.ledger.read_text(), "hindsent-rehearsal-fork-old1\n")
+
+    def test_a_name_that_isnt_one_of_our_forks_is_never_deleted(self):
+        for name in ("hindsent-rehearsal", "hindsent-main", "other-fork-1"):
+            with self.subTest(name=name):
+                self.ledger.write_text(f"{name}\n")
+                with self.assertRaises(Unsure):
+                    self.rehearsals.sweep()
+                self.assertEqual(self.deleted(), [])
+
+    def test_a_task_spends_at_most_ten_dollars(self):
+        for dollars in (0, -1, 10.5):
+            with self.subTest(dollars=dollars), self.assertRaises(ValueError):
+                self.rehearsals.task("read", "{}", dollars)
 
 
 class TheLease(Case):

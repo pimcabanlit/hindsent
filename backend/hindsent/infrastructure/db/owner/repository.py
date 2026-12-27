@@ -30,6 +30,7 @@ from .tables import (
     LogWriteRow,
     MailSeenRow,
     ScheduleRow,
+    SheetCopyRow,
 )
 
 # a word from our code, never text from outside
@@ -260,6 +261,9 @@ class Booked:
         return schedule.manila_day(self.due_at)
 
 
+NUDGE = "nudge"  # as domain/checkins.NUDGE
+
+
 class Checkins:
     """Questions for the owner. A question is added once: a second waiting one of the same kind about the same thing
     is refused, and about_id None counts as the same thing as None."""
@@ -294,6 +298,51 @@ class Checkins:
         )
         with self.engine.connect() as db:
             return [tuple(r) for r in db.execute(query)]
+
+    # What the quiet-days count reads (domain/checkins.py), and her nudge
+
+    def last_answer(self) -> datetime | None:
+        """When the owner last answered any of her questions, a nudge included."""
+        query = select(func.max(CheckinRow.answered_at)).where(CheckinRow.state == "answered")
+        with self.engine.connect() as db:
+            return db.execute(query).scalar()
+
+    def last_nudge(self) -> datetime | None:
+        """When her last nudge was booked, whether it is waiting, answered or dropped."""
+        with self.engine.connect() as db:
+            return db.execute(select(func.max(CheckinRow.ask_at)).where(CheckinRow.kind == NUDGE)).scalar()
+
+    def waiting_others(self, now: datetime) -> int:
+        """Her questions asked by now and still waiting for the owner, nudges aside."""
+        query = (
+            select(func.count())
+            .select_from(CheckinRow)
+            .where(CheckinRow.state == "waiting", CheckinRow.kind != NUDGE, CheckinRow.ask_at <= now)
+        )
+        with self.engine.connect() as db:
+            return db.execute(query).scalar()
+
+    def waiting_nudge(self) -> bool:
+        query = (
+            select(func.count())
+            .select_from(CheckinRow)
+            .where(CheckinRow.kind == NUDGE, CheckinRow.state == "waiting")
+        )
+        with self.engine.connect() as db:
+            return bool(db.execute(query).scalar())
+
+    def add_nudge(self, now: datetime) -> str | None:
+        """One waiting nudge, about nothing, to ask now; None while another nudge waits."""
+        return self.add(NUDGE, "none", None, now)
+
+    def drop_nudges(self, before: datetime) -> list[str]:
+        """Drops each nudge still waiting that was booked before `before`, when the owner was active again."""
+        where = (CheckinRow.kind == NUDGE, CheckinRow.state == "waiting", CheckinRow.ask_at < before)
+        with self.engine.begin() as db:
+            ids = list(db.execute(select(CheckinRow.id).where(*where)).scalars())
+            if ids:
+                db.execute(update(CheckinRow).where(CheckinRow.id.in_(ids)).values(state="dropped"))
+            return ids
 
 
 class Schedule:
@@ -535,3 +584,78 @@ class MailSeen:
                     .where(CursorRow.name == "mail")
                     .values(since=latest, set_by="run", job_id=job_id, moved_at=now)
                 )
+
+
+# Reaching out first (domain/checkins.py)
+
+_DIGEST = re.compile(r"[0-9a-f]{64}")
+
+
+@dataclass(frozen=True)
+class SheetCopy:
+    sheet: str
+    hash: str
+    tabs: int
+    first_read_at: datetime
+    read_at: datetime
+    changed_at: datetime | None
+
+
+class SheetCopies:
+    """A hash of what each of the owner's spreadsheets held when she last read it, and when that last changed."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def get(self, sheet: str) -> SheetCopy | None:
+        with self.engine.connect() as db:
+            row = (
+                db.execute(select(SheetCopyRow.__table__).where(SheetCopyRow.sheet == sheet))
+                .mappings()
+                .first()
+            )
+        return None if row is None else SheetCopy(**row)
+
+    def keep(self, read: dict[str, tuple[str, int]], now: datetime) -> int:
+        """Keeps what she read now of each sheet, its hash and how many tabs, all or none. Gives how many differ from
+        what she read the time before; the first read of a sheet is the start of the count, never a change."""
+        if not all(_DIGEST.fullmatch(digest) for digest, _ in read.values()):
+            raise ValueError("a copy's hash is 64 hex characters")
+        changed = 0
+        with self.engine.begin() as db:
+            for sheet, (digest, tabs) in read.items():
+                row = (
+                    db.execute(select(SheetCopyRow.__table__).where(SheetCopyRow.sheet == sheet))
+                    .mappings()
+                    .first()
+                )
+                if row is None:
+                    db.execute(
+                        insert(SheetCopyRow).values(
+                            sheet=sheet,
+                            hash=digest,
+                            tabs=tabs,
+                            first_read_at=now,
+                            read_at=now,
+                            changed_at=None,
+                        )
+                    )
+                    continue
+                if now < row["read_at"]:
+                    raise ValueError("a read before the last one: the clock went back")
+                differs = row["hash"] != digest
+                changed += differs
+                db.execute(
+                    update(SheetCopyRow)
+                    .where(SheetCopyRow.sheet == sheet)
+                    .values(hash=digest, tabs=tabs, read_at=now, **({"changed_at": now} if differs else {}))
+                )
+        return changed
+
+    def first_read(self) -> datetime | None:
+        with self.engine.connect() as db:
+            return db.execute(select(func.min(SheetCopyRow.first_read_at))).scalar()
+
+    def last_change(self) -> datetime | None:
+        with self.engine.connect() as db:
+            return db.execute(select(func.max(SheetCopyRow.changed_at))).scalar()

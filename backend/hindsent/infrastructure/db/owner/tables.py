@@ -342,7 +342,7 @@ class MailSeenRow(Base):
     __table_args__ = (
         an_id("message_id"), an_id("job_id"), one_of("outcome", *HANDLED),
         CheckConstraint(
-            "words IS NULL OR (typeof(words) = 'text' AND length(words) = 64 AND words NOT GLOB '*[^0-9a-f]*')",
+            "words IS NULL OR (typeof(words) = 'text' AND length(words) = 64 AND words NOT GLOB '*[^0-9a-f]*' AND instr(words, char(0)) = 0)",
             name="words_a_hash",
         ),
         a_time("received_at"), a_time("handled_at"),
@@ -370,3 +370,29 @@ class CursorRow(Base):
     set_by: Mapped[str]
     job_id: Mapped[str | None]
     moved_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+class SheetCopyRow(Base):
+    """What one of the owner's spreadsheets held the last time she read it, as a hash, for the quiet-days count
+    (domain/checkins.py): when she first read it, when she last did, and when what it held last changed. No cell, no
+    tab name, nothing typed."""
+
+    __tablename__ = "sheet_copies"
+    __table_args__ = (
+        one_of("sheet", "budget", "planner"),
+        CheckConstraint(
+            "typeof(hash) = 'text' AND length(hash) = 64 AND hash NOT GLOB '*[^0-9a-f]*' AND instr(hash, char(0)) = 0",
+            name="hash_is_a_hash",
+        ),
+        count("tabs"),
+        a_time("first_read_at"), a_time("read_at"), a_time("changed_at"),
+        CheckConstraint("first_read_at <= read_at", name="first_read_first"),
+        CheckConstraint("changed_at IS NULL OR changed_at BETWEEN first_read_at AND read_at", name="changed_between"),
+    )  # fmt: skip
+
+    sheet: Mapped[str] = mapped_column(primary_key=True)
+    hash: Mapped[str]  # of every tab but hers, as typed
+    tabs: Mapped[int]
+    first_read_at: Mapped[datetime] = mapped_column(UtcTime)
+    read_at: Mapped[datetime] = mapped_column(UtcTime)
+    changed_at: Mapped[datetime | None] = mapped_column(UtcTime)  # None: the same since she first read it

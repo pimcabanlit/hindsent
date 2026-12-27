@@ -68,7 +68,10 @@ untrusted: the main Sprite checks the format and that every item is one it sent 
 **`public` has no network of its own** (spike 11, tested Dec 26). On a Sprite, any program can reach that Sprite's
 connectors, so leaving a module out of `public` would stop only our own code, not someone who breaks into it. So systemd
 listens on the public port and hands the connection to `public`, which runs as its own user with `PrivateNetwork`,
-`ProtectHome`, `NoNewPrivileges`, no capabilities and no sight of Fly's socket in `/.sprite`. It can answer a visitor and
+`ProtectHome`, `NoNewPrivileges`, `ProtectProc=invisible`, no capabilities and no sight of Fly's socket in `/.sprite`.
+`ProtectProc` hides other users' processes, because the daily run hands each task's file to a fork as the arguments of
+a command, which any user could otherwise read in `/proc` (security review, Dec 27; still to set and test live when
+`public` runs on the main Sprite). It can answer a visitor and
 read `practice.db`, and it can't call out to anything. A visitor's live demo is a row in a table that the worker picks up.
 
 ## Where the AI thinks
@@ -131,7 +134,8 @@ backend/
       ask.py        an open question's desk, her read-only tools, and the check of her reply
       afford.py     what the plan leaves through a purchase's month after goal savings and planned costs, and the check
                     of her reading of the question
-      checkins.py   which questions to ask and when, and the quiet-days count
+      checkins.py   which questions to ask and when, and the quiet-days count: three whole days in Manila with no
+                    sheet change and no answer give one nudge a quiet stretch
       schedule.py   her own follow-ups: the two questions, the rules for their day, an entry's key, and the cap
       notes.py      memory notes as fixed fields, and how each is rendered as text
       proposal.py   a proposed change to the plan's lines, its check and its fingerprint
@@ -154,6 +158,8 @@ backend/
       logbook.py    her log on the budget sheet: write, finish what a crash left, undo. On the main Sprite only
       wake.py       the daily run: the cursor, the lock, her reading in forks, the log, the diary. On the main Sprite only
       followups.py  books the follow-ups her look-ahead asks for, and runs the ones due, for the daily run
+      reach_out.py  the quiet-days count's step in the daily run: reads the owner's sheets as typed, keeps a hash,
+                    books or drops her nudge. On the main Sprite only
       pages.py   hands out the built pages, with the browser rules below
       load_demo.py  puts invented mail into the demo Gmail, on the main Sprite: the only user of `DemoLoader`
   practice/       writes the practice sets and their answer keys. Never copied to a rehearsal Sprite
@@ -195,13 +201,15 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
   `goals`, `expenses`, `planner_events`, `checkins`, `schedule`, `notes` and `diary`. The log writer added
   `log_writes`: for each write, where it went, how many rows, a hash of each row as she wrote it and the receipt of
-  each (Gmail IDs), its state and the rows an undo left. No words of an email. The daily run added `mail_seen`, one
+  each (Gmail IDs), its state and the rows an undo left. No words of an email. Reaching out first added
+  `sheet_copies`: for the budget sheet and the planner, a hash of every tab but hers as typed, how many tabs, when she
+  first and last read it and when it last changed. No cell and no tab's name. The daily run added `mail_seen`, one
   row for each message it has handled: its Gmail ID, when Gmail says it arrived, a hash of its words (to hold back a
   receipt sent again) and the outcome, a word from a fixed list; and `cursors`, where the next run starts reading mail,
   and whether the owner or a run put it there. `public` opens `practice.db`
@@ -329,7 +337,9 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    message already in `mail_seen` is skipped, so the hour's overlap is never logged twice.
 4. Plain code holds back codes, full numbers and receipts sent again (by the hash of their words in `mail_seen`, over
    the last 40 days). She reads the rest, 20 to a task, each task in a new fork of the rehearsal Sprite's checkpoint,
-   deleted after even when the task fails (`infrastructure/sprites.py`). Plain code checks each reading (Where the AI
+   deleted after even when the task fails (`infrastructure/sprites.py`). Each fork's name is noted in `forks`, beside
+   `owner.db`, until it is gone, and a fork a killed run left is deleted before the next is made. The fork is told the
+   task's limits on time and spend after its own `model.env`, so that file can't raise them. Plain code checks each reading (Where the AI
    thinks). A task that fails stops the reading: only the receipts before the first one she couldn't read go on, and
    the rest wait for the next run.
 5. Before writing, it saves the range in `log_writes` as `planned`, with a hash of each row. It appends with raw text,
@@ -343,7 +353,10 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    log, by a lock beside `owner.db` that goes with the process if it dies. Only after the write are those messages
    added to `mail_seen`, with their outcome, and the cursor moved to the latest of them. A crash between the two writes
    nothing twice: the next run finds those receipts in `expenses` and marks them `already_logged`.
-6. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count (task 3).
+6. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count
+   (`services/reach_out.py`, `step`, inside the lock). Every tab but hers is read as typed, a formula as its formula, so
+   a total that moves because she logged isn't the owner's change. Only a hash is kept. After three quiet days it books
+   one nudge; a sheet it can't read changes nothing, and the run goes on.
 7. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended, still
    inside the lock (`followups.run_due`). A due follow-up becomes one waiting check-in, never two about the same entry,
    and is `done` in the same step; one whose planner entry was moved, renamed or crossed out since is `cancelled`. Its
@@ -381,7 +394,9 @@ anyone send that phone a note, so neither is logged.
 
 A question is a row in `checkins` with what it is about and when to ask. It shows in the 8 AM note, the side panel and
 the website, and an answer in any one clears it everywhere. An answer becomes an expense or a note in fixed fields. After
-the agreed quiet days with no sheet change and no answer, she adds one nudge. Nothing else is sent unasked.
+the agreed quiet days with no sheet change and no answer, she adds one nudge, a check-in of kind `nudge` about
+nothing. One quiet stretch gets one; a change or an answer drops a nudge still waiting and starts the count again.
+Nothing else is sent unasked.
 
 ### Approve, apply, undo
 
@@ -420,7 +435,7 @@ values, changed only in a PR that says so.
 | Her tasks in one daily run (`wake.py`) | 10, so 200 receipts. The rest wait for the next run. A task's file reaches the fork as at most 60 pieces of 8,000 bytes, packed |
 | One receipt's text sent to Fleur | 3,000 characters: the first 1,000 and the last 2,000 (`receipts.py`), and the subject's first 200 |
 | Memory results in one task | 10 |
-| Money for one task | $2. An answer is made shorter to fit what is left |
+| Money for one task | $2. An answer is made shorter to fit what is left. The daily run gives each fork this limit, and counts a task whose spend didn't come back at $2 against the day's $5 |
 | Time for one task | 10 minutes, Fly's longest exec in a fork (`sprites.py`), and 9 for Claude inside it, even in the middle of an answer. 20 minutes for a practice task run by hand |
 | Length of one conversation, and of one answer | 200,000 and 32,000 tokens |
 | Spend on Claude | $5 a day, and $8 for one practice run, then it stops as "couldn't finish" |
@@ -430,7 +445,8 @@ values, changed only in a PR that says so.
 | One write to her tab (`mail.py`) | 200 rows, of 8 cells, 200 characters at most in a cell. It starts only with two calls left, to read it back. Her tab: 20,000 rows, read whole or not at all |
 | Notes in memory | 2,000 |
 | Her own follow-ups (`schedule.py`) | 5 booked in a day, 5 due on a day and 5 run in a day, each at the daily run on its day. A `before` question before the entry's first day, an `after` one within 14 days after its last; one of each for an entry, ever |
-| Unasked notifications | The 8 AM note, and one nudge after the quiet days |
+| Unasked notifications | The 8 AM note, and one nudge after the quiet days, once a quiet stretch |
+| One read of the owner's sheets (`mail.py`, `reach_out.py`) | 60 tabs a spreadsheet, 20 in one call; two calls a sheet a day when it has 20 tabs or fewer |
 | Cells in one proposal | 50 |
 | One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |
 | One open question (`ask.py`) | 300 characters of the question; 20 rows in a result, 62 days in a range, a year back; 12 results and 8 facts in one answer |

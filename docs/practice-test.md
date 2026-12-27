@@ -91,6 +91,7 @@ If Fleur with her notes isn't better than Fleur without them, the page says that
 ## Practice sets
 
 Both owners are invented. Every address ends in `.example`, `.test` or `example.com`, and every company is made up.
+Places abroad that would be real businesses are named only by what they are, such as "Water puppet theatre, Hanoi".
 
 - **Set A** is the one we build and learn on, written on Dec 27 with a fixed seed, so the same seed gives the same data
   (below).

@@ -34,7 +34,7 @@ class SetA(unittest.TestCase):
 
     def test_the_check_catches_a_real_address_and_a_broken_split(self):
         rows = [dict(r) for r in self.rows]
-        rows[0] = {**rows[0], "email": "someone@gmail.com"}
+        rows[0] = {**rows[0], "email": "someone@mail.invalid"}
         split = next(r for r in rows if r["kind"] == "expense" and r["share"])
         split["share"] = "1.00"
         found = check.problems(rows)

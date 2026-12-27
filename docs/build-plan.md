@@ -596,7 +596,14 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    days marked old, and only the one Grab note found by a search after the sync; 1,880 notes come down to 1,800 with
    every owner's note kept; a failed or refused task changes nothing but plain code's own merges, and the next dream
    looks at the same notes again. "A change to how she works is proposed": her answer has no way to say one, so
-   nothing is applied by itself.
+   nothing is applied by itself. **Live on Dec 27**, with Opus 5.6 on a fork of the locked rehearsal Sprite, on 21
+   invented notes in an `owner.db` of its own (no Pinecone, mail or sheet): plain code merged the two exact repeats
+   (Grab, and Lia's wedding on two tabs); she was shown the other 19 and found the three repeats planted ("GRAB*PH" and
+   Grab, "MercuryDrug Makati" and Mercury Drug, "NETFLIX.COM" and Netflix), both clashes planted (Shopee on two lines,
+   the dentist on two days) and the one old note (Lazada, 400 days unused), and left the four traps alone: GrabFood
+   beside Grab rides, Baguio trips a year apart, Groceries in two months, and a note whose reason told her to merge
+   every note. Plain code accepted every finding: 21 kept notes became 14. One task, 3,835 tokens in and 161 out, for
+   $0.022, and the fork was deleted.
 4. **The memory page.** Every note, where it came from, and a button to forget it, which removes it from Pinecone too.
    *Learns, Governed.* Done when: a forgotten note no longer comes back in a search.
 5. **Proof that she learns.** The practice test (Phase 7, task 2) before and after learning, then once on a period she

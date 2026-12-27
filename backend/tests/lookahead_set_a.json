@@ -1,0 +1,149 @@
+{
+ "about": "Her answers on practice set A's look-ahead slices, from claude-opus-5-6 on the locked rehearsal Sprite on Dec 27, 2026, through the model module, with the instruction in hindsent/services/rehearsal.py and past payments as their receipts show them. Numbers and line names only.",
+ "run": {
+  "2026-06-30": {
+   "answer": {
+    "entries": [
+     {
+      "n": 1,
+      "costs_money": true,
+      "line": "Health",
+      "like": []
+     }
+    ]
+   },
+   "dollars": 0.084981,
+   "steps": 1
+  },
+  "2026-07-31": {
+   "answer": {
+    "entries": [
+     {
+      "n": 1,
+      "costs_money": true,
+      "line": null,
+      "like": []
+     },
+     {
+      "n": 2,
+      "costs_money": true,
+      "line": "Gifts",
+      "like": []
+     }
+    ]
+   },
+   "dollars": 0.094936,
+   "steps": 1
+  },
+  "2026-08-31": {
+   "answer": {
+    "entries": [
+     {
+      "n": 1,
+      "costs_money": true,
+      "line": null,
+      "like": []
+     },
+     {
+      "n": 2,
+      "costs_money": true,
+      "line": "Gifts",
+      "like": [
+       160
+      ]
+     },
+     {
+      "n": 3,
+      "costs_money": true,
+      "line": null,
+      "like": []
+     },
+     {
+      "n": 4,
+      "costs_money": true,
+      "line": null,
+      "like": [
+       174,
+       175
+      ]
+     }
+    ]
+   },
+   "dollars": 0.117891,
+   "steps": 1
+  },
+  "2026-09-30": {
+   "answer": {
+    "entries": [
+     {
+      "n": 1,
+      "costs_money": true,
+      "line": null,
+      "like": [
+       204,
+       205
+      ]
+     },
+     {
+      "n": 2,
+      "costs_money": true,
+      "line": null,
+      "like": [
+       150
+      ]
+     }
+    ]
+   },
+   "dollars": 0.119016,
+   "steps": 1
+  },
+  "2026-11-30": {
+   "answer": {
+    "entries": [
+     {
+      "n": 1,
+      "costs_money": true,
+      "line": "Gifts",
+      "like": [
+       357
+      ]
+     },
+     {
+      "n": 2,
+      "costs_money": true,
+      "line": "Gifts",
+      "like": [
+       361
+      ]
+     },
+     {
+      "n": 3,
+      "costs_money": true,
+      "line": null,
+      "like": [
+       268,
+       269
+      ]
+     },
+     {
+      "n": 4,
+      "costs_money": true,
+      "line": null,
+      "like": [
+       118,
+       119
+      ]
+     },
+     {
+      "n": 5,
+      "costs_money": true,
+      "line": "Health",
+      "like": []
+     }
+    ]
+   },
+   "dollars": 0.152941,
+   "steps": 1
+  }
+ }
+}

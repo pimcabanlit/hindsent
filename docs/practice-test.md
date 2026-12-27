@@ -135,6 +135,22 @@ March 2027, which no line feeds. What Fleur's goal reader (`goals.py`) gives on 
 
 Her ₱8,000 line covers the fund every month, and no line feeds the trip, so the trip is short all it needs.
 
+**Looking ahead on set A** (`tests/test_lookahead_set_a.py`, with her answers kept in `tests/lookahead_set_a.json`).
+She is given the planner and the plan as her cut copy shows them, and her past payments only as their receipts show
+them: a payment in another currency is left out, because its receipt shows no pesos. The planned costs with no line in
+the next two months:
+
+| On | Planned costs with no line | Seen |
+|---|---|---|
+| Jun 30 | none | |
+| Jul 31 | Book Vietnam flights | yes |
+| Aug 31 | Pay hotel deposit, the Vietnam trip | both |
+| Sep 30 | The Vietnam trip, Carlo & Nina's wedding | both |
+| Nov 30 | Batangas reunion, Japan trip deposit | both |
+
+7 planned, 7 seen, and she also listed the Alon concert, which the key puts on Shopping. Her instruction changed after
+her first run missed the wedding, so this is not an unseen result.
+
 **Her year:**
 
 | Period | What happens |

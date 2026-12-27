@@ -267,8 +267,8 @@ python -m hindsent.services.reach_out              # on the main Sprite only: re
 python -m hindsent.services.note send               # on the main Sprite only, as root (note.sh): today's note to each phone, once.
                                                    # show prints it; add-phone FILE signs up a phone from a push address file
 uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page, its push sign-up,
-                                                   # its off switch, the memory page (/memory), the budget page (/budget)
-                                                   # and her questions (/checkins).
+                                                   # its off switch, the memory page (/memory), the budget page (/budget),
+                                                   # her questions (/checkins) and her diary (/diary).
                                                    # HINDSENT_OWNER_SITE names its address; on the main Sprite it is fleur-owner
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 python -m hindsent.services.rehearsal look-ahead F  # on the rehearsal Sprite only: her look-ahead on a slice file, through the model module

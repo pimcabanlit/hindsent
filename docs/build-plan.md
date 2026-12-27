@@ -651,6 +651,21 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    the side panel, notifications, alarms, its own storage and Fleur's address only, holds no key and no data, and an
    approval in it goes through the same check as on the website. Done when: a check of its settings file fails if it
    ever asks for more.
+   **Status:** in code and tests on Dec 27 (`extension/`, `/panel` in `services/owner.py`); in Pim's Chrome once
+   loaded. The test add-on became the real one: the lantana icon at 16, 32, 48 and 128 pixels (`draw.py`), the side
+   panel showing her site's `/panel` page in a frame, and the 8 AM note as before, now opening the side panel on a
+   click, or her page in a tab if Chrome won't. Signed out of Fly, the panel says "Sign in on Fleur's page to see your
+   list." instead of a broken frame. `/panel` is the phone's layout: the note and links to her pages, which open in a
+   tab; it has no script and no form, and only the add-on may frame it. The add-on sends only `GET`, to `/note.json`
+   and `/panel`, and never talks to the page in its frame, so a yes is only ever given on her own page, behind its
+   own check. `manifest.test.mjs` fails if the settings file asks for more, `window.test.mjs` if the code learns to
+   send anything else, and `test_panel.py` covers `/panel`. **In Chromium on Dec 27,** with the add-on loaded, the
+   owner site behind a stand-in for Fly's sign-in (a `SameSite=Lax` cookie) and its address mapped to
+   `fleur-test.sprites.app`: signed out, the panel showed the sign-in line and no frame; signed in, it showed the note
+   in the frame, the cookie sent; a link opened `/memory` in a tab and the panel stayed; a form inside the add-on's
+   frame sent the site's own `Origin` and `Sec-Fetch-Site: same-origin`, so the forms' check passes unchanged there;
+   and another page framing `/panel` got no cookie. Still to see in Pim's Chrome: the panel opening from a click on
+   the note, which Chrome allows only "in response to a user action".
 3. **The iPhone web app.** Her website with a web app manifest and a service worker, so it can be added to an iPhone's
    Home Screen, and the 8 AM note sent there as a web push. It keeps no data on the phone beyond the page it shows. Done
    when: the note arrives at 8:00 Manila, a tap opens what it's about, and turning notifications off stops them.

@@ -37,3 +37,20 @@ test("it is Manifest V3, with a fixed ID and no private key beside it", () => {
     assert.throws(() => readFileSync(new URL(`./${name}`, import.meta.url)), name);
   }
 });
+
+test("it carries Fleur's lantana icon at every size Chrome asks for", () => {
+  const sizes = { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" };
+  assert.deepEqual(manifest.icons, sizes);
+  assert.deepEqual(manifest.action.default_icon, { "16": "icon16.png", "32": "icon32.png" });
+  for (const [size, name] of Object.entries(sizes)) {
+    const png = readFileSync(new URL(`./${name}`, import.meta.url));
+    assert.equal(png.toString("latin1", 1, 4), "PNG", name);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [Number(size), Number(size)], name);
+  }
+});
+
+test("its side panel is its own page, and the 8 AM note comes from its own worker", () => {
+  assert.equal(manifest.side_panel.default_path, "panel.html");
+  assert.deepEqual(manifest.background, { service_worker: "background.js", type: "module" });
+  assert.equal(manifest.minimum_chrome_version, "116"); // sidePanel.open
+});

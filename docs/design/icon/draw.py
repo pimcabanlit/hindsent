@@ -11,6 +11,8 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).parent
 SIZES = (1024, 512, 192, 180)
+ADD_ON = HERE.parents[2] / "extension"
+ADD_ON_SIZES = (16, 32, 48, 128)  # the Chrome add-on's toolbar, settings page and notification sizes
 OATMEAL, LEAVES = "#f4efe6", ("#5f7d5a", "#6b8a64")
 RINGS = (  # distance from the middle, florets, petal colour, eye colour: lantana opens from the edge in
     (300, 12, "#c2477a", "#f6d6e2"),
@@ -43,4 +45,6 @@ if __name__ == "__main__":
     master = draw()
     for size in SIZES:
         master.resize((size, size), Image.LANCZOS).save(HERE / f"fleur-{size}.png", optimize=True)
-    print("drew", ", ".join(f"fleur-{s}.png" for s in SIZES))
+    for size in ADD_ON_SIZES:
+        master.resize((size, size), Image.LANCZOS).save(ADD_ON / f"icon{size}.png", optimize=True)
+    print("drew", ", ".join(f"fleur-{s}.png" for s in SIZES), "and the add-on's", ", ".join(map(str, ADD_ON_SIZES)))

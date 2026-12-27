@@ -4,16 +4,27 @@ import { test } from "node:test";
 
 const store = {};
 let granted = true;
+let panelOpens = true;
 const notes = [];
+const opened = [];
 const on = { addListener() {} };
 globalThis.chrome = {
   runtime: { id: "x", onInstalled: on, onStartup: on, onMessage: on },
   alarms: { onAlarm: on },
-  notifications: { onClicked: on, create: async (id, options) => notes.push(options) },
+  notifications: { onClicked: on, create: async (id, options) => notes.push(options), clear() {} },
   storage: { local: { get: async (key) => ({ [key]: store[key] }), set: async (values) => Object.assign(store, values) } },
   permissions: { contains: async () => granted },
+  sidePanel: {
+    open: (options) => {
+      opened.push(["panel", options]);
+      if (panelOpens === "throws") throw new TypeError("bad window");
+      return panelOpens ? Promise.resolve() : Promise.reject(new Error("no user gesture"));
+    },
+  },
+  windows: { WINDOW_ID_CURRENT: -2 },
+  tabs: { create: async (options) => opened.push(["tab", options]) },
 };
-const { dailyNote, next8amManila, readNote } = await import("./background.js");
+const { dailyNote, next8amManila, openFromNote, reachPanel, readNote } = await import("./background.js");
 
 function answer(status, body, type = "application/json", kind = "basic") {
   return { status, type: kind, headers: new Map([["content-type", type]]), json: async () => JSON.parse(body) };
@@ -42,7 +53,7 @@ test("no address, a strange address or no permission means no request", async ()
   assert.equal(asked, 0);
 });
 
-test("a note comes back cut to size, asked for with the sign-in and without following redirects", async () => {
+test("a note comes back cut to size, asked for with GET, the sign-in and without following redirects", async () => {
   let request;
   globalThis.fetch = async (url, options) => {
     request = { url, options };
@@ -50,8 +61,10 @@ test("a note comes back cut to size, asked for with the sign-in and without foll
   };
   const read = await readNote();
   assert.equal(request.url, "https://fleur-test.sprites.app/note.json");
+  assert.equal(request.options.method, "GET");
   assert.equal(request.options.credentials, "include");
   assert.equal(request.options.redirect, "manual");
+  assert.equal(request.options.body, undefined);
   assert.equal(read.ok, true);
   assert.equal(read.note.title.length, 60);
   assert.equal(read.note.body.length, 300);
@@ -64,6 +77,8 @@ test("signed out, a sign-in page, a web page or a wrong shape gives no note", as
     [answer(200, "<html>", "text/html"), "not a note"],
     [answer(200, '{"title": 1}'), "not a note"],
     [answer(200, "not json"), "not a note"],
+    [answer(403, "{}"), "not signed in"],
+    [answer(404, '{"detail":"no note yet today"}'), "no note yet"],
     [answer(500, "{}"), "error"],
   ];
   for (const [reply, why] of cases) {
@@ -72,11 +87,6 @@ test("signed out, a sign-in page, a web page or a wrong shape gives no note", as
     assert.equal(read.ok, false);
     assert.equal(read.why, why);
   }
-  globalThis.fetch = async (url, options) => {
-    assert.equal(options.credentials, "omit");
-    return answer(401, '{"error":"unauthorized"}');
-  };
-  assert.equal((await readNote(false)).why, "not signed in");
   globalThis.fetch = async () => {
     throw new TypeError("offline");
   };
@@ -105,4 +115,52 @@ test("a day's note that couldn't show is tried again at the next start", async (
   globalThis.fetch = async () => answer(401, '{"error":"unauthorized"}');
   assert.equal((await dailyNote("8 AM", Date.parse("2026-12-28T00:00:05Z")))?.shown, false);
   assert.equal(store.lastNote, 0);
+});
+
+test("her panel shows only when her site answers with her page; signed out, the panel says so", async () => {
+  store.address = "https://fleur-test.sprites.app";
+  granted = true;
+  let request;
+  globalThis.fetch = async (url, options) => {
+    request = { url, options };
+    return answer(200, "", "text/html; charset=utf-8");
+  };
+  assert.deepEqual(await reachPanel(), { state: "ok", url: "https://fleur-test.sprites.app/panel" });
+  assert.equal(request.url, "https://fleur-test.sprites.app/panel");
+  assert.equal(request.options.method, "GET");
+  assert.equal(request.options.redirect, "manual");
+  const cases = [
+    [answer(401, "{}"), "signed out"],
+    [answer(0, "", "", "opaqueredirect"), "signed out"],
+    [answer(200, "{}", "application/json"), "no answer"],
+    [answer(500, "", "text/html"), "no answer"],
+  ];
+  for (const [reply, state] of cases) {
+    globalThis.fetch = async () => reply;
+    assert.equal((await reachPanel()).state, state);
+  }
+  globalThis.fetch = async () => {
+    throw new TypeError("offline");
+  };
+  assert.equal((await reachPanel()).state, "no answer");
+  granted = false;
+  assert.equal((await reachPanel()).state, "no address");
+  granted = true;
+});
+
+test("a click on her note opens the side panel at once, or her page in a tab if Chrome says no", async () => {
+  store.address = "https://fleur-test.sprites.app";
+  opened.length = 0;
+  assert.equal(await openFromNote("fleur-1"), "panel");
+  assert.deepEqual(opened, [["panel", { windowId: -2 }]]);
+  panelOpens = false;
+  opened.length = 0;
+  assert.equal(await openFromNote("fleur-2"), "tab");
+  assert.deepEqual(opened[1], ["tab", { url: "https://fleur-test.sprites.app/" }]);
+  panelOpens = "throws";
+  assert.equal(await openFromNote("fleur-3"), "tab");
+  panelOpens = true;
+  opened.length = 0;
+  assert.equal(await openFromNote("someone-else"), null);
+  assert.equal(opened.length, 0);
 });

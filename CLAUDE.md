@@ -46,8 +46,9 @@ forks of the rehearsal Sprite through `infrastructure/sprites.py`, reads the pla
 `services/overnight.py`, set as the 7:00 Manila automation `fleur-daily`), and the 8 AM note (`domain/brief.py`, with
 her words in `fleur.py`, sent by `services/note.py` through `infrastructure/push.py` as the 8:00 automation
 `fleur-note`, and shown by her own site, `services/owner.py`), and her memory page on that site, where the owner forgets a note or
-settles a clash, behind the site's cross-site check (`MemoryPage` and `FormTokens` in the owner repository), are new,
-written for Fleur.
+settles a clash, behind the site's cross-site check (`MemoryPage` and `FormTokens` in the owner repository), and her
+Chrome add-on (`extension/`), which shows the site's `/panel` page in Chrome's side panel and her 8 AM note as a
+notification, and only ever reads, are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where

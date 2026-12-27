@@ -70,8 +70,8 @@ mockup had no faults in an automated check (axe) and nothing cut off at 1280 and
 A lantana cluster on oatmeal: magenta florets at the edge, coral inside them and a yellow middle, the way lantana opens
 from the edge in, with two leaves below. It is flat colour with no outline and no words, so it reads at Home Screen size.
 Pim saw it on an iPhone's Home Screen on Dec 27 and chose to keep it. The files are in `docs/design/icon/`: 1024, 512,
-192 and 180 pixels, all scaled from one drawing that `draw.py` makes again. The iPhone web app and the website's tab use it. The
-Chrome add-on's test icon is an earlier drawing, and moves to this one when the real add-on is built.
+192 and 180 pixels, all scaled from one drawing that `draw.py` makes again, with the Chrome add-on's 16, 32, 48 and 128
+in `extension/`. The iPhone web app, the website's tab and the Chrome add-on use it.
 
 ## How Fleur writes
 
@@ -167,7 +167,10 @@ Approval, undo, errors, limits and safety. No joke, no mood on an error, and the
 | Forget a note | "Forget this note? I stop using it now, and it leaves my search at my next run. Reading your planner again won't bring it back." Buttons "Forget it" and "Keep it" |
 | After a change | "Forgotten. I've stopped using it, and it leaves my search at my next run, at 7:00." · "Settled. I'm using the note you chose, and I've forgotten the other." · "Settled. I've forgotten that note, and I keep using the other." · "That note changed after you opened the page, so nothing changed. Here is how it is now." |
 | A form refused | "This didn't come from my page, so nothing changed." · "This page was open too long, or was sent twice, so nothing changed. Please try again." |
-| Signed out in the panel | "Sign in on Fleur's page to see your list." |
+| Signed out in the panel | "Sign in on Fleur's page to see your list." Buttons "Open my page" and "Try again" |
+| The panel can't reach her site | "I couldn't reach my page just now. Try again in a minute." |
+| The add-on's setup | "Paste the address of my private site on Fly. Chrome asks you once to let this add-on reach it, and no other site." Then "I keep this address and when each 8 AM note came, here in Chrome. Never the note." A wrong address: "That isn't a Fly Sprite address. It looks like https://name.sprites.app" |
+| The add-on's panel page (`/panel`) | The note, then "My pages", a link to each, and "Each opens in a new tab." At the foot of the panel: "Next note {day} 8:00 AM" and "Change address" |
 
 **In Gmail:** nothing is ever written there. Her email is read-only (Pim, Dec 27).
 

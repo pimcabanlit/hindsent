@@ -450,6 +450,7 @@ One step at a time.
 ## Judge's walkthrough (draft)
 
 On the practice data, and it says so on screen. The figures come from a real run; these lines are placeholders.
+Pim's own notes for the post and four demo scenes are in [pitch-notes.md](pitch-notes.md).
 
 | Time | What the judge sees | What it proves |
 |---|---|---|

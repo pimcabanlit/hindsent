@@ -12,6 +12,11 @@ says when it was counted.
 page says so. When the tab can't be read at all, nothing changes, the month counted before stays as it was, and the
 counts say so; the run goes on.
 
+**What's coming** is the same idea for her look-ahead (`look`): when it ran, the costs it found in the next two
+months with no budget line, soonest first, are kept in `coming_look` and `coming_costs` in place of the last ones: the
+planner entry's title capped as a title, its days and plain code's suggested amount, exactly what the 8 AM note names
+three of. When the look-ahead didn't run, the last look stays, and her page says when it was read.
+
 What it gives back is counts, for the daily run's one diary line.
 """
 
@@ -20,13 +25,20 @@ from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
 
-from hindsent.domain import standing
+from hindsent.domain import lookahead, standing
 from hindsent.domain.budget import Plan
 from hindsent.domain.logbook import LOG_TAB, SHEETS_EPOCH
 from hindsent.domain.planner import Problem, cell_name
 from hindsent.domain.receipts import MANILA
-from hindsent.infrastructure.db.owner.repository import KeptLine, KeptMonth, Standings
-from hindsent.infrastructure.db.owner.tables import LINES_KEPT, SHORT
+from hindsent.infrastructure.db.owner.repository import (
+    KeptCost,
+    KeptLine,
+    KeptLook,
+    KeptMonth,
+    Looks,
+    Standings,
+)
+from hindsent.infrastructure.db.owner.tables import COMING_KEPT, LINES_KEPT, SHORT
 from hindsent.infrastructure.mail import MailError
 
 _DAY, _PESOS, _LINE = 0, 5, 6
@@ -135,3 +147,20 @@ def step(
     copy = kept(s, now, job_id)
     Standings(engine).keep(copy)
     return {"standing_kept": 1, "standing_lines": len(copy.lines), "standing_problems": copy.problems}
+
+
+def look(engine, coming: list[lookahead.Unbudgeted], now: datetime, job_id: str | None) -> dict[str, int]:
+    """Her look-ahead's costs with no line, as the run worked them out (lookahead.unbudgeted), kept for her site in
+    place of the last look. A title SQLite would refuse is never kept, and the count still holds it."""
+    if now.tzinfo is None:
+        raise ValueError("a time without a time zone")
+    costs = []
+    for u in coming:
+        title = u.entry.title.replace("\x00", "").strip()[:SHORT]
+        if not title or len(costs) == COMING_KEPT:
+            continue
+        amount = None if u.suggested is None or u.basis == "none" else centavos(u.suggested)
+        costs.append(KeptCost(title, u.entry.day, max(u.entry.day, u.entry.last_day), amount,
+                              "none" if amount is None else u.basis))  # fmt: skip
+    Looks(engine).keep(KeptLook(now.astimezone(MANILA).date(), now, job_id, len(coming), tuple(costs)))
+    return {"coming_kept": len(costs)}

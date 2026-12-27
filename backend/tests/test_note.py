@@ -30,6 +30,7 @@ from hindsent.infrastructure.db.owner.repository import (
     Briefs,
     Checkins,
     LogWrites,
+    Looks,
     MailSeen,
     PushSubscriptions,
 )
@@ -159,6 +160,14 @@ class TheRunReadsThePlanner(WithPlanner):
         self.assertEqual([c.title for c in b.coming_named], ["Baguio trip"])
         (trip,) = b.coming_named
         self.assertEqual((trip.centavos, trip.basis), (1_500_000, "typed"))  # the owner's own price, [15k]
+        look = Looks(self.engine).latest()  # and to her site, the same costs, in full
+        self.assertEqual(
+            (look.day, look.coming, look.job_id, ran.counts["coming_kept"]), (b.day, b.coming, ran.job_id, 1)
+        )
+        self.assertEqual(
+            [(c.title, c.first, c.last, c.centavos, c.basis) for c in look.costs],
+            [(trip.title, trip.first, trip.last, 1_500_000, "typed")],
+        )
 
     def test_a_due_follow_up_runs_against_the_planner_and_shows_in_the_note(self):
         self.start()
@@ -203,6 +212,7 @@ class TheRunReadsThePlanner(WithPlanner):
         self.assertEqual(self.outcomes(), {sent: "logged"})
         b = self.brief()
         self.assertEqual((b.logged, b.looked_ahead, b.coming), (1, False, 0))
+        self.assertIsNone(Looks(self.engine).latest())  # her site keeps no look that didn't happen
         self.assertEqual(Checkins(self.engine).waiting(), [])
         with self.engine.connect() as db:
             self.assertEqual(db.execute(select(ScheduleRow.id)).all(), [])

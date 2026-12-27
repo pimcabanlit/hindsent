@@ -13,6 +13,7 @@ Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app
     POST /memory/forget         forgets a note: out of use at once, out of the index at the next sync, by ID
     POST /memory/settle         settles a clash: the note set aside goes back in use, or is forgotten
     GET  /budget                this month's standing as the daily run last counted it from the sheet (?month=YYYY-MM)
+    GET  /coming                her last look-ahead: the costs in the next two months with no budget line
     GET  /checkins              her questions waiting, each by its ID (#c_...), with a form to answer it
     POST /checkins/answer       the owner's reason for a correction she asked about, or none: the question is cleared
     POST /checkins/nothing      clears a nudge or a follow-up: nothing to add
@@ -52,7 +53,7 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from hindsent.core.settings import Settings
-from hindsent.domain import fleur, schedule
+from hindsent.domain import fleur, lookahead, schedule
 from hindsent.domain import notes as notes_
 from hindsent.domain.brief import Brief
 from hindsent.domain.checkins import NUDGE
@@ -66,6 +67,7 @@ from hindsent.infrastructure.db.owner.repository import (
     Clash,
     Diary,
     FormTokens,
+    Looks,
     MemoryPage,
     Notes,
     PushSubscriptions,
@@ -116,6 +118,7 @@ MONTH = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])")
 PAGES = (
     ("/", "This morning's note"),
     ("/budget", fleur.BUDGET_TITLE),
+    ("/coming", fleur.COMING_TITLE),
     ("/checkins", fleur.CHECKINS_TITLE),
     ("/diary", fleur.DIARY_TITLE),
     ("/memory", fleur.MEMORY_TITLE),
@@ -558,6 +561,29 @@ def checkins_page(engine, notes: Briefs, now: datetime, mint: Callable[[], str],
     return _shell(fleur.CHECKINS_TITLE, "".join(out), fleur.CHECKINS_TAG, "/checkins")
 
 
+# What's coming: her last look-ahead's costs with no budget line, worded as on the note's page.
+
+
+def coming_page(looks: Looks) -> bytes:
+    """Her last look-ahead, when it read the planner, and each cost it found with no line, soonest first."""
+    look = looks.latest()
+    if look is None:
+        return _shell(fleur.COMING_TITLE, f"<section><p>{html.escape(fleur.COMING_NONE)}</p></section>",
+                      fleur.COMING_TAG, "/coming")  # fmt: skip
+    at = _manila(look.read_at)
+    read = fleur.coming_read(at.date(), at.hour, at.minute, lookahead.window_end(look.day))
+    out = [
+        f'<section><p>{html.escape(fleur.coming_count(look.coming))}</p><p class="meta">{html.escape(read)}</p>'
+    ]
+    items = [_said(fleur.coming_said(c.title, c.first, c.last, c.centavos, c.basis)) for c in look.costs]
+    if items:
+        out.append(f'<ul class="notes asks">{"".join(f"<li>{i}</li>" for i in items)}</ul>')
+    if look.coming > len(look.costs):
+        out.append(f'<p class="meta">{html.escape(fleur.coming_more(look.coming - len(look.costs)))}</p>')
+    out.append("</section>")
+    return _shell(fleur.COMING_TITLE, "".join(out), fleur.COMING_TAG, "/coming")
+
+
 # The diary page: names of our code and numbers only, as the diary holds nothing else.
 
 DIARY_PAGE = 100  # lines a page
@@ -626,7 +652,7 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     engine = open_db(path)
     notes, phones = Briefs(engine), PushSubscriptions(engine)
     tokens, memory, book = FormTokens(engine), MemoryPage(engine), Notes(engine)
-    standings, diary = Standings(engine), Diary(engine)
+    standings, diary, looks = Standings(engine), Diary(engine), Looks(engine)
     api = FastAPI(title="Fleur", docs_url=None, redoc_url=None, openapi_url=None)
 
     def answer(
@@ -788,6 +814,12 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
             return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
         wanted = None if found is None else date(int(found[1]), int(found[2]), 1)
         return memory_answer(budget_page(standings, wanted, datetime.now(UTC)))
+
+    @api.get("/coming")
+    def coming(request: Request) -> Response:
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
+        return memory_answer(coming_page(looks))
 
     def to_questions(said: str) -> Response:
         return answer(b"", "text/plain", status=303, location=f"/checkins?{urlencode({'said': said})}")

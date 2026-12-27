@@ -671,7 +671,10 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    (`/diary`) is in code: every line of the diary table by Manila day, newest first, 100 a page, each with what started
    it, its outcome, its counts in a sentence, its cost and tokens, and every count folded away, so one wake-up can be
    followed step by step (Phase 7, task 2's done-when, for the owner); it shows counts and IDs only, never content.
-   Still to come: what's coming, approvals (shown as waiting until Phase 8, task 3), and the
+   **What's coming** (`/coming`) is in code: when the daily run's look-ahead runs, the costs it found in the next two
+   months with no budget line (up to 50, the rest counted) are kept in owner.db (`coming_look`, `coming_costs`,
+   migration 0014) and shown as the note's page words them, with when she read the planner (`test_coming_page.py`,
+   `test_note.py`). Still to come: approvals (shown as waiting until Phase 8, task 3), and the
    judges' pages (after Phase 7, task 2). Every owner page is behind Fly's sign-in; the live test that each refuses a
    visitor comes with the last of them.
 2. **The Chrome add-on.** Fleur in the side panel beside your sheet or any page, and the 8 AM notification. It asks for

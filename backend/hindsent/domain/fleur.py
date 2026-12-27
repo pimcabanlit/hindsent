@@ -297,21 +297,28 @@ def note(b: "brief_.Brief") -> tuple[str, str]:
     return NOTE_TITLE, text
 
 
+def coming_said(title: str, first: date, last: date, centavos: int | None, basis: str) -> Said:
+    """One coming cost with no budget line, with the planner entry beside it: on the note's page and on her site."""
+    when = day(first) if first == last else f"{day(first)} to {day(last)}"
+    if basis == "past" and centavos is not None:
+        cost = f"Something like {pesos(Decimal(centavos) / 100)}, from what a similar time cost you."
+    elif basis == "typed" and centavos is not None:
+        cost = f"You typed {pesos(Decimal(centavos) / 100)} for it."
+    else:
+        cost = "I have nothing yet to go on for what it may cost."
+    return Said(f"On {when}, with no budget line. {cost}", title)
+
+
+def coming_more(n: int) -> str:
+    return f"{_many(n, 'more cost', 'more costs')} like these in the next two months."
+
+
 def brief(b: "brief_.Brief") -> list[Said]:
     """The page: the note's lines, then each coming cost and each question it names, with the entry beside it."""
     out = [Said("Good morning."), *(Said(line) for line in note_lines(b))]
-    for c in b.coming_named:
-        when = day(c.first) if c.first == c.last else f"{day(c.first)} to {day(c.last)}"
-        if c.basis == "past" and c.centavos is not None:
-            cost = f"Something like {pesos(Decimal(c.centavos) / 100)}, from what a similar time cost you."
-        elif c.basis == "typed" and c.centavos is not None:
-            cost = f"You typed {pesos(Decimal(c.centavos) / 100)} for it."
-        else:
-            cost = "I have nothing yet to go on for what it may cost."
-        out.append(Said(f"On {when}, with no budget line. {cost}", c.title))
+    out += [coming_said(c.title, c.first, c.last, c.centavos, c.basis) for c in b.coming_named]
     if b.coming > len(b.coming_named):
-        out.append(Said(f"{_many(b.coming - len(b.coming_named), 'more cost', 'more costs')} like these "
-                        "in the next two months."))  # fmt: skip
+        out.append(Said(coming_more(b.coming - len(b.coming_named))))
     for a in b.asks_named:
         if (
             a.title is not None
@@ -554,3 +561,22 @@ def diary_cost(cost: int, tokens_in: int, tokens_out: int) -> str:
     """A cost in millionths of a dollar, to the cent, with the tokens it came from."""
     dollars = f"${cost / 1_000_000:,.2f}" if cost >= 5_000 else "Under $0.01"
     return f"{dollars}, {tokens_in:,} tokens in and {tokens_out:,} out."
+
+
+# What's coming (services/owner.py): her last look-ahead's costs with no budget line, each worded as on the note's page
+COMING_TITLE = "What's coming"
+COMING_TAG = "Your next two months, as I last read them"
+COMING_NONE = "I haven't looked ahead yet. I read your planner for the next two months each morning at 7:00."
+
+
+def coming_read(on: date, hour: int, minute: int, upto: date) -> str:
+    return (
+        f"I read your planner on {day(on)} at {clock(hour, minute)}, for the days up to {day(upto)}. "
+        "A change you made since shows after my next look."
+    )
+
+
+def coming_count(n: int) -> str:
+    if n == 0:
+        return "Nothing in those days needs money without a budget line."
+    return f"{_many(n, 'cost')} in those days {'has' if n == 1 else 'have'} no budget line."

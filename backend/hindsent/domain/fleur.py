@@ -351,3 +351,64 @@ def sheet_mapped(lines: int, has_pay: bool, again: bool) -> list[Said]:
         Said(f"I've mapped your budget sheet: {found}. Please check that I read it right and say yes.")
     )
     return out
+
+
+# The memory page (services/owner.py). Each note is shown as its own sentence (notes.text_of), with what the owner
+# typed in quotes; these are the words around it. Forgetting and settling are changes, so they are said plainly.
+
+MEMORY_TITLE = "What I remember"
+MEMORY_KINDS = {
+    "planner_entry": "From your planner",
+    "shop_line": "Where you put a shop's payments",
+    "shop_amount": "Amounts you changed",
+    "line_amount": "Budget lines you changed",
+    "month_end": "How each month ended",
+}
+MEMORY_OTHER_KIND = "Other notes"
+MEMORY_SOURCES = {
+    "planner": "From your planner",
+    "correction": "From a change you made",
+    "answer": "From your answer",
+    "outcome": "From plain code's count of a month",
+}
+MEMORY_SAID = {
+    "forgot": "Forgotten. I've stopped using it, and it leaves my search at my next run, at 7:00.",
+    "used": "Settled. I'm using the note you chose, and I've forgotten the other.",
+    "dropped": "Settled. I've forgotten that note, and I keep using the other.",
+    "changed": "That note changed after you opened the page, so nothing changed. Here is how it is now.",
+}
+MEMORY_EMPTY = "I have no notes yet. They come from your planner, the changes you make to what I log, and how each month ends."
+MEMORY_INTRO = "Everything I remember is here, as I use it. If you forget a note, I stop using it at once."
+MEMORY_CLASH = "These two say different things. I'm using the newer one until you choose."
+MEMORY_CLASH_ALONE = (
+    "I set this note aside because it said something different from another note, which is gone now."
+)
+MEMORY_FORGET = (
+    "Forget this note? I stop using it now, and it leaves my search at my next run. Reading your planner again "
+    "won't bring it back."
+)
+MEMORY_NOT_OURS = "This didn't come from my page, so nothing changed."
+MEMORY_STALE = "This page was open too long, or was sent twice, so nothing changed. Please try again."
+
+
+def memory_counts(kept: int, forgotten: int, merged: int, set_aside: int) -> str:
+    """The totals at the top of the page, in figures."""
+    out = [_many(kept, "note") + " in use"]
+    if set_aside:
+        out.append(f"{set_aside} set aside")
+    if merged:
+        out.append(_many(merged, "repeat") + " folded in")
+    if forgotten:
+        out.append(f"{forgotten} forgotten")
+    return ", ".join(out) + "."
+
+
+def memory_repeats(n: int) -> str:
+    return (
+        "1 repeat of this note is folded into it."
+        if n == 1
+        else f"{n} repeats of this note are folded into it."
+    )
+
+
+MEMORY_OLD = "I haven't used this one in a while."

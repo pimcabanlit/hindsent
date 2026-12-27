@@ -184,9 +184,10 @@ class Layers(unittest.TestCase):
         for service in ("public", "rehearsal"):  # the rehearsal is covered from the day its file appears
             self.assertEqual(forbidden(f"hindsent.services.{service}", GRAPH), set(), service)
 
-    def test_the_owners_site_reaches_no_mail_model_fork_or_push(self):
-        """Her site on the main Sprite reads her own tables and nothing else; only the 8:00 sender signs a push."""
-        cut = ("mail", "model", "sprites", "attic", "push")
+    def test_the_owners_site_reaches_no_mail_model_fork_push_or_index(self):
+        """Her site on the main Sprite reads her own tables and nothing else; only the 8:00 sender signs a push, and a
+        note forgotten on the memory page leaves Pinecone at the next sync, never from the site."""
+        cut = ("mail", "model", "sprites", "attic", "push", "memory")
         loaded = reach("hindsent.services.owner", GRAPH)
         self.assertIn("hindsent.infrastructure.db.owner.repository", loaded)
         self.assertEqual({m for m in loaded if m.split(".")[-1] in cut and ".infrastructure." in m}, set())
@@ -195,6 +196,7 @@ class Layers(unittest.TestCase):
         for line in (
             "from hindsent.infrastructure import push",
             "from hindsent.infrastructure.model import ask",
+            "from hindsent.infrastructure.memory import Memory",
         ):
             with self.subTest(line=line), tempfile.TemporaryDirectory() as folder:
                 app = Path(folder) / "hindsent"

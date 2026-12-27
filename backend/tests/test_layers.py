@@ -21,10 +21,12 @@ OUTSIDE = {
 # Ways to the owner's database that an import rule can't see: its place by name, and imports made while running.
 OWNER_WAYS = ("owner_db", "importlib", "import_module", "__import__")
 
-# Each way to change a mailbox has one owner. Also named before they exist.
-ONE_USER = {"MailApplier": "hindsent.services.apply", "DemoLoader": "hindsent.services.load_demo"}
+# The one way to change a mailbox, adding invented mail to the demo account, has one owner.
+ONE_USER = {"DemoLoader": "hindsent.services.load_demo"}
+# Fleur's mail is read-only (Pim, Dec 27). The inbox cleaner's ways to change mail are gone, and stay gone everywhere
+GONE = ("MailApplier", "put_back", "put_back_in_inbox", "add_labels", "labels_now")
 MAIL, MODEL = "hindsent.infrastructure.mail", "hindsent.infrastructure.model"
-# Modules that may call Fly's gateway, and services that must never load the code that trashes
+# Modules that may call Fly's gateway, and services that must never load the code that applies an approved change
 GATEWAY_USERS = {MAIL, MODEL, "hindsent.infrastructure.attic"}
 NEVER_APPLY = ("hindsent.services.wake", "hindsent.services.public", "hindsent.services.rehearsal")
 
@@ -97,6 +99,7 @@ def misused(app: Path) -> list[tuple[str, str]]:
         module, found = name_of(path, app.parent), mentions(path)
         if module in near and any(n.split(".")[0] in OWNER_WAYS or "owner.db" in n for n in found):
             bad.append((module, "a way to owner.db"))
+        bad += [(module, name) for name in GONE if name in found]
         if module == MAIL:  # it may define the powers, but never hand one out
             bad += [(module, name) for name in ONE_USER if name in found]
             continue
@@ -121,6 +124,7 @@ class Layers(unittest.TestCase):
             "services/apply.py": "from hindsent.infrastructure.mail import DemoLoader as D",
             "services/owner.py": "action = 'GMAIL_SEND_EMAIL'",
             "services/undo.py": "client._modify(ids)",
+            "services/wake.py   ": "client.put_back(saved)",
             "services/page.py": "client._call('x', {})",
             "infrastructure/other.py": "url = f'http://sprite.internal/v1/{x}'",
             "services/rehearsal.py": "from anthropic import Anthropic",

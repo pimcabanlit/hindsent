@@ -7,10 +7,6 @@ from email import message_from_bytes, policy
 from email.utils import parsedate_to_datetime
 
 NOT_FOUND = '{\n  "error": {\n    "code": 404,\n    "message": "Requested entity was not found."\n  }\n}\n'
-SKIPPED = (
-    "Batch modify request accepted for {} message(s). Note: Gmail does not confirm per-message status. "
-    "If any message IDs were invalid, they were silently skipped."
-)
 
 
 def ok(data):
@@ -24,6 +20,11 @@ def failed(code, message):
 
 
 FLY_REFUSES = (403, {}, b"endpoint is not in allowed list")
+# The Gmail calls on the connector's allowed list since Dec 27 (docs/safety.md). Fly refuses any other, as here
+FLY_ALLOWS = {
+    "GMAIL_GET_PROFILE", "GMAIL_LIST_LABELS", "GMAIL_FETCH_EMAILS", "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID",
+    "GMAIL_INSERT_MESSAGE",
+}  # fmt: skip
 TOO_FAST = (429, {"x-ratelimit-reset": "50"}, b'{"error": "rate limit"}')
 
 
@@ -57,6 +58,8 @@ class FakeGmail:
                 raise answer
             if answer is not None:
                 return answer
+        if action not in FLY_ALLOWS:
+            return FLY_REFUSES
         return getattr(self, action)(body["arguments"])
 
     def actions(self):
@@ -76,13 +79,6 @@ class FakeGmail:
 
     def GMAIL_LIST_LABELS(self, _):
         return ok({"labels": [{"id": i, "name": n, "type": "user"} for i, n in self.labels.items()]})
-
-    def GMAIL_CREATE_LABEL(self, a):
-        for number, name in self.labels.items():
-            if name == a["label_name"]:
-                return ok({"id": number, "name": name})
-        self.labels[f"Label_{len(self.labels)}"] = a["label_name"]
-        return self.GMAIL_CREATE_LABEL(a)
 
     def GMAIL_INSERT_MESSAGE(self, a):
         assert a["internalDateSource"] == "dateHeader"
@@ -126,20 +122,6 @@ class FakeGmail:
             labels = sorted(self.mail[number]["labels"])
             return ok({"display_url": "x", "labelIds": labels, "messageId": number, "threadId": number})
         return ok(self.full(number, True))
-
-    def GMAIL_BATCH_MODIFY_MESSAGES(self, a):
-        add, remove = set(a.get("addLabelIds", ())), set(a.get("removeLabelIds", ()))
-        assert a["messageIds"] and (add or remove)
-        if (add | remove) - self.labels.keys():
-            return failed(400, '{"error": {"code": 400, "message": "labelId not found"}}')
-        for number in a["messageIds"]:
-            if number in self.mail:
-                kept = self.mail[number]["labels"]
-                # Seen for real: Inbox and Trash push each other out, and leaving Trash doesn't bring Inbox back
-                kept -= {"INBOX"} if "TRASH" in add else set()
-                kept -= {"TRASH"} if "INBOX" in add else set()
-                self.mail[number]["labels"] = (kept | add) - remove
-        return ok({"display_url": "x", "message": SKIPPED.format(len(a["messageIds"])), "success": True})
 
     def full(self, number, payload):
         mail = self.mail[number]["mail"]

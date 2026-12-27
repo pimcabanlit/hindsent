@@ -8,8 +8,7 @@ import base64
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from email.message import EmailMessage
-from email.utils import format_datetime, formataddr, getaddresses
+from email.utils import getaddresses
 from html.parser import HTMLParser
 
 from hindsent.domain.mailbox import Attachment, Message, Person
@@ -217,32 +216,9 @@ def _words(html: str) -> str:
     return "\n".join(line for line in lines if line)
 
 
-# From our shape to an email, for the demo mailbox
+# Who counts as invented, for the demo mailbox
 
 
 def invented(address: str) -> bool:
     domain = address.rpartition("@")[2].lower()
     return domain in ("example.com", "example.org", "example.net") or domain.endswith((".example", ".test"))
-
-
-def as_email(message: Message) -> str:
-    mail = EmailMessage()
-    mail["From"] = _one(message.sender)
-    mail["To"] = ", ".join(_one(p) for p in message.to)
-    mail["Date"] = format_datetime(message.received_at)
-    mail["Subject"] = message.subject
-    mail["Message-ID"] = f"<{message.id}{OURS}"
-    if message.in_reply_to:
-        mail["In-Reply-To"] = mail["References"] = f"<{message.in_reply_to}{OURS}"
-    for theirs, ours in KEPT_HEADERS.items():
-        if ours in message.headers:
-            mail[theirs] = message.headers[ours]
-    mail.set_content(message.text)
-    for item in message.attachments:
-        kind, _, form = item.type.partition("/")
-        mail.add_attachment(b"Invented file.", maintype=kind, subtype=form, filename=item.name)
-    return base64.urlsafe_b64encode(mail.as_bytes()).decode()
-
-
-def _one(person: Person) -> str:
-    return formataddr((person.name, person.address)) if person.name else person.address

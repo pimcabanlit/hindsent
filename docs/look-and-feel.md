@@ -155,7 +155,7 @@ Approval, undo, errors, limits and safety. No joke, no mood on an error, and the
 | Forget a lesson | "Forget this lesson? The rule it changed goes back to how it was, and the history test runs again." |
 | Signed out in the panel | "Sign in on Fleur's page to see your list." |
 
-**In Gmail:** the label is "Put back by Fleur". Nothing else is ever written there.
+**In Gmail:** nothing is ever written there. Her email is read-only (Pim, Dec 27).
 
 ## Limits on the fun
 

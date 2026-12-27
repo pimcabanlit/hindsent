@@ -43,15 +43,14 @@ class Loading(unittest.TestCase):
     def inserts(self):
         return self.gmail.actions().count("GMAIL_INSERT_MESSAGE")
 
-    def test_each_email_goes_in_once_with_its_category(self):
+    def test_each_email_goes_in_once_and_nothing_else_changes(self):
         loaded = load(self.folder, self.client())
         self.assertEqual(sorted(loaded), [name for name, _ in FILES])
         self.assertEqual(json.loads((self.folder / "loaded.json").read_text()), loaded)
-        labels = {name: self.gmail.mail[number]["labels"] for name, number in loaded.items()}
-        self.assertEqual(labels["m0001.eml"], {"INBOX", "CATEGORY_PERSONAL"})
-        self.assertEqual(labels["m0003.eml"], {"INBOX", "CATEGORY_UPDATES"})
+        self.assertEqual([m["labels"] for m in self.gmail.mail.values()], [set()] * 3)
         self.assertEqual(load(self.folder, self.client()), loaded)
         self.assertEqual(self.inserts(), 3)
+        self.assertEqual(set(self.gmail.actions()), {"GMAIL_GET_PROFILE", "GMAIL_INSERT_MESSAGE"})
 
     def test_a_stopped_run_carries_on_without_adding_any_twice(self):
         self.gmail.next = [None, None, FLY_REFUSES]
@@ -84,7 +83,7 @@ class Loading(unittest.TestCase):
         self.assertEqual(([r["file"] for r in rows], unreadable), ([name for name, _ in FILES], []))
         first = rows[0]
         self.assertEqual(first["id"], loaded["m0001.eml"])
-        self.assertEqual((first["from"], first["category"]), ("hello@kalapati.example", "primary"))
+        self.assertEqual((first["from"], first["category"]), ("hello@kalapati.example", ""))
         self.assertEqual(first["received_at"], START.isoformat())
         self.assertEqual(first["text"], "Hello po.")
 

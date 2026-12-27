@@ -1,8 +1,8 @@
 """Loads invented mail into the demo Gmail: `python -m hindsent.services.load_demo DIR`, on the main Sprite only.
 
 DIR is what `python -m practice.fleur.make` wrote. Only `mail/index.jsonl` and the email files it lists are read, never
-the answer key beside them. Each email goes in exactly as written, with its own date, and then into the inbox and its
-Gmail category. Nothing is sent. Which emails went in is saved in `DIR/loaded.json` as each one goes, so a stopped run
+the answer key beside them. Each email goes in exactly as written, with its own date. Nothing is sent, and no label is
+set: Fleur's mail is read-only (Pim, Dec 27), so new demo mail sits in All Mail, with no inbox or category. Which emails went in is saved in `DIR/loaded.json` as each one goes, so a stopped run
 can carry on without adding any email twice; an email whose insert may or may not have worked stops the run until
 someone looks.
 
@@ -20,13 +20,6 @@ from pathlib import Path
 
 from hindsent.infrastructure.mail import DemoLoader, MailSettings, Refused, sprite_gateway
 
-LABELS = {
-    "primary": "CATEGORY_PERSONAL",
-    "updates": "CATEGORY_UPDATES",
-    "promotions": "CATEGORY_PROMOTIONS",
-    "social": "CATEGORY_SOCIAL",
-    "forums": "CATEGORY_FORUMS",
-}
 PENDING = "?"  # saved before an insert, and replaced by Gmail's ID once it worked
 
 
@@ -59,9 +52,6 @@ def load(folder: Path, client: DemoLoader) -> dict[str, str]:
             raise
         finally:
             record.write_text(json.dumps(loaded, indent=1))
-    for category in sorted({row["category"] for row in index}):
-        ids = [loaded[row["file"]] for row in index if row["category"] == category]
-        client.add_labels(ids, ["INBOX", LABELS[category]])
     return loaded
 
 

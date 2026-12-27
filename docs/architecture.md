@@ -166,7 +166,7 @@ extension/        the Chrome add-on: a settings file, the side panel page, the 8
 - `mail.py`, `memory.py`, `model.py` and `sprites.py` each have a recorded version for tests. **The whole app runs
   without any account.**
 - **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
-  and adds Fleur's own label), `SheetReader` (reads ranges), `LogWriter` (appends to her log tab and clears its own rows,
+  and nothing else: her email is read-only, Pim, Dec 27), `SheetReader` (reads ranges), `LogWriter` (appends to her log tab and clears its own rows,
   nothing else), `ChangeApplier` (writes the cells of an approved change, for `apply` only) and `DemoLoader` (adds
   invented data, for the demo account only: text only, and every @ in any header or text followed by a reserved
   domain). Each first checks that the connected account is the one in the settings.
@@ -300,10 +300,9 @@ Once a day, at 7:00 Manila, before the 8 AM note. There is no hourly wake-up (Pi
 3. Known shops are logged by plain code. The rest go to a fork as one task (Where the AI thinks).
 4. Before writing, it saves the range in `log_writes` as `planned`. It appends with raw text, reads the rows back, and
    marks them `done`. After a crash, every row still at `planned` or `sent` is read from the sheet first.
-5. It adds Fleur's label to each receipt it logged.
-6. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count.
-7. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended.
-8. It writes the diary, updates `public_status` and lets the Sprite sleep. A run longer than 30 seconds holds a
+5. It reads the planner and the budget for changes since the last copy, and updates the quiet-days count.
+6. It runs any follow-up in `schedule` that is due, and books check-ins for planner events that just ended.
+7. It writes the diary, updates `public_status` and lets the Sprite sleep. A run longer than 30 seconds holds a
    keep-awake lease (spike 5).
 
 ### Overnight, then the 8 AM note

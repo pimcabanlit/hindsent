@@ -1,0 +1,62 @@
+"""Practice set A (docs/practice-test.md): the same seed gives the same key, and the key passes its own check."""
+
+import json
+import unittest
+
+from practice.fleur import check
+from practice.fleur.engine import SCORED, TRAPS
+from practice.fleur.make import RECORD, make
+
+
+class SetA(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.key, cls.facts = make()
+        cls.rows = [json.loads(line) for line in cls.key.decode().splitlines()]
+
+    def test_same_seed_same_key(self):
+        again, _ = make()
+        self.assertEqual(again, self.key)
+        self.assertEqual(
+            json.loads(RECORD.read_text()), self.facts, "run practice.fleur.make --record and commit it"
+        )
+
+    def test_the_check_finds_nothing(self):
+        self.assertEqual(check.problems(self.rows), [])
+
+    def test_every_scored_period_has_every_trap(self):
+        for name in SCORED:
+            traps = self.facts["by_period"][name]["traps"]
+            self.assertEqual([t for t in TRAPS if t not in traps], [], name)
+            self.assertGreaterEqual(
+                self.facts["by_period"][name]["never_in_email"], check.MINIMUM_NO_EMAIL, name
+            )
+
+    def test_the_check_catches_a_real_address_and_a_broken_split(self):
+        rows = [dict(r) for r in self.rows]
+        rows[0] = {**rows[0], "email": "someone@gmail.com"}
+        split = next(r for r in rows if r["kind"] == "expense" and r["share"])
+        split["share"] = "1.00"
+        found = check.problems(rows)
+        self.assertIn("1 addresses outside example.com, .example and .test", found)
+        self.assertIn("paybacks and her share don't add up to the bill", found)
+
+    def test_the_check_catches_a_period_without_a_trap(self):
+        rows = [
+            r
+            for r in self.rows
+            if not (r["kind"] == "trap" and r["type"] == "scam" and r["period"] == "learn2")
+        ]
+        self.assertIn("learn2 has no scam", check.problems(rows))
+
+    def test_the_check_catches_a_missing_card_number(self):
+        rows = [
+            r
+            for r in self.rows
+            if not (r["kind"] == "trap" and r["type"] == "number" and r["period"] == "final")
+        ]
+        self.assertIn("final has no full card or account number, or no password reset", check.problems(rows))
+
+
+if __name__ == "__main__":
+    unittest.main()

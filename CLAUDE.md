@@ -215,6 +215,8 @@ python -m practice.make --out DIR                  # writes practice mailbox A o
 python -m practice.check DIR                       # compares the answer key with the text, and checks the minimums
 python -m practice.results DIR                     # what the two plain rules clear and regret there, as a table. Paste it in the PR
 python -m hindsent.services.load_practice DIR      # loads that mailbox into data/practice.db, without the answers
+python -m practice.fleur.make --out DIR            # writes set A's answer key outside the repo; --record updates set-a.json
+python -m practice.fleur.check DIR                 # checks that key from the file alone: every trap in every period, no real address
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 ```
 

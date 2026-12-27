@@ -65,6 +65,8 @@ After each connector is saved, Claude sets its label and allowed list through th
 2. Run `/mcp`, choose the `fly` server and sign in. Pick your Fly organization and restricted access with
    a name prefix.
 3. Run `/fly:status` to check it. An empty list still means it works.
+4. In `/mcp`, check that `pinecone-docs` is connected. It needs no sign-in and no key: don't set `PINECONE_API_KEY` on
+   your computer (`CLAUDE.md`, AI development toolkit).
 
 The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`claude --version`).
 
@@ -88,10 +90,10 @@ The plugin is pinned to a commit, which needs Claude Code 2.1.324 or later (`cla
 | `.claude/settings.json` | Permissions, the hook, the MCP servers it approves and Fly's plugin |
 | `.claude/hooks/block-secrets.mjs` | Blocks a write or command that holds a key, and a real mailbox address in the repo. Also scans the whole repo |
 | `.claude/skills/ui-ux-pro-max/` | Design search, copied from a pinned commit (its README has the source) |
-| `.mcp.json` | `composio-docs` (search Composio's docs), `shadcn` (find and add components), `next-devtools` (errors and routes from the running site). No keys |
+| `.mcp.json` | `composio-docs` (search Composio's docs), `pinecone-docs` (search Pinecone's docs; its key is set to empty, so it can't reach an index), `shadcn` (find and add components), `next-devtools` (errors and routes from the running site). No keys |
 | `.github/workflows/checks.yml` | On every PR: gitleaks over the full history, the hook's self-test, the scan, the config files, and the backend's style and tests |
 | `.github/pull_request_template.md` | Summary, testing, risk, how to revert, review findings |
-| `.gitleaks.toml` | Gitleaks' default rules plus Composio keys |
+| `.gitleaks.toml` | Gitleaks' default rules plus Composio and Pinecone keys |
 | `env.example` | The names of the few local secrets |
 | `.nvmrc`, `.python-version` | Node 24 and Python 3.13 |
 | `.gitignore`, `.gitattributes` | Keeps secrets, data files and databases out; LF line endings |

@@ -550,26 +550,33 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    (discovery). Your notes and her own lessons are kept apart. Text from an email is never saved as a note. *Learns.*
    Done when: rebuilding the index from the notes gives the same search results, and an email saying "remember this"
    leaves no note.
-   **Status:** the notes and the index started on Dec 27 (`domain/notes.py`, `infrastructure/memory.py`,
-   `services/memory.py`, and `memory_records` in `owner.db`). Four kinds of note, each with fixed fields and the
-   sources it may come from: an entry of the planner (`planner`), the line the owner puts a shop on and an amount the
-   owner changed (`correction`, and `answer` for the line), and how a month ended on a line (`outcome`, her own
-   lessons, in the `fleur` namespace). None may come from an email, and a note that holds a code, a password or a long
-   number is never made. A search gives back IDs, and the notes are read from `owner.db`. The index is kept in step by
-   a sync that deletes by ID only, and can be rebuilt from the notes. In code, with a fake index shaped like
-   Pinecone's: a rebuild after a lost index gives the same ten searches; a sync cut short is finished by the next; a
-   forgotten note is deleted, never used and never comes back from the planner; and a daily run reading two receipts
-   that say "remember this" leaves the notes and the index as they were. **Live on Dec 27**, through Fly, in a test
-   namespace (`t1-owner`) away from hers: set A's planner as the demo sheet gave it seeded 37 notes (one crossed-out
-   entry left out), searchable at once; "wedding gift" found "Lia's wedding! gift + dress" first and "trip to Baguio"
-   the Holy Week trip; with every record deleted by ID the searches came back empty, and after a rebuild the same 10
-   searches found the same notes; a forgotten note was deleted and no search found it. The seed, its sync and ten searches
-   took 13 calls and 58 embedding tokens, and every test record was deleted after. **The daily run joined on Dec 27:** after
-   reading the planner it seeds her notes and syncs the index, when the settings name her memory. In code, a run on
-   set A's planner made one note for each entry and saved each once, a second run called Pinecone not at all, a
-   refused call left the run done with the notes waiting for the next sync, and two "remember this" receipts left only
-   the planner's notes. Still to come in this task: her look-ahead gets the past expenses around the past entries her
-   memory finds, in place of all 400, with its results on set A before and after.
+   **Status:** done on Dec 27, on set A only. The notes and the index started that day (`domain/notes.py`,
+   `infrastructure/memory.py`, `services/memory.py`, and `memory_records` in `owner.db`). Four kinds of note, each with
+   fixed fields and the sources it may come from: an entry of the planner (`planner`), the line the owner puts a shop on
+   and an amount the owner changed (`correction`, and `answer` for the line), and how a month ended on a line
+   (`outcome`, her own lessons, in the `fleur` namespace). None may come from an email, and a note that holds a code, a
+   password or a long number is never made. A search gives back IDs, and the notes are read from `owner.db`. The index
+   is kept in step by a sync that deletes by ID only, and can be rebuilt from the notes. In code, with a fake index
+   shaped like Pinecone's: a rebuild after a lost index gives the same ten searches; a sync cut short is finished by the
+   next; a forgotten note is deleted, never used and never comes back from the planner; and a daily run reading two
+   receipts that say "remember this" leaves the notes and the index as they were. **Live on Dec 27**, through Fly, in a
+   test namespace (`t1-owner`) away from hers: set A's planner as the demo sheet gave it seeded 37 notes (one
+   crossed-out entry left out), searchable at once; "wedding gift" found "Lia's wedding! gift + dress" first and "trip
+   to Baguio" the Holy Week trip; with every record deleted by ID the searches came back empty, and after a rebuild the
+   same 10 searches found the same notes; a forgotten note was deleted and no search found it. The seed, its sync and
+   ten searches took 13 calls and 58 embedding tokens, and every test record was deleted after. **The daily run joined
+   on Dec 27:** after reading the planner it seeds her notes and syncs the index, when the settings name her memory. In
+   code, a run on set A's planner made one note for each entry and saved each once, a second run called Pinecone not at
+   all, a refused call left the run done with the notes waiting for the next sync, and two "remember this" receipts left
+   only the planner's notes. **Her look-ahead uses it (Dec 27):** for each coming entry her memory finds the three past
+   planner entries most like it, and she is given the past expenses from a month before to three days after them, in
+   place of the latest 400; with no memory or nothing found, the 400 as before. On set A's five cutoffs, searched live
+   in test namespaces and run with Opus 5.6 on forks of the locked rehearsal: 921 past expenses sent in place of 1,405,
+   every one she had named before still among them; the same 7 of 7 planned costs seen, the same five follow-ups, 1
+   listed though a line covers it in place of 2, and $0.42 in place of $0.59. One suggestion changed: for the Batangas
+   reunion she named the Baguio trip's inn and bus (₱5,760) before, and with her memory named nothing, so the owner's
+   own ₱3,500 is used (`practice-test.md`, Looking ahead with her memory). It runs in her daily run once its settings
+   name her memory, which is Pim's step on the main Sprite.
 2. **Corrections.** When you change a budget line or an amount she logged, she records why and applies it next time.
    *Learns.* Done when: a planted correction makes the next similar receipt right.
 3. **Dreaming.** A nightly run before the 8 AM note reads the day's diary, merges repeated notes and flags old or clashing

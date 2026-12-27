@@ -12,19 +12,21 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from hindsent.domain import notes
+from hindsent.domain import lookahead, notes
+from hindsent.domain.logbook import SHEETS_EPOCH
 from hindsent.domain.planner import Event, Merge, read_planner
 from hindsent.infrastructure.db.owner.repository import Full, Notes
 from hindsent.infrastructure.db.owner.tables import MemoryRecordRow, NoteRow
 from hindsent.infrastructure.mail import LogWriter, MailReader, MailSettings, SheetSettings
 from hindsent.infrastructure.memory import Memory, MemorySettings, Refused, TooMuch, Unavailable
 from hindsent.services import memory as service
-from hindsent.services import wake
+from hindsent.services import overnight, wake
 from hindsent.services.wake import WakeSettings
 
 from .fake_pinecone import FakePinecone
 from .fake_sheets import BUDGET
 from .fake_sheets import PLANNER as PLANNER_ID
+from .test_note import Her
 from .test_wake import SEVEN, Case, receipt
 
 NOW = datetime(2026, 12, 27, 11, tzinfo=UTC)
@@ -330,8 +332,8 @@ class Store(Case):
         )
 
 
-class DailyRun(Case):
-    """The daily run reads the planner, seeds her notes from it and syncs the index."""
+class WithMemory(Case):
+    """A daily run on set A's planner, with a fake index for her memory."""
 
     def setUp(self):
         super().setUp()
@@ -342,7 +344,7 @@ class DailyRun(Case):
             self.sheets.layouts[name] = (tab["merges"], [tuple(c) for c in tab["struck"]])
         self.start()
 
-    def run_with_memory(self, memory=True):
+    def run_with_memory(self, memory=True, looker=None):
         mail_settings = MailSettings(_env_file=None, connector="custom_api/x", account_id="ca_m", user_id="u",
                                      address="demo@example.com")  # fmt: skip
         sheet_settings = SheetSettings(_env_file=None, connector="custom_api/x", account_id="ca_s", user_id="u",
@@ -356,9 +358,13 @@ class DailyRun(Case):
 
         return wake.wake(
             self.path, self.engine, lambda: MailReader(mail_settings, self.gmail.send, self.gmail.slept.append),
-            writer, self.her, lambda: self.now, "automation", WakeSettings(_env_file=None), self.lease, None, None,
+            writer, self.her, lambda: self.now, "automation", WakeSettings(_env_file=None), self.lease, looker, None,
             recall if memory else None,
         )  # fmt: skip
+
+
+class DailyRun(WithMemory):
+    """The daily run reads the planner, seeds her notes from it and syncs the index."""
 
     def test_a_run_seeds_her_notes_from_the_planner_and_syncs_the_index(self):
         ran = self.run_with_memory()
@@ -406,6 +412,90 @@ class DailyRun(Case):
         )
         self.assertFalse(any(re.search(r"remember|kalapati|savings", r["text"], re.IGNORECASE)
                              for r in self.index.spaces["owner"].values()))  # fmt: skip
+
+
+def logged(day: date, shop: str, what: str, pesos: str) -> list:
+    """A row of her tab as Sheets gives it back."""
+    return [(day - SHEETS_EPOCH).days, shop, what, float(pesos), "PHP", float(pesos), "Gifts", "email"]
+
+
+# Her log, standing in for a year of it: near past entries of set A's planner, and one long before any of them
+NEAR = [
+    (date(2025, 12, 10), "Tiangge Online", "Scented candle set", "950"),  # the office party, Dec 19
+    (date(2025, 12, 26), "Batangas Bus Co.", "Bus to Batangas", "640"),  # the reunion, Dec 27 and 28
+    (date(2026, 8, 8), "Habagat Air", "Flights to Hanoi, both ways", "14860"),
+]  # the Vietnam flights, Aug 8
+FAR = (date(2025, 6, 1), "Kalye Hardware", "Paint", "1200")
+
+
+class LookAheadRecall(WithMemory):
+    """Her look-ahead gets the past expenses around the past entries her memory finds like the coming ones."""
+
+    def setUp(self):
+        super().setUp()
+        self.sheets.tabs["Fleur"] += [logged(*r) for r in NEAR + [FAR]]
+        self.looker = Her(follow_up=False)
+
+    def sent(self):
+        return {(p.day, p.what) for p in self.looker.slices[-1].past}
+
+    def test_around_keeps_a_month_before_to_three_days_after_and_only_the_past(self):
+        on = date(2026, 12, 28)
+        past = [lookahead.PastExpense(f"r{n}", d, "Shop", "what", lookahead.Decimal(1)) for n, d in enumerate(
+            [date(2026, 3, 1), date(2026, 3, 2), date(2026, 4, 5), date(2026, 4, 6), date(2026, 12, 27),
+             date(2026, 12, 28)], 1)]  # fmt: skip
+        the_slice = lookahead.Slice(on, (), tuple(past), ())
+        near = lookahead.around(the_slice, past, {(date(2026, 4, 2), date(2026, 4, 2)), (date(2026, 12, 26),
+                                                  date(2026, 12, 26))})  # fmt: skip
+        self.assertEqual([p.day for p in near.past], [date(2026, 12, 27), date(2026, 4, 5), date(2026, 3, 2)])
+        self.assertIs(lookahead.around(the_slice, past, set()), the_slice)
+        self.assertIs(lookahead.around(the_slice, past, {(date(2020, 1, 1), date(2020, 1, 1))}), the_slice)
+
+    def test_a_run_with_her_memory_sends_the_past_expenses_around_the_entries_it_finds(self):
+        ran = self.run_with_memory(looker=self.looker)
+        the_slice = self.looker.slices[-1]
+        self.assertTrue(the_slice.coming)
+        self.assertEqual(ran.counts["recall_searched"], len(the_slice.coming))
+        self.assertEqual((ran.counts["recall_held"], ran.counts["past_near"]), (0, 1))
+        self.assertGreater(ran.counts["recall_found"], 0)
+        self.assertNotIn((FAR[0], FAR[2]), self.sent())  # long before any entry of the planner
+        self.assertLess(ran.counts["past_sent"], ran.counts["past_expenses"])
+        # what was sent is what plain code keeps around the entries found, and each came from her log
+        found = overnight.like_before(
+            self.engine, Memory(settings(), self.index.send), replace(the_slice), self.now
+        )
+        everything = overnight.past(self.sheets.tabs["Fleur"])[0]
+        self.assertEqual(lookahead.around(the_slice, everything, found.spans).past, the_slice.past)
+        self.assertLessEqual(self.sent(), {(d, w) for d, _, w, _ in NEAR})
+        # her memory gives only days: nothing of a note goes in the slice
+        self.assertEqual(json.loads(lookahead.to_json(the_slice)).keys(),
+                         json.loads(lookahead.to_json(replace(the_slice, past=()))).keys())  # fmt: skip
+
+    def test_without_her_memory_or_when_it_finds_nothing_she_gets_every_past_expense(self):
+        everything = {(d, w) for d, _, w, _ in NEAR + [FAR]}
+        self.run_with_memory(memory=False, looker=self.looker)
+        self.assertEqual(self.sent(), everything)
+        self.run_with_memory(looker=self.looker)  # seeds and syncs
+        self.index.fail = [403]  # the first search is refused
+        ran = self.run_with_memory(looker=self.looker)
+        self.assertEqual((ran.counts["memory_unavailable"], ran.counts["refused"]), (1, 1))
+        self.assertEqual(self.sent(), everything)
+        self.assertIn(ran.outcome, ("done", "nothing_to_do"))
+        self.index.spaces["owner"].clear()  # an index that finds nothing
+        ran = self.run_with_memory(looker=self.looker)
+        self.assertEqual((ran.counts["recall_found"], ran.counts["past_near"]), (0, 0))
+        self.assertEqual(self.sent(), everything)
+
+    def test_an_entry_holding_a_long_number_is_never_searched_for(self):
+        self.run_with_memory(looker=self.looker)
+        the_slice = self.looker.slices[-1]
+        secret = replace(the_slice.coming[0], title="Pay Tita 4111111111111111 for the reunion")
+        held = replace(the_slice, coming=(secret, *the_slice.coming[1:]))
+        self.index.calls.clear()
+        found = overnight.like_before(self.engine, Memory(settings(), self.index.send), held, self.now)
+        self.assertEqual((found.held, found.searched), (1, len(the_slice.coming) - 1))
+        self.assertEqual(len(self.index.calls), found.searched)
+        self.assertFalse(any(b"4111" in body for _, _, body in self.index.calls))
 
 
 if __name__ == "__main__":

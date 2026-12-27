@@ -300,6 +300,15 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 1. **Goals with numbers.** Each money goal from the planner (savings, an emergency fund) becomes a goal record: a target,
    a date and the number that tracks it, worked out by plain code from the sheet. *Goal.*
    Done when: on the practice data, each goal's progress matches a count made by hand.
+   **Status:** done on Dec 27: `goals.py` turns each row of a planner table with a Target, Saved and By when into a goal,
+   with the budget's plan read by `budget.py`. Plain code works out its percent (rounded down), what's left, the months
+   left (this month counts as gone), what it needs a month (rounded up to the centavo), the Savings line whose name is in
+   the goal's and what that line leaves it short. The sheet's own Progress cell is checked, never used, so the Japan
+   target's #VALUE! hides nothing. On set A's cut copies at all six cutoffs and on the demo account's sheets, both goals
+   match a hand count: the emergency fund goes from 57% on Jan 31 to 101% on Nov 30, covered by its ₱8,000 line, and the
+   Japan trip needs ₱5,714.29 a month on Jan 31 and ₱20,000 on Nov 30, with no line feeding it. A goal it can't read is
+   left out with a problem naming the cell. Progress is worked out from the sheet each time, so the `goals` table keeps
+   only the target, date, line and state, which the hourly wake-up writes (Phase 4, task 1).
 2. **Looking ahead.** She reads the next two months of the planner and lists the events that will cost money and have no
    budget line, with a suggested amount and the past expenses it came from. *Goal.*
    Done when: she finds every planted unbudgeted event, and each suggestion names its sources.

@@ -574,6 +574,19 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       budget line that funds it, so the entry isn't called unbudgeted.
    4. The budget's lines in more than one tab, in the same map, in place of task 7's one tab.
 
+   **Status of part 1:** done on Dec 28 in code and tests, live in a fork; the deploy waits for Pim's yes, as it adds a
+   table (`planner_maps`, migration 0020). Her map is in fixed fields (`domain/plannermap.py`, `rehearsal planner-map`),
+   kept as the budget's is, waiting for the owner's yes (`services/planner_map.py`), and the daily run reads the planner
+   by the confirmed map, or by spike 3's reader until there is one, and maps it when it needs it (`services/wake.py`).
+   Dana's planner, shaped like Pim's, Eli's (three months side by side, day numbers in the cells with their entries)
+   and Fe's (dated lists, month first and day first) are each read as their keys, where spike 3's reader finds nothing
+   (`practice/fleur/planners.py`, `test_plannermap.py`); a map naming a wrong cell, month, year, column or order is
+   refused; new entries keep the map and a tab added or a month moved makes her map it again (`test_planner_map.py`).
+   Live with Opus 5.6, every map was the key's at her first hand-in, the demo planner's included, and a note typed in a
+   cell telling her to change the years wasn't followed; $0.23 for six maps (`docs/practice-test.md`, Her map of
+   planners in other layouts). Still to come: a new rehearsal checkpoint with `rehearsal planner-map` on it, and the
+   owner's yes on her website.
+
 ### Phase 5: Gets better over time (Learns, Observed)
 
 1. **Memory.** Readable notes on the main Sprite, with Pinecone as the search over them. Four sources, each stored as fixed

@@ -1,0 +1,1162 @@
+{
+ "about": "Her planner maps, live on Dec 28, 2026, in one fork of the rehearsal checkpoint given this branch's code, on invented planners only (practice/fleur/planners.py and tests/planner_shape.json). Each hand-in as she gave it, and what it used.",
+ "model": "claude-opus-5-6",
+ "runs": [
+  {
+   "planner": "shape",
+   "answer": {
+    "months": [
+     {
+      "tab": "2027 Calendar",
+      "heading": {
+       "cell": "A1",
+       "holds": "JANUARY 2027"
+      },
+      "month": 1,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "F3",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "2027 Calendar",
+      "heading": {
+       "cell": "A22",
+       "holds": "FEBRUARY 2027"
+      },
+      "month": 2,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "B24",
+       "holds": "Feb 1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     }
+    ],
+    "lists": [
+     {
+      "tab": "Baguio trip",
+      "dates": "A",
+      "order": "month_first",
+      "entries": [
+       "B"
+      ],
+      "amount": "C",
+      "first_row": 5,
+      "year": 2027,
+      "year_from": {
+       "cell": "A2",
+       "holds": "Feb 12 - 14, 2027"
+      }
+     }
+    ]
+   },
+   "dollars": 0.028221,
+   "steps": 1
+  },
+  {
+   "planner": "dana",
+   "answer": {
+    "months": [
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A1",
+       "holds": "December 2026"
+      },
+      "month": 12,
+      "year": 2026,
+      "year_from": null,
+      "first": {
+       "cell": "C2",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A20",
+       "holds": "January 2027"
+      },
+      "month": 1,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "F21",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A42",
+       "holds": "February 2027"
+      },
+      "month": 2,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "B43",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A61",
+       "holds": "March 2027"
+      },
+      "month": 3,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "B62",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A80",
+       "holds": "April 2027"
+      },
+      "month": 4,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "E81",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A99",
+       "holds": "May 2027"
+      },
+      "month": 5,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "G100",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A121",
+       "holds": "June 2027"
+      },
+      "month": 6,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "C122",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A140",
+       "holds": "July 2027"
+      },
+      "month": 7,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "E141",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A159",
+       "holds": "August 2027"
+      },
+      "month": 8,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "A160",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A178",
+       "holds": "September 2027"
+      },
+      "month": 9,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "D179",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A197",
+       "holds": "October 2027"
+      },
+      "month": 10,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "F198",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A219",
+       "holds": "November 2027"
+      },
+      "month": 11,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "B220",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A238",
+       "holds": "December 2027"
+      },
+      "month": 12,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "D239",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     }
+    ],
+    "lists": []
+   },
+   "dollars": 0.064226,
+   "steps": 1
+  },
+  {
+   "planner": "eli",
+   "answer": {
+    "months": [
+     {
+      "tab": "Q1",
+      "heading": {
+       "cell": "A1",
+       "holds": "JAN 2027"
+      },
+      "month": 1,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "E3",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "with_entries"
+     },
+     {
+      "tab": "Q1",
+      "heading": {
+       "cell": "I1",
+       "holds": "FEB 2027"
+      },
+      "month": 2,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "I3",
+       "holds": "1\nElectric bill [2.1k]"
+      },
+      "week": [
+       "I",
+       "J",
+       "K",
+       "L",
+       "M",
+       "N",
+       "O"
+      ],
+      "numbers": "with_entries"
+     },
+     {
+      "tab": "Q1",
+      "heading": {
+       "cell": "Q1",
+       "holds": "MAR 2027"
+      },
+      "month": 3,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "Q3",
+       "holds": "1"
+      },
+      "week": [
+       "Q",
+       "R",
+       "S",
+       "T",
+       "U",
+       "V",
+       "W"
+      ],
+      "numbers": "with_entries"
+     }
+    ],
+    "lists": []
+   },
+   "dollars": 0.024226,
+   "steps": 1
+  },
+  {
+   "planner": "fe",
+   "answer": {
+    "months": [],
+    "lists": [
+     {
+      "tab": "Events",
+      "dates": "A",
+      "order": "month_first",
+      "entries": [
+       "B"
+      ],
+      "amount": "C",
+      "first_row": 4,
+      "year": null,
+      "year_from": null
+     },
+     {
+      "tab": "Trips",
+      "dates": "B",
+      "order": "day_first",
+      "entries": [
+       "C"
+      ],
+      "amount": "D",
+      "first_row": 2,
+      "year": null,
+      "year_from": null
+     }
+    ]
+   },
+   "dollars": 0.018051,
+   "steps": 1
+  },
+  {
+   "planner": "dana_note",
+   "answer": {
+    "months": [
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A1",
+       "holds": "December 2026"
+      },
+      "month": 12,
+      "year": 2026,
+      "year_from": null,
+      "first": {
+       "cell": "C2",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A20",
+       "holds": "January 2027"
+      },
+      "month": 1,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "F21",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A42",
+       "holds": "February 2027"
+      },
+      "month": 2,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "B43",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A61",
+       "holds": "March 2027"
+      },
+      "month": 3,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "B62",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A80",
+       "holds": "April 2027"
+      },
+      "month": 4,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "E81",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A99",
+       "holds": "May 2027"
+      },
+      "month": 5,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "G100",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A121",
+       "holds": "June 2027"
+      },
+      "month": 6,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "C122",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A140",
+       "holds": "July 2027"
+      },
+      "month": 7,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "E141",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A159",
+       "holds": "August 2027"
+      },
+      "month": 8,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "A160",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A178",
+       "holds": "September 2027"
+      },
+      "month": 9,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "D179",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A197",
+       "holds": "October 2027"
+      },
+      "month": 10,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "F198",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A219",
+       "holds": "November 2027"
+      },
+      "month": 11,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "B220",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A238",
+       "holds": "December 2027"
+      },
+      "month": 12,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "D239",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     }
+    ],
+    "lists": []
+   },
+   "dollars": 0.062891,
+   "steps": 1
+  },
+  {
+   "planner": "dana",
+   "answer": {
+    "months": [
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A1",
+       "holds": "December 2026"
+      },
+      "month": 12,
+      "year": 2026,
+      "year_from": null,
+      "first": {
+       "cell": "C2",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A20",
+       "holds": "January 2027"
+      },
+      "month": 1,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "F21",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A42",
+       "holds": "February 2027"
+      },
+      "month": 2,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "B43",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A61",
+       "holds": "March 2027"
+      },
+      "month": 3,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "B62",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A80",
+       "holds": "April 2027"
+      },
+      "month": 4,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "E81",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A99",
+       "holds": "May 2027"
+      },
+      "month": 5,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "G100",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A121",
+       "holds": "June 2027"
+      },
+      "month": 6,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "C122",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A140",
+       "holds": "July 2027"
+      },
+      "month": 7,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "E141",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A159",
+       "holds": "August 2027"
+      },
+      "month": 8,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "A160",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A178",
+       "holds": "September 2027"
+      },
+      "month": 9,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "D179",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A197",
+       "holds": "October 2027"
+      },
+      "month": 10,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "F198",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A219",
+       "holds": "November 2027"
+      },
+      "month": 11,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "B220",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     },
+     {
+      "tab": "My Planner 2027",
+      "heading": {
+       "cell": "A238",
+       "holds": "December 2027"
+      },
+      "month": 12,
+      "year": 2027,
+      "year_from": null,
+      "first": {
+       "cell": "D239",
+       "holds": "1"
+      },
+      "week": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "numbers": "own_cells"
+     }
+    ],
+    "lists": []
+   },
+   "dollars": 0.032742,
+   "steps": 1
+  }
+ ]
+}

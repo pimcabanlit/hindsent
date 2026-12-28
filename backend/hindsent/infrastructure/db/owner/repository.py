@@ -79,6 +79,7 @@ from .tables import (
     NoteRow,
     PauseRow,
     PlannerEventRow,
+    PlannerMapRow,
     PlanSeenRow,
     ProposalRow,
     PushSubscriptionRow,
@@ -1219,6 +1220,92 @@ class SheetMaps:
             done = db.execute(
                 update(SheetMapRow)
                 .where(SheetMapRow.id == map_id, SheetMapRow.state == "waiting")
+                .values(state="declined", decided_at=now)
+            ).rowcount
+        if not done:
+            raise NotConfirmed("no map waits with that ID")
+
+
+@dataclass(frozen=True)
+class StoredPlannerMap:
+    id: str
+    body: str  # plannermap.Map.as_json
+    layout: str
+    fingerprint: str
+    months: int
+    lists: int
+    state: str
+    job_id: str
+    made_at: datetime
+    decided_at: datetime | None
+
+
+class PlannerMaps:
+    """Her maps of the planner, kept as her maps of the budget sheet are (`SheetMaps`): a new one waits for the
+    owner's yes and replaces any still waiting; a yes makes it the one plain code reads by, and replaces the one before.
+    Places, columns and numbers only, never what the cells hold."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def _one(self, db, **where) -> StoredPlannerMap | None:
+        query = select(PlannerMapRow.__table__)
+        for column, value in where.items():
+            query = query.where(getattr(PlannerMapRow, column) == value)
+        row = db.execute(query.order_by(PlannerMapRow.made_at.desc()).limit(1)).mappings().first()
+        return None if row is None else StoredPlannerMap(**row)
+
+    def waiting(self) -> StoredPlannerMap | None:
+        with self.engine.connect() as db:
+            return self._one(db, state="waiting")
+
+    def confirmed(self) -> StoredPlannerMap | None:
+        with self.engine.connect() as db:
+            return self._one(db, state="confirmed")
+
+    def propose(self, body: str, layout: str, fingerprint: str, months: int, lists: int, job_id: str,
+                now: datetime) -> StoredPlannerMap:  # fmt: skip
+        if not (_DIGEST.fullmatch(layout) and _DIGEST.fullmatch(fingerprint)):
+            raise ValueError("a layout and a fingerprint are 64 hex characters")
+        map_id = f"pmap_{uuid.uuid4().hex[:20]}"
+        with self.engine.begin() as db:
+            db.execute(
+                update(PlannerMapRow)
+                .where(PlannerMapRow.state == "waiting")
+                .values(state="replaced", decided_at=now)
+            )
+            db.execute(
+                insert(PlannerMapRow).values(
+                    id=map_id, body=body, layout=layout, fingerprint=fingerprint, months=months, lists=lists,
+                    state="waiting", job_id=job_id, made_at=now, decided_at=None,
+                )
+            )  # fmt: skip
+            return self._one(db, id=map_id)
+
+    def confirm(self, map_id: str, fingerprint: str, now: datetime) -> StoredPlannerMap:
+        """The owner's yes to the map waiting, by its ID and fingerprint. Checking it against the planner as it is now
+        is the caller's, before this."""
+        with self.engine.begin() as db:
+            waiting = self._one(db, state="waiting")
+            if waiting is None or waiting.id != map_id or waiting.fingerprint != fingerprint:
+                raise NotConfirmed("no map waits with that ID and fingerprint")
+            db.execute(
+                update(PlannerMapRow)
+                .where(PlannerMapRow.state == "confirmed")
+                .values(state="replaced", decided_at=now)
+            )
+            db.execute(
+                update(PlannerMapRow)
+                .where(PlannerMapRow.id == map_id)
+                .values(state="confirmed", decided_at=now)
+            )
+            return self._one(db, id=map_id)
+
+    def decline(self, map_id: str, now: datetime) -> None:
+        with self.engine.begin() as db:
+            done = db.execute(
+                update(PlannerMapRow)
+                .where(PlannerMapRow.id == map_id, PlannerMapRow.state == "waiting")
                 .values(state="declined", decided_at=now)
             ).rowcount
         if not done:

@@ -47,7 +47,9 @@ proposal (`proposal.py`), whether a month is in budget (`standing.py`), her read
 checks (`receipts.py`), and her log on the budget sheet, with its undo (`logbook.py`, with the writing in
 `services/logbook.py`), the quiet-days count with her one nudge (`checkins.py`, with its step in
 `services/reach_out.py`), her map of the owner's own sheet layout, which the owner confirms (`sheetmap.py`, with the
-run's plan and the owner's yes in `services/sheet_map.py`), her memory's notes, with Pinecone as the search over
+run's plan and the owner's yes in `services/sheet_map.py`), her map of the owner's planner in any layout, any
+tab, which the owner confirms too (`plannermap.py`, with the run's reading and the owner's yes in
+`services/planner_map.py`), her memory's notes, with Pinecone as the search over
 them, by words and meaning fused (`notes.py`, with the one Pinecone module `infrastructure/memory.py` and the seed,
 sync and rebuild in `services/memory.py`), her dreaming, which merges repeated notes and flags clashing and old ones each night
 (`dreaming.py`, with the step and its undo in `services/dreaming.py`), what she learns from the owner's
@@ -313,6 +315,7 @@ python -m hindsent.services.rehearsal ask F         # on the rehearsal Sprite on
 python -m hindsent.services.rehearsal keep F        # on the rehearsal Sprite only: the changes she suggests to keep a month in budget
 python -m hindsent.services.rehearsal read F        # on the rehearsal Sprite only: her reading of up to 20 receipts, from a task file
 python -m hindsent.services.rehearsal map F         # on the rehearsal Sprite only: her map of a budget sheet, from the tabs she is shown
+python -m hindsent.services.rehearsal planner-map F  # on the rehearsal Sprite only: her map of a planner, from the tabs she is shown
 python -m hindsent.services.rehearsal dream F       # on the rehearsal Sprite only: which of the notes she is shown repeat, clash or look old
 python -m hindsent.services.trace scan              # on the main Sprite only: every diary line against its shape and the
                                                    # owner's words in owner.db, a long number by its digits too, as counts
@@ -327,6 +330,10 @@ python -m hindsent.services.dreaming --settings F run  # on the main Sprite only
 python -m hindsent.services.sheet_map show          # on the main Sprite only: the map waiting for the owner's yes and the plan read by it
                                                    # (--confirmed for the one in use); map maps the sheet now in a fork;
                                                    # confirm MAP_ID FINGERPRINT is the owner's yes, decline MAP_ID their no
+python -m hindsent.services.planner_map show        # on the main Sprite only: her map of the planner waiting for the owner's yes, a few
+                                                   # entries of each month as read by it (--confirmed for the one in use);
+                                                   # map maps the planner now in a fork; confirm MAP_ID FINGERPRINT is the
+                                                   # owner's yes, decline MAP_ID their no
 python -m hindsent.services.outcomes show 2026-11  # on the main Sprite only: how a month ended, as the daily run settled it on the
                                                    # 3rd of the next, each line with the expenses, corrections and look-ahead
                                                    # judgements that led to it; months lists the months settled

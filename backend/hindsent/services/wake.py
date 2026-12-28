@@ -32,6 +32,9 @@ yet, so for now each due one is counted as unsure and waits), and the quiet-days
 owner's sheets as typed (`services/reach_out.py`). A sheet that step can't read changes nothing there, and the run
 says it couldn't finish.
 
+The planner is read by the owner's confirmed map of it, or by spike 3's reader until there is one, and she maps it in a
+fork when there is none or its layout changed, for the owner's yes (`services/planner_map.py`).
+
 Her memory, when the settings name it (`services/memory.py`): after the planner is read, each of its entries becomes a
 note, and the index is synced with her notes. Nothing here reads an email. One that can't be reached is counted in the
 diary and changes nothing more: she works on without it, and the next run's sync finishes the index. Her look-ahead
@@ -70,7 +73,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
 from hindsent.core.settings import LimitSettings, Settings
-from hindsent.domain import lookahead, receipts, sheetmap
+from hindsent.domain import lookahead, plannermap, receipts, sheetmap
 from hindsent.domain.logbook import LogRow, NotARow, from_outcome
 from hindsent.domain.planner import Planner
 from hindsent.domain.receipts import MANILA, Readings, Receipt, Remembered
@@ -112,6 +115,7 @@ from hindsent.services import (
     logbook,
     outcomes,
     overnight,
+    planner_map,
     reach_out,
     review,
     sheet_map,
@@ -271,6 +275,30 @@ def fork_mapper(rehearsals: Rehearsals, task_dollars: float) -> sheet_map.Mapper
     return map_it
 
 
+def fork_planner_mapper(rehearsals: Rehearsals, task_dollars: float) -> planner_map.Mapper:
+    """Her map of the planner, on a fresh fork, which may spend at most `task_dollars` on Claude. What the fork printed
+    is checked for its shape only: the map is checked against the planner by the caller (`planner_map.step`)."""
+
+    def map_it(tabs: Sequence[plannermap.SeenTab]) -> planner_map.MapReading:
+        code, printed = rehearsals.task("planner-map", sheetmap.to_json(tabs), task_dollars)
+        try:
+            answer = json.loads(printed)
+        except ValueError:
+            answer = None
+        if not isinstance(answer, dict):
+            raise planner_map.MapFault("no_answer")
+        used, known = _used(answer.get("used")), isinstance(answer.get("used"), dict)
+        if code != 0 or "answer" not in answer:
+            fault = answer.get("fault")
+            raise planner_map.MapFault(fault if fault in FAULTS else "no_answer", *used, known=known)
+        try:
+            return planner_map.MapReading(plannermap.Given.model_validate(answer["answer"]), *used)
+        except ValidationError:
+            raise planner_map.MapFault("rejected", *used, known=known) from None
+
+    return map_it
+
+
 def _used(used: object) -> tuple[int, int, int]:
     """Tokens in, tokens out and cost in millionths of a dollar, from the model module's `Used`."""
     if not isinstance(used, dict):
@@ -340,6 +368,7 @@ def wake(
     memory: Callable[[], Memory] | None = None,
     dreamer: dreaming.Dreamer | None = None,
     limits: LimitSettings | None = None,
+    planner_mapper: planner_map.Mapper | None = None,
 ) -> Ran:
     """One daily run, holding her log. Whatever happens, it ends with one diary line, and, unless another job held the
     log, with the morning's note (`overnight.write_note`). Every line written meanwhile names its job (`trace`).
@@ -347,11 +376,11 @@ def wake(
     ran = Ran(f"j_{uuid.uuid4().hex[:20]}")
     with job(ran.job_id, started_by):
         return _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper,
-                     memory, dreamer, limits or LimitSettings())  # fmt: skip
+                     memory, dreamer, limits or LimitSettings(), planner_mapper)  # fmt: skip
 
 
 def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory,
-          dreamer, limits) -> Ran:  # fmt: skip
+          dreamer, limits, planner_mapper=None) -> Ran:  # fmt: skip
     diary = Diary(engine)
 
     def step(name: str) -> None:
@@ -371,7 +400,7 @@ def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, 
                 if held_back:
                     raise Paused()
                 _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory,
-                     dreamer, limits)  # fmt: skip
+                     dreamer, limits, planner_mapper)  # fmt: skip
             except Paused:
                 started = any(k.startswith("step_") for k in ran.counts)
                 ran.outcome = "couldnt_finish" if started else "refused"
@@ -409,7 +438,7 @@ def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, 
 # The step a run had reached, to the word the note says it by
 STEPS = {
     "step_settle": "log", "step_plan": "sheets", "step_map": "thinking", "step_corrections": "sheets", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
-    "step_record": "other", "step_planner": "planner", "step_memory": "other", "step_followups": "other", "step_reach_out": "sheets",
+    "step_record": "other", "step_planner": "planner", "step_planner_map": "thinking", "step_memory": "other", "step_followups": "other", "step_reach_out": "sheets",
     "step_outcomes": "sheets", "step_review": "other", "step_look_ahead": "thinking", "step_dream": "memory",
 }  # fmt: skip
 
@@ -433,7 +462,7 @@ def _note(ran: Ran, engine: Engine, clock: Clock) -> None:
 
 def _run(
     ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory=None,
-    dreamer=None, limits=None,
+    dreamer=None, limits=None, planner_mapper=None,
 ) -> None:  # fmt: skip
     limits = limits or LimitSettings()
     seen, book, diary, counts = MailSeen(engine), LogWrites(engine), Diary(engine), ran.counts
@@ -589,11 +618,14 @@ def _run(
     seen.record(handled, ran.job_id, clock())
     counts.update(Counter(h.outcome for h in handled if h.outcome != "unreadable"))
 
-    # 6. The planner, read whole with its layout, for her follow-ups and the look-ahead. One that can't be read changes
-    # nothing: no follow-up runs or is cancelled, and there is no look-ahead (services/overnight.py)
+    # 6. The planner, read whole with its layout, for her follow-ups and the look-ahead: by the owner's confirmed map
+    # of it, or by spike 3's reader until there is one, and her map when it needs one (services/planner_map.py). One
+    # that can't be read changes nothing: no follow-up runs or is cancelled, and there is no look-ahead
     _step(ran, "planner")
+    for_planner = None
     try:
-        ran.planner = overnight.planner(writer)
+        for_planner = planner_map.planner(engine, writer)
+        ran.planner = for_planner.planner
     except MailError as fault:
         counts["planner_unread"], counts[_name(fault)] = 1, 1
         ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "planner"
@@ -602,6 +634,16 @@ def _run(
             len(ran.planner.events),
             len(ran.planner.problems),
         )
+        counts[f"planner_by_{for_planner.by}"] = 1
+    if planner_mapper is not None and for_planner is not None and not planner_map.sure(for_planner):
+        _step(ran, "planner_map")
+        blocked = room(engine, clock(), settings.task_dollars, limits)
+        mapped = planner_map.step(engine, planner_mapper, for_planner, clock(), ran.job_id, started_by,
+                                  blocked is None, settings.task_dollars, cap=blocked or "spend_cap")  # fmt: skip
+        counts.update(mapped.counts)
+        ran.ids += mapped.ids
+        if mapped.outcome != "done":
+            ran.outcome = "couldnt_finish"
 
     # 6b. Her memory: the planner's entries as notes, and the index in step with her notes (services/memory.py). One
     # that can't be reached is counted, and she works on without it
@@ -944,6 +986,7 @@ def main(argv: list[str] | None = None) -> int:
         None if memory_settings is None
         else lambda: Memory(memory_settings, allowance.pinecone(trace.pinecone(memory_gateway(memory_settings)))),
         dreaming.fork_dreamer(rehearsals, wake_settings.dream_dollars), limits,
+        fork_planner_mapper(rehearsals, wake_settings.task_dollars),
     )  # fmt: skip
     print(ran.job_id, ran.outcome, json.dumps(dict(ran.counts), sort_keys=True))
     return 0 if ran.outcome in ("done", "nothing_to_do") else 1

@@ -527,10 +527,23 @@ _CHAT_STEP = {
     "find_words": "I looked for words in {where}.",
     "add_up": "I added up cells of {where}.",
     "run_code": "I ran my code on your tabs.",
+    "suggest_change": "I put a change to your plan on a card for you.",
     "hand_in": "I wrote my answer, and I'm checking it again.",
     "search_mail": "I searched your email.",
 }
 CHAT_STEP_OTHER = "I took another step."
+# Her card: a change she suggested in the chat, worded as on the changes page, with these beside it
+CHAT_CARD = "A change I suggest to your budget"
+CHAT_CARD_WAITING = "Nothing moves until you say so. You can undo it here afterwards."
+CHAT_CARD_REPLACED = (
+    "A newer change to your plan took this one's place, so this one no longer waits for your yes."
+)
+CHAT_CARD_REFUSED = {
+    "changed": "I couldn't put that change on a card: your plan tab doesn't read as it did, so nothing was suggested.",
+    "composio_cap": "I couldn't put that change on a card, as I've used today's reads of your sheets.",
+    "sheets_unreadable": "I couldn't put that change on a card, as I couldn't read your plan tab just now.",
+}
+CHAT_CARD_REFUSED_OTHER = "I couldn't put that change on a card, so nothing was suggested."
 
 
 def chat_step(tool: str, file: str | None, tab: str | None) -> str:

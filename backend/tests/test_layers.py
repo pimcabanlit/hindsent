@@ -41,6 +41,7 @@ MAIL, MODEL, MEMORY = (
 GATEWAY_USERS = {MAIL, MODEL, MEMORY, "hindsent.infrastructure.attic"}
 NEVER_APPLY = (
     "hindsent.services.wake", "hindsent.services.public", "hindsent.services.rehearsal", "hindsent.services.owner",
+    "hindsent.services.chat",
 )  # fmt: skip
 
 

@@ -84,7 +84,8 @@ helper, manifest and icons, the add-on's panel (`/panel`, the only page that may
 note and links to her pages, which open in a tab, with no script and no form), `POST /push/subscribe`, `POST
 /push/unsubscribe` (the iPhone's off switch, which deletes that phone's push address), the memory page (`/memory`),
 her chat (`/chat`, which keeps the owner's message as a turn for the chat service and shows each reply, with
-where each number came from; `POST /chat/send`; The main flows, A chat turn), the budget page (`/budget`, the month as the daily run last
+where each number came from, and her cards with their yes and not now; `POST /chat/send`, `/chat/approve`, `/chat/decline`,
+`/chat/finish` and `/chat/undo`; The main flows, A chat turn), the budget page (`/budget`, the month as the daily run last
 counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one), what's coming (`/coming`, her last
 look-ahead's costs with no budget line, worded as on the note's page, with when she read the planner), her questions (`/checkins`, each
 waiting question by its check-in ID, `#c_...`, answered there: a reason for a correction through
@@ -217,6 +218,8 @@ backend/
                     the main Sprite only
       apply.py      the owner's yes to a proposal checked against the sheet again and applied, a change stopped
                     halfway finished, and undo; `propose` and `show` by hand. On the main Sprite only, by the worker
+      plan_tab.py   the plan tab as it is now, by the confirmed map or the layout before any map: read only, for the
+                    worker's check of a yes and the chat's cards
       worker.py     the jobs her site writes, done one at a time within a minute, under her log's lock. On the main
                     Sprite only
       wake.py       the daily run: the cursor, the lock, her reading in forks, the log, the planner, her memory, her look-ahead,
@@ -551,7 +554,8 @@ What the owner approves is an exact change to exact cells, not an idea.
 - **Fingerprint:** SHA-256 of the proposal as JSON, with sorted keys, items sorted by range and no spaces. Her proposal
   IDs are `pr_` and 20 hex digits.
 - **Where it waits:** `proposals` keeps its JSON whole and its fingerprint, and at most one waits at a time: a new one
-  replaces it, and a yes on the old page is then refused. Her site shows it on `/changes`, with each line's name and
+  replaces it, and a yes on the old page is then refused. One her chat made shows as a card under her reply too
+  (A chat turn, step 8), and a replaced one says so there. Her site shows it on `/changes`, with each line's name and
   its amount before and after, and a yes and a no as forms behind the same one-time token, origin and size checks
   as the memory page (What the browser may do, below). The yes carries the fingerprint the page showed.
 - **The `before` values are part of it.** If the owner changed a cell since, the proposal no longer fits and is refused.
@@ -929,6 +933,22 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
    its sources name (`with_links`). The site builds each link itself from those checked parts and the source's range,
    never from text in a cell or from her; they stay in `owner.db`, never in a fork, a prompt or her diary. A turn whose
    tab numbers can't be read is answered without links.
+8. **Her card** (part 4, Dec 28). When the owner asks for a change to their budget, or one answers them, she can put
+   it on a card (`suggest_change`): each line by its exact name and its new monthly amount as plain digits, at most
+   10 lines, one card a turn. She is given the plan's lines in her first message, read from the budget sheet's tabs
+   just read by the owner's confirmed map, or the fixed layout before any map (`chat.plan_lines`); a plan tab plain
+   code can't read whole gives her none, and the tool says so. The fork checks the card against those lines. Here,
+   after her reply passes, the plan tab is read again (`services/plan_tab.py`, two calls) and plain code makes a
+   proposal of exactly those lines and amounts against it as it is now (`proposal.budget_change`, why
+   `chat:<turn ID>`), which waits like any other (The proposal): one at a time, so it replaces any that waited. Her
+   reply keeps the proposal's ID, or our word for why none was made (`card_refused`: the plan tab changed, couldn't be
+   read, or the day's reads were used). The page shows the card under her reply with each line from what it gets now
+   to what it would get, and "Yes, change 1 line" and "Not now" for its fingerprint, posting to `/chat/approve` and
+   `/chat/decline`, which do what `/changes/approve` and `/changes/decline` do, behind the same checks, and come back
+   to the card; once applied it has Undo (`/chat/undo`), or Finish and Undo when it stopped halfway. The worker
+   applies it as it applies any yes, checking it against the sheet again first. Her words never hold the card's
+   amounts, a card is never a source of hers, and no message can approve it: the yes is a form of the site's, and the
+   chat service never loads the code that writes a change.
 
 Her code (`run_code`, `domain/workings.py`, part 2) is a small Python that plain code reads with `ast` and walks itself,
 the same in her fork and here: no import, file, network, class, def or attribute but a few methods of text, lists and

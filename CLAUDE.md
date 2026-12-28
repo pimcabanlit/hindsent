@@ -85,7 +85,9 @@ by `services/chat.py`), and her own code in that chat, a small Python that plain
 where every number remembers the cells it came from (`workings.py`, its code shown on her diary's run page), and her
 own records and her mail in that chat, her notes, each month's standing and her last look-ahead as read-only tabs, and
 receipts the main Sprite searches for her and screens before she sees them (`chat_records.py` and `chat_mail.py`, with
-the search and the turn's two parts in `services/chat_records.py`), are new, written for Fleur.
+the search and the turn's two parts in `services/chat_records.py`), and her
+cards in that chat, a change she suggests made a proposal by plain code against the plan tab as it is then and waiting
+for the owner's yes beside her reply (`suggest_change`, with `services/plan_tab.py`), are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where

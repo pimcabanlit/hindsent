@@ -35,33 +35,24 @@ from pathlib import Path
 from sqlalchemy import Engine
 
 from hindsent.core.settings import Settings
-from hindsent.domain import proposal, sheetmap
-from hindsent.domain.budget import MAX_ROWS, PLAN_TAB, Plan, amount_cell, read_plan
-from hindsent.domain.proposal import NotAProposal, PlanOf, same, worked_out
+from hindsent.domain import proposal
+from hindsent.domain.budget import amount_cell
+from hindsent.domain.proposal import NotAProposal, same, worked_out
 from hindsent.domain.standing import Changes
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Approvals, CellChange, SheetMaps
+from hindsent.infrastructure.db.owner.repository import Approvals, CellChange
 from hindsent.infrastructure.mail import (
     MailError,
     PlanWriter,
     SheetReader,
     SheetSettings,
     sprite_gateway,
-    tab_range,
 )
+from hindsent.services import plan_tab
+from hindsent.services.plan_tab import PlanTab
 
 CELLS_A_READ = 20  # cells read back in one call, as one range each
-
-
-@dataclass(frozen=True)
-class PlanTab:
-    """The plan tab as it is now: as shown, as typed, and how plain code reads its plan from it."""
-
-    tab: str
-    shown: list[list]
-    typed: list[list]
-    plan_of: PlanOf
 
 
 @dataclass(frozen=True)
@@ -82,25 +73,12 @@ class Refused(Exception):
 
 
 def read_plan_tab(engine: Engine, sheets: SheetReader) -> PlanTab:
-    """The plan tab, read the way the daily run reads its plan: by the owner's confirmed map, or the layout before any
-    map. Raises Refused("plan") when there is no plan tab to read."""
-    names = sheets.tabs("budget")
-    confirmed = SheetMaps(engine).confirmed()
-    if confirmed is not None:
-        m = sheetmap.Map.from_json(confirmed.body)
-        if m.tab not in names:
-            raise Refused("plan")
-        shown, typed = (sheets.values("budget", [tab_range(m.tab)], formulas=f)[0] for f in (False, True))
-
-        def by_map(values: Sequence[Sequence[object]]) -> Plan:
-            return sheetmap.read(m, values, typed, confirmed.layout)
-
-        return PlanTab(m.tab, shown, typed, by_map)
-    if PLAN_TAB not in names:
-        raise Refused("plan")
-    place = f"'{PLAN_TAB}'!A1:Z{MAX_ROWS + 1}"
-    shown, typed = (sheets.values("budget", [place], formulas=f)[0] for f in (False, True))
-    return PlanTab(PLAN_TAB, shown, typed, read_plan)
+    """The plan tab, read the way the daily run reads its plan (`services/plan_tab.py`). Raises Refused("plan") when
+    there is no plan tab to read."""
+    try:
+        return plan_tab.read(engine, sheets)
+    except plan_tab.NoPlanTab:
+        raise Refused("plan") from None
 
 
 def value(values: Sequence[Sequence[object]], cell: str) -> object:

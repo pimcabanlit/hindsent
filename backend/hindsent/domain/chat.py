@@ -13,6 +13,11 @@ her reply and how it is shown. Her step is in `services/rehearsal.py`, the turn 
 - **Her tools**: read a range of any tab, find words across every tab, add up a range (plain code's sum), and run her
   own code on the tabs (`workings`: a small Python that plain code walks itself, where every number remembers the
   cells it came from). Each result is numbered. None writes, sends or moves anything.
+- **A card** (`suggest_change`): a change to the plan she suggests, as the lines' exact names and their new monthly
+  amounts, checked here against the plan lines she was given (`PlanLines`, read by the owner's confirmed map). It is
+  never words of hers: the main Sprite makes a proposal of it against the plan tab as it is then, which waits for the
+  owner's yes on a card beside her reply, and only the worker applies it, after that yes (`services/apply.py`). One
+  card a turn, as one proposal waits at a time.
 - **Her reply** (`Reply`): her own words, where every number is a marker, `[[1]]`, pointing at one of the sources she
   names: a cell of a range she read, a cell she found, plain code's sum or count, or a value her code showed. A digit anywhere else is refused,
   apart from a date written with its month's name, and so are number words past ten, links, addresses and markers
@@ -36,7 +41,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import chat_mail, notes, receipts, sheetmap, workings
+from . import chat_mail, notes, proposal, receipts, sheetmap, workings
 from .planner import cell_name, read_amount
 
 File = Literal["budget", "planner", "fleur"]
@@ -62,6 +67,8 @@ REPLY_MAX = 1_500  # characters of her words
 SOURCES_MAX = 20
 HELD = sheetmap.HELD
 TAB_NAME_MAX = 100
+CARD_LINES = 10  # lines one card changes
+PLAN_LINES_MAX = 200  # lines of the plan she is shown, as budget.MAX_ROWS
 
 _RANGE = re.compile(r"^([A-Z]{1,2})([1-9][0-9]{0,4})(?::([A-Z]{1,2})([1-9][0-9]{0,4}))?$")
 _CELL = r"^[A-Z]{1,2}[1-9][0-9]{0,4}$"
@@ -166,15 +173,52 @@ def reads_tabs(tab: Tab, names: Sequence[str]) -> list[str]:
 
 
 @dataclass(frozen=True)
+class PlanLine:
+    """A line of the owner's plan as plain code read it: its name, what it gets a month, and the one cell that holds
+    that amount in the plan tab."""
+
+    name: str
+    monthly: Decimal
+    cell: str
+
+
+@dataclass(frozen=True)
+class PlanLines:
+    """The plan's lines a card may change: those whose month is one cell of the plan tab."""
+
+    tab: str
+    lines: tuple[PlanLine, ...]
+
+
+@dataclass(frozen=True)
 class Turn:
     """One turn as she is given it: today, the owner's message, the chat so far (the owner's words and hers, as the
-    site showed them) and the workbook."""
+    site showed them) and the workbook, with the plan's lines a card may change, or None when there is no plan she
+    may suggest a change to."""
 
     on: date
     message: str
     history: tuple[tuple[str, str], ...]
     book: Workbook
     mail: chat_mail.Mail = chat_mail.NO_MAIL  # whether she may search the mailbox, and what was found
+    plan: PlanLines | None = None
+
+
+def _plan_json(plan: PlanLines | None) -> dict | None:
+    return (
+        None
+        if plan is None
+        else {"tab": plan.tab, "lines": [[x.name, str(x.monthly), x.cell] for x in plan.lines]}
+    )
+
+
+def _plan_from(j: object) -> PlanLines | None:
+    if j is None:
+        return None
+    lines = tuple(PlanLine(str(n), Decimal(str(m)), str(c)) for n, m, c in j["lines"])
+    if not all(re.fullmatch(_CELL, x.cell) and x.monthly.is_finite() for x in lines):
+        raise ValueError("not a plan she is shown")
+    return PlanLines(str(j["tab"])[:TAB_NAME_MAX], lines[:PLAN_LINES_MAX])
 
 
 def to_json(turn: Turn) -> str:
@@ -182,7 +226,7 @@ def to_json(turn: Turn) -> str:
         {"on": turn.on.isoformat(), "message": turn.message, "history": [list(h) for h in turn.history],
          "tabs": [{"file": t.file, "name": t.name, "cells": t.cells, "formulas": t.formulas, "rows": t.rows,
                    "cols": t.cols, "cut": t.cut} for t in turn.book.tabs],
-         "mail": chat_mail.to_json(turn.mail)},
+         "mail": chat_mail.to_json(turn.mail), "plan": _plan_json(turn.plan)},
         ensure_ascii=False,
     )  # fmt: skip
 
@@ -202,7 +246,7 @@ def from_json(text: str) -> Turn:
         raise ValueError("not a workbook she is shown")
     history = tuple((str(a), str(b)) for a, b in j["history"])[-HISTORY_MAX:]
     return Turn(date.fromisoformat(j["on"]), str(j["message"])[:MESSAGE_MAX], history, Workbook(tabs),
-                chat_mail.from_json(j.get("mail")))  # fmt: skip
+                chat_mail.from_json(j.get("mail")), _plan_from(j.get("plan")))  # fmt: skip
 
 
 def _size(tab: Tab) -> str:
@@ -230,7 +274,10 @@ def opening(turn: Turn) -> str:
     return json.dumps(
         {"today": turn.on.isoformat(), "message": turn.message,
          "earlier": [{"owner": a[:HISTORY_TEXT], "fleur": b[:HISTORY_TEXT]} for a, b in turn.history],
-         "files": files, "mail": _mail(turn.mail)},
+         "files": files, "mail": _mail(turn.mail),
+         "plan": "none: there is no plan you may suggest a change to now" if turn.plan is None else
+                 {"tab": turn.plan.tab, "lines": [{"line": x.name, "monthly": number(x.monthly, True), "cell": x.cell}
+                                                  for x in turn.plan.lines]}},
         ensure_ascii=False,
     )  # fmt: skip
 
@@ -289,10 +336,19 @@ class AddUp(_Fixed):
     money: bool  # whether these are amounts of money, so the sum is shown in pesos
 
 
+class Change(_Fixed):
+    line: str = Field(min_length=1, max_length=proposal.TEXT_MAX)
+    monthly: str = Field(pattern=r"^[0-9]{1,8}(\.[0-9]{1,2})?$")
+
+
+class SuggestChange(_Fixed):
+    changes: list[Change] = Field(min_length=1, max_length=CARD_LINES)
+
+
 @dataclass
 class Result:
     n: int
-    kind: Literal["cells", "found", "sum", "code"]
+    kind: Literal["cells", "found", "sum", "code", "card"]
     file: str = ""
     tab: str = ""
     range: str = ""
@@ -303,6 +359,7 @@ class Result:
     money: bool = False
     shown: list[workings.Shown] = field(default_factory=list)  # what her code showed, in order
     code: str = ""
+    card: list[tuple[str, str]] = field(default_factory=list)  # a card's changes: (line, new monthly amount)
 
 
 @dataclass
@@ -512,11 +569,54 @@ def run_code(s: Session, asked: RunCode) -> str:
     )  # fmt: skip
 
 
+def suggest_change(s: Session, asked: SuggestChange) -> str:
+    """A card of changes to the plan, checked against the plan's lines she was given: each line by its exact name,
+    once, with a plain amount it doesn't already get. Nothing changes here: the card waits for the owner's yes."""
+    plan = s.turn.plan
+    if plan is None:
+        raise Refused(
+            "suggest_change: there is no plan you may suggest a change to now. Say so, and that they can change "
+            "their sheet themselves."
+        )
+    if any(r.kind == "card" for r in s.results):
+        raise Refused("suggest_change: one card a turn, so put every change in one.")
+    by_name = {x.name: x for x in plan.lines}
+    seen, out, said = set(), [], []
+    for n, c in enumerate(asked.changes, 1):
+        line = by_name.get(c.line)
+        if line is None:
+            raise Refused(f"suggest_change: change {n}: no line of the plan has that exact name; the names are in the "
+                          "first message.")  # fmt: skip
+        if c.line in seen:
+            raise Refused(f"suggest_change: change {n}: that line is changed twice.")
+        seen.add(c.line)
+        try:
+            new = proposal.amount(c.monthly)
+        except proposal.NotAProposal as fault:
+            raise Refused(f"suggest_change: change {n}: {fault}.") from None
+        if new == line.monthly:
+            raise Refused(f"suggest_change: change {n}: the line already gets that amount.")
+        out.append((line.name, format(new.normalize(), "f")))
+        said.append({"line": line.name, "now": number(line.monthly, True), "would_be": number(new, True)})
+    r = s.add(Result(len(s.results) + 1, "card", tab=plan.tab, card=out))
+    return json.dumps(
+        {"result": r.n, "card": "kept: the owner sees it below your reply, with what each line gets now and would "
+         "get, and nothing changes unless they approve it there", "changes": said},
+        ensure_ascii=False,
+    )  # fmt: skip
+
+
+def card(s: Session) -> list[tuple[str, str]] | None:
+    """The changes of the turn's card, if she made one."""
+    return next((r.card for r in s.results if r.kind == "card"), None)
+
+
 TOOLS = {
     "read_range": (ReadRange, read_range),
     "find_words": (FindWords, find_words),
     "add_up": (AddUp, add_up),
     "run_code": (RunCode, run_code),
+    "suggest_change": (SuggestChange, suggest_change),
 }
 
 
@@ -601,6 +701,10 @@ def _source_ok(src: Source, s: Session) -> None:
     elif src.out is not None:
         if r.kind != "code" or src.out > len(r.shown):
             raise Refused(f"sources: result {src.result} didn't show a value {src.out}.")
+    elif r.kind == "card":
+        raise Refused(
+            f"sources: result {src.result} is a card, which the owner sees below your words: no marker."
+        )
     elif r.kind != "sum":
         raise Refused(f"sources: result {src.result} isn't a sum; name its cell, hit or out.")
 

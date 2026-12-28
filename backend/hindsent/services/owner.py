@@ -691,10 +691,51 @@ def _reply(shown: dict) -> str:
     return out
 
 
-def chat_page(chats: Chats, mint: Callable[[], str]) -> tuple[bytes, bool]:
-    """The chat, oldest turn first, and the form for the next message. Gives whether a turn is still open, as the page
-    then looks again by itself."""
+def _card(
+    book: Approvals, shown: dict, get_token: Callable[[], str], on_its_way: set[str]
+) -> tuple[str, bool]:
+    """Her card beside her reply, when she suggested a change: the proposal plain code made of it, as it stands now,
+    with Approve and Not now while it waits, each for its fingerprint only, as on her changes page. Gives whether the
+    worker is still on it. Nothing in her words can press a button: they are the site's, outside her reply."""
+    if "card_refused" in shown:
+        why = fleur.CHAT_CARD_REFUSED.get(str(shown["card_refused"]), fleur.CHAT_CARD_REFUSED_OTHER)
+        return f'<p class="meta">{html.escape(why)}</p>', False
+    found = shown.get("card")
+    p = book.get(found) if isinstance(found, str) and PROPOSAL_ID.fullmatch(found) else None
+    if p is None:
+        return "", False
+    if p.state == "waiting":
+        body = (
+            f'<p class="meta">{html.escape(fleur.CHAT_CARD_WAITING)}</p>{_again(book, p)}'
+            f"{_waiting(p, get_token, '/chat')}"
+        )
+        busy = False
+    else:
+        line, buttons = _decided(book, p, on_its_way, get_token, "/chat")
+        body = f'<p class="text">{html.escape(line)}</p>{_items(p)}{buttons}'
+        yes = book.approval_of(p.id)
+        busy = p.state == "approved" or (yes is not None and yes.id in on_its_way)
+    return (
+        f'<section class="card" id="c-{p.id}" aria-labelledby="h-{p.id}">'
+        f'<h3 id="h-{p.id}">{html.escape(fleur.CHAT_CARD)}</h3>{body}</section>'
+    ), busy
+
+
+def chat_page(
+    chats: Chats, mint: Callable[[], str], book: Approvals | None = None, said: str | None = None
+) -> tuple[bytes, bool]:
+    """The chat, oldest turn first, her cards with their buttons, and the form for the next message. Gives whether a
+    turn is still open or a card's change is on its way, as the page then looks again by itself. `mint` is called
+    once, for the page's one-time token."""
     turns = chats.latest(CHAT_SHOWN)
+    on_its_way = book.waiting_about() if book is not None else set()
+    token, busy = "", False
+
+    def get_token() -> str:
+        nonlocal token
+        token = token or mint()
+        return token
+
     items = []
     for i, t in enumerate(turns):
         last = ' id="latest"' if i == len(turns) - 1 else ""
@@ -709,19 +750,25 @@ def chat_page(chats: Chats, mint: Callable[[], str]) -> tuple[bytes, bool]:
                 items_ = "".join(f"<li>{html.escape(fleur.chat_step(*x))}</li>" for x in steps)
                 body += f'<p class="who">{html.escape(fleur.CHAT_STEPS)}</p><ol class="steps">{items_}</ol>'
         elif t.state == "answered":
-            body = _reply(t.shown())
+            shown = t.shown()
+            body = _reply(shown)
+            if book is not None:
+                card, on_it = _card(book, shown, get_token, on_its_way)
+                body, busy = body + card, busy or on_it
         else:
             body = f'<p class="text">{html.escape(fleur.CHAT_FAILED.get(t.why or "", fleur.CHAT_FAILED_OTHER))}</p>'
         items.append(f'<li class="her"><p class="who">{html.escape(fleur.CHAT_ME)}</p>{body}</li>')
-    open_ = bool(turns) and turns[-1].state in ("waiting", "working")
+    open_ = (bool(turns) and turns[-1].state in ("waiting", "working")) or busy
     out = [f"<section><p>{html.escape(fleur.CHAT_INTRO)}</p></section>"]
+    if said in fleur.CHANGES_SAID:
+        out.append(f'<p class="said" role="status">{html.escape(fleur.CHANGES_SAID[said])}</p>')
     if items:
         out.append(
             f'<section aria-label="{html.escape(fleur.CHAT_TITLE)}"><ol class="chat">{"".join(items)}</ol></section>'
         )
     if not open_:
         out.append(
-            f'<section><form method="post" action="/chat/send" class="asks">{_hidden({"token": mint()})}'
+            f'<section><form method="post" action="/chat/send" class="asks">{_hidden({"token": get_token()})}'
             f'<label for="message">{html.escape(fleur.CHAT_LABEL)}</label>'
             f'<textarea id="message" name="text" rows="3" maxlength="{chat.MESSAGE_MAX}" required></textarea>'
             f'<div class="row"><button type="submit" class="pill">{html.escape(fleur.CHAT_SEND)}</button></div>'
@@ -927,6 +974,60 @@ def _items(p: Proposed) -> str:
     return f'<ul class="notes asks" id="i-{p.id}">{"".join(out)}</ul>'
 
 
+def _decided(book: Approvals, p: Proposed, on_its_way: set[str], get_token: Callable[[], str],
+             at: str) -> tuple[str, str]:  # fmt: skip
+    """How a change the owner answered stands, in Fleur's words, with the buttons it still has, which post to `at`
+    (her changes page's own, or her chat's)."""
+    yes = book.approval_of(p.id)
+    rows = [] if yes is None else book.changes(yes.id)
+    busy = yes is not None and yes.id in on_its_way
+    buttons = ""
+    if p.state == "approved":
+        line = fleur.CHANGES_ON_ITS_WAY
+    elif busy:  # a finish or an undo the worker hasn't done yet
+        line = fleur.CHANGES_WORKING
+    elif p.state == "applied":
+        line = fleur.change_applied(p.cells, _manila(p.decided_at).date())
+        buttons = _form(f"{at}/undo", {"token": get_token(), "approval": yes.id}, fleur.CHANGES_UNDO,
+                        about=f"i-{p.id}")  # fmt: skip
+    elif p.state == "stopped":
+        line = fleur.change_stopped(sum(r.state == "done" for r in rows), p.cells)
+        fields = {"token": get_token(), "approval": yes.id}
+        buttons = (
+            f'<div class="row">{_form(f"{at}/finish", fields, fleur.CHANGES_FINISH, about=f"i-{p.id}")}'
+            f"{_form(f'{at}/undo', fields, fleur.CHANGES_UNDO, about=f'i-{p.id}')}</div>"
+        )
+    elif p.state == "undone":
+        line = fleur.change_undone(len(rows), sum(r.kept for r in rows))
+    elif p.state == "declined":
+        line = fleur.change_declined(_manila(p.decided_at).date())
+    elif p.state == "replaced":
+        line = fleur.CHAT_CARD_REPLACED
+    else:  # refused: the worker's word for why is on its job
+        why = next((j.outcome for j in book.jobs(50) if j.about == (yes.id if yes else "")), None)
+        line = fleur.CHANGES_REFUSED.get(why or "", fleur.CHANGES_REFUSED_OTHER)
+    return line, buttons
+
+
+def _again(book: Approvals, p: Proposed) -> str:
+    """For a change waiting again: the owner's yes found the sheet unreadable, so nothing changed."""
+    last = book.approval_of(p.id)
+    if last is None or last.outcome != "unavailable":
+        return ""
+    return f'<p class="meta">{html.escape(fleur.CHANGES_AGAIN)}</p>'
+
+
+def _waiting(p: Proposed, get_token: Callable[[], str], at: str) -> str:
+    """A change waiting for the owner's yes: each line from what it gets now to what it would get, and the yes and
+    the not now, each for this proposal's fingerprint only."""
+    fields = {"token": get_token(), "proposal": p.id, "fingerprint": p.fingerprint}
+    return (
+        f"{_items(p)}"
+        f'<div class="row">{_form(f"{at}/approve", fields, fleur.change_button(p.cells), True, f"i-{p.id}")}'
+        f"{_form(f'{at}/decline', fields, fleur.CHANGES_NOT_NOW, about=f'i-{p.id}')}</div>"
+    )
+
+
 def changes_page(engine, mint: Callable[[], str], now: datetime, said: str | None) -> bytes:
     """`mint` makes the page's one-time token, called only when the page holds a form."""
     book, writes = Approvals(engine), LogWrites(engine)
@@ -946,49 +1047,15 @@ def changes_page(engine, mint: Callable[[], str], now: datetime, said: str | Non
     if not waiting:
         out.append(f"<section><p>{html.escape(fleur.CHANGES_NONE)}</p></section>")
     for p in waiting:
-        fields = {"token": get_token(), "proposal": p.id, "fingerprint": p.fingerprint}
-        last = book.approval_of(p.id)
-        again = (
-            f'<p class="meta">{html.escape(fleur.CHANGES_AGAIN)}</p>'
-            if last is not None and last.outcome == "unavailable"
-            else ""
-        )
         out.append(
             f'<section aria-labelledby="w-{p.id}"><h2 id="w-{p.id}">{html.escape(fleur.CHANGES_WAITING)}</h2>'
-            f"{again}{_items(p)}"
-            f'<div class="row">{_form("/changes/approve", fields, fleur.change_button(p.cells), True, f"i-{p.id}")}'
-            f"{_form('/changes/decline', fields, fleur.CHANGES_NOT_NOW, about=f'i-{p.id}')}</div>"
+            f"{_again(book, p)}{_waiting(p, get_token, '/changes')}"
             f'<p class="meta">{html.escape(fleur.CHANGES_UNDO_LATER)}</p></section>'
         )
     if decided:
         items = []
         for p in decided:
-            yes = book.approval_of(p.id)
-            rows = [] if yes is None else book.changes(yes.id)
-            busy = yes is not None and yes.id in on_its_way
-            buttons = ""
-            if p.state == "approved":
-                line = fleur.CHANGES_ON_ITS_WAY
-            elif busy:  # a finish or an undo the worker hasn't done yet
-                line = fleur.CHANGES_WORKING
-            elif p.state == "applied":
-                line = fleur.change_applied(p.cells, _manila(p.decided_at).date())
-                buttons = _form("/changes/undo", {"token": get_token(), "approval": yes.id}, fleur.CHANGES_UNDO,
-                                about=f"i-{p.id}")  # fmt: skip
-            elif p.state == "stopped":
-                line = fleur.change_stopped(sum(r.state == "done" for r in rows), p.cells)
-                fields = {"token": get_token(), "approval": yes.id}
-                buttons = (
-                    f'<div class="row">{_form("/changes/finish", fields, fleur.CHANGES_FINISH, about=f"i-{p.id}")}'
-                    f"{_form('/changes/undo', fields, fleur.CHANGES_UNDO, about=f'i-{p.id}')}</div>"
-                )
-            elif p.state == "undone":
-                line = fleur.change_undone(len(rows), sum(r.kept for r in rows))
-            elif p.state == "declined":
-                line = fleur.change_declined(_manila(p.decided_at).date())
-            else:  # refused: the worker's word for why is on its job
-                why = next((j.outcome for j in book.jobs(50) if j.about == (yes.id if yes else "")), None)
-                line = fleur.CHANGES_REFUSED.get(why or "", fleur.CHANGES_REFUSED_OTHER)
+            line, buttons = _decided(book, p, on_its_way, get_token, "/changes")
             items.append(f'<li><p class="text">{html.escape(line)}</p>{_items(p)}{buttons}</li>')
         out.append(
             f'<section aria-labelledby="decided"><h2 id="decided">{html.escape(fleur.CHANGES_DECIDED)}</h2>'
@@ -1394,6 +1461,12 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     def to_changes(said: str) -> Response:
         return answer(b"", "text/plain", status=303, location=f"/changes?{urlencode({'said': said})}")
 
+    chat_back = ("/chat", fleur.CHAT_BACK)
+
+    def to_chat(said: str, proposal_id: str | None) -> Response:
+        at = f"#c-{proposal_id}" if proposal_id and PROPOSAL_ID.fullmatch(proposal_id) else "#latest"
+        return answer(b"", "text/plain", status=303, location=f"/chat?{urlencode({'said': said})}{at}")
+
     def log_day(day: str) -> tuple[date, int] | None:
         """A day of her log her site offers to undo: one of the last LOG_DAYS with rows of hers, and how many."""
         found = DAY.fullmatch(day)
@@ -1410,12 +1483,14 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         mint = lambda: tokens.make("memory", datetime.now(UTC))
         return memory_answer(changes_page(engine, mint, datetime.now(UTC), said or None))
 
-    async def proposal_form(request: Request) -> dict[str, str] | Response:
-        fields = await form(request, ("token", "proposal", "fingerprint"), FORM_MAX, changed_back)
+    async def proposal_form(
+        request: Request, back: tuple[str, str] = changed_back
+    ) -> dict[str, str] | Response:
+        fields = await form(request, ("token", "proposal", "fingerprint"), FORM_MAX, back)
         if isinstance(fields, Response):
             return fields
         if not (PROPOSAL_ID.fullmatch(fields["proposal"]) and FINGERPRINT.fullmatch(fields["fingerprint"])):
-            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *changed_back), 400)
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *back), 400)
         return fields
 
     @api.post("/changes/approve")
@@ -1434,14 +1509,19 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         done = Approvals(engine).decline(fields["proposal"], fields["fingerprint"], datetime.now(UTC))
         return to_changes("declined" if done else "changed")
 
-    async def change_job(request: Request, kind: str, said: str) -> Response:
-        fields = await form(request, ("token", "approval"), FORM_MAX, changed_back)
+    async def change_job(request: Request, kind: str, said: str, chat_: bool = False) -> Response:
+        back = chat_back if chat_ else changed_back
+        fields = await form(request, ("token", "approval"), FORM_MAX, back)
         if isinstance(fields, Response):
             return fields
         if not APPROVAL_ID.fullmatch(fields["approval"]):
-            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *changed_back), 400)
-        asked = Approvals(engine).ask(kind, fields["approval"], datetime.now(UTC))
-        return to_changes(said if asked else "changed")
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *back), 400)
+        book = Approvals(engine)
+        asked = book.ask(kind, fields["approval"], datetime.now(UTC))
+        if not chat_:
+            return to_changes(said if asked else "changed")
+        yes = book.approval(fields["approval"])
+        return to_chat(said if asked else "changed", yes.proposal_id if yes else None)
 
     @api.post("/changes/finish")
     async def finish(request: Request) -> Response:
@@ -1475,14 +1555,41 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     limited_back = ("/limits", fleur.LIMITS_TITLE)
 
     chats = Chats(engine)
-    chat_back = ("/chat", fleur.CHAT_BACK)
 
     @api.get("/chat")
-    def chat_list(request: Request) -> Response:
+    def chat_list(request: Request, said: str = "") -> Response:
         if not a_page(request):
             return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 403)
-        body, _ = chat_page(chats, lambda: tokens.make("memory", datetime.now(UTC)))
+        body, _ = chat_page(
+            chats, lambda: tokens.make("memory", datetime.now(UTC)), Approvals(engine), said or None
+        )
         return memory_answer(body)
+
+    # Her cards: the owner's yes, not now, finish and undo on a change she suggested in the chat, through the same
+    # checks and the same fingerprint as on her changes page, back to the card
+    @api.post("/chat/approve")
+    async def chat_approve(request: Request) -> Response:
+        fields = await proposal_form(request, chat_back)
+        if isinstance(fields, Response):
+            return fields
+        yes = Approvals(engine).approve(fields["proposal"], fields["fingerprint"], datetime.now(UTC))
+        return to_chat("approved" if yes else "changed", fields["proposal"])
+
+    @api.post("/chat/decline")
+    async def chat_decline(request: Request) -> Response:
+        fields = await proposal_form(request, chat_back)
+        if isinstance(fields, Response):
+            return fields
+        done = Approvals(engine).decline(fields["proposal"], fields["fingerprint"], datetime.now(UTC))
+        return to_chat("declined" if done else "changed", fields["proposal"])
+
+    @api.post("/chat/finish")
+    async def chat_finish(request: Request) -> Response:
+        return await change_job(request, "finish", "finishing", chat_=True)
+
+    @api.post("/chat/undo")
+    async def chat_undo(request: Request) -> Response:
+        return await change_job(request, "undo_change", "undoing", chat_=True)
 
     @api.post("/chat/send")
     async def chat_send(request: Request) -> Response:

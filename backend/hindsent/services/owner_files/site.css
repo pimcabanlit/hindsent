@@ -29,6 +29,11 @@ nav.site span { font-weight: 600; }
 }
 /* Her questions and what's coming: her sentence, what it is about quoted under it, and the answer's form */
 .asks .text + .text { margin-top: 6px; }
+.asks .about {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 .asks .quote {
   display: block;
   margin: 2px 0 0;

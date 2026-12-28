@@ -25,6 +25,8 @@ NO_PAY = "Your plan has no pay in it, so I can't count what it leaves."
 class Said:
     text: str
     quote: str | None = None
+    # the quote leads, as what the sentence is about: a coming cost's planner entry (Pim, Dec 28)
+    quote_first: bool = False
 
 
 def pesos(amount: Decimal) -> str:
@@ -300,7 +302,8 @@ def note(b: "brief_.Brief") -> tuple[str, str]:
 
 
 def coming_said(title: str, first: date, last: date, centavos: int | None, basis: str) -> Said:
-    """One coming cost with no budget line, with the planner entry beside it: on the note's page and on her site."""
+    """One coming cost with no budget line, on the note's page and on her site. The planner entry leads, as what the
+    sentence is about; the sentence itself holds no typed word."""
     when = day(first) if first == last else f"{day(first)} to {day(last)}"
     if basis == "past" and centavos is not None:
         cost = f"Something like {pesos(Decimal(centavos) / 100)}, from what a similar time cost you."
@@ -308,7 +311,7 @@ def coming_said(title: str, first: date, last: date, centavos: int | None, basis
         cost = f"You typed {pesos(Decimal(centavos) / 100)} for it."
     else:
         cost = "I have nothing yet to go on for what it may cost."
-    return Said(f"On {when}, with no budget line. {cost}", title)
+    return Said(f"On {when}. No budget line yet. {cost}", title, quote_first=True)
 
 
 def coming_more(n: int) -> str:

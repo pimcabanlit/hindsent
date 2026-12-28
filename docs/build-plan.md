@@ -502,6 +502,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    which showed it; Apple answered 201, and a second send was refused. The automation was run once by hand after that
    and refused, as the day's note was sent. `test_note.py` covers the planner read, the note's lines and limits, the
    push encryption and signature, once a day, a missing run, a phone gone, and her site's rules.
+   **Done on Dec 28:** the first note from the automations alone. The 7:00 run wrote it, and at 8:00 `fleur-note`
+   pushed it to Pim's iPhone from a sleeping Sprite (exit 0 at 8:00:03, 1 pushed, none failed, the day's row sent),
+   which showed it. Its counts came from the tables: 4 costs with no budget line, 3 of them named. Two fixes followed.
+   Her dream's fork was refused, so the note said her reading didn't finish, which wasn't true. A refused fork is now
+   always tried again, and a failed dream has its own line. Each cost's planner entry now leads its sentence.
 6. **Picks up where she left off.** Waiting approvals, check-ins and follow-ups are saved in SQLite, so a crash or a
    restart loses nothing. A lock stops two runs at once. *Designed.*
    Done when: a run stopped halfway finishes on the next run without logging anything twice.

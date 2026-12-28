@@ -92,6 +92,14 @@ _ANY_MARK = re.compile("|".join(f"(?:{m})" for m in MARKS.values()))
 # dashes. Read on the text with look-alike and invisible characters undone (`_plain`), so a card or account number
 # written any of the usual ways is caught. A long run of digits that is something else is held too: that fails safe
 FULL_NUMBER = re.compile(r"(?<!\d)\d(?:[\s./\-\u2010-\u2015\u2212]{0,2}\d){11,18}(?!\d)")
+# Typed text that goes to her otherwise (a planner entry, a row of her tab: `notes.shown`) has each number of
+# LONG_DIGITS digits or more, spaced as above, masked: shown by its last four digits only (`mask`). As long as an
+# account number; a reference, a phone number or an amount typed with no thousands' commas that long is masked too,
+# which costs her nothing there. A receipt isn't masked: one that holds a full number is held back whole (`screen`)
+LONG_DIGITS = 9
+_RUN = re.compile(r"(?<!\d)\d(?:[\s./\-\u2010-\u2015\u2212]{0,2}\d)+(?!\d)")
+MASK = "•"
+SHOWN_DIGITS = 4  # of a masked number, its last four, as a bank shows a card
 _FORMULA = ("=", "+", "-", "@")  # a cell starting with one of these could be read as a formula elsewhere
 
 
@@ -353,6 +361,41 @@ def _values(token: str) -> set[Decimal]:
         return {Decimal(f"{whole}.{part}")} if len(part) in (1, 2) else set()
     except InvalidOperation:
         return set()
+
+
+def mask(text: str) -> str:
+    """The text with each number of LONG_DIGITS digits or more, however it is spaced, shown by its last four digits:
+    every other digit becomes MASK, and the spaces and dashes between them stay. Read with look-alike and invisible
+    characters undone (`_plain`), so a number typed with full-width digits or a zero-width space in it is masked too.
+    A text with no such number comes back exactly as it was."""
+    plain = _plain(text)
+    masked = _RUN.sub(_masked, plain)
+    return text if masked == plain else masked
+
+
+def long_numbers(text: str) -> list[str]:
+    """The digits of each number of LONG_DIGITS digits or more in the text, however it is spaced, as `mask` finds
+    them."""
+    out = []
+    for m in _RUN.finditer(_plain(text)):
+        digits = "".join(c for c in m.group() if c.isdigit())
+        if len(digits) >= LONG_DIGITS:
+            out.append(digits)
+    return out
+
+
+def _masked(m: re.Match) -> str:
+    run = m.group()
+    if sum(c.isdigit() for c in run) < LONG_DIGITS:
+        return run
+    out, shown = [], 0
+    for c in reversed(run):
+        if c.isdigit():
+            out.append(c if shown < SHOWN_DIGITS else MASK)
+            shown += 1
+        else:
+            out.append(c)
+    return "".join(reversed(out))
 
 
 def _plain(text: str) -> str:

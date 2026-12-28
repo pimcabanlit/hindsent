@@ -123,6 +123,7 @@ KINDS = {
     "formula_error": "A formula shows an error instead of a number",
     "date_differs": "A date written in the text doesn't match the day it sits under",
     "no_layout": "The layout read wasn't given, so merged days and crossed-out text can't be seen",
+    "no_weekdays": "A month has no row of day names under its heading, so none of its days could be placed",
 }
 
 
@@ -244,22 +245,32 @@ def _read_calendar(
     month = year = None
     weekdays: dict[int, int] = {}
     days: dict[int, date] = {}
+    unplaced: str | None = None  # the heading of a month whose row of day names hasn't been found yet
+
+    def no_weekdays() -> None:
+        # A month read with no row of day names places nothing: said, so an empty month is never taken as a quiet one
+        if unplaced is not None:
+            planner.problems.append(Problem(tab, unplaced, "no_weekdays"))
+
     for r, row in enumerate(rows):
         heading = _month_heading(row)
         if heading:
+            no_weekdays()
             month, year = heading
+            unplaced = cell_name(r, row.index(next(v for v in row if v)))
             if year is None and tab_year:
                 year = int(tab_year[1])
             if year is None:
-                planner.problems.append(
-                    Problem(tab, cell_name(r, row.index(next(v for v in row if v))), "no_year")
-                )
+                planner.problems.append(Problem(tab, unplaced, "no_year"))
+                unplaced = None  # said once, as no_year
             weekdays, days = {}, {}
             continue
         if month is None or year is None:
             continue
         if not weekdays:
             weekdays = _weekday_columns(row)
+            if weekdays:
+                unplaced = None
             continue
         numbers = _day_numbers(row, weekdays, month)
         if numbers:
@@ -278,6 +289,7 @@ def _read_calendar(
                 for line in text.splitlines():
                     if line.strip():
                         _add_event(planner, tab, cell_name(r, c), days[c], last, line, crossed)
+    no_weekdays()
 
 
 def _day_numbers(row: Sequence[str], weekdays: Mapping[int, int], month: int) -> dict[int, int]:

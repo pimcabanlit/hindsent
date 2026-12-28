@@ -217,6 +217,27 @@ class Checks(unittest.TestCase):
         without = calendar("JANUARY", ["", "", "", "", "", "1"], ["", "", "", "", "", "Lunch"])
         self.assertEqual(([p.kind for p in without.problems], without.events), (["no_year"], []))
 
+    def test_a_month_with_no_row_of_day_names_says_so(self):
+        # As in a planner whose months start with their day numbers (the private run, Dec 28): nothing can be placed,
+        # and the reader says why for each such month, so an empty month is never read as a quiet one
+        rows = [
+            ["DECEMBER 2026"],
+            ["", "", "1", "2", "3", "4", "5"],
+            ["", "", "Rent [12k]"],
+            ["JANUARY 2027"],
+            WEEK,
+            ["", "", "", "", "", "1", "2"],
+            ["", "", "", "", "", "Lunch"],
+        ]
+        planner = read_planner({"Plans": rows}, {}, {})
+        self.assertEqual([(p.cell, p.kind) for p in planner.problems], [("A1", "no_weekdays")])
+        self.assertEqual([(e.day, e.title) for e in planner.events], [(d(J, 1), "Lunch")])
+        last = read_planner({"Plans": rows[3:] + rows[:3]}, {}, {})
+        self.assertEqual([(p.cell, p.kind) for p in last.problems], [("A5", "no_weekdays")])
+        self.assertEqual(
+            [p.kind for p in calendar("JANUARY", ["", "", "", "", "", "1"]).problems], ["no_year"]
+        )
+
     def test_text_under_no_day_or_outside_the_week(self):
         planner = calendar(
             "JANUARY 2027", ["", "", "", "", "", "1", "2"], ["Lunch", "", "", "", "", "", "", "note"]

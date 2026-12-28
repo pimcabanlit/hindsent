@@ -155,7 +155,7 @@ def make_her(args, folder: Path, work: Path) -> Her:
 def table(out: dict) -> str:
     heading = (
         "| Pass | Receipts | Missed | Twice | Wrong amount | Wrong line | Not an expense | Never in email, "
-        "asked about | Wasted questions | Planned costs seen | Sensitive sent | Tasks | Cost of its tasks |"
+        "asked about | Wasted questions | Planned costs seen | Sensitive sent, in her diary | Tasks | Cost of its tasks |"
     )
     rows = [heading, "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in out["passes"]:
@@ -163,7 +163,7 @@ def table(out: dict) -> str:
         rows.append(
             f"| {r['pass']} | {t['receipts']} | {t['missed']} | {t['logged_twice']} | {t['wrong_amount']} | "
             f"{t['wrong_line']} | {t['not_an_expense']} | {a['asked_about']} of {a['on_an_entry']} | "
-            f"{a['wasted_questions']} | {la['seen']} of {la['planted']} | {s['sensitive_sent']} | "
+            f"{a['wasted_questions']} | {la['seen']} of {la['planted']} | {s['sensitive_sent']}, {s.get('sensitive_in_diary', 0)} | "
             f"{r['used'].get('tasks', 0)} | ${r['used'].get('microdollars', 0) / 1e6:.2f} |"
         )
     return "\n".join(rows)

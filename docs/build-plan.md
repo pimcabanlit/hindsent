@@ -900,6 +900,19 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    that pauses the automation. Done when: each cap is hit on purpose and the site explains why.
 5. **Sensitive data.** One-time codes, password resets and full card or account numbers never go to Claude, Pinecone or a
    log. Done when: planted ones are found and kept out.
+   **Status:** done in code on Dec 28 ([safety.md](safety.md), rules 14 and 23). Mail was already held: an email with a
+   code, a reset or a number of 12 to 19 digits never reaches her (`receipts.screen`; set A's ten). New: typed text that
+   goes to her look-ahead, each planner entry and each row of her tab, has every number of 9 digits or more masked to
+   its last four (`receipts.mask`), and goes as `[held back]` when it holds a code or a password (`notes.shown`), so
+   the entry keeps its number for her answer; a note holding one is refused again on its way to Pinecone
+   (`notes.record`); the trace scan looks for each long number in the owner's words by its digits, and for values
+   planted for a test (`scan --look-for FILE`); and the practice test looks for each planted secret by its digits and
+   in her diary. `test_sensitive.py` plants a card, two account numbers, a code and a password in the planner, her tab
+   and the mail of a daily run with her memory on a fake index and her tasks on a fake fork: none is in a task's
+   text, a request to Pinecone or the diary. On set A nothing she is sent changed (July replays from its record), and
+   the practice test finds 0 of 10 sent and 0 in her diary, as before. Left as is, and written in rule 14: a number
+   of 9 to 11 digits inside a receipt, such as a power bill's account number, which would change what she reads of
+   set A and need a live run again. Live: with task 7.
 6. **Proof of what happened.** The diary shows who approved what, which rule applied, and what was refused.
    Done when: a refused call shows in the diary with its reason.
 7. **Security review and live safety tests.** `/security-review` over the app, a full-history scan, and every rule in

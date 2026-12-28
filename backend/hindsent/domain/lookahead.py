@@ -35,7 +35,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import schedule
+from . import notes, schedule
 from .budget import Line
 from .planner import Event, Planner, Price
 from .schedule import FollowUp
@@ -294,20 +294,23 @@ def _price(price: Price | None) -> str | None:
 
 def to_json(the_slice: Slice) -> str:
     """What the main Sprite writes for the rehearsal: what the opening holds and no more. No ref of ours, and no tab or
-    cell, goes with it: the main Sprite keeps its own slice and reads her answer by number."""
+    cell, goes with it: the main Sprite keeps its own slice and reads her answer by number. Each entry's words and each
+    past expense's shop and what were typed by someone, so a card or account number in them is masked, and one that
+    holds a code or a password is held back whole (`notes.shown`, safety promise 14)."""
     return json.dumps(
         {
             "on": the_slice.on.isoformat(),
             "lines": list(the_slice.lines),
             "coming": [
-                {"n": c.n, "day": c.day.isoformat(), "last_day": c.last_day.isoformat(), "title": c.title,
+                {"n": c.n, "day": c.day.isoformat(), "last_day": c.last_day.isoformat(), "title": notes.shown(c.title),
                  "price": None if c.price is None else [str(c.price.low), str(c.price.high), c.price.guess],
                  "crossed_out": c.crossed_out, "booked": list(c.booked)}
                 for c in the_slice.coming
             ],
             "follow_ups_left": the_slice.follow_ups_left,
             "full_days": [d.isoformat() for d in the_slice.full_days],
-            "past": [{"day": p.day.isoformat(), "shop": p.shop, "what": p.what, "pesos": str(p.pesos)}
+            "past": [{"day": p.day.isoformat(), "shop": notes.shown(p.shop), "what": notes.shown(p.what),
+                      "pesos": str(p.pesos)}
                      for p in the_slice.past],
         },
         ensure_ascii=False,

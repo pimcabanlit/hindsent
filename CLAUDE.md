@@ -300,8 +300,9 @@ python -m hindsent.services.rehearsal read F        # on the rehearsal Sprite on
 python -m hindsent.services.rehearsal map F         # on the rehearsal Sprite only: her map of a budget sheet, from the tabs she is shown
 python -m hindsent.services.rehearsal dream F       # on the rehearsal Sprite only: which of the notes she is shown repeat, clash or look old
 python -m hindsent.services.trace scan              # on the main Sprite only: every diary line against its shape and the
-                                                   # owner's words in owner.db, as counts and line IDs; show JOB_ID
-                                                   # prints one run's lines in order
+                                                   # owner's words in owner.db, a long number by its digits too, as counts
+                                                   # and line IDs; --look-for FILE adds values planted for a test;
+                                                   # show JOB_ID prints one run's lines in order
 python -m hindsent.services.memory --settings F seed  # on the main Sprite only: the planner's entries as notes, then a sync;
                                                    # sync puts the index in step with the notes, rebuild makes it again
                                                    # from them, search NAMESPACE TEXT gives note IDs; status counts notes

@@ -36,7 +36,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from . import codes, sheetmap
+from . import codes, receipts, sheetmap
 from .planner import Event
 from .receipts import FULL_NUMBER
 from .schedule import entry_key
@@ -204,6 +204,14 @@ def sensitive(text: str) -> bool:
     return sheetmap.secret(text) or codes.is_code("", text) or bool(FULL_NUMBER.search(text))
 
 
+def shown(text: str) -> str:
+    """Typed text as it may go to her task when it isn't a receipt (a planner entry, a row of her tab): each number of
+    9 digits or more masked to its last four (`receipts.mask`), and the whole text held back as `[held back]` when it
+    still holds a code, a password or a PIN, which no mask can find the end of."""
+    masked = receipts.mask(text)
+    return sheetmap.HELD if sensitive(masked) else masked
+
+
 def plain(text: str, most: int) -> str:
     """One line, spaces made single, cut to `most` characters."""
     return _SPACE.sub(" ", text).strip()[:most].strip()
@@ -349,12 +357,17 @@ def text_of(note: Note) -> str:
 
 
 def record(note: Note) -> Record:
-    """The note as the index holds it: its sentence, its subject, and its kind, source and day to filter by."""
+    """The note as the index holds it: its sentence, its subject, and its kind, source and day to filter by. The last
+    check before Pinecone: `make` never makes a note that holds a secret, so this refuses one that got into her
+    database some other way (`Held`), and the sync stops before sending anything of it."""
+    text, subject = text_of(note), plain(note.subject, SUBJECT_MAX)
+    if sensitive(text) or sensitive(subject):
+        raise Held(f"a {note.kind} note that holds a code, a password or a long number, kept from the index")
     return Record(
         note.id,
         note.namespace,
-        text_of(note),
-        plain(note.subject, SUBJECT_MAX),
+        text,
+        subject,
         {"kind": note.kind, "source": note.source, "day": day_number(note.day)},
     )
 

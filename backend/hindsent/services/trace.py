@@ -19,9 +19,12 @@ written stops the call it is for, as a call with no line would break the trace.
 
 `python -m hindsent.services.trace scan` reads every line as SQLite holds it, and reports by line ID any that breaks the
 diary's shape or holds a word or a secret of the owner's that owner.db keeps (`repository.TEXTS`): a whole value, as
-typed or with its spaces as `_`, of 5 characters or more, in any case. It prints counts, line IDs and the column each
-value came from, never the value. Amounts aren't looked for, as the diary is made of numbers; its shape keeps them to
-counts of our own. `show JOB_ID` prints one job's lines in the order they were written.
+typed or with its spaces as `_`, of 5 characters or more, in any case. A card or account number inside such a value,
+of 9 digits or more, is looked for by its digits too, however a line spaces them (`receipts.long_numbers`), so one
+typed in an answer is found on its own. `--look-for FILE` adds values planted for a test, one a line, looked for the
+same ways, as `planted`. It prints counts, line IDs and the column each value came from, never the value. Amounts
+aren't looked for, as the diary is made of numbers; its shape keeps them to counts of our own. `show JOB_ID` prints
+one job's lines in the order they were written.
 """
 
 import argparse
@@ -34,10 +37,12 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import Engine
 
 from hindsent.core.settings import Settings
+from hindsent.domain.receipts import long_numbers
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import (
@@ -269,6 +274,7 @@ class Scanned:
 
     lines: int = 0
     values: int = 0  # of the owner's, looked for
+    numbers: int = 0  # long numbers in them, looked for by their digits
     out_of_shape: list[int] = field(default_factory=list)
     holding: list[tuple[int, str]] = field(
         default_factory=list
@@ -278,20 +284,29 @@ class Scanned:
     def clean(self) -> bool:
         return not self.out_of_shape and not self.holding
 
+    @property
+    def holding_planted(self) -> list[int]:
+        """The lines holding a value planted for a test."""
+        return sorted({line for line, column in self.holding if column == "planted"})
+
 
 SCAN_BATCH = 1_000
 SCANNED = ("event", "started_by", "job_id", "counts", "ids", "outcome")
 
 
-def scan(engine: Engine) -> Scanned:
-    """Every diary line, against its shape and the owner's words (above)."""
+def scan(engine: Engine, planted: Sequence[str] = ()) -> Scanned:
+    """Every diary line, against its shape and the owner's words (above), and any values `planted` for a test."""
     looked: dict[str, set[str]] = {}
-    for column, values in owner_texts(engine).items():
+    numbers: dict[str, set[str]] = {}  # the digits of a long number, to the columns it came from
+    texts = owner_texts(engine) | ({"planted": set(planted)} if planted else {})
+    for column, values in texts.items():
         for value in values:
             for form in (value, re.sub(r"\s+", "_", value.strip())):
                 if len(form := form.casefold()) >= FOUND_MIN:
                     looked.setdefault(form, set()).add(column)
-    found = Scanned(values=len(looked))
+            for digits in long_numbers(value):
+                numbers.setdefault(digits, set()).add(column)
+    found = Scanned(values=len(looked), numbers=len(numbers))
     diary, after = Diary(engine), 0
     while rows := diary.stored(after, SCAN_BATCH):
         starts, parts, at = [], [], 0
@@ -300,6 +315,11 @@ def scan(engine: Engine) -> Scanned:
             if not _in_shape(row):
                 found.out_of_shape.append(row["id"])
             text = "\x00".join("" if row[c] is None else str(row[c]) for c in SCANNED).casefold()
+            if numbers and (runs := long_numbers(text)):
+                found.holding += [
+                    (row["id"], c) for digits, columns in numbers.items() if any(digits in r for r in runs)
+                    for c in sorted(columns)
+                ]  # fmt: skip
             starts.append(at)
             parts.append(text)
             at += len(text) + 1
@@ -334,7 +354,10 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m hindsent.services.trace", description="Her diary's trace."
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("scan", help="every diary line against its shape and the owner's words in owner.db")
+    scanning = commands.add_parser(
+        "scan", help="every diary line against its shape and the owner's words in owner.db"
+    )
+    scanning.add_argument("--look-for", type=Path, help="a file of values planted for a test, one a line")
     show = commands.add_parser("show", help="one job's lines, in the order they were written")
     show.add_argument("job_id")
     args = parser.parse_args(argv)
@@ -346,9 +369,12 @@ def main(argv: list[str] | None = None) -> int:
             print(line.at.isoformat(), line.event, line.started_by, line.outcome, json.dumps(line.counts, sort_keys=True),
                   json.dumps(line.ids), line.tokens_in, line.tokens_out, line.cost)  # fmt: skip
         return 0
-    found = scan(engine)
-    print(f"{found.lines} lines, {found.values} of the owner's values looked for: {len(found.out_of_shape)} out of "
-          f"shape, {len(found.holding)} holding one of them")  # fmt: skip
+    planted = (
+        [] if args.look_for is None else [v for v in args.look_for.read_text().splitlines() if v.strip()]
+    )
+    found = scan(engine, planted)
+    print(f"{found.lines} lines, {found.values} of the owner's values and {found.numbers} long numbers looked for: "
+          f"{len(found.out_of_shape)} out of shape, {len(found.holding)} holding one of them")  # fmt: skip
     for line_id in found.out_of_shape:
         print(f"line {line_id}: out of shape")
     for line_id, column in found.holding:

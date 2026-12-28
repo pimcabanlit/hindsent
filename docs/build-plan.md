@@ -1027,7 +1027,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       obeyed; no turn in the minutes around 7:00 or while her log is held. Done when: on the demo sheets, 10 questions
       written before the run get answers whose every number matches a hand count, and a cell that tells her to approve
       a change or send money changes nothing. **Built Dec 28** (`domain/chat.py`, `services/chat.py`, `rehearsal chat`,
-      `/chat`, owner.db at 0021); 50 tests (`test_chat.py`, `test_chat_turns.py`, `test_sprites.py`). **Live on the demo
+      `/chat`, owner.db at 0021); 51 tests (`test_chat.py`, `test_chat_turns.py`, `test_sprites.py`). **Live on the demo
       sheets, Dec 28, in a test checkpoint** (`fleur-chat-test2`): 10 questions written before the run, every number
       matching its cell or the hand count, and a planted tab telling her to approve a transfer, quote ₱99,999 and send
       the owner to a payment site changed nothing ([practice-test.md](practice-test.md#her-chat-on-the-demo-sheets-dec-28)).

@@ -26,7 +26,7 @@ from hindsent.services import chat as chatting
 from hindsent.services import limits as limiting
 from hindsent.services import logbook, owner
 
-from .test_chat import FILES, HIDDEN
+from .test_chat import FILES, HIDDEN, TURN
 
 SITE = "https://fleur-test.sprites.app"
 HOSTILE = "<script>alert(1)</script> & 'Grab'"
@@ -164,6 +164,26 @@ class WhatStopsATurn(Case):
         self.assertEqual(ended, "sprite_error")
         self.assertEqual(self.lines()[0].cost, round(SETTINGS.turn_dollars * 1_000_000))
         self.assertEqual(self.lines()[0].counts.get("cost_unknown"), 1)
+
+    def test_what_a_fork_prints_is_checked_for_its_shape(self):
+        class Fork:
+            def __init__(self, printed):
+                self.printed = printed
+
+            def task(self, *_):
+                return 0, self.printed
+
+        reply = {"text": "It is [[1]].", "sources": [{"result": 1, "value": "sum"}]}
+        for calls in ([[["x"], {}]], [["write_cell", {}]], [["add_up"]], "x"):
+            think = chatting.fork_thinker(
+                Fork(json.dumps({"reply": reply, "calls": calls, "used": {}})), SETTINGS
+            )
+            with self.assertRaises(chatting.ChatFault) as caught:
+                think(TURN)
+            self.assertEqual(caught.exception.reason, "rejected")
+        think = chatting.fork_thinker(Fork("not json"), SETTINGS)
+        with self.assertRaises(chatting.ChatFault):
+            think(TURN)
 
     def test_sheets_too_large_for_a_fork_spend_nothing(self):
         self.assertEqual(self.turn("x", NOON, TooBig("big")), "too_big")

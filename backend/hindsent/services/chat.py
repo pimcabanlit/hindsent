@@ -180,7 +180,12 @@ def fork_thinker(rehearsals: Rehearsals, settings: ChatSettings) -> Thinker:
         except ValidationError:
             raise ChatFault("rejected", used, known) from None
         if not isinstance(calls, list) or not all(
-            isinstance(c, list) and len(c) == 2 and isinstance(c[1], dict) for c in calls
+            isinstance(c, list)
+            and len(c) == 2
+            and isinstance(c[0], str)
+            and c[0] in chat.TOOLS
+            and isinstance(c[1], dict)
+            for c in calls
         ):
             raise ChatFault("rejected", used, known)
         return Thought(reply, calls, tokens_in, tokens_out, cost, steps)

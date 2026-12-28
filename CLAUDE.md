@@ -52,8 +52,9 @@ the owner repository), and her Chrome add-on (`extension/`), which shows the sit
 panel and her 8 AM note as a notification, and only ever reads, and her questions page, where the owner answers her
 (`/checkins`), her diary (`/diary`), every line of her trace in counts, with each run step by step
 (`/diary/run`) from her trace of every step, tool call, call to Claude and check-in (`services/trace.py`, with its
-scan of the diary), and what's coming (`/coming`), her last
-look-ahead kept for her site by `services/site_copy.py`, and the practice test's runner, which drives her real daily run
+scan of the diary), and its proof (`/diary/proof`): the owner's yes and not now, each a line written with the answer,
+and every call, form or run refused or held back, each with why and the safety rule behind it (`fleur.DIARY_WHY`),
+and what's coming (`/coming`), her last look-ahead kept for her site by `services/site_copy.py`, and the practice test's runner, which drives her real daily run
 day by day on a practice set with a simulated owner and counts her mistakes with plain code (`practice/fleur/run.py`,
 with `world.py`, `her.py`, `simulated.py` and `score.py`), and how each month ended, settled by her daily run on the
 3rd of the next with the logs, corrections and look-ahead judgements that led to it, and her `month_end` notes
@@ -290,7 +291,8 @@ python -m hindsent.services.note send               # on the main Sprite only, a
 uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page, its push sign-up,
                                                    # its off switch, the memory page (/memory), the budget page (/budget),
                                                    # her changes waiting for a yes, with undo (/changes),
-                                                   # her questions (/checkins), her diary (/diary, a run at /diary/run),
+                                                   # her questions (/checkins), her diary (/diary, a run at /diary/run,
+                                                   # what was approved and refused at /diary/proof),
                                                    # what's coming (/coming) and her limits with the pause (/limits).
                                                    # HINDSENT_OWNER_SITE names its address; on the main Sprite it is fleur-owner
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder

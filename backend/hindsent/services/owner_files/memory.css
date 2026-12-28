@@ -17,6 +17,10 @@
 .notes > li:first-child { border-top: 0; }
 .notes .text { margin: 0; overflow-wrap: anywhere; }
 .notes p { margin: 0; }
+/* Why a diary line ended as it did, and its safety rule: ink on paper, marked by a rule at its side, not by colour */
+.notes .why + .meta { margin-top: 6px; }
+.notes .id { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.notes .why { font-size: 16px; margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--ink); overflow-wrap: anywhere; }
 .clash > p { margin: 0 0 8px; }
 .pick { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0 0; background: var(--oatmeal); }
 .pick .text { overflow-wrap: anywhere; margin: 0; }

@@ -117,7 +117,7 @@ def _do(engine: Engine, j: Job, writers: Writers, clock: Callable[[], datetime])
         now = clock()
         book.end(j.id, result.state, result.outcome, now, result.total, result.done, result.kept)
         outcome = {"done": "done", "refused": "refused"}.get(result.state, "couldnt_finish")
-        _line(engine, j, now, outcome, {**counts, f"why_{result.outcome}": 1})
+        _line(engine, j, now, outcome, {**counts, f"why_{result.outcome}"[:40]: 1})
     return j.id, result.state, result.outcome
 
 

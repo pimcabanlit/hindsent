@@ -214,18 +214,71 @@ class Diary:
     def tool_calls_since(self, tools: Sequence[str], since: datetime) -> int:
         """How many `tool_call` lines from `since` on name one of these tools, each a GLOB on a count's name such as
         `tool_gmail_*` (services/trace.py writes one for each call, each try included). For her limits on calls
-        (services/limits.py)."""
-        each = func.json_each(DiaryRow.counts).table_valued("key")
-        named = exists(
-            select(literal(1)).select_from(each).where(or_(*(each.c.key.op("GLOB")(t) for t in tools)))
-        )
+        (services/limits.py). A call her limits held back is a `refusal` line, so it isn't counted as one made."""
+        return self.named_since("tool_call", tools, since)
+
+    def named_since(self, event: str, names: Sequence[str], since: datetime) -> int:
+        """How many lines of one event from `since` on have a count whose name matches one of these GLOBs."""
         query = (
             select(func.count())
             .select_from(DiaryRow)
-            .where(DiaryRow.event == "tool_call", DiaryRow.at >= since, named)
+            .where(DiaryRow.event == event, DiaryRow.at >= since, _naming(names))
         )
         with self.engine.connect() as db:
             return int(db.execute(query).scalar_one())
+
+    # The proof (build plan, Phase 8, task 6): every line of a yes or a not now, of what the worker did with one, of
+    # the switch, and of anything refused or stopped for a reason her site names, steps and calls of a run included
+
+    def proof(
+        self, events: Sequence[str], reasons: Sequence[str], limit: int, offset: int = 0
+    ) -> list[DiaryLine]:
+        """The newest first: lines of these events, refused lines, and lines with a count named by one of `reasons`,
+        each a GLOB such as `why_*`."""
+        query = (
+            select(DiaryRow.__table__)
+            .where(_proof(events, reasons))
+            .order_by(DiaryRow.at.desc(), DiaryRow.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        with self.engine.connect() as db:
+            rows = db.execute(query).mappings().all()
+        return [DiaryLine(**{k: v for k, v in row.items() if k != "id"}) for row in rows]
+
+    def proof_count(self, events: Sequence[str], reasons: Sequence[str]) -> int:
+        query = select(func.count()).select_from(DiaryRow).where(_proof(events, reasons))
+        with self.engine.connect() as db:
+            return int(db.execute(query).scalar_one())
+
+
+def _naming(names: Sequence[str]):
+    """A line has a count whose name matches one of these GLOBs."""
+    each = func.json_each(DiaryRow.counts).table_valued("key")
+    return exists(select(literal(1)).select_from(each).where(or_(*(each.c.key.op("GLOB")(n) for n in names))))
+
+
+def _proof(events: Sequence[str], reasons: Sequence[str]):
+    return or_(DiaryRow.event.in_(list(events)), DiaryRow.outcome == "refused", _naming(reasons))
+
+
+def _owner_line(at: datetime, event: str, counts: dict[str, int], ids: Sequence[str] = (), outcome: str = "done",
+                job_id: str | None = None, started_by: str | None = None) -> dict:  # fmt: skip
+    """A diary line's values, under the current job and who started it, or under `job_id` and `started_by` when
+    given."""
+    current, by = current_job()
+    line = DiaryLine(at=at, event=event, started_by=started_by or by, job_id=job_id or current, counts=counts,
+                     ids=list(ids), outcome=outcome)  # fmt: skip
+    return line.model_dump()
+
+
+def refusal(engine: Engine, at: datetime, what: str, why: str, started_by: str | None = None) -> None:
+    """A `refusal` line: something held back before it was done, as `what` (a count's name such as `tool_gmail_...`
+    or `form_changes_approve`) and `why` (a word of ours, as `why_...`). Under the current job, if any, and who
+    started it, unless `started_by` says (`browser`, for a form sent to her site that it refused)."""
+    line = _owner_line(at, "refusal", {what: 1, f"why_{why}"[:40]: 1}, (), "refused", started_by=started_by)
+    with engine.begin() as db:
+        db.execute(insert(DiaryRow).values(**line))
 
 
 # The owner's words and secrets that owner.db keeps, by table and column: what the scan looks for in the diary
@@ -2574,6 +2627,9 @@ class Approvals:
                 .values(state="approved", decided_at=now)
             ).rowcount  # fmt: skip
             if moved != 1:
+                db.execute(
+                    insert(DiaryRow).values(**_answer_refused(db, "approval", proposal_id, fingerprint, now))
+                )
                 return None
             db.execute(
                 insert(ApprovalRow).values(
@@ -2582,16 +2638,34 @@ class Approvals:
                 )
             )  # fmt: skip
             db.execute(insert(JobRow).values(**_new_job(job_id, "apply", approval_id, now)))
+            cells = db.execute(select(ProposalRow.cells).where(ProposalRow.id == proposal_id)).scalar_one()
+            db.execute(
+                insert(DiaryRow).values(
+                    **_owner_line(now, "approval", {"cells": cells}, [proposal_id, approval_id, fingerprint],
+                                  job_id=job_id)
+                )
+            )  # fmt: skip
         return approval_id
 
     def decline(self, proposal_id: str, fingerprint: str, now: datetime) -> bool:
+        """The owner's not now, with its diary line, in one step: only while it waits and only for its fingerprint."""
         with self.engine.begin() as db:
-            return db.execute(
+            moved = db.execute(
                 update(ProposalRow)
                 .where(ProposalRow.id == proposal_id, ProposalRow.state == "waiting",
                        ProposalRow.fingerprint == fingerprint)
                 .values(state="declined", decided_at=now)
-            ).rowcount == 1  # fmt: skip
+            ).rowcount  # fmt: skip
+            if moved != 1:
+                db.execute(
+                    insert(DiaryRow).values(**_answer_refused(db, "decline", proposal_id, fingerprint, now))
+                )
+                return False
+            cells = db.execute(select(ProposalRow.cells).where(ProposalRow.id == proposal_id)).scalar_one()
+            db.execute(
+                insert(DiaryRow).values(**_owner_line(now, "decline", {"cells": cells}, [proposal_id]))
+            )
+        return True
 
     def move(self, proposal_id: str, before: Sequence[str], state: str, now: datetime) -> bool:
         with self.engine.begin() as db:
@@ -2755,6 +2829,19 @@ class Approvals:
             ).rowcount
         if moved != 1:
             raise ValueError("that job isn't running")
+
+
+def _answer_refused(db, event: str, proposal_id: str, fingerprint: str, now: datetime) -> dict:
+    """The diary line of a yes or a not now that was refused, as nothing waited with that fingerprint: `used` for a yes
+    on a proposal already answered with it (a yes sent twice), `answered` for such a not now, `changed` for anything
+    else (another fingerprint, or a proposal replaced or declined since the page was shown). It names the proposal
+    only when owner.db has it."""
+    row = db.execute(
+        select(ProposalRow.state, ProposalRow.fingerprint).where(ProposalRow.id == proposal_id)
+    ).first()
+    answered = row is not None and row.fingerprint == fingerprint and row.state not in ("waiting", "replaced")
+    why = ("used" if event == "approval" else "answered") if answered else "changed"
+    return _owner_line(now, event, {f"why_{why}": 1}, [proposal_id] if row is not None else [], "refused")
 
 
 def _new_job(job_id: str, kind: str, about: str, now: datetime) -> dict:

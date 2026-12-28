@@ -34,7 +34,8 @@ from hindsent.core.settings import LimitSettings, Settings
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Diary, Pauses
+from hindsent.infrastructure.db.owner.repository import Diary, Pauses, refusal
+from hindsent.services.trace import pinecone_name, tool_name
 
 MILLION = 1_000_000
 HOUR = timedelta(hours=1)
@@ -113,12 +114,13 @@ Send = Callable[..., tuple]
 class Allowance:
     """Her day's calls to Composio and to Pinecone, each checked against its cap before it is sent. Wrap the traced
     gateway (`allowance.composio(trace.composio(gateway))`), so each call that goes has its line, and the count is the
-    trace's. `refused` counts what it held back, by service."""
+    trace's. Each call held back has a `refusal` line, with the call's name and the cap as why, under the run's job;
+    `refused` counts them, by service."""
 
     def __init__(
         self, engine: Engine, limits: LimitSettings, clock: Callable[[], datetime] = lambda: datetime.now(UTC)
     ):
-        self.diary, self.limits, self.clock = Diary(engine), limits, clock
+        self.engine, self.diary, self.limits, self.clock = engine, Diary(engine), limits, clock
         self.refused: Counter = Counter()
 
     def left(self, service: str) -> int:
@@ -132,6 +134,7 @@ class Allowance:
         def capped(action: str, body: bytes):
             if self.left("composio") <= 0:
                 self.refused["composio"] += 1
+                refusal(self.engine, self.clock(), f"tool_{tool_name(action)}", "composio_day_cap")
                 raise ComposioDayCap(
                     f"today's {self.limits.composio_a_day} calls to Gmail and Sheets are used"
                 )
@@ -143,6 +146,7 @@ class Allowance:
         def capped(path: str, content_type: str, body: bytes):
             if self.left("pinecone") <= 0:
                 self.refused["pinecone"] += 1
+                refusal(self.engine, self.clock(), f"tool_{pinecone_name(path)}", "pinecone_day_cap")
                 raise PineconeDayCap(f"today's {self.limits.pinecone_a_day} calls to her memory are used")
             return send(path, content_type, body)
 

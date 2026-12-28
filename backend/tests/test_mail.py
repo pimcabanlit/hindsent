@@ -64,6 +64,21 @@ class Reading(Case):
         got = self.client(ids_per_page=10, messages_per_page=4).copy().messages
         self.assertEqual([m.message.id for m in got], ids)
 
+    def test_a_search_is_one_page_of_whole_messages_and_never_a_draft(self):
+        ids = self.fill(5)
+        self.gmail.add(email(6).as_bytes(), "DRAFT")
+        self.gmail.unloadable.add(ids[3])
+        reader = self.client()
+        got = reader.search("-in:drafts after:0 hello", 3)
+        self.assertEqual(
+            [m.message.id for m in got.messages], [ids[2], ids[4]], "the newest 3 but the one without a body"
+        )
+        self.assertEqual(self.gmail.actions(), ["GMAIL_GET_PROFILE", "GMAIL_FETCH_EMAILS"])
+        self.assertEqual(self.gmail.asked[-1][1]["max_results"], 3)
+        for most in (0, 21):
+            with self.assertRaises(ValueError):
+                reader.search("hello", most)
+
     def test_an_empty_mailbox(self):
         self.assertEqual(self.client().copy(), MailCopy((), ()))
 
@@ -401,8 +416,8 @@ class Allowed(Case):
         def can(kind):
             return {n for n, _ in inspect.getmembers(kind, callable) if not n.startswith("_")}
 
-        self.assertEqual(can(MailReader), {"copy"})
-        self.assertEqual(can(DemoLoader), {"copy", "insert_raw"})
+        self.assertEqual(can(MailReader), {"copy", "search"})  # both only read
+        self.assertEqual(can(DemoLoader), {"copy", "insert_raw", "search"})
         self.assertFalse(hasattr(mail, "MailApplier"))
         used = set(__import__("re").findall(r"GMAIL_[A-Z_]+", inspect.getsource(mail)))
         self.assertEqual(

@@ -489,13 +489,16 @@ def budget_left(left: Decimal) -> str:
 CHAT_TITLE = "Ask me"
 CHAT_TAG = "Anything about your budget and your plans"
 CHAT_INTRO = (
-    "Ask me anything about your budget sheet or your planner, in your own words. I read the tabs your question needs, "
+    "Ask me anything about your budget sheet, your planner or the receipts in your email, in your own words. I read the "
+    "tabs and emails your question needs, "
     "and every number I give you says where it came from."
 )
 CHAT_LABEL = "Your message"
 CHAT_SEND = "Send"
 CHAT_WORKING = "I'm reading your sheets for this. The page looks again every few seconds."
 CHAT_SOURCES = "Where these come from"
+CHAT_LINK = "Open in your sheet"  # a source's link to its cells, when it names one tab
+CHAT_LINK_TAB = "Open the {tab} tab"  # one of a source's links, when it names more than one
 CHAT_YOU = "You"
 CHAT_ME = "Fleur"
 CHAT_HELD = "I never take a message that holds a code, a password or a PIN, so I didn't send it."
@@ -513,9 +516,29 @@ CHAT_FAILED = {
     "crashed": "Something stopped me halfway, so I didn't answer. Try again.",
     "refused_here": "My answer didn't pass my own checks, so I'm not showing it. Try asking another way.",
     "too_big": "Your sheets are larger than I can read in one go, so I didn't answer.",
+    "fault_mail_unreadable": "I couldn't search your email just now, so I didn't answer. Try again in a minute.",
+    "fault_mail_cap": "I've used today's reads of your email and sheets, so I couldn't search. I can again tomorrow.",
 }
 CHAT_FAILED_OTHER = "I couldn't finish my answer, so I'm not showing one. Try again in a minute."
-CHAT_FILES = {"budget": "your budget sheet", "planner": "your planner"}
+CHAT_FILES = {"budget": "your budget sheet", "planner": "your planner", "fleur": "my own records"}
+CHAT_STEPS = "What I've done so far:"
+_CHAT_STEP = {
+    "read_range": "I read {where}.",
+    "find_words": "I looked for words in {where}.",
+    "add_up": "I added up cells of {where}.",
+    "run_code": "I ran my code on your tabs.",
+    "hand_in": "I wrote my answer, and I'm checking it again.",
+    "search_mail": "I searched your email.",
+}
+CHAT_STEP_OTHER = "I took another step."
+
+
+def chat_step(tool: str, file: str | None, tab: str | None) -> str:
+    """One of her steps on the chat page while she works, in fixed words: the tab's name is one plain code read in
+    the workbook, and it is shown as plain text."""
+    place = CHAT_FILES.get(file or "")
+    where = f"the {tab} tab, in {place}" if tab and place else place or "your sheets"
+    return _CHAT_STEP.get(tool, CHAT_STEP_OTHER).format(where=where)
 
 
 def _ranges(spans: Sequence[str]) -> str:

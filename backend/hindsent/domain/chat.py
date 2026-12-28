@@ -36,15 +36,17 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import notes, receipts, sheetmap, workings
+from . import chat_mail, notes, receipts, sheetmap, workings
 from .planner import cell_name, read_amount
 
-File = Literal["budget", "planner"]
-FILES: tuple[File, ...] = ("budget", "planner")
+File = Literal["budget", "planner", "fleur"]
+FILES: tuple[File, ...] = ("budget", "planner")  # the owner's two sheets, read through Sheets
+RECORDS: File = "fleur"  # her own records, as tabs plain code builds on the main Sprite (`chat_records.py`)
 TABS_MAX = 60  # tabs of one file she is shown, as Sheets is read (mail.TABS_MAX)
 ROWS_MAX = 2_000  # rows of a tab
 COLS_MAX = 52  # columns, A to AZ
 CELLS_MAX = 40_000  # cells holding anything, in both files together
+RECORD_CELLS_MAX = 8_000  # cells of her own records (`chat_records.CELLS_MAX`)
 CELL_TEXT = 200  # characters of a cell
 FORMULA_TEXT = 200  # characters of a formula
 SKETCH_ROWS, SKETCH_COLS, SKETCH_TEXT = 3, 8, 40  # of each tab, in her first message
@@ -54,7 +56,7 @@ FOUND_MAX = 50  # cells one search hands her
 RESULTS_MAX = 24  # tool results in one turn
 WORDS_MAX = 60  # characters she searches for
 MESSAGE_MAX = 500  # characters of the owner's message
-HISTORY_MAX = 6  # earlier turns she is shown
+HISTORY_MAX = 5  # earlier turns she is shown: the last 10 messages, the owner's and hers
 HISTORY_TEXT = 600  # characters of each of them
 REPLY_MAX = 1_500  # characters of her words
 SOURCES_MAX = 20
@@ -172,13 +174,15 @@ class Turn:
     message: str
     history: tuple[tuple[str, str], ...]
     book: Workbook
+    mail: chat_mail.Mail = chat_mail.NO_MAIL  # whether she may search the mailbox, and what was found
 
 
 def to_json(turn: Turn) -> str:
     return json.dumps(
         {"on": turn.on.isoformat(), "message": turn.message, "history": [list(h) for h in turn.history],
          "tabs": [{"file": t.file, "name": t.name, "cells": t.cells, "formulas": t.formulas, "rows": t.rows,
-                   "cols": t.cols, "cut": t.cut} for t in turn.book.tabs]},
+                   "cols": t.cols, "cut": t.cut} for t in turn.book.tabs],
+         "mail": chat_mail.to_json(turn.mail)},
         ensure_ascii=False,
     )  # fmt: skip
 
@@ -190,10 +194,15 @@ def from_json(text: str) -> Turn:
             {str(k): str(v) for k, v in t["formulas"].items()}, int(t["rows"]), int(t["cols"]), bool(t["cut"]))
         for t in j["tabs"]
     )  # fmt: skip
-    if any(t.file not in FILES for t in tabs) or sum(len(t.cells) for t in tabs) > CELLS_MAX:
+    if (
+        any(t.file not in (*FILES, RECORDS) for t in tabs)
+        or sum(len(t.cells) for t in tabs if t.file != RECORDS) > CELLS_MAX
+        or sum(len(t.cells) for t in tabs if t.file == RECORDS) > RECORD_CELLS_MAX
+    ):
         raise ValueError("not a workbook she is shown")
     history = tuple((str(a), str(b)) for a, b in j["history"])[-HISTORY_MAX:]
-    return Turn(date.fromisoformat(j["on"]), str(j["message"])[:MESSAGE_MAX], history, Workbook(tabs))
+    return Turn(date.fromisoformat(j["on"]), str(j["message"])[:MESSAGE_MAX], history, Workbook(tabs),
+                chat_mail.from_json(j.get("mail")))  # fmt: skip
 
 
 def _size(tab: Tab) -> str:
@@ -203,8 +212,10 @@ def _size(tab: Tab) -> str:
 def opening(turn: Turn) -> str:
     """Her first message: the owner's message, the date, the chat so far and a sketch of every tab."""
     files = []
-    for file in FILES:
+    for file in (*FILES, RECORDS):
         tabs = [t for t in turn.book.tabs if t.file == file]
+        if file == RECORDS and not tabs:
+            continue
         names = [t.name for t in tabs]
         sketch = []
         for t in tabs:
@@ -213,14 +224,40 @@ def opening(turn: Turn) -> str:
             sketch.append(
                 {"tab": t.name, "size": _size(t), "first_rows": first, "reads_tabs": reads_tabs(t, names)}
                 | ({"cut": "part of this tab is beyond what you can read"} if t.cut else {})
+                | ({"holds": RECORDS_ABOUT[t.name]} if file == RECORDS and t.name in RECORDS_ABOUT else {})
             )
         files.append({"file": file, "tabs": sketch})
     return json.dumps(
         {"today": turn.on.isoformat(), "message": turn.message,
          "earlier": [{"owner": a[:HISTORY_TEXT], "fleur": b[:HISTORY_TEXT]} for a, b in turn.history],
-         "files": files},
+         "files": files, "mail": _mail(turn.mail)},
         ensure_ascii=False,
     )  # fmt: skip
+
+
+# What each tab of her records holds, as her first message says it (`chat_records.py` builds them)
+RECORDS_ABOUT = {
+    "Memory": "your notes, each in fixed fields: first the ones your memory's search found for this message, ranked in "
+    "the last column, then the newest",
+    "Months": "each month's standing as your morning run last counted it from their budget sheet",
+    "Lines": "each budget line of those months: what it gets a month, what was spent on it and what is left",
+    "Coming": "your last look-ahead: planner entries coming with no budget line, each with plain code's suggested "
+    "amount and what it rests on",
+    "Mail found": "the email plain code found for your searches, one row each: its total, when a word such as Total "
+    "comes right before one, and each amount written in it, in order",
+}
+
+
+def _mail(mail: chat_mail.Mail) -> dict:
+    """What her first message says of the mailbox: whether she may search it, or what her searches found."""
+    if mail.searched:
+        return {"searched": [s.model_dump(mode="json", exclude_none=True) for s in mail.searched],
+                "found": mail.found, "held_back": mail.held,
+                "note": "you searched once this turn: what was found is the Mail found tab of the fleur file, and an "
+                        "email holding a code or a full card or account number was held back and isn't shown"}  # fmt: skip
+    if mail.ready:
+        return {"can_search": True}
+    return {"can_search": False, "note": "their mailbox isn't connected to the chat"}
 
 
 # Her tools

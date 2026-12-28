@@ -141,13 +141,17 @@ class SheetPowers(Case):
         def can(kind):
             return {n for n, _ in inspect.getmembers(kind, callable) if not n.startswith("_")}
 
-        self.assertEqual(can(SheetReader), {"values", "tabs", "has", "layout"})
-        self.assertEqual(
-            can(LogWriter),
-            {"values", "tabs", "has", "layout", "tab", "rows", "append", "clear", "look", "dress"},
-        )
+        reads = {
+            "values",
+            "tabs",
+            "has",
+            "layout",
+            "tab_ids",
+        }  # tab_ids: each tab's number, for her chat's links
+        self.assertEqual(can(SheetReader), reads)
+        self.assertEqual(can(LogWriter), reads | {"tab", "rows", "append", "clear", "look", "dress"})
         # applying an approved change is a power of its own, one cell of the plan at a time (Phase 8, task 3)
-        self.assertEqual(can(PlanWriter), {"values", "tabs", "has", "layout", "put"})
+        self.assertEqual(can(PlanWriter), reads | {"put"})
         used = set(re.findall(r"GOOGLESHEETS_[A-Z_]+", inspect.getsource(mail)))
         self.assertEqual(
             used,

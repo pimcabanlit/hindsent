@@ -168,6 +168,16 @@ Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
     with nothing on stdout). Streamed, the same command came back after 50 and 130 seconds: each piece of output
     on a line of its own, then the same one object on the last line. So her tasks stream (`sprites.exec_answer`); her
     map of a planner of 1,254 cells thinks for longer than 40 seconds.
+  - **Streamed pieces come as they are printed** (measured Dec 28 on a fork, from the main Sprite): an `exec_status`
+    line first, then one JSON line a piece, `{"data": ..., "name": ..., "type": "stdout"}` or `"type": "stderr"`, each
+    within a few milliseconds of the command printing it (3 s and 6 s apart with `sleep 3`). A piece is what was
+    printed at once, so a line can be split across pieces or several lines can share one. The last line is the whole
+    answer as before. Her chat's step lines use this (`sprites.StepLines`).
+  - **Twice, a chat turn's streamed exec came back cut short** (Dec 28, step 3's live runs, before the step lines):
+    about 17 KB, no `exit_status`, after 33 and 40 seconds of exec, on the same question both times; the fork's delete
+    then failed once and went through on the next turn. With the step lines printing as each tool starts, the same
+    question came back whole after 41 seconds. Cause not known: a streamed `sleep 50` that prints nothing comes back
+    whole (above), so it isn't simply silence. Watch for `sprite_error` in her diary.
   - A fork took about 1.3 s and its delete 0.2 s, and the daily run's grants (`sprite.fork`, `sprite.exec`,
     `sprite.destroy`, `ct-main` to `ct-rehearsal`) were made on Dec 27.
 

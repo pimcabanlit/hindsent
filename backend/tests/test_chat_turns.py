@@ -57,12 +57,15 @@ class Case(unittest.TestCase):
         self.addCleanup(self.engine.dispose)
         self.chats = Chats(self.engine)
         self.seen: list[chat.Turn] = []
+        self.step_lines: list[dict] = []  # what her fork writes as she works, handed to the turn's `step`
 
     def thinker(self, *outcomes):
         left = list(outcomes)
 
-        def think(turn: chat.Turn):
+        def think(turn: chat.Turn, step=None):
             self.seen.append(turn)
+            for line in self.step_lines:
+                step(line)
             out = left.pop(0)
             if isinstance(out, Exception):
                 raise out
@@ -101,6 +104,50 @@ class OneTurn(Case):
         )
         self.assertEqual(sent.book, chat.workbook(FILES))
 
+    def test_each_source_is_kept_with_what_its_link_needs_and_the_diary_holds_no_id(self):
+        sid = "1" * 20 + "abc_DEF-ghi"
+        links = {"planner": (sid, {"Baguio trip": 5, "Other": 9}), "budget": ("2" * 30, {"Plan": 0})}
+        self.chats.ask("How much is the Baguio trip?", NOON)
+        ended = chatting.once(self.path, self.engine, lambda: FILES, self.thinker(thought()), LIMITS, SETTINGS,
+                              clock=lambda: NOON + timedelta(seconds=2), links=lambda: links)  # fmt: skip
+        self.assertEqual(ended, "answered")
+        self.assertEqual(
+            self.chats.latest(1)[0].shown()["sheets"], {"planner": {"id": sid, "tabs": {"Baguio trip": 5}}}
+        )
+        (line,) = self.lines()
+        self.assertEqual(line.counts["chat_linked_tabs"], 1)
+        self.assertNotIn(sid, json.dumps(line.model_dump(mode="json")))
+
+    def test_links_that_cant_be_read_leave_the_answer_without_them(self):
+        def broken():
+            raise MailError("down")
+
+        for i, fails in enumerate((broken, lambda: (_ for _ in ()).throw(limiting.ComposioDayCap()))):
+            with self.subTest(i=i):
+                self.chats.ask("How much is the Baguio trip?", NOON + timedelta(minutes=i))
+                ended = chatting.once(self.path, self.engine, lambda: FILES, self.thinker(thought()), LIMITS,
+                                      SETTINGS, clock=lambda i=i: NOON + timedelta(minutes=i, seconds=2), links=fails)  # fmt: skip
+                self.assertEqual(ended, "answered")
+                self.assertNotIn("sheets", self.chats.latest(1)[0].shown())
+
+    def test_each_step_she_writes_is_kept_only_as_ours(self):
+        self.step_lines = [
+            {"step": "read_range", "file": "planner", "tab": "Baguio trip"},
+            {"step": "find_words", "file": "planner"},
+            {"step": "add_up", "file": "planner", "tab": HOSTILE},  # a tab the workbook doesn't hold
+            {"step": "send_money", "file": "planner", "tab": "Baguio trip"},  # not a tool of hers
+            {"step": "run_code", "file": "budget", "tab": "Baguio trip"},  # a file with no such tab
+            {"step": "search_mail"},
+            {"step": "hand_in"},
+        ]
+        asked = self.chats.ask("How much is the Baguio trip?", NOON)
+        chatting.once(self.path, self.engine, lambda: FILES, self.thinker(thought()), LIMITS, SETTINGS,
+                      clock=lambda: NOON + timedelta(seconds=2))  # fmt: skip
+        self.assertEqual(self.chats.steps(asked.id), [("read_range", "planner", "Baguio trip"),
+                                                      ("find_words", "planner", None), ("add_up", "planner", None),
+                                                      ("run_code", "budget", None), ("search_mail", None, None),
+                                                      ("hand_in", None, None)])  # fmt: skip
+
     def test_code_too_long_to_keep_is_left_out_and_says_so(self):
         session = chat.Session(TURN)
         long = "x = 1\n" + "# " + "a" * 3_900 + "\n"
@@ -132,6 +179,18 @@ class OneTurn(Case):
         self.turn("And the hotel?", later, thought(), clock=lambda: later + timedelta(seconds=2))
         self.assertEqual(
             self.seen[1].history, (("How much is the Baguio trip?", "The trip comes to ₱7,700.50."),)
+        )
+
+    def test_only_the_last_ten_messages_go_with_a_turn(self):
+        for i in range(8):
+            at = NOON + timedelta(minutes=i)
+            self.turn(
+                f"Question {'abcdefgh'[i]}", at, thought(), clock=lambda at=at: at + timedelta(seconds=2)
+            )
+        history = self.seen[-1].history
+        self.assertEqual(sum(len(h) for h in history), 10, "five turns of hers and the owner's")
+        self.assertEqual(
+            [h[0] for h in history], [f"Question {c}" for c in "cdefg"], "the latest, oldest first"
         )
 
 
@@ -181,7 +240,7 @@ class WhatStopsATurn(Case):
             def __init__(self, printed):
                 self.printed = printed
 
-            def task(self, *_):
+            def task(self, *_, step=None):
                 return 0, self.printed
 
         reply = {"text": "It is [[1]].", "sources": [{"result": 1, "value": "sum"}]}
@@ -207,8 +266,8 @@ class WhatStopsATurn(Case):
 
     def test_no_turn_starts_near_seven_or_while_her_log_is_held(self):
         seven = datetime(2026, 12, 27, 23, 0, tzinfo=UTC)
-        for at, busy in ((seven - timedelta(minutes=6), False), (seven - timedelta(minutes=4), True),
-                         (seven + timedelta(minutes=5), True), (seven + timedelta(minutes=6), False)):  # fmt: skip
+        for at, busy in ((seven - timedelta(minutes=9), False), (seven - timedelta(minutes=7), True),
+                         (seven + timedelta(minutes=8), True), (seven + timedelta(minutes=9), False)):  # fmt: skip
             self.assertEqual(chatting.busy(self.path, at), busy, at)
         with logbook.held(self.path):
             self.assertTrue(chatting.busy(self.path, NOON))
@@ -310,6 +369,61 @@ class ThePage(Case):
         self.assertIn(f'<b class="num quote">{html.escape(HIDDEN)}</b>', page)
         self.assertNotIn('href="https://evil', page)
         self.assertIn('action="/chat/send"', page)
+
+    def test_each_source_links_to_its_cells_and_a_bad_id_links_nowhere(self):
+        sid = "1" * 20 + "abc_DEF-ghi"
+        self.send("How much is the trip?")
+        chatting.once(self.path, self.engine, lambda: FILES, self.thinker(thought(
+            text="It comes to [[1]], and your note says [[2]].",
+            sources=({"result": 1, "value": "sum"}, {"result": 2, "cell": "B8"}), calls=(ADD, READ),
+        )), LIMITS, SETTINGS, clock=lambda: datetime.now(UTC), links=lambda: {"planner": (sid, {"Baguio trip": 5})})  # fmt: skip
+        page = self.page()
+        url = f"https://docs.google.com/spreadsheets/d/{sid}/edit#gid=5"
+        self.assertIn(f'<a class="open" href="{html.escape(url)}&amp;range=B3:B5" target="_blank" '
+                      f'rel="noopener noreferrer">{fleur.CHAT_LINK}</a>', page)  # fmt: skip
+        self.assertIn(f'href="{html.escape(url)}&amp;range=B8"', page)
+        for bad in ({"planner": {"id": 'x" onclick="y', "tabs": {"Baguio trip": 5}}},
+                    {"planner": {"id": sid, "tabs": {"Baguio trip": "5"}}}, {"planner": {"id": sid}}, "x", None):  # fmt: skip
+            with self.subTest(bad=bad):
+                self.assertNotIn(
+                    "<a", owner._links({"file": "planner", "tab": "Baguio trip", "place": "B8"}, bad)
+                )
+        self.assertEqual(
+            owner._sheet_url({"planner": {"id": sid, "tabs": {"T": 1}}}, "planner", "T", "B2&x=1"),
+            url[:-1] + "1",
+        )
+        two = owner._links({"places": [["planner", "A", ["B2:B3"]], ["planner", "B", []]]},
+                           {"planner": {"id": sid, "tabs": {"A": 1, "B": 2}}})  # fmt: skip
+        self.assertEqual(two.count("<a "), 2)
+        self.assertIn(fleur.CHAT_LINK_TAB.format(tab="A"), two)
+
+    def test_while_she_works_the_page_shows_her_steps_so_far_in_our_words(self):
+        self.send("How much is the trip?")
+        t = self.chats.open()
+        self.assertNotIn(fleur.CHAT_STEPS, self.page())
+        self.chats.start(t.id, datetime.now(UTC))
+        for tool, file, tab in [("read_range", "planner", HOSTILE), ("find_words", "planner", None),
+                                ("run_code", None, None), ("search_mail", None, None), ("other", None, None)]:  # fmt: skip
+            self.assertTrue(self.chats.step(t.id, tool, file, tab, datetime.now(UTC)))
+        page = self.page()
+        self.assertIn(html.escape(fleur.CHAT_STEPS), page)
+        self.assertIn(f"<li>{html.escape(f'I read the {HOSTILE} tab, in your planner.')}</li>", page)
+        self.assertNotIn(HOSTILE, page)
+        for said in (
+            "I looked for words in your planner.",
+            "I ran my code on your tabs.",
+            "I searched your email.",
+            fleur.CHAT_STEP_OTHER,
+        ):
+            self.assertIn(html.escape(said), page)
+        for n in range(35):
+            self.chats.step(t.id, "add_up", None, None, datetime.now(UTC))
+        self.assertEqual(len(self.chats.steps(t.id)), 40)  # at most 40 a turn
+        self.chats.fail(t.id, "crashed", datetime.now(UTC))
+        self.assertFalse(
+            self.chats.step(t.id, "add_up", None, None, datetime.now(UTC))
+        )  # only while it works
+        self.assertNotIn(fleur.CHAT_STEPS, self.page())
 
     def test_her_code_its_values_and_the_code_on_her_diarys_run_page(self):
         code = f'trip = cells("planner", "Baguio trip")\n# {HOSTILE}\nshow(trip[6][1] - trip[2][1], money=True)\n'

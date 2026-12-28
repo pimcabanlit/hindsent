@@ -255,6 +255,21 @@ class MailReader(_Composio):
             raise PartialCopy(f"{len(copy.unreadable)} of {len(got)} messages can't be read")
         return copy
 
+    def search(self, query: str, most: int) -> MailCopy:
+        """The newest messages for one Gmail search, at most `most` of them and one page only, read whole, never a
+        draft, spam or trash (the chat's search, `domain/chat_mail.py`, which writes the query). A message the page
+        left without its body is left out rather than read again, so a search costs one call."""
+        if not 1 <= most <= 20:
+            raise ValueError("a search gives 1 to 20 messages")
+        page = self._call(
+            "GMAIL_FETCH_EMAILS", {"query": query, "include_payload": True, "max_results": most}
+        )
+        messages = _list(page, "messages")[:most]
+        if not all(isinstance(m, dict) and isinstance(m.get("messageId"), str) for m in messages):
+            raise Unavailable("a page of mail came back in a form we don't know")
+        whole = [m for m in messages if "payload" in m and isinstance(m.get("labelIds"), list)]
+        return read(m for m in whole if not {"DRAFT", "TRASH", "SPAM"} & set(m["labelIds"]))
+
     def _full_messages(self, search: dict[str, Any], wanted: set[str]) -> dict[str, dict]:
         got: dict[str, dict] = {}
         size = self._settings.messages_per_page
@@ -489,6 +504,30 @@ class SheetReader(_Composio):
         if set(out) != set(tabs):
             raise PartialCopy(f"the layout of {len(out)} of {len(tabs)} tabs came back")
         return out
+
+    def tab_ids(self, sheet: Literal["budget", "planner"]) -> tuple[str, dict[str, int]]:
+        """The spreadsheet's ID and each tab's own number (Sheets' sheetId, the gid of a link to it), for links on her
+        site to the cells behind a number. One call, asking for nothing but those two things."""
+        spreadsheet = self._spreadsheet(sheet)
+        data = self._call(
+            "GOOGLESHEETS_GET_SPREADSHEET_INFO",
+            {"spreadsheet_id": spreadsheet, "fields": "sheets(properties(sheetId,title))"},
+        )
+        ids: dict[str, int] = {}
+        for part in _list(data, "sheets"):
+            props = part.get("properties") if isinstance(part, dict) else None
+            title, gid = (
+                (props.get("title"), props.get("sheetId")) if isinstance(props, dict) else (None, None)
+            )
+            if (
+                not (isinstance(title, str) and 1 <= len(title) <= TAB_NAME_MAX and _count(gid, 0))
+                or title in ids
+            ):
+                raise Unavailable("the tabs' numbers came back in a form we don't know")
+            ids[title] = gid
+        if len(ids) > TABS_MAX:
+            raise TooMuch(f"more than {TABS_MAX} tabs")
+        return spreadsheet, ids
 
     def _spreadsheet(self, sheet: str) -> str:
         spreadsheet = {"budget": self._settings.budget_id, "planner": self._settings.planner_id}.get(sheet)

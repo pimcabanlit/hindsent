@@ -638,6 +638,37 @@ def _source_words(s: dict) -> str:
     )  # fmt: skip
 
 
+_SHEET_ID = re.compile(r"[A-Za-z0-9_-]{20,128}")
+_A1 = re.compile(r"[A-Z]{1,3}[1-9][0-9]{0,6}(:[A-Z]{1,3}[1-9][0-9]{0,6})?")
+
+
+def _sheet_url(sheets: object, file: str, tab: str, at: str) -> str | None:
+    """A link to a source's cells in Google Sheets, from the IDs kept with the turn, or None. Built here from checked
+    parts only: the spreadsheet's ID, the tab's number and a range, never text from a cell or from her."""
+    f = sheets.get(file) if isinstance(sheets, dict) else None
+    tabs = f.get("tabs") if isinstance(f, dict) else None
+    gid = tabs.get(tab) if isinstance(tabs, dict) else None
+    sid = f.get("id") if isinstance(f, dict) else None
+    if not (isinstance(sid, str) and _SHEET_ID.fullmatch(sid) and isinstance(gid, int) and not isinstance(gid, bool)
+            and gid >= 0):  # fmt: skip
+        return None
+    url = f"https://docs.google.com/spreadsheets/d/{sid}/edit#gid={gid}"
+    return url + f"&range={at}" if _A1.fullmatch(at or "") else url
+
+
+def _links(s: dict, sheets: object) -> str:
+    """A source's links to its cells: one, or one for each tab its value came from."""
+    where = [(p[0], p[1], p[2][0] if p[2] else "") for p in s.get("places", ()) if len(p) == 3] or [
+        (s.get("file", ""), s.get("tab", ""), s.get("place", ""))
+    ]
+    found = [(tab, url) for file, tab, at in where if (url := _sheet_url(sheets, file, tab, at))]
+    return "".join(
+        f' <a class="open" href="{html.escape(url)}" target="_blank" rel="noopener noreferrer">'
+        f"{html.escape(fleur.CHAT_LINK if len(found) == 1 else fleur.CHAT_LINK_TAB.format(tab=tab))}</a>"
+        for tab, url in found
+    )
+
+
 def _reply(shown: dict) -> str:
     sources = shown["sources"]
     words = []
@@ -652,7 +683,8 @@ def _reply(shown: dict) -> str:
     out = f'<p class="text">{"".join(words)}</p>'
     if sources:
         items = "".join(
-            f'<li><span class="value">{html.escape(s["value"])}</span> {html.escape(_source_words(s))}</li>'
+            f'<li><span class="value">{html.escape(s["value"])}</span> {html.escape(_source_words(s))}'
+            f"{_links(s, shown.get('sheets'))}</li>"
             for s in sources
         )
         out += f'<details><summary>{html.escape(fleur.CHAT_SOURCES)}</summary><ol class="sources">{items}</ol></details>'
@@ -672,6 +704,10 @@ def chat_page(chats: Chats, mint: Callable[[], str]) -> tuple[bytes, bool]:
         )
         if t.state in ("waiting", "working"):
             body = f'<p class="text" role="status">{html.escape(fleur.CHAT_WORKING)}</p>'
+            steps = chats.steps(t.id) if t.state == "working" else []
+            if steps:
+                items_ = "".join(f"<li>{html.escape(fleur.chat_step(*x))}</li>" for x in steps)
+                body += f'<p class="who">{html.escape(fleur.CHAT_STEPS)}</p><ol class="steps">{items_}</ol>'
         elif t.state == "answered":
             body = _reply(t.shown())
         else:

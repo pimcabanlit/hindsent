@@ -1044,12 +1044,33 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       questions. 88 tests (`test_workings.py`, `test_chat.py`, `test_chat_turns.py`). **Live on the demo sheets, Dec 28,
       in test checkpoints** (`fleur-code-test`, `fleur-code-test2`): 14 questions written before the run, none of them
       answerable by part 1's tools alone, every number matching the hand count, and the planted tab changed nothing
-      (practice-test.md, Her code on the demo sheets). Still to come in this part: the link to the cells behind each
-      number, and her step lines on the page as she works.
+      (practice-test.md, Her code on the demo sheets). The security review found that 0, 1 and 100 and some counts
+      weren't named as hers, now fixed ([PR 103](https://github.com/pimcabanlit/hindsent/pull/103)). Each source's link
+      to its cells in Google Sheets, built by her site from the spreadsheet's ID and the tab's number kept with the
+      reply, never from her or a cell, was built Dec 28 too, and so were her steps on the chat page as she works,
+      streamed from her fork as each tool starts and kept as our tool names and tabs the workbook holds
+      (`chat_steps`, owner.db at 0022). Both live in a test checkpoint (practice-test.md, Her code on the demo sheets).
+      **Her code is live on the main Sprite since Dec 28, 16:12 Manila**, with Pim's yes (`main` at `dcd4c00`,
+      checkpoint `fleur-dcd4c00`; setup.md); the links and step lines follow once merged.
    3. **Mail, her log, her memory and plain code's numbers.** A mail search the main Sprite runs for her, her log and the
       notes her memory finds, the month's standing, the goals and the look-ahead's costs, and the last 10 messages in
       each turn. Done when: "what did I spend at this shop last month?" matches her log and the demo mail, a receipt
-      with hidden instructions changes nothing, and a code in an email never reaches the fork.
+      with hidden instructions changes nothing, and a code in an email never reaches the fork. **Built Dec 28:** her
+      records as read-only tabs of a third file, `fleur` (Memory with what her memory finds for the message, Months and
+      Lines, Coming), built by the main Sprite from `owner.db` before each turn and read with the same tools; her log is
+      the Fleur tab already, and goals stay in the owner's own tabs, any layout. Her mail in two parts: `search_mail`,
+      only as her first call, ends her part on the fork; the main Sprite writes the Gmail query, searches through the mail
+      module, screens what it finds as receipts are screened (a code's, a reset's or a full number's email held back
+      whole) and adds the Mail found tab; a fresh fork answers within what is left of the turn's $0.50, and the main
+      Sprite replays it. The last 10 messages go with each turn (five turns, the owner's and hers). Tests in
+      `test_chat_records.py`, `test_chat_turns.py` and `test_mail.py`. **Live on the demo account, Dec 28, in test
+      checkpoints** (`fleur-mail-test`, `fleur-mail-test2`, `fleur-mail-test3`; practice-test.md, Her mail and records on
+      the demo account): BasketPH last month was ₱8,737.57 from three receipts, matching the hand count and her log,
+      which holds none; the planted receipt with hidden instructions gave ₱480 and changed nothing; the planted code's
+      email was held on the main Sprite and never reached a fork. 21 turns over three runs, $3.31 counted. The runs
+      found two fixes (search only first; a month's question starts from her own count) and a fork's answer twice
+      cut short by Fly on one question, whole once the step 2 thread's step lines were merged (fly-notes.md). One date in her words was wrong,
+      the one thing in them plain code doesn't check, for part 5 to count. Not deployed.
    4. **Doing things from the chat.** Cards to approve a change, logging what the owner tells her with undo, and
       remembering what they say. Done when: a card applies only after Approve, and only the change shown; undo restores
       the tab; a message about a card can't approve it.

@@ -47,6 +47,7 @@ class FakeGmail:
         self.next: list = []  # answers to give before the normal ones
         self.asked: list[tuple[str, dict]] = []
         self.slept: list[float] = []
+        self.searched: list[list[str]] = []  # each query asked for, in parts
 
     def send(self, action, body):
         body = json.loads(body)
@@ -92,14 +93,29 @@ class FakeGmail:
             "query", "max_results", "page_token", "ids_only", "include_payload", "include_spam_trash",
         }  # fmt: skip
         query = a.get("query", "").split()
-        assert all(q == "-in:drafts" or q.startswith("after:") for q in query)
+        # Our searches: the daily run's, and the chat's (chat_mail.gmail_query), whose words are letters and digits
+        operators = [q for q in query if ":" in q or q.startswith("-")]
+        assert all(q in ("-in:drafts", "-in:spam", "-in:trash") or q.startswith(("after:", "before:"))
+                   for q in operators), query  # fmt: skip
+        words = [q.casefold() for q in query if q not in operators]
+        assert all(w.isalnum() for w in words), query
         after = max((int(q.removeprefix("after:")) for q in query if q.startswith("after:")), default=0)
+        before = min(
+            (int(q.removeprefix("before:")) for q in query if q.startswith("before:")), default=10**12
+        )
         hidden = set() if a.get("include_spam_trash") else {"TRASH", "SPAM"}
         hidden |= {"DRAFT"} if "-in:drafts" in query else set()
+        self.searched.append(query)
+
+        def has(mail) -> bool:
+            body = mail.get_body(("plain", "html"))
+            text = f"{mail['Subject']} {mail['From']} {body.get_content() if body else ''}".casefold()
+            return all(w in text for w in words)
+
         ids = [
             i
             for i, m in sorted(self.mail.items(), key=lambda x: x[1]["when"], reverse=True)
-            if m["when"].timestamp() > after and not hidden & m["labels"]
+            if after < m["when"].timestamp() < before and not hidden & m["labels"] and has(m["mail"])
         ]
         start = int(a.get("page_token") or 0)
         page, more = ids[start : start + size], start + size < len(ids)

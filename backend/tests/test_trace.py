@@ -306,6 +306,16 @@ class TheWrappers(Case):
                           "tool_sprite_destroy"])  # fmt: skip
         self.assertEqual([line.ids for line in lines], [[], [], [FORK], []])
 
+    def test_a_streamed_command_is_traced_as_a_run_is(self):
+        sprite = FakeSprite()
+        run, _ = self.tracer.sprites(sprite.run, sprite.post)
+        stream = self.tracer.stream(lambda argv, seconds, each: sprite.run(argv, seconds))
+        run(["sprite-env", "sprite", "destroy", FORK], 60)
+        stream(["sprite-env", "sprite", "destroy", FORK], 60, lambda line: None)
+        ran, streamed = self.lines()
+        self.assertEqual((ran.ids, ran.outcome), (streamed.ids, streamed.outcome))
+        self.assertEqual({k for k in ran.counts if k != "ms"}, {k for k in streamed.counts if k != "ms"})
+
     def test_what_a_fork_printed_gives_numbers_and_our_names_only(self):
         """Her fork is ours, but what it prints comes from a task on her words: a made-up tool, a stop reason or a
         model's name with words in it, and anything else, is never kept."""
@@ -343,7 +353,7 @@ class TheWrappers(Case):
         )
 
     def test_her_tools_are_the_rehearsals(self):
-        names = set(rehearsal.TAKES) | set(chat.TOOLS) | {"hand_in"}
+        names = set(rehearsal.TAKES) | set(chat.TOOLS) | set(rehearsal.CHAT_ENDS)
         self.assertEqual(names, set(trace.HER_TOOLS))
 
 

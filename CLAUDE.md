@@ -81,7 +81,9 @@ with the owner's pause on her limits page (`/limits`), which her daily run obeys
 and her chat (`/chat`, Pim, Dec 28), where the owner asks anything in their own words and she reads whichever tabs of
 both files it needs, any layout, and answers in her own words, every number in them put there by plain code with
 where it came from (`chat.py`, with her step on a fork in `rehearsal chat` and each turn run, checked again and kept
-by `services/chat.py`), are new, written for Fleur.
+by `services/chat.py`), and her own code in that chat, a small Python that plain code walks itself, over the tabs only,
+where every number remembers the cells it came from (`workings.py`, its code shown on her diary's run page), are new,
+written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -155,7 +157,10 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
   their fixed sentences, because they reach the owner unasked or decide something.
 - **In her chat she writes her own words, and plain code writes every number (Pim, Dec 28).** Each number, amount or
   count in her reply is a marker that names its source: a cell she read, a cell she found, or plain code's sum or count
-  of a range. Plain code copies the value into place and shows where it came from; it refuses a reply with any other
+  of a range, or a value her own code showed. Her code is a small Python that plain code walks itself (`workings.py`),
+with no import, file, network or write, that can only read the tabs, and every number it shows names the cells it was
+worked out from and any number she typed into it. Plain code copies the value into place and shows where it came from;
+it refuses a reply with any other
   digit (a date with its month's name aside), a number word past ten, a link, an email address, or a source that isn't
   a result she was given or that names a cell held back. The main Sprite replays her tool calls on its own copy of the
   tabs and checks the reply again before it is kept. Her chat has no tool that writes, sends or approves.

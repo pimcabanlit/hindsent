@@ -631,6 +631,13 @@ CHAT_FORM_MAX = 6_000  # a token and a message of chat.MESSAGE_MAX characters, e
 CHAT_LOOK_AGAIN = 4  # seconds before a page with a turn still open looks again
 
 
+def _source_words(s: dict) -> str:
+    return fleur.chat_source(
+        s["kind"], s["file"], s["tab"], s["place"], s["count"],
+        s.get("places", ()), s.get("more", 0), s.get("typed", ()), s.get("rounded", False),
+    )  # fmt: skip
+
+
 def _reply(shown: dict) -> str:
     sources = shown["sources"]
     words = []
@@ -645,8 +652,7 @@ def _reply(shown: dict) -> str:
     out = f'<p class="text">{"".join(words)}</p>'
     if sources:
         items = "".join(
-            f'<li><span class="value">{html.escape(s["value"])}</span> '
-            f"{html.escape(fleur.chat_source(s['kind'], s['file'], s['tab'], s['place'], s['count']))}</li>"
+            f'<li><span class="value">{html.escape(s["value"])}</span> {html.escape(_source_words(s))}</li>'
             for s in sources
         )
         out += f'<details><summary>{html.escape(fleur.CHAT_SOURCES)}</summary><ol class="sources">{items}</ol></details>'
@@ -829,8 +835,28 @@ def proof_page(diary: Diary, page: int) -> bytes | None:
     return _shell(fleur.DIARY_PROOF_TITLE, "".join(out), fleur.DIARY_PROOF_TAG, "/diary")
 
 
-def diary_run(diary: Diary, job_id: str) -> bytes | None:
-    """Every line of one run in the order it was written, or None when it has none (build plan, Phase 7, task 1)."""
+def _her_code(chats: Chats | None, job_id: str) -> str:
+    """For a turn of our chat, the code she ran for it, kept with the turn (`services.chat.run_turn`)."""
+    turn = chats.get(job_id) if chats is not None else None
+    shown = turn.shown() if turn is not None else None
+    if not shown or not shown.get("code"):
+        return ""
+    pieces = "".join(
+        f'<li><p class="meta">{html.escape(fleur.DIARY_CODE_RESULT.format(n=int(c["result"])))}</p>'
+        f'<pre class="code"><code>{html.escape(str(c["code"]))}</code></pre></li>'
+        for c in shown["code"]
+        if isinstance(c, dict) and isinstance(c.get("result"), int)
+    )
+    cut = f'<p class="meta">{html.escape(fleur.DIARY_CODE_CUT)}</p>' if shown.get("code_cut") else ""
+    return (
+        f'<section aria-labelledby="c0"><h2 id="c0">{html.escape(fleur.DIARY_CODE_TITLE)}</h2>'
+        f'<p>{html.escape(fleur.DIARY_CODE_INTRO)}</p><ol class="notes">{pieces}</ol>{cut}</section>'
+    )
+
+
+def diary_run(diary: Diary, job_id: str, chats: Chats | None = None) -> bytes | None:
+    """Every line of one run in the order it was written, or None when it has none (build plan, Phase 7, task 1). A
+    turn of our chat also shows the code she ran for it."""
     lines = diary.of_job(job_id)
     if not lines:
         return None
@@ -840,6 +866,7 @@ def diary_run(diary: Diary, job_id: str) -> bytes | None:
         f'<p class="meta"><a href="/diary">{html.escape(fleur.DIARY_BACK)}</a></p></section>'
         f'<section aria-labelledby="r0"><h2 id="r0">{first:%A}, {fleur.day(first.date())}</h2>'
         f'<ol class="notes">{"".join(_diary_item(line, in_run=True) for line in lines)}</ol></section>'
+        f"{_her_code(chats, job_id)}"
     )
     return _shell(fleur.DIARY_RUN_TITLE, body, fleur.DIARY_RUN_TAG, "/diary")
 
@@ -1321,7 +1348,7 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
             return answer(b"not found", "text/plain", status=404)
         if not a_page(request):
             return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
-        body = diary_run(diary, job)
+        body = diary_run(diary, job, chats)
         if body is None:
             return answer(b"not found", "text/plain", status=404)
         return memory_answer(body)

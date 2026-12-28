@@ -916,7 +916,20 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
    copies each value. A reply that fails is never kept: the owner sees our words why.
 7. **It keeps the reply** in `chat_turns`, and writes one `task` line in her diary with its cost, counts and IDs only,
    so her limits count the chat. The page shows each value in bold with a number, and under the reply where each came
-   from in plain words (`fleur.chat_source`): a cell of a tab, or the numbers added up in a range.
+   from in plain words (`fleur.chat_source`): a cell of a tab, the numbers added up in a range, or the cells her code
+   worked a value out from, tab by tab, with the numbers she typed into it. The code she ran is kept with the turn and
+   shown on her diary's run page for that turn.
+
+Her code (`run_code`, `domain/workings.py`, part 2) is a small Python that plain code reads with `ast` and walks itself,
+the same in her fork and here: no import, file, network, class, def or attribute but a few methods of text, lists and
+dicts; `cells()` reads only the workbook she was given; numbers are `Decimal`, dicts keep their order and sets are
+refused, so the replay gives the same values. Each number carries the cells it was worked out from and the numbers and
+dates she typed into it, every one, 0, 1 and 100 included (security review, Dec 28: small numbers put together make any
+other), and `show()` refuses one from no cell. A count (`len`) is the cells' only when each thing counted is cells of its
+own; counting a cell twice, an empty cell or something she wrote is a number she chose, named as typed. What plain code
+can't prove is that her sums mean what she says: a cell cancelled out, as in `c - c`, still counts as a source. That is
+why her code is kept with the turn and shown on her diary's run page, and why every number she typed is named under the
+reply.
 
 ### A practice run
 
@@ -942,7 +955,9 @@ values, changed only in a PR that says so.
 | Memory results in one task | 10 |
 | Money for one task | $2. An answer is made shorter to fit what is left. The daily run gives each fork this limit, and counts a task whose spend didn't come back at $2 against the day's $5 |
 | Time for one task | 10 minutes, Fly's longest exec in a fork (`sprites.py`), and 9 for Claude inside it, even in the middle of an answer. 20 minutes for a practice task run by hand |
-| One chat turn (`services/chat.py`, `domain/chat.py`) | $0.50 and 150 seconds on its fork (`HINDSENT_CHAT_*`), counted against her day's and hour's spend; 30 looks for a fork before it ends as busy. She reads at most 400 cells a range, finds at most 50 cells a search, adds up at most 2,000 cells a range, and has 24 results a turn. She is shown at most 60 tabs a file, 2,000 rows by 52 columns a tab, 40,000 cells in all, 200 characters a cell. The owner writes at most 500 characters; her words are at most 1,500 with 20 sources. The files read serve the next turns for 10 minutes |
+| One chat turn (`services/chat.py`, `domain/chat.py`) | $0.50 and 150 seconds on its fork (`HINDSENT_CHAT_*`), counted against her day's and hour's spend; 30 looks for a fork before it ends as busy. She reads at most 400 cells a range, finds at most 50 cells a search, adds up at most 2,000 cells a range, and has 24 results a turn. Her code: 4,000 characters and 150 lines a piece, 300,000 steps, 20,000 items a list,
+2,000 characters a text, 40,000 cells read, 20,000 a `cells()` call, powers up to 100 and numbers below 10^15, 20 values
+shown. She is shown at most 60 tabs a file, 2,000 rows by 52 columns a tab, 40,000 cells in all, 200 characters a cell. The owner writes at most 500 characters; her words are at most 1,500 with 20 sources. The files read serve the next turns for 10 minutes |
 | Length of one conversation, and of one answer | 200,000 and 32,000 tokens |
 | Spend on Claude (`services/limits.py`) | $5 a Manila day and $4 in any 60 minutes, counted from the diary's `task` lines across runs and commands; a task starts only while both leave room for its $2. $8 for one practice run. Then she stops as "couldn't finish", her site's `/limits` page says which, and the 8 AM note says so. The values come from `HINDSENT_LIMITS_*` in the environment only, never a run's settings file, so the run and her site read the same ones. Pim's own limit in the Claude Console holds above them all: $40 a month (Pim, Dec 28) |
 | Calls to Composio and to Pinecone in a Manila day (`services/limits.py`) | 300 each, counted from her trace's `tool_call` lines, each try included. Her daily run's next call at the cap is refused before it is sent: for Composio the run stops as "couldn't finish" with nothing more read or written; for Pinecone she works on without her memory. The worker's calls count in the day too, but it isn't stopped by them, as it only does what the owner asked, an undo included |

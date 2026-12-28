@@ -15,9 +15,11 @@ the sheets or Fly. This service looks for a waiting turn every second (`serve`),
    workbook, within the turn's own spend and time.
 5. **Checks her reply again here.** Her tool calls are replayed on the same workbook without Claude (`chat.replay`),
    so a result she points at is one plain code made here, and `chat.render` checks every marker and every digit again
-   before her words are kept. A reply that fails is never shown; the owner sees our words why.
-6. **Keeps the reply** in `chat_turns` and writes one `task` line in her diary, counts and IDs only, with its cost, so
-   her limits count the chat too. Her calls on the fork have their `model_call` and `tool_call` lines (`trace.py`).
+   before her words are kept. Her code runs again here too, in plain code's own small Python (`workings`), which
+   can only read the workbook. A reply that fails is never shown; the owner sees our words why.
+6. **Keeps the reply** in `chat_turns`, with the code she ran for it, which her diary's run page shows, and writes one
+   `task` line in her diary, counts and IDs only, with its cost, so her limits count the chat too. Her calls on the
+   fork have their `model_call` and `tool_call` lines (`trace.py`).
 
 `python -m hindsent.services.chat --settings F serve` runs it, `once` does one look, `ask TEXT` asks as her site does,
 and `show` prints the last turns, the owner's words and hers, on the main Sprite only.
@@ -28,7 +30,7 @@ import json
 import sys
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -42,6 +44,7 @@ from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Chats, ChatTurn, Diary, DiaryLine, job
+from hindsent.infrastructure.db.owner.tables import CHAT_REPLY
 from hindsent.infrastructure.mail import MailError, SheetReader, SheetSettings, sprite_gateway, tab_range
 from hindsent.infrastructure.sprites import (
     NotForked,
@@ -65,6 +68,7 @@ FAULTS = {
 }  # fmt: skip
 # minutes before and after 7:00 Manila in which no turn starts, so the daily run has its fork and its lock: a turn
 # takes at most ChatSettings.turn_seconds, so one started before stops before 7:00
+CODE_ROOM = 200  # characters kept free in a turn's row beside her code
 QUIET_AROUND_SEVEN = 5
 
 
@@ -280,10 +284,28 @@ def run_turn(
             parts, sources = chat.render(thought.reply, session)
         except (chat.Refused, ValueError, ValidationError):
             return failed("refused_here", used, thought.steps)
-        shown = {"parts": parts, "sources": [asdict(s) for s in sources]}
+        shown = kept_code({"parts": parts, "sources": [chat.kept(s) for s in sources]}, session)
         line("done", used, {"chat_results": len(session.results), "chat_sources": len(sources)})
         chats.answer(turn.id, shown, thought.steps, thought.cost, now())
         return "answered"
+
+
+def kept_code(shown: dict, session: chat.Session) -> dict:
+    """Her reply as the site keeps it, with the code she ran for it, each piece by its result, for her diary's run
+    page. What doesn't fit in the turn's row is left out, and the reply says so."""
+    room = CHAT_REPLY - len(json.dumps(shown, ensure_ascii=False, separators=(",", ":"))) - CODE_ROOM
+    code, cut = [], False
+    for r in session.results:
+        if r.kind != "code":
+            continue
+        piece = {"result": r.n, "code": r.code}
+        size = len(json.dumps(piece, ensure_ascii=False, separators=(",", ":"))) + 1
+        if size > room:
+            cut = True
+            continue
+        code.append(piece)
+        room -= size
+    return shown | ({"code": code} if code else {}) | ({"code_cut": True} if cut else {})
 
 
 def settle(engine: Engine, now: datetime) -> int:

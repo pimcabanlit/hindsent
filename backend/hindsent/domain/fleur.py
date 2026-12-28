@@ -5,6 +5,7 @@ A sentence never holds words that someone typed: a goal's name or a planner entr
 it as `quote`, which the page shows as quoted plain text, cut to a fixed length.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -517,12 +518,43 @@ CHAT_FAILED_OTHER = "I couldn't finish my answer, so I'm not showing one. Try ag
 CHAT_FILES = {"budget": "your budget sheet", "planner": "your planner"}
 
 
-def chat_source(kind: str, file: str, tab: str, place: str, count: int) -> str:
-    """Where one number of her reply came from, as plain code read it: a cell, or a range it added up or counted."""
+def _ranges(spans: Sequence[str]) -> str:
+    named = [p.replace(":", " to ") for p in spans]
+    return named[0] if len(named) == 1 else ", ".join(named[:-1]) + " and " + named[-1]
+
+
+def chat_source(
+    kind: str,
+    file: str,
+    tab: str,
+    place: str,
+    count: int,
+    places: Sequence[Sequence] = (),
+    more: int = 0,
+    typed: Sequence[str] = (),
+    rounded: bool = False,
+) -> str:
+    """Where one number of her reply came from, as plain code read it: a cell, a range it added up or counted, or the
+    cells her code worked it out from, with the numbers she typed into it."""
     where = CHAT_FILES.get(file, "your sheets")
     cells = place.replace(":", " to ")
     if kind == "cell":
         return f"Cell {place} of the {tab} tab, in {where}"
+    if kind == "worked":
+        tabs = [
+            f"{_ranges(spans)} of the {t} tab, in {CHAT_FILES.get(f, 'your sheets')}"
+            for f, t, spans in places
+        ]
+        many = "1 cell" if count == 1 else f"{count} cells"
+        said = f"Worked out by my code from {many}: " + "; ".join(tabs)
+        if more:
+            said += f"; and {more} more {'range' if more == 1 else 'ranges'}"
+        said += "."
+        if typed:
+            said += f" I put in {_ranges(typed)} myself."
+        if rounded:
+            said += " Rounded to two places."
+        return said
     many = "1 number" if count == 1 else f"{count} numbers"
     did = "Added up" if kind == "sum" else "Counted"
     return f"{did} {many} in {cells} of the {tab} tab, in {where}"
@@ -663,6 +695,14 @@ DIARY_RUN_INTRO = (
     "every call to Claude, and every question for you. Counts and IDs only, never what an email or a sheet said."
 )
 DIARY_BACK = "Back to my diary"
+DIARY_CODE_TITLE = "The code I ran"
+DIARY_CODE_INTRO = (
+    "To answer you in our chat, I ran this code on your tabs: in my fork, then again here, before you saw my answer. It "
+    "is a small Python that can only read your tabs, and it is kept with our chat, not in my diary, as it can name "
+    "your tabs and words from them."
+)
+DIARY_CODE_RESULT = "Result {n}"
+DIARY_CODE_CUT = "Some of my code is too long to keep, and isn't shown."
 
 # The proof (build plan, Phase 8, task 6): who said yes to what, which rule applied, and what was refused. Each reason
 # is a count of the line, as a word of our code, said here with the safety rule it comes from (docs/safety.md, whose

@@ -38,7 +38,13 @@ from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, NotConfirmed, SheetMaps, StoredMap
 from hindsent.infrastructure.mail import MailError, SheetReader, SheetSettings, sprite_gateway, tab_range
-from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
+from hindsent.infrastructure.sprites import (
+    NotForked,
+    Rehearsals,
+    RehearsalSettings,
+    SpriteError,
+    what_it_spent,
+)
 from hindsent.services.logbook import held
 
 RANGES_A_CALL = 20  # as SheetReader.values takes
@@ -172,13 +178,12 @@ def step(engine: Engine, sheets: SheetReader, mapper: Mapper, run: ForRun, now: 
     try:
         reading = mapper(tabs)
     except (MapFault, SpriteError) as fault:
-        known = isinstance(fault, MapFault) and fault.known
-        used = (
-            (fault.tokens_in, fault.tokens_out, fault.cost)
-            if known
-            else (0, 0, round(task_dollars * MILLION))
-        )
-        why = f"fault_{fault.reason}" if isinstance(fault, MapFault) else "sprite_error"
+        used, known = what_it_spent(fault, task_dollars)
+        why = (
+            f"fault_{fault.reason}" if isinstance(fault, MapFault)
+            else "not_forked" if isinstance(fault, NotForked)
+            else "sprite_error"
+        )  # fmt: skip
         _task(diary, now, job_id, started_by, counts | {why: 1, **({} if known else {"cost_unknown": 1})}, used,
               "couldnt_finish")  # fmt: skip
         return Mapped({"map_failed": 1, why: 1}, outcome="couldnt_finish")

@@ -41,8 +41,10 @@ Task = Literal[
     "read", "look-ahead", "map", "dream"
 ]  # her receipts' reading and look-ahead (wake.py), her map (sheet_map.py), her dream (dreaming.py)
 # Fly counts a fork being deleted for a few seconds after its delete, so with three Sprites the next fork is refused
-# for about 2 s (measured Dec 27). After the sweep has deleted one, the fork is tried again, at most this often
+# for about 2 s (measured Dec 27). That follows a sweep, and any task that starts just after another one (her dream
+# came 13 ms after her look-ahead on Dec 28), so a refused fork is always tried again, at most this often
 FORK_TRIES, FORK_PAUSE = 5, 2.0
+MILLION = 1_000_000
 
 
 class RehearsalSettings(BaseSettings):
@@ -66,6 +68,21 @@ class SpriteError(Exception):
 
 class Unsure(SpriteError):
     """A fork may have been left behind. It holds one task's file and nothing else, and Fly lists it."""
+
+
+class NotForked(SpriteError):
+    """Fly refused every try at a fork, so no task started and nothing was spent."""
+
+
+def what_it_spent(fault: Exception, dollars: float) -> tuple[tuple[int, int, int], bool]:
+    """What a task that failed spent, as tokens in, tokens out and millionths of a dollar, and whether that is known.
+    A fork never made spent nothing. A fault from her task that says what it spent (`known`) gives that. Anything else
+    counts as the most the task may spend, so the day's cap stays safe."""
+    if isinstance(fault, NotForked):
+        return (0, 0, 0), True
+    if getattr(fault, "known", False):
+        return (fault.tokens_in, fault.tokens_out, fault.cost), True
+    return (0, 0, round(dollars * MILLION)), False
 
 
 # argv and seconds, to the exit code and what it printed; a path on the Sprite's own API, a JSON body and seconds
@@ -136,8 +153,8 @@ class Rehearsals:
         pieces = [packed[i : i + PIECE] for i in range(0, len(packed), PIECE)]
         if not 1 <= len(pieces) <= PIECES_MAX:
             raise SpriteError("the task's file is larger than a fork can be given")
-        swept = self.sweep()
-        fork = self._fork(FORK_TRIES if swept else 1)
+        self.sweep()
+        fork = self._fork(FORK_TRIES)
         self._note(fork, True)
         try:
             return self._task(fork, task, pieces, dollars)
@@ -170,11 +187,14 @@ class Rehearsals:
         s = self._settings
         for left in range(tries - 1, -1, -1):
             status, raw = self._post(f"/v1/sprites/{s.starting}/control/fork", {"id": s.checkpoint}, 60)
-            if status == 200 or not left:
+            # Only Fly's refusal is tried again: with no answer, a fork may have been made all the same
+            if status == 200 or not status or not left:
                 break
             self._sleep(FORK_PAUSE)
+        if status and status != 200:
+            raise NotForked(f"the rehearsal couldn't be forked ({status})")
         name = _json(raw).get("sprite_name")
-        if status != 200 or not isinstance(name, str):
+        if not isinstance(name, str):
             raise SpriteError(f"the rehearsal couldn't be forked ({status or 'no answer'})")
         if not NAME.fullmatch(name) or not name.startswith(f"{s.starting}-fork-"):
             raise Unsure("the fork came back with a name that isn't a fork's")

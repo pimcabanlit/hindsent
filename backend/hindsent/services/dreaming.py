@@ -47,7 +47,13 @@ from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, Dreams, Notes
 from hindsent.infrastructure.memory import Memory, MemoryFault, MemorySettings
 from hindsent.infrastructure.memory import sprite_gateway as memory_gateway
-from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError
+from hindsent.infrastructure.sprites import (
+    NotForked,
+    Rehearsals,
+    RehearsalSettings,
+    SpriteError,
+    what_it_spent,
+)
 from hindsent.services import logbook, memory
 from hindsent.services.logbook import Busy
 
@@ -196,13 +202,12 @@ def _dream(engine, dreamer, the_slice, dreamt, now, job_id, started_by, task_dol
     try:
         dreamed = dreamer(the_slice)
     except (DreamFault, SpriteError) as fault:
-        known = isinstance(fault, DreamFault) and fault.known
-        used = (
-            (fault.tokens_in, fault.tokens_out, fault.cost)
-            if known
-            else (0, 0, round(task_dollars * MILLION))
-        )
-        why = f"fault_{fault.reason}" if isinstance(fault, DreamFault) else "sprite_error"
+        used, known = what_it_spent(fault, task_dollars)
+        why = (
+            f"fault_{fault.reason}" if isinstance(fault, DreamFault)
+            else "not_forked" if isinstance(fault, NotForked)
+            else "sprite_error"
+        )  # fmt: skip
         _task(diary, now, job_id, started_by, size | {why: 1, **({} if known else {"cost_unknown": 1})}, used,
               "couldnt_finish")  # fmt: skip
         dreamt.outcome, dreamt.counts[why] = "couldnt_finish", 1

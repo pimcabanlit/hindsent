@@ -241,6 +241,8 @@ TROUBLE = {
     "other": "Part of this morning's work didn't finish, so I changed nothing after it.",
     "no_start": "I haven't been told where to start reading your email yet, so I logged nothing.",
     "no_run": "I didn't get to this morning's work, so nothing is new since my last note.",
+    # only her dream, the last step, didn't finish: everything this note says was done
+    "memory": "I didn't finish tidying my notes this morning. Nothing else waited on it, and I'll try again tomorrow.",
 }
 
 

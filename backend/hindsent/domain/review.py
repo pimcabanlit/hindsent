@@ -209,7 +209,11 @@ def _failures(lines: Sequence[Line], start: datetime, end: datetime) -> list[Iss
 
 def _fault(name: str) -> bool:
     """A count that names what stopped a run (services/wake.py, _name)."""
-    return name.startswith("fault_") or name.endswith("_error") or name in ("crashed", "stuck", "not_a_row")
+    return (
+        name.startswith("fault_")
+        or name.endswith("_error")
+        or name in ("crashed", "stuck", "not_a_row", "not_forked")
+    )
 
 
 def _failure(line: Line) -> tuple[str, str] | None:

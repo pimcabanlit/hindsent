@@ -10,7 +10,15 @@ from pathlib import Path
 from unittest import mock
 
 from hindsent.infrastructure import sprites
-from hindsent.infrastructure.sprites import PIECE, Rehearsals, RehearsalSettings, SpriteError, Unsure
+from hindsent.infrastructure.sprites import (
+    PIECE,
+    NotForked,
+    Rehearsals,
+    RehearsalSettings,
+    SpriteError,
+    Unsure,
+    what_it_spent,
+)
 
 FORK = "hindsent-rehearsal-fork-7k0ubnyo4"
 
@@ -43,7 +51,8 @@ class Case(unittest.TestCase):
     def setUp(self):
         self.sprite = FakeSprite()
         settings = RehearsalSettings(_env_file=None, checkpoint="fleur-read-2f80d28")
-        self.rehearsals = Rehearsals(settings, self.sprite.run, self.sprite.post)
+        self.slept = []
+        self.rehearsals = Rehearsals(settings, self.sprite.run, self.sprite.post, sleep=self.slept.append)
 
     def deleted(self):
         return [argv[3] for argv in self.sprite.ran if argv[:3] == ["sprite-env", "sprite", "destroy"]]
@@ -156,7 +165,9 @@ class ForksLeftBehind(Case):
         self.addCleanup(folder.cleanup)
         self.ledger = Path(folder.name) / "forks"
         settings = RehearsalSettings(_env_file=None, checkpoint="fleur-read-2f80d28")
-        self.rehearsals = Rehearsals(settings, self.sprite.run, self.sprite.post, self.ledger)
+        self.rehearsals = Rehearsals(
+            settings, self.sprite.run, self.sprite.post, self.ledger, self.slept.append
+        )
 
     def test_each_fork_is_noted_until_it_is_deleted(self):
         noted = []
@@ -190,14 +201,30 @@ class ForksLeftBehind(Case):
         self.assertEqual((len(self.sprite.posted), slept), (3, [2.0, 2.0]))
         self.assertEqual(self.deleted(), ["hindsent-rehearsal-fork-old1", FORK])
 
-    def test_with_nothing_swept_a_refused_fork_is_not_tried_again(self):
-        slept = []
-        self.sprite.fork_answer = (403, b"{}")
-        self.rehearsals = Rehearsals(self.rehearsals._settings, self.sprite.run, self.sprite.post, self.ledger,
-                                     slept.append)  # fmt: skip
-        with self.assertRaises(SpriteError):
+    def test_with_nothing_swept_a_refused_fork_is_tried_again_too(self):
+        """Dec 28: her dream asked for its fork 13 ms after her look-ahead's was deleted, with nothing to sweep."""
+        answers = [(403, b'{"error":{"code":"dollar_trial_limit"}}')] + [self.sprite.fork_answer]
+        post = self.sprite.post
+        self.rehearsals = Rehearsals(self.rehearsals._settings, self.sprite.run,
+                                     lambda *a: (post(*a), answers.pop(0))[1], self.ledger, self.slept.append)  # fmt: skip
+        self.assertEqual(self.rehearsals.task("dream", "{}", 0.5), (0, '{"answer": {}}'))
+        self.assertEqual((len(self.sprite.posted), self.slept), (2, [2.0]))
+        self.assertEqual(self.deleted(), [FORK])
+
+    def test_with_no_answer_the_fork_is_not_asked_for_again(self):
+        """A fork may have been made all the same, and a second would be a fourth Sprite."""
+        self.sprite.fork_answer = (0, b"")
+        with self.assertRaises(SpriteError) as raised:
             self.rehearsals.task("read", "{}", 2.0)
-        self.assertEqual((len(self.sprite.posted), slept), (1, []))
+        self.assertNotIsInstance(raised.exception, NotForked)
+        self.assertEqual((len(self.sprite.posted), self.slept), (1, []))
+
+    def test_a_refusal_every_time_is_not_forked_and_spent_nothing(self):
+        self.sprite.fork_answer = (403, b"{}")
+        with self.assertRaises(NotForked) as raised:
+            self.rehearsals.task("read", "{}", 2.0)
+        self.assertEqual(what_it_spent(raised.exception, 2.0), ((0, 0, 0), True))
+        self.assertEqual(self.sprite.ran, [])
 
     def test_it_stops_trying_after_five(self):
         self.ledger.write_text("hindsent-rehearsal-fork-old1\n")
@@ -268,3 +295,18 @@ class WhatFlySays(unittest.TestCase):
     def test_a_task_gets_no_more_than_fly_gives_a_command(self):
         with self.assertRaises(ValueError):
             RehearsalSettings(_env_file=None, checkpoint="c", task_seconds=601)
+
+
+class WhatItSpent(unittest.TestCase):
+    def test_a_fork_never_made_spent_nothing(self):
+        self.assertEqual(what_it_spent(NotForked("403"), 0.5), ((0, 0, 0), True))
+
+    def test_a_fault_that_says_what_it_spent(self):
+        class Said(Exception):
+            known, tokens_in, tokens_out, cost = True, 10, 2, 30_000
+
+        self.assertEqual(what_it_spent(Said(), 0.5), ((10, 2, 30_000), True))
+
+    def test_anything_else_counts_as_the_most(self):
+        self.assertEqual(what_it_spent(SpriteError("ran"), 0.5), ((0, 0, 500_000), False))
+        self.assertEqual(what_it_spent(Unsure("left"), 2.0), ((0, 0, 2_000_000), False))

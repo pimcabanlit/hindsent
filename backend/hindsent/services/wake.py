@@ -91,7 +91,14 @@ from hindsent.infrastructure.mail import (
 )
 from hindsent.infrastructure.memory import Memory, MemoryFault, MemorySettings
 from hindsent.infrastructure.memory import sprite_gateway as memory_gateway
-from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, SpriteError, post_here, run_here
+from hindsent.infrastructure.sprites import (
+    Rehearsals,
+    RehearsalSettings,
+    SpriteError,
+    post_here,
+    run_here,
+    what_it_spent,
+)
 from hindsent.services import (
     corrections,
     dreaming,
@@ -378,7 +385,7 @@ def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, 
 STEPS = {
     "step_settle": "log", "step_plan": "sheets", "step_map": "thinking", "step_corrections": "sheets", "step_mail": "mail", "step_read": "thinking", "step_log": "log",
     "step_record": "other", "step_planner": "planner", "step_memory": "other", "step_followups": "other", "step_reach_out": "sheets",
-    "step_outcomes": "sheets", "step_review": "other", "step_look_ahead": "thinking", "step_dream": "thinking",
+    "step_outcomes": "sheets", "step_review": "other", "step_look_ahead": "thinking", "step_dream": "memory",
 }  # fmt: skip
 
 
@@ -509,11 +516,11 @@ def _run(
             counts["notes_given"] += len(remembered)
             reading = reader(batch, lines, clock(), remembered)
         except (ReadFault, SpriteError) as fault:
-            unknown = not (isinstance(fault, ReadFault) and fault.known)
-            if unknown:  # what it spent didn't come back: the day's cap counts the most it could have spent
-                used, counts["cost_unknown"] = (0, 0, round(settings.task_dollars * MILLION)), 1
-            else:
-                used = (fault.tokens_in, fault.tokens_out, fault.cost)
+            # what it spent, or when that didn't come back, the most it could have spent, for the day's cap
+            used, known = what_it_spent(fault, settings.task_dollars)
+            unknown = not known
+            if unknown:
+                counts["cost_unknown"] = 1
             _task(diary, ran, clock(), started_by, len(batch), *used, "couldnt_finish", _name(fault), unknown)
             ran.outcome, counts["tasks_failed"], counts["tasks_left"] = "couldnt_finish", 1, len(tasks) - n
             ran.trouble = ran.trouble or "thinking"
@@ -703,8 +710,8 @@ def _dream(ran, engine, clock, started_by, settings, lease, dreamer) -> int:
         counts["dream_spend_cap"] = 1
         ran.trouble = ran.trouble or "spend"
     if dreamt.outcome != "done":
-        counts["dream_failed"] = 1
-        ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "thinking"
+        counts["dream_failed"] = 1  # the last step: the note says only that her notes weren't tidied
+        ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "memory"
     if changed and ran.memory is not None:
         _sync(ran, engine, clock)
     return changed
@@ -784,12 +791,7 @@ def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, l
     try:
         looked = looker(the_slice)
     except (ReadFault, SpriteError) as fault:
-        known = isinstance(fault, ReadFault) and fault.known
-        used = (
-            (fault.tokens_in, fault.tokens_out, fault.cost)
-            if known
-            else (0, 0, round(settings.task_dollars * MILLION))
-        )
+        used, known = what_it_spent(fault, settings.task_dollars)
         _task(diary, ran, clock(), started_by, 0, *used, "couldnt_finish", _name(fault), not known, kind="entries",
               size=len(the_slice.coming))  # fmt: skip
         counts["look_ahead_failed"], counts[_name(fault)] = 1, 1

@@ -401,7 +401,7 @@ class SheetCopyRow(Base):
 # The 8 AM note (build plan, Phase 4, task 5; docs/architecture.md, Overnight, then the 8 AM note)
 COMING_MAX = 3  # coming costs with no line that one note names; the rest are counted
 ASKS_MAX = 5  # her questions that one note names; the rest are counted
-TROUBLE = ("mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run")
+TROUBLE = ("mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run", "memory")
 
 
 class BriefRow(Base):

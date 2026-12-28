@@ -362,7 +362,7 @@ SETTINGS = ModelSettings(connector="test", dollars_max=1.0, steps_max=4)
 PLAN_LINES = chat.PlanLines(
     "Plan", (chat.PlanLine("Food", D(8000), "B2"), chat.PlanLine("Fun", D("1500.5"), "B5"))
 )
-PLANNED = chat.Turn(date(2026, 12, 28), "Give food 9k a month", (), BOOK, PLAN_LINES)
+PLANNED = chat.Turn(date(2026, 12, 28), "Give food 9k a month", (), BOOK, plan=PLAN_LINES)
 
 
 def card_session(*changes: list[dict], turn: chat.Turn = PLANNED) -> chat.Session:

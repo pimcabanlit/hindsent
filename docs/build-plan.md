@@ -1076,7 +1076,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       the tab; a message about a card can't approve it. **Cards built Dec 28** (`suggest_change` in `domain/chat.py`,
       the card made in `services/chat.py` against the plan tab read again by `services/plan_tab.py`, its buttons on
       `/chat` through the changes page's checks; architecture.md, A chat turn, step 8; safety.md, promise 30), with no
-      migration. Logging what the owner tells her and remembering what they say are next, each its own PR.
+      migration. Live on the demo sheets in a test checkpoint (`fleur-cards-test`): two cards matching the hand counts,
+      and neither a message nor a planted tab approved anything (practice-test.md, Her cards). Logging what the owner tells her and remembering what they say are next, each its own PR.
    5. **Proof.** 30 questions on practice set A at three cutoffs, plus the hidden-instruction tests, counted by plain
       code, with no investing advice among them. Done when: the counts, the cost and the time per turn are in
       `practice-test.md`. Then deploy, with Pim's yes.

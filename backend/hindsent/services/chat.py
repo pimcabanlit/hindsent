@@ -46,7 +46,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
 from hindsent.core.settings import LimitSettings, Settings
-from hindsent.domain import chat, chat_mail, proposal, sheetmap
+from hindsent.domain import chat, chat_mail, notes, proposal, receipts, sheetmap
 from hindsent.domain.budget import PLAN_TAB, amount_cell, read_plan
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
@@ -190,10 +190,12 @@ def with_links(shown: dict, links: Links) -> dict:
     return shown | ({"sheets": used} if used else {})
 
 
-def plan_lines(engine: Engine, files: Files) -> chat.PlanLines | None:
+def plan_lines(engine: Engine, files: Files, book: chat.Workbook) -> chat.PlanLines | None:
     """The plan's lines a card may change, read from the budget sheet's tabs as just read, the way the daily run reads
     its plan: by the owner's confirmed map, or the fixed layout before any map. None when there is no plan tab, or
-    when plain code can't read it whole, as no change to it could then be checked."""
+    when plain code can't read it whole, as no change to it could then be checked. A line whose name she may not see
+    in the workbook (`book`: a cell held back, or beside a word like "password") or that holds a code or a long
+    number is left out, so the plan never shows her what her tabs hold back."""
     budget = {name: (shown, typed) for name, shown, typed in files.get("budget", ())}
     confirmed = SheetMaps(engine).confirmed()
     if confirmed is not None:
@@ -209,7 +211,22 @@ def plan_lines(engine: Engine, files: Files) -> chat.PlanLines | None:
         return None
     if plan.problems:
         return None
-    lines = tuple(chat.PlanLine(x.name, x.monthly, c) for x in plan.lines if (c := amount_cell(shown, x)))
+    tab = book.tab("budget", plan.tab)
+    seen = [] if tab is None else [v for v in tab.cells.values() if v != chat.HELD]
+
+    def may_see(name: str) -> bool:
+        return (
+            any(v.startswith(name) for v in seen)
+            and not sheetmap.secret(name)
+            and receipts.mask(name) == name
+            and not notes.sensitive(name)
+        )
+
+    lines = tuple(
+        chat.PlanLine(x.name, x.monthly, c)
+        for x in plan.lines
+        if may_see(x.name) and (c := amount_cell(shown, x))
+    )
     return chat.PlanLines(plan.tab, lines[: chat.PLAN_LINES_MAX]) if lines else None
 
 

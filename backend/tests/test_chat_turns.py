@@ -519,6 +519,17 @@ class Cards(Asking, Case):
         self.assertIsNone(self.seen[1].plan)
         self.assertNotIn("card", t.shown())
 
+    def test_a_line_whose_name_her_tabs_hold_back_is_never_in_her_plan(self):
+        secret = ALLOC + [["Card 4111 1111 1111 1111", "2000", "Need"], ["BPI savings 1234567890", "900", "Savings"],
+                          ["password", "100", "Want"], ["Gym", "300", "Want"]]  # fmt: skip
+        files = {"budget": [(PLAN_TAB, secret, secret)], "planner": FILES["planner"]}
+        self.ask(files=files)
+        names = [x.name for x in self.seen[0].plan.lines]
+        self.assertEqual(names, ["Food", "Fun", HOSTILE])
+        sent = chat.to_json(self.seen[0]) + chat.opening(self.seen[0])
+        for held in ("4111", "1234567890"):
+            self.assertNotIn(held, sent)
+
     def test_a_plan_tab_changed_since_or_unreadable_makes_no_card(self):
         renamed = [row[:] for row in ALLOC]
         renamed[2][0] = "Groceries"

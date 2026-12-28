@@ -60,6 +60,7 @@ delete (spike 6, Dec 26), which is fine for a job that runs in the background.
 | `public` | Public, once Pim allows it | The story, practice-test results, the live demo on practice data, Fleur's current mood | Open `owner.db`, load the mail, memory or sprites module, accept an owner action |
 | `owner` | Private: Fly's sign-in lets in only the organization's admin | The budget, what's coming, check-ins, approvals, undo, the diary, the memory page, the pause switch, the narrow view for the side panel, the note the add-on shows at 8 AM, and the iPhone web app's manifest, service worker and push sign-up | Call Composio, Pinecone or Claude. It writes a job, and the worker does the work |
 | `worker` | None | Runs jobs one at a time (The main flows, below) | Take a request from outside |
+| `chat` | None: `fleur-chat.service` on the main Sprite | Answers each chat turn her site keeps, one at a time, on a fork of its own (`services/chat.py`; The main flows, A chat turn) | Take a request from outside, write to the sheets, or start a turn around 7:00 or while her log is held |
 | `note` | None: the automation `fleur-note` at 8:00 Manila | Sends the day's note to each phone, once (`services/note.py`) | Change anything but the note's state and the phones' answers |
 | `rehearsal` | Private network only, from `ct-main` | Takes one task's slice, lets Fleur think, returns a proposal in a fixed format | Call the main Sprite, or anything but Claude's connector |
 
@@ -82,7 +83,8 @@ or `settings.json`. So far it serves `/note.json` for the add-on, her page for t
 helper, manifest and icons, the add-on's panel (`/panel`, the only page that may sit in a frame, the add-on's: the
 note and links to her pages, which open in a tab, with no script and no form), `POST /push/subscribe`, `POST
 /push/unsubscribe` (the iPhone's off switch, which deletes that phone's push address), the memory page (`/memory`),
-the budget page (`/budget`, the month as the daily run last
+her chat (`/chat`, which keeps the owner's message as a turn for the chat service and shows each reply, with
+where each number came from; `POST /chat/send`; The main flows, A chat turn), the budget page (`/budget`, the month as the daily run last
 counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one), what's coming (`/coming`, her last
 look-ahead's costs with no budget line, worded as on the note's page, with when she read the planner), her questions (`/checkins`, each
 waiting question by its check-in ID, `#c_...`, answered there: a reason for a correction through
@@ -280,7 +282,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links`, `reviews`, `review_issues`, `review_links`, `shop_rules`, `pauses` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links`, `reviews`, `review_issues`, `review_links`, `shop_rules`, `pauses`, `chat_turns` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -333,6 +335,11 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   Her limits added `pauses`, each turn of the owner's pause switch: when, paused or not (0 or 1), and from where
   (`site` or `command`); the latest row is the switch. Her limits themselves need no table, as each is counted from the
   diary.
+  Her chat added `chat_turns` (0021): each turn's message as `chat.message` keeps it (masked, at most 500 characters,
+  never one holding a code or a password), its state (`waiting`, `working`, `answered` or `failed`), her reply as plain
+  code rendered it (her words as parts and each value with its source, as JSON), our word for why one failed, and its
+  tries, steps and cost. At most one turn waits and one is worked on, by two partial unique indexes, and her site asks
+  only while none is open.
   `public` opens
   `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
@@ -884,6 +891,33 @@ counts and IDs only, with a line for each Sheets call under it.
 Each row in `changes` and `log_writes` moves `planned` → `sent` → `done`, or `undone`. A write also ends
 `not_written` when a crash left nothing in the sheet.
 
+### A chat turn
+
+Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file, whatever its layout, with no map.
+
+1. **The owner writes** on `/chat`, behind the site's cross-site check. `chat.message` masks every number of 9 digits
+   or more and refuses a message that holds a code or a password; `Chats.ask` keeps it as a turn waiting, and refuses
+   while another is open. The page looks again every few seconds while the turn is open, with no script.
+2. **The chat service takes it within a second**, unless her log's lock is held or it is 5 minutes either side of 7:00
+   Manila, so a turn never takes the fork or the lock the daily run needs (Fly allows three Sprites). Its forks have a
+   ledger of their own, `forks-chat`, as the daily run's sweep deletes every fork its own ledger names.
+3. **It checks the pause and her limits** (`limits.paused`, `limits.room` with the turn's $0.50). Stopped, the turn
+   fails with our word why and spends nothing.
+4. **It reads both files whole**: every tab, as shown and as typed, two calls for every 20 tabs, each counted against
+   her day's Composio cap, and keeps them 10 minutes for the next turns. `chat.workbook` holds back what `sheetmap`
+   holds back (a code, a password, a long number, and the cells beside a label naming one), keeps the formulas that
+   read other cells, and caps tabs, rows, columns and cells.
+5. **Her turn runs on a fresh fork** (`rehearsal chat`) within its own spend and 150 seconds: the owner's message, the
+   chat so far, and a sketch of each tab (its size, its first rows, the other tabs its formulas read). She reads with
+   `read_range`, `find_words` and `add_up`, each result numbered, and hands in her words with a marker for each number
+   and its source. The fork checks it (`chat.check`) and sends back her reply and her calls.
+6. **The main Sprite checks it again.** It replays her calls on its own workbook without Claude (`chat.replay`), so a
+   result she points at is one plain code made here, and `chat.render` checks every marker, source and digit again and
+   copies each value. A reply that fails is never kept: the owner sees our words why.
+7. **It keeps the reply** in `chat_turns`, and writes one `task` line in her diary with its cost, counts and IDs only,
+   so her limits count the chat. The page shows each value in bold with a number, and under the reply where each came
+   from in plain words (`fleur.chat_source`): a cell of a tab, or the numbers added up in a range.
+
 ### A practice run
 
 1. The worker cuts the practice set at the cutoff in plain code and hashes the cut copy.
@@ -908,6 +942,7 @@ values, changed only in a PR that says so.
 | Memory results in one task | 10 |
 | Money for one task | $2. An answer is made shorter to fit what is left. The daily run gives each fork this limit, and counts a task whose spend didn't come back at $2 against the day's $5 |
 | Time for one task | 10 minutes, Fly's longest exec in a fork (`sprites.py`), and 9 for Claude inside it, even in the middle of an answer. 20 minutes for a practice task run by hand |
+| One chat turn (`services/chat.py`, `domain/chat.py`) | $0.50 and 150 seconds on its fork (`HINDSENT_CHAT_*`), counted against her day's and hour's spend; 30 looks for a fork before it ends as busy. She reads at most 400 cells a range, finds at most 50 cells a search, adds up at most 2,000 cells a range, and has 24 results a turn. She is shown at most 60 tabs a file, 2,000 rows by 52 columns a tab, 40,000 cells in all, 200 characters a cell. The owner writes at most 500 characters; her words are at most 1,500 with 20 sources. The files read serve the next turns for 10 minutes |
 | Length of one conversation, and of one answer | 200,000 and 32,000 tokens |
 | Spend on Claude (`services/limits.py`) | $5 a Manila day and $4 in any 60 minutes, counted from the diary's `task` lines across runs and commands; a task starts only while both leave room for its $2. $8 for one practice run. Then she stops as "couldn't finish", her site's `/limits` page says which, and the 8 AM note says so. The values come from `HINDSENT_LIMITS_*` in the environment only, never a run's settings file, so the run and her site read the same ones. Pim's own limit in the Claude Console holds above them all: $40 a month (Pim, Dec 28) |
 | Calls to Composio and to Pinecone in a Manila day (`services/limits.py`) | 300 each, counted from her trace's `tool_call` lines, each try included. Her daily run's next call at the cap is refused before it is sent: for Composio the run stops as "couldn't finish" with nothing more read or written; for Pinecone she works on without her memory. The worker's calls count in the day too, but it isn't stopped by them, as it only does what the owner asked, an undo included |

@@ -15,6 +15,7 @@ or dropped without its line. Outside a job, a line is the owner's.
 """
 
 import hashlib
+import json
 import re
 import secrets
 import uuid
@@ -42,6 +43,7 @@ from sqlalchemy import (
     type_coerce,
     update,
 )
+from sqlalchemy.exc import IntegrityError
 
 from hindsent.domain import notes, outcomes, proposal, review, schedule
 from hindsent.domain.corrections import Logged
@@ -56,6 +58,7 @@ from .tables import (
     BriefRow,
     BudgetLineRow,
     ChangeRow,
+    ChatTurnRow,
     CheckinRow,
     ComingCostRow,
     ComingLookRow,
@@ -292,6 +295,7 @@ TEXTS = (
     (MonthEndLineRow, "line"), (ReviewIssueRow, "shop"), (ReviewIssueRow, "line"), (ReviewIssueRow, "was"),
     (ShopRuleRow, "key"), (ShopRuleRow, "shop"), (ShopRuleRow, "line"), (ChangeRow, "tab"), (ChangeRow, "line"),
     (PushSubscriptionRow, "endpoint"), (PushSubscriptionRow, "p256dh"), (PushSubscriptionRow, "auth"),
+    (ChatTurnRow, "text"),
 )  # fmt: skip
 
 
@@ -2973,3 +2977,124 @@ class Pauses:
                              counts={f"from_{by}": 1}, outcome="done")  # fmt: skip
             db.execute(insert(DiaryRow).values(**line.model_dump()))
         return True
+
+
+# The chat (services/chat.py)
+
+
+@dataclass(frozen=True)
+class ChatTurn:
+    id: str
+    asked_at: datetime
+    text: str
+    state: str
+    started_at: datetime | None
+    ended_at: datetime | None
+    reply: str | None
+    why: str | None
+    tries: int
+    steps: int
+    cost: int
+
+    def shown(self) -> dict | None:
+        """Her reply as plain code rendered it, `{"parts": [...], "sources": [...]}`, or None before it is answered."""
+        return None if self.reply is None else json.loads(self.reply)
+
+
+class Chats:
+    """The chat's turns. The owner's site asks (`ask`), and only while no other turn is open; the chat's service takes
+    the one waiting (`start`), and ends it with her checked reply or our word for why there is none."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def _where(self, db, query) -> list[ChatTurn]:
+        return [ChatTurn(**row) for row in db.execute(query).mappings()]
+
+    def get(self, turn_id: str) -> ChatTurn | None:
+        with self.engine.connect() as db:
+            got = self._where(db, select(ChatTurnRow.__table__).where(ChatTurnRow.id == turn_id))
+        return got[0] if got else None
+
+    def open(self) -> ChatTurn | None:
+        """The turn waiting or being worked on, if there is one."""
+        with self.engine.connect() as db:
+            got = self._where(
+                db, select(ChatTurnRow.__table__).where(ChatTurnRow.state.in_(("waiting", "working")))
+            )
+        return got[0] if got else None
+
+    def ask(self, text: str, now: datetime) -> ChatTurn | None:
+        """A new turn waiting, or None while another is still open."""
+        turn_id = f"ct_{uuid.uuid4().hex[:20]}"
+        try:
+            with self.engine.begin() as db:
+                if self._where(
+                    db, select(ChatTurnRow.__table__).where(ChatTurnRow.state.in_(("waiting", "working")))
+                ):
+                    return None
+                db.execute(
+                    insert(ChatTurnRow).values(
+                        id=turn_id, asked_at=now, text=text, state="waiting", tries=0, steps=0, cost=0
+                    )
+                )
+        except IntegrityError:
+            return None
+        return self.get(turn_id)
+
+    def start(self, turn_id: str, now: datetime) -> bool:
+        with self.engine.begin() as db:
+            done = db.execute(
+                update(ChatTurnRow)
+                .where(ChatTurnRow.id == turn_id, ChatTurnRow.state == "waiting")
+                .values(state="working", started_at=now)
+            )
+        return done.rowcount == 1
+
+    def again(self, turn_id: str) -> None:
+        """Back to waiting, once more tried: no fork could be made, so nothing was spent."""
+        with self.engine.begin() as db:
+            db.execute(
+                update(ChatTurnRow)
+                .where(ChatTurnRow.id == turn_id, ChatTurnRow.state == "working")
+                .values(state="waiting", started_at=None, tries=ChatTurnRow.tries + 1)
+            )
+
+    def answer(self, turn_id: str, shown: dict, steps: int, cost: int, now: datetime) -> None:
+        body = json.dumps(shown, ensure_ascii=False, separators=(",", ":"))
+        with self.engine.begin() as db:
+            db.execute(
+                update(ChatTurnRow)
+                .where(ChatTurnRow.id == turn_id, ChatTurnRow.state == "working")
+                .values(state="answered", reply=body, ended_at=now, steps=steps, cost=cost)
+            )
+
+    def fail(self, turn_id: str, why: str, now: datetime, steps: int = 0, cost: int = 0) -> None:
+        with self.engine.begin() as db:
+            db.execute(
+                update(ChatTurnRow)
+                .where(ChatTurnRow.id == turn_id, ChatTurnRow.state.in_(("waiting", "working")))
+                .values(state="failed", why=why, ended_at=now, steps=steps, cost=cost)
+            )
+
+    def next_waiting(self) -> ChatTurn | None:
+        with self.engine.connect() as db:
+            got = self._where(
+                db,
+                select(ChatTurnRow.__table__)
+                .where(ChatTurnRow.state == "waiting")
+                .order_by(ChatTurnRow.asked_at),
+            )
+        return got[0] if got else None
+
+    def working(self) -> list[ChatTurn]:
+        with self.engine.connect() as db:
+            return self._where(db, select(ChatTurnRow.__table__).where(ChatTurnRow.state == "working"))
+
+    def latest(self, most: int) -> list[ChatTurn]:
+        """The last turns, oldest first."""
+        with self.engine.connect() as db:
+            got = self._where(
+                db, select(ChatTurnRow.__table__).order_by(ChatTurnRow.asked_at.desc()).limit(most)
+            )
+        return got[::-1]

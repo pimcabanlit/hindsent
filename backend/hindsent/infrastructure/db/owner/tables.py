@@ -1229,3 +1229,50 @@ class PauseRow(Base):
     at: Mapped[datetime] = mapped_column(UtcTime)
     paused: Mapped[int]  # 1 paused, 0 working again
     by: Mapped[str]  # site or command
+
+
+# The chat (services/chat.py, domain/chat.py). The owner's own words, as typed on her site and capped, and her reply as
+# plain code rendered it: her words, the values plain code read for each marker, and where each came from. Kept here
+# only, like the owner's answers to her questions, and never in the diary
+CHAT_STATES = ("waiting", "working", "answered", "failed")
+CHAT_TEXT = 500  # characters of the owner's message (chat.MESSAGE_MAX)
+CHAT_REPLY = 30_000  # characters of her reply as rendered, sources included, as JSON
+
+
+class ChatTurnRow(Base):
+    """One turn of the chat: the owner's message, and her reply once plain code has checked it. One turn waits or is
+    worked on at a time."""
+
+    __tablename__ = "chat_turns"
+    __table_args__ = (
+        an_id("id"), a_time("asked_at"), capped("text", CHAT_TEXT),
+        CheckConstraint("length(text) >= 1", name="text_not_empty"),
+        one_of("state", *CHAT_STATES), a_time("started_at"), a_time("ended_at"),
+        CheckConstraint(
+            f"reply IS NULL OR (json_valid(reply) AND json_type(reply) = 'object' AND length(reply) <= {CHAT_REPLY}"
+            f" AND {no_nul('reply')})",
+            name="reply_is_json",
+        ),
+        CheckConstraint("(state = 'answered') = (reply IS NOT NULL)", name="reply_when_answered"),
+        CheckConstraint(
+            f"why IS NULL OR (length(why) BETWEEN 1 AND {NAME} AND why NOT GLOB '*[^a-z_]*' AND {no_nul('why')})",
+            name="why_is_a_name",
+        ),
+        CheckConstraint("(state = 'failed') = (why IS NOT NULL)", name="why_when_failed"),
+        CheckConstraint("(state IN ('answered', 'failed')) = (ended_at IS NOT NULL)", name="ended_when_done"),
+        count("tries"), count("steps"), count("cost"),
+        Index("one_chat_turn_waiting", "state", unique=True, sqlite_where=text("state = 'waiting'")),
+        Index("one_chat_turn_working", "state", unique=True, sqlite_where=text("state = 'working'")),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    asked_at: Mapped[datetime] = mapped_column(UtcTime)
+    text: Mapped[str]  # the owner's message as chat.message keeps it: masked, never a secret
+    state: Mapped[str]
+    started_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    ended_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    reply: Mapped[str | None]  # {"parts": [...], "sources": [...]}, as chat.render gives them
+    why: Mapped[str | None]  # a word of ours for a turn that failed
+    tries: Mapped[int] = mapped_column(default=0)  # times a fork was refused and the turn waited again
+    steps: Mapped[int] = mapped_column(default=0)  # calls to Claude
+    cost: Mapped[int] = mapped_column(default=0)  # millionths of a dollar

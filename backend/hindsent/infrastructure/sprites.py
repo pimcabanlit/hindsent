@@ -38,8 +38,9 @@ PIECES_MAX = 60  # 480,000 characters: measured working at 64 arguments of 8,000
 TASK_FILE = "/tmp/task.json"  # on the fork, which is deleted after the task
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 # her receipts' reading and look-ahead (wake.py), her maps of the budget sheet (sheet_map.py) and of the planner
-# (planner_map.py), her dream (dreaming.py)
-Task = Literal["read", "look-ahead", "map", "planner-map", "dream"]
+# (planner_map.py), her dream (dreaming.py), and a turn of the chat (chat.py)
+Task = Literal["read", "look-ahead", "map", "planner-map", "dream", "chat"]
+TASKS = ("read", "look-ahead", "map", "planner-map", "dream", "chat")
 # Fly counts a fork being deleted for a few seconds after its delete, so with three Sprites the next fork is refused
 # for about 2 s (measured Dec 27). That follows a sweep, and any task that starts just after another one (her dream
 # came 13 ms after her look-ahead on Dec 28), so a refused fork is always tried again, at most this often
@@ -72,6 +73,10 @@ class Unsure(SpriteError):
 
 class NotForked(SpriteError):
     """Fly refused every try at a fork, so no task started and nothing was spent."""
+
+
+class TooBig(SpriteError):
+    """The task's file is larger than a fork can be given, so no fork was made and nothing was spent."""
 
 
 def what_it_spent(fault: Exception, dollars: float) -> tuple[tuple[int, int, int], bool]:
@@ -142,22 +147,26 @@ class Rehearsals:
         self._settings, self._run, self._post, self._ledger = settings, run, post, ledger
         self._sleep = sleep
 
-    def task(self, task: Task, text: str, dollars: float) -> tuple[int, str]:
+    def task(self, task: Task, text: str, dollars: float, seconds: int | None = None) -> tuple[int, str]:
         """Runs one of her tasks on a fresh fork: the exit code of `rehearsal TASK FILE` and what it printed. The fork
-        is deleted whatever happened. `dollars` is the most the task may spend on Claude."""
-        if task not in ("read", "look-ahead", "map", "planner-map", "dream"):
+        is deleted whatever happened. `dollars` is the most the task may spend on Claude, and `seconds`, when given,
+        how long it may take instead of the settings' `task_seconds`: a turn of the chat is kept short."""
+        if task not in TASKS:
             raise ValueError("an unknown task")
         if not 0 < dollars <= 10:
             raise ValueError("a task's spend is more than 0 and at most $10")
+        seconds = self._settings.task_seconds if seconds is None else seconds
+        if not 120 <= seconds <= 600:
+            raise ValueError("a task takes 120 to 600 seconds")
         packed = base64.b64encode(gzip.compress(text.encode(), mtime=0)).decode()
         pieces = [packed[i : i + PIECE] for i in range(0, len(packed), PIECE)]
         if not 1 <= len(pieces) <= PIECES_MAX:
-            raise SpriteError("the task's file is larger than a fork can be given")
+            raise TooBig("the task's file is larger than a fork can be given")
         self.sweep()
         fork = self._fork(FORK_TRIES)
         self._note(fork, True)
         try:
-            return self._task(fork, task, pieces, dollars)
+            return self._task(fork, task, pieces, dollars, seconds)
         finally:
             self._delete(fork)
             self._note(fork, False)
@@ -200,7 +209,7 @@ class Rehearsals:
             raise Unsure("the fork came back with a name that isn't a fork's")
         return name
 
-    def _task(self, fork: str, task: str, pieces: list[str], dollars: float) -> tuple[int, str]:
+    def _task(self, fork: str, task: str, pieces: list[str], dollars: float, seconds: int) -> tuple[int, str]:
         s = self._settings
         # On the fork: the pieces put back into the file, then her task on it, with only the model's settings. The
         # limits on time and spend are set after model.env, so it can't raise them
@@ -212,13 +221,13 @@ class Rehearsals:
             ' from hindsent.services.rehearsal import main; sys.exit(main(sys.argv[1:]))" "$TASK" "$FILE"'
         )
         argv = [
-            "sprite-env", "sprite", "exec", fork, "--timeout-ms", str(s.task_seconds * 1000),
+            "sprite-env", "sprite", "exec", fork, "--timeout-ms", str(seconds * 1000),
             "--max-output-bytes", str(s.answer_bytes_max), "--",
             "/usr/bin/env", f"FOLDER={s.folder}", f"TASK={task}", f"FILE={TASK_FILE}",
-            f"LIMIT_SECONDS={s.task_seconds - 60}", f"LIMIT_DOLLARS={dollars:.2f}",
+            f"LIMIT_SECONDS={seconds - 60}", f"LIMIT_DOLLARS={dollars:.2f}",
             "/bin/sh", "-c", script, "sh", *pieces,
         ]  # fmt: skip
-        code, raw = self._run(argv, s.task_seconds + 30)
+        code, raw = self._run(argv, seconds + 30)
         answer = exec_answer(raw)
         if code != 0 or answer.get("type") != "exec" or answer.get("name") != fork:
             why = answer.get("fly_error") if isinstance(answer.get("fly_error"), str) else code

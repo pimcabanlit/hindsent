@@ -483,6 +483,51 @@ def budget_left(left: Decimal) -> str:
 # Her questions page (services/owner.py, /checkins): each question waiting, in her words, with the owner's answer. An
 # answer here clears it everywhere: the note, the panel and the phone read the same table.
 
+# The chat (domain/chat.py). Her reply is her own words, every number in it put there by plain code; these are the
+# page's own lines around it, and where each number came from
+CHAT_TITLE = "Ask me"
+CHAT_TAG = "Anything about your budget and your plans"
+CHAT_INTRO = (
+    "Ask me anything about your budget sheet or your planner, in your own words. I read the tabs your question needs, "
+    "and every number I give you says where it came from."
+)
+CHAT_LABEL = "Your message"
+CHAT_SEND = "Send"
+CHAT_WORKING = "I'm reading your sheets for this. The page looks again every few seconds."
+CHAT_SOURCES = "Where these come from"
+CHAT_YOU = "You"
+CHAT_ME = "Fleur"
+CHAT_HELD = "I never take a message that holds a code, a password or a PIN, so I didn't send it."
+CHAT_EMPTY = "There was nothing to send."
+CHAT_OPEN = "I'm still answering your last message. Ask again once I've answered it."
+CHAT_BACK = "Back to our chat"
+CHAT_FAILED = {
+    "paused": "I'm paused, so I didn't read anything. You can set me working again on my limits page.",
+    "spend_cap": "I've reached today's limit on what I may spend thinking, so I didn't answer. I can again tomorrow.",
+    "hour_cap": "I've reached this hour's limit on what I may spend thinking. Ask me again in a little while.",
+    "composio_cap": "I've used today's reads of your sheets, so I couldn't look. I can again tomorrow.",
+    "sheets_unreadable": "I couldn't read your sheets just now, so I didn't answer. Try again in a minute.",
+    "no_sheets": "I don't have a budget sheet or a planner to read yet.",
+    "busy": "My morning run kept me busy for too long. Ask me again.",
+    "crashed": "Something stopped me halfway, so I didn't answer. Try again.",
+    "refused_here": "My answer didn't pass my own checks, so I'm not showing it. Try asking another way.",
+    "too_big": "Your sheets are larger than I can read in one go, so I didn't answer.",
+}
+CHAT_FAILED_OTHER = "I couldn't finish my answer, so I'm not showing one. Try again in a minute."
+CHAT_FILES = {"budget": "your budget sheet", "planner": "your planner"}
+
+
+def chat_source(kind: str, file: str, tab: str, place: str, count: int) -> str:
+    """Where one number of her reply came from, as plain code read it: a cell, or a range it added up or counted."""
+    where = CHAT_FILES.get(file, "your sheets")
+    cells = place.replace(":", " to ")
+    if kind == "cell":
+        return f"Cell {place} of the {tab} tab, in {where}"
+    many = "1 number" if count == 1 else f"{count} numbers"
+    did = "Added up" if kind == "sum" else "Counted"
+    return f"{did} {many} in {cells} of the {tab} tab, in {where}"
+
+
 CHECKINS_TITLE = "My questions"
 CHECKINS_TAG = "What I'd like to know from you"
 CHECKINS_NONE = "No questions are waiting. I ask when your email and your sheets can't tell me something."

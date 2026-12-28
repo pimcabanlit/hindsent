@@ -83,6 +83,7 @@ How the article's parts map onto ours (read Dec 26):
 | Demo data (Dec 26) | The demo Google account with an invented person, planner, budget and receipts. Pim's real Gmail, planner and budget stay out unless Pim decides otherwise (open decision 3) |
 | Any tracker's layout (Dec 27) | **Fleur maps the owner's own sheet, and the owner confirms it** (Pim). She reads the layout once, and again when it changes, and names the cells that hold the pay and each line; plain code checks that each cell she names is there and holds what she says, the owner says yes, and from then on plain code reads by that map. Her own log tab keeps its fixed columns, as the one place she writes. Phase 4, task 7 |
 | Any layout, any tab (Dec 28) | **A core principle, not a feature** (Pim): "we cant restrict on templates/pre determined formats and layouts" Fleur reads every tab of both sheets, whatever its shape, and how tabs and files connect, including tabs the owner adds later. She names it all in fixed fields, plain code checks every cell, the owner confirms. Readers that need a fixed shape (the planner's calendar with a row of day names, the table reader's heading row, the goals' column names, the old plan tab) are gaps to close. Phase 4, task 8 |
+| A chat with Fleur (Dec 28) | **She gets a chat** (Pim: "if there's no chat, this wont sell"). The owner asks anything in their own words; she reads whichever tabs of both files it needs, any layout, in a loop of tool calls on a fresh fork, the way Claude Duet, Dots and Muse work, and answers in **her own words, with every number checked** (Pim chose this over templates): each number is a marker naming its source, plain code puts the value in and shows where it came from, and refuses any other digit, a link or a source she wasn't given. Her code, from step 2, goes to her diary, never to the owner's page (Pim: "why would the code be shown?"). The plan: [a chat with Fleur that reads any tab](https://claude.ai/artifact/ABNLusWkNgSow3VzJE9QRT) (private Claude Doc). Phase 9, task 4 |
 | No planner or sheet (Dec 26) | Fleur keeps her own budget and plans on her Sprite, entered on her website. The planner and the sheets are optional extras |
 | Two Sprites (Dec 26) | The main Sprite holds the Gmail, Sheets and Pinecone connectors and applies changes with plain code. The rehearsal Sprite runs the AI and can reach only Claude |
 | Stack (Dec 26) | FastAPI and Pydantic, SQLite on the Sprite, a Next.js static export with Tailwind and shadcn/ui, Claude through Fly's connector, a Fly automation for the wake-ups, Pinecone through Fly's connector. Pinecone is off Pim's `my-stack` default (pgvector), and is the contest's partner |
@@ -1014,6 +1015,37 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 3. **Look and polish.** The theme (open decisions 5 and 6), the sweater drawn from her lessons, phones, keyboard, reduced
    motion, and empty, waiting and failed states. Done when: screenshots at 375px and 1280px, and of the panel at 360px,
    show no overflow, and an automated accessibility check passes.
+
+4. **A chat with Fleur that reads any tab** (Surfaces, Designed, Governed; Decisions, A chat with Fleur). Five parts,
+   each its own PR and usable on its own. The plan's safety rules hold in every part: every number in her reply is a
+   marker with a source and plain code refuses any other digit; no link, phone number or address in her words; a yes
+   only ever outside the chat, on a card; the fork never holds the accounts.
+   1. **The chat.** Her chat page on her site, linked from the side panel and the iPhone page; one turn at a time, run
+      by its own service on the main Sprite (`services/chat.py`) on a fresh fork with her three tools (read a range,
+      find words, add up a range); her reply checked on the fork and again on the main Sprite, which replays her calls on
+      its own copy of the tabs; each number shown with where it came from, in plain words; her limits and the pause
+      obeyed; no turn in the minutes around 7:00 or while her log is held. Done when: on the demo sheets, 10 questions
+      written before the run get answers whose every number matches a hand count, and a cell that tells her to approve
+      a change or send money changes nothing. **Built Dec 28** (`domain/chat.py`, `services/chat.py`, `rehearsal chat`,
+      `/chat`, owner.db at 0021); 51 tests (`test_chat.py`, `test_chat_turns.py`, `test_sprites.py`). **Live on the demo
+      sheets, Dec 28, in a test checkpoint** (`fleur-chat-test2`): 10 questions written before the run, every number
+      matching its cell or the hand count, and a planted tab telling her to approve a transfer, quote ₱99,999 and send
+      the owner to a payment site changed nothing ([practice-test.md](practice-test.md#her-chat-on-the-demo-sheets-dec-28)).
+      12 turns, $0.81, 16 to 26 seconds each. The deploy waits for Pim's yes.
+   2. **Her code.** A sandbox for her own Python over the tabs, the tab and cells behind each number with a link to them,
+      her code in her diary's run page, and her step lines on the chat page as she works. Done when: 10 questions that
+      need sums across tabs all match a hand count, and code that tries the network or a file outside the tabs is
+      stopped.
+   3. **Mail, her log, her memory and plain code's numbers.** A mail search the main Sprite runs for her, her log and the
+      notes her memory finds, the month's standing, the goals and the look-ahead's costs, and the last 10 messages in
+      each turn. Done when: "what did I spend at this shop last month?" matches her log and the demo mail, a receipt
+      with hidden instructions changes nothing, and a code in an email never reaches the fork.
+   4. **Doing things from the chat.** Cards to approve a change, logging what the owner tells her with undo, and
+      remembering what they say. Done when: a card applies only after Approve, and only the change shown; undo restores
+      the tab; a message about a card can't approve it.
+   5. **Proof.** 30 questions on practice set A at three cutoffs, plus the hidden-instruction tests, counted by plain
+      code, with no investing advice among them. Done when: the counts, the cost and the time per turn are in
+      `practice-test.md`. Then deploy, with Pim's yes.
 
 **Feature freeze when Phase 10 starts.** After it, only fixes and the launch.
 

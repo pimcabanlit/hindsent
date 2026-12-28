@@ -22,6 +22,7 @@ from hindsent.infrastructure.db.owner.tables import (
     Base,
     BudgetLineRow,
     ChangeRow,
+    ChatTurnRow,
     CheckinRow,
     ComingCostRow,
     ComingLookRow,
@@ -131,6 +132,9 @@ GOOD = {
              "started_at": None, "ended_at": None, "state": "waiting", "outcome": None, "total": 0, "done": 0,
              "kept": 0},
     PauseRow: {"at": NOW, "paused": 1, "by": "site"},
+    ChatTurnRow: {"id": "ct_1", "asked_at": NOW, "text": "How much is the trip?", "state": "answered",
+                  "started_at": NOW, "ended_at": NOW, "reply": '{"parts":[],"sources":[]}', "why": None, "tries": 0,
+                  "steps": 2, "cost": 120000},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -200,6 +204,7 @@ class OwnerDb(unittest.TestCase):
                 "review_links",
                 "shop_rules",
                 "pauses",
+                "chat_turns",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing
@@ -488,6 +493,18 @@ class OwnerDb(unittest.TestCase):
         self.refused(PauseRow, paused=2)  # paused or not, nothing between
         self.refused(PauseRow, paused="yes")
         self.refused(PauseRow, by="email")  # her site or a command on the Sprite, never anything she read
+        self.refused(ChatTurnRow, text="")
+        self.refused(ChatTurnRow, text="x" * 501)
+        self.refused(ChatTurnRow, state="sent")
+        self.refused(ChatTurnRow, reply="[1]")  # her reply as plain code rendered it, an object
+        self.refused(ChatTurnRow, reply="not json")
+        self.refused(ChatTurnRow, reply=None)  # answered, so it has its reply
+        self.refused(ChatTurnRow, why="paused")  # a reason only for a turn that failed
+        self.refused(
+            ChatTurnRow, state="failed", reply=None, why="Sheets said no"
+        )  # our word, never words read
+        self.refused(ChatTurnRow, state="waiting", reply=None)  # ended, but still waiting
+        self.refused(ChatTurnRow, cost=-1)
 
     def test_a_nul_hides_nothing(self):
         """SQLite's length() and GLOB stop at the first NUL, so each rule on text refuses one."""

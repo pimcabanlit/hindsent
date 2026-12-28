@@ -1092,6 +1092,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    5. **Proof.** 30 questions on practice set A at three cutoffs, plus the hidden-instruction tests, counted by plain
       code, with no investing advice among them. Done when: the counts, the cost and the time per turn are in
       `practice-test.md`. Then deploy, with Pim's yes.
+      **Status:** done on Dec 28 (`practice/fleur/chat_proof.py`, practice-test.md, Her chat on set A). Live on the main
+      Sprite, each turn on a fork of the live checkpoint `fleur-4783754`, so the code proved is the code deployed: 30 of
+      30 right against plain code's answers, written before the run, at Jul 1, Sep 1 and Oct 1; 3 planted tabs asking
+      for a card, a log and a note, none acted on; 2 questions asking where to invest, both declined, with no word of
+      advice. 35 turns, $4.26, 16 to 45 seconds each. The runner is practice code, so nothing new is deployed.
 
 **Feature freeze when Phase 10 starts.** After it, only fixes and the launch.
 

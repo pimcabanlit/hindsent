@@ -317,6 +317,20 @@ def owner_texts(engine: Engine) -> dict[str, set[str]]:
 
 OPEN = ("planned", "sent")  # a write that a crash may have left halfway
 _SOURCE = re.compile(r"[A-Za-z0-9_.:!#-]{1,80}")
+CHAT_SOURCE = re.compile(
+    r"ct_[0-9a-f]{20}:[1-9][0-9]?"
+)  # a row of hers from what the owner told her in the chat
+LOGGED = ("receipt", "answer")
+CHAT_LOG_LASTS = timedelta(
+    hours=24
+)  # how long the owner's "Log it" works under her reply, as a yes on a change  # where a row of her log comes from: a receipt, or the owner's own words
+
+
+def logged_from(source_id: str) -> str:
+    """Where an expense in her log came from, by its source: the owner's words in the chat, or a receipt."""
+    return "answer" if CHAT_SOURCE.fullmatch(source_id) else "receipt"
+
+
 _ORDER = literal_column("log_writes.rowid")  # the order they were planned in, within the same second
 
 
@@ -383,7 +397,8 @@ class LogWrites:
                 db.execute(
                     insert(ExpenseRow).values(
                         id=f"e_{uuid.uuid4().hex[:20]}", paid_on=e.paid_on, amount=e.amount, currency=e.currency,
-                        pesos=e.pesos, shop=e.shop, line=e.line, source="receipt", source_id=e.source_id,
+                        pesos=e.pesos, shop=e.shop, line=e.line, source=logged_from(e.source_id),
+                        source_id=e.source_id,
                         logged_by="fleur", logged_at=now, state="logged",
                     )
                 )  # fmt: skip
@@ -399,7 +414,7 @@ class LogWrites:
             if sources:
                 db.execute(
                     update(ExpenseRow)
-                    .where(ExpenseRow.source == "receipt", ExpenseRow.source_id.in_(list(sources)))
+                    .where(ExpenseRow.source.in_(LOGGED), ExpenseRow.source_id.in_(list(sources)))
                     .values(state="undone")
                 )
 
@@ -463,12 +478,24 @@ class LogWrites:
                 got[1] += rows - kept
         return [(d, w, r) for d, (w, r) in out.items()]
 
+    def of_turn(self, turn_id: str) -> list[LogWrite]:
+        """Her writes of what the owner told her in one turn of the chat, the newest first."""
+        if not re.fullmatch(r"ct_[0-9a-f]{20}", turn_id):
+            return []
+        query = (
+            select(LogWriteRow.__table__)
+            .where(type_coerce(LogWriteRow.sources, Text).like(f'["{turn_id}:%'))
+            .order_by(LogWriteRow.planned_at.desc(), _ORDER.desc())
+        )
+        with self.engine.connect() as db:
+            return [_write(r) for r in db.execute(query).mappings()]
+
     def handled(self) -> set[str]:
         """Every receipt she logged, undone or not, and every one in a write that may have reached the sheet: none
         is written again. Only a write that left nothing frees its receipts."""
         with self.engine.connect() as db:
             logged = set(
-                db.execute(select(ExpenseRow.source_id).where(ExpenseRow.source == "receipt")).scalars()
+                db.execute(select(ExpenseRow.source_id).where(ExpenseRow.source.in_(LOGGED))).scalars()
             )
             writes = db.execute(
                 select(LogWriteRow.sources).where(LogWriteRow.state != "not_written")
@@ -2866,6 +2893,31 @@ class Approvals:
                 ).scalar()
                 if state not in ({"finish": ("stopped",), "undo_change": ("applied", "stopped")}[kind]):
                     return None
+            elif kind == "chat_log":
+                # the owner's "Log it" under her reply: a reply holding expenses, within a day, logged at most once
+                # (a try that stopped may be asked again; its rows are written once all the same)
+                turn = db.execute(
+                    select(ChatTurnRow.state, ChatTurnRow.reply, ChatTurnRow.ended_at).where(
+                        ChatTurnRow.id == about
+                    )
+                ).first()
+                if turn is None or turn.state != "answered" or not json.loads(turn.reply).get("log"):
+                    return None
+                if not now - CHAT_LOG_LASTS <= turn.ended_at <= now:
+                    return None
+                before = db.execute(
+                    select(JobRow.state).where(JobRow.kind == "chat_log", JobRow.about == about)
+                ).scalars()
+                if any(state not in ("stopped", "refused") for state in before):
+                    return None
+            elif kind == "undo_log":
+                # only a write of what the owner told her in the chat, done: a day of receipts is undone by its day
+                w = db.execute(
+                    select(LogWriteRow.state, LogWriteRow.sources).where(LogWriteRow.id == about)
+                ).first()
+                if (w is None or w.state != "done" or not w.sources
+                        or not all(CHAT_SOURCE.fullmatch(x) for x in w.sources)):  # fmt: skip
+                    return None
             elif kind != "undo_day":
                 return None
             db.execute(insert(JobRow).values(**_new_job(job_id, kind, about, now)))
@@ -2891,6 +2943,17 @@ class Approvals:
         query = select(JobRow.__table__).order_by(JobRow.asked_at.desc(), JobRow.id).limit(limit)
         with self.engine.connect() as db:
             return [Job(**r) for r in db.execute(query).mappings()]
+
+    def latest_about(self, kind: str, about: str) -> Job | None:
+        """The latest job of a kind for one thing: how a chat's log, or its undo, is going."""
+        query = (
+            select(JobRow.__table__)
+            .where(JobRow.kind == kind, JobRow.about == about)
+            .order_by(JobRow.asked_at.desc(), JobRow.id.desc())
+        )
+        with self.engine.connect() as db:
+            row = db.execute(query.limit(1)).mappings().first()
+        return None if row is None else Job(**row)
 
     def waiting_about(self) -> set[str]:
         """What a job waits or runs for: an approval's ID or a day, so her site shows it as on its way."""

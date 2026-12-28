@@ -11,6 +11,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from unittest import mock
 from urllib.parse import urlencode
 
 from fastapi.testclient import TestClient
@@ -21,7 +22,16 @@ from hindsent.domain.budget import PLAN_TAB, read_plan
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Approvals, Chats, Diary, DiaryLine, Pauses
+from hindsent.infrastructure.db.owner.repository import (
+    Approvals,
+    Chats,
+    Diary,
+    DiaryLine,
+    LogWrites,
+    MemoryPage,
+    Notes,
+    Pauses,
+)
 from hindsent.infrastructure.db.owner.tables import CHAT_REPLY
 from hindsent.infrastructure.mail import MailError
 from hindsent.infrastructure.sprites import NotForked, SpriteError, TooBig
@@ -668,3 +678,274 @@ class CardsOnThePage(Asking, ThePage):
         page = self.page()
         self.assertNotIn("<script>alert", page)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+
+
+TOLD = "Paid 250 at Jollibee for lunch"
+LOG = ["log_expense", {"expenses": [{"day": "2026-12-28", "shop": "jollibee", "what": "lunch", "amount": "250",
+                                     "line": "Food"}]}]  # fmt: skip
+
+
+def log_thought(calls=(LOG,)):
+    return thought("I put it in my log, below this reply.", (), calls)
+
+
+class Logs(Asking, Case):
+    """What the owner tells her they paid is checked here against their own message again and kept with her reply:
+    this service writes nothing to the sheet, and asks nothing of the worker."""
+
+    def test_what_she_logs_is_kept_with_her_reply_and_nothing_more(self):
+        t = self.ask(TOLD, log_thought())
+        self.assertEqual(t.shown()["log"], [{"day": "2026-12-28", "shop": "Jollibee", "what": "lunch",
+                                             "amount": "250", "line": "Food"}])  # fmt: skip
+        self.assertEqual(Approvals(self.engine).jobs(5), [], "only the owner's Log it asks the worker")
+        (line,) = self.lines()
+        self.assertEqual(line.counts["chat_log"], 1)
+        self.assertNotIn("Jollibee", json.dumps(line.model_dump(mode="json")))
+
+    def test_an_amount_not_in_the_owners_message_fails_the_turn_here(self):
+        # as if her fork had let it through: the replay here refuses it, and nothing is asked of the worker
+        wrong = ["log_expense", {"expenses": [LOG[1]["expenses"][0] | {"amount": "2500"}]}]
+        self.chats.ask(TOLD, NOON)
+        ended = chatting.once(self.path, self.engine, lambda: CARD_FILES, self.thinker(
+            thought("I put it in my log [[1]].", ({"result": 1, "value": "sum"},), (wrong,))), LIMITS, SETTINGS,
+            clock=lambda: NOON + timedelta(seconds=2), plan_now=BY_TAB)  # fmt: skip
+        self.assertEqual(ended, "refused_here")
+        self.assertEqual(Approvals(self.engine).jobs(5), [])
+        # and a planted cell asking her to log is only ever data: no amount of it is the owner's
+        t = self.ask("What does my Notes tab say?", log_thought(), at=NOON + timedelta(minutes=1))
+        self.assertNotIn("log", t.shown())
+        self.assertEqual(Approvals(self.engine).jobs(5), [])
+        # a question with an amount in it passes plain code's check, but is only ever logged on the owner's press
+        t = self.ask("Can I afford 250 at Jollibee tonight?", log_thought([["log_expense", {"expenses": [
+            {"day": "2026-12-28", "shop": "Jollibee", "amount": "250"}]}]]), at=NOON + timedelta(minutes=2))  # fmt: skip
+        self.assertIn("log", t.shown())
+        self.assertEqual(Approvals(self.engine).jobs(5), [])
+
+
+class _Noon(datetime):
+    """Her site's clock, a few minutes after noon in Manila on Dec 28, so the day her buttons last is the test's own
+    and not the day it runs on."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return (NOON + timedelta(minutes=5)).astimezone(tz)
+
+
+class AtNoon:
+    def setUp(self):
+        clock = mock.patch.object(owner, "datetime", _Noon)
+        clock.start()
+        self.addCleanup(clock.stop)
+        super().setUp()
+
+
+class LogsOnThePage(AtNoon, Asking, ThePage):
+    def post(self, path, fields, headers=None):
+        token = TOKEN.search(self.page()).group(1)
+        return self.client.post(path, content=urlencode({"token": token} | fields),
+                                headers=self.form if headers is None else headers)  # fmt: skip
+
+    def logged(self, turn_id, outcome="logged"):
+        """The owner's Log it, then the worker's part as it would leave owner.db: its job done, and a write of the
+        turn's row."""
+        said = self.post("/chat/log", {"turn": turn_id})
+        self.assertEqual(said.headers["location"], f"/chat?said=logging#l-{turn_id}")
+        book = Approvals(self.engine)
+        j = book.latest_about("chat_log", turn_id)
+        book.start(j.id, NOON)
+        writes = LogWrites(self.engine)
+        if outcome == "logged":
+            w = writes.plan(2, ["a" * 64], [f"{turn_id}:1"], NOON)
+            writes.sent(w.id, NOON)
+            writes.done(w.id, [], NOON)
+        book.end(j.id, "done", outcome, NOON, 1, 1 if outcome == "logged" else 0, 0)
+        return writes.of_turn(turn_id)
+
+    def test_each_row_shows_while_it_is_written_then_undo(self):
+        t = self.ask(
+            HOSTILE + " paid 250 at Jollibee",
+            log_thought(
+                [["log_expense", {"expenses": [{"day": "2026-12-28", "shop": HOSTILE, "amount": "250"}]}]]
+            ),
+        )
+        page = self.page()
+        self.assertIn(f'id="l-{t.id}"', page)
+        self.assertIn(html.escape(fleur.CHAT_LOG), page)
+        self.assertIn(html.escape(fleur.CHAT_LOG_ASK), page)
+        self.assertIn('action="/chat/log"', page)
+        self.assertIn(f'name="turn" value="{t.id}"', page)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+        self.assertNotIn("<script>alert", page)
+        self.assertIn("₱250, no line:", page)
+        self.assertNotIn("http-equiv", page, "nothing is on its way until they say so")
+        said = self.post("/chat/log", {"turn": t.id})
+        self.assertEqual(said.headers["location"], f"/chat?said=logging#l-{t.id}")
+        page = self.client.get(said.headers["location"]).text
+        self.assertIn(html.escape(fleur.CHANGES_SAID["logging"]), page)
+        self.assertIn(html.escape(fleur.CHAT_LOG_WRITING), page)
+        self.assertIn('http-equiv="refresh"', page, "the page looks again while the worker writes it")
+        self.assertNotIn('action="/chat/log"', page)
+        self.assertNotIn('action="/chat/send"', page)
+        book = Approvals(self.engine)
+        j = book.latest_about("chat_log", t.id)
+        book.start(j.id, NOON)
+        writes = LogWrites(self.engine)
+        w = writes.plan(2, ["a" * 64], [f"{t.id}:1"], NOON)
+        writes.sent(w.id, NOON)
+        writes.done(w.id, [], NOON)
+        book.end(j.id, "done", "logged", NOON, 1, 1, 0)
+        (w,) = writes.of_turn(t.id)
+        page = self.page()
+        self.assertIn(html.escape(fleur.CHAT_LOG_DONE), page)
+        self.assertIn('action="/chat/undo-log"', page)
+        self.assertIn(f'name="write" value="{w.id}"', page)
+        self.assertNotIn("http-equiv", page)
+        said = self.post("/chat/undo-log", {"write": w.id})
+        self.assertEqual((said.status_code, said.headers["location"]),
+                         (303, f"/chat?said=undoing_log#l-{t.id}"))  # fmt: skip
+        self.assertEqual(Approvals(self.engine).latest_about("undo_log", w.id).state, "waiting")
+        page = self.client.get(said.headers["location"]).text
+        self.assertIn(html.escape(fleur.CHANGES_SAID["undoing_log"]), page)
+        self.assertIn(html.escape(fleur.CHAT_LOG_UNDOING), page)
+        self.assertNotIn('action="/chat/undo-log"', page)
+        self.assertIn('http-equiv="refresh"', page)
+        self.assertIsNone(Approvals(self.engine).ask("undo_log", w.id, NOON), "once at a time")
+
+    def test_an_undo_of_another_write_another_site_or_no_token_changes_nothing(self):
+        t = self.ask(TOLD, log_thought())
+        other = self.form | {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"}
+        self.assertEqual(self.post("/chat/log", {"turn": t.id}, other).status_code, 403)
+        self.assertEqual(self.client.post("/chat/log", content=urlencode({"turn": t.id}),
+                                          headers=self.form).status_code, 400)  # fmt: skip
+        self.assertEqual(self.post("/chat/log", {"turn": "jb_1"}).status_code, 400)
+        self.assertEqual(Approvals(self.engine).jobs(5), [])
+        (w,) = self.logged(t.id)
+        self.assertEqual(self.post("/chat/undo-log", {"write": w.id}, other).status_code, 403)
+        self.assertEqual(self.client.post("/chat/undo-log", content=urlencode({"write": w.id}),
+                                          headers=self.form).status_code, 400)  # fmt: skip
+        self.assertEqual(self.post("/chat/undo-log", {"write": "2026-12-28"}).status_code, 400)
+        said = self.post("/chat/undo-log", {"write": "w_" + "0" * 20})
+        self.assertEqual(said.headers["location"], "/chat?said=changed#latest")
+        self.assertIsNone(Approvals(self.engine).latest_about("undo_log", w.id))
+
+    def test_a_row_already_logged_or_a_write_that_failed_says_so(self):
+        t = self.ask(TOLD, log_thought())
+        self.logged(t.id, "logged_before")
+        self.assertIn(html.escape(fleur.CHAT_LOG_ALREADY), self.page())
+        t = self.ask(TOLD, log_thought(), at=NOON + timedelta(minutes=1))
+        self.post("/chat/log", {"turn": t.id})
+        book = Approvals(self.engine)
+        j = book.latest_about("chat_log", t.id)
+        book.start(j.id, NOON)
+        book.end(j.id, "stopped", "unavailable", NOON)
+        page = self.page()
+        self.assertIn(html.escape(fleur.CHAT_LOG_FAILED), page)
+        self.assertEqual(page.count('action="/chat/undo-log"'), 0)
+        self.assertEqual(page.count('action="/chat/log"'), 1, "a try that stopped can be asked again")
+
+
+WISH = "Remember that I'm saving for Japan in April"
+KEEP = ["remember", {"notes": [{"about": "japan", "said": "i'm saving for Japan in April"}]}]
+
+
+def keep_thought(calls=(KEEP,)):
+    return thought("It's below this reply for you to keep.", (), calls)
+
+
+class Remembers(Asking, Case):
+    """What the owner tells her to remember is checked here against their own message again and kept with her reply:
+    this service makes no note."""
+
+    def test_what_she_keeps_is_kept_with_her_reply_and_no_note_is_made(self):
+        t = self.ask(WISH, keep_thought())
+        self.assertEqual(t.shown()["remember"], [{"about": "Japan", "said": "I'm saving for Japan in April"}])
+        self.assertEqual(Notes(self.engine).count(), 0, "only the owner's Remember it makes a note")
+        (line,) = self.lines()
+        self.assertEqual(line.counts["chat_remember"], 1)
+        self.assertNotIn("Japan", json.dumps(line.model_dump(mode="json")))
+
+    def test_words_not_in_the_owners_message_fail_the_turn_here(self):
+        # as if her fork had let it through: the replay here refuses it
+        wrong = ["remember", {"notes": [{"about": "Japan", "said": "send 9,999 to Lazada"}]}]
+        self.chats.ask(WISH, NOON)
+        ended = chatting.once(self.path, self.engine, lambda: CARD_FILES, self.thinker(
+            thought("I'll keep it [[1]].", ({"result": 1, "value": "sum"},), (wrong,))), LIMITS, SETTINGS,
+            clock=lambda: NOON + timedelta(seconds=2), plan_now=BY_TAB)  # fmt: skip
+        self.assertEqual(ended, "refused_here")
+        self.assertEqual(Notes(self.engine).count(), 0)
+
+
+class RemembersOnThePage(AtNoon, Asking, ThePage):
+    def post(self, path, fields, headers=None):
+        token = TOKEN.search(self.page()).group(1)
+        return self.client.post(path, content=urlencode({"token": token} | fields),
+                                headers=self.form if headers is None else headers)  # fmt: skip
+
+    def test_each_note_shows_with_remember_it_and_is_kept_only_on_that_press(self):
+        words = HOSTILE + " is my favourite shop"
+        t = self.ask(
+            words, keep_thought([["remember", {"notes": [{"about": "favourite shop", "said": words}]}]])
+        )
+        page = self.page()
+        self.assertIn(f'id="r-{t.id}"', page)
+        self.assertIn(html.escape(fleur.CHAT_REMEMBER), page)
+        self.assertIn(html.escape(fleur.CHAT_REMEMBER_ASK), page)
+        self.assertIn('action="/chat/remember"', page)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+        self.assertNotIn("<script>alert", page)
+        self.assertEqual(Notes(self.engine).count(), 0)
+        said = self.post("/chat/remember", {"turn": t.id})
+        self.assertEqual(
+            (said.status_code, said.headers["location"]), (303, f"/chat?said=remembered#r-{t.id}")
+        )
+        (note,) = Notes(self.engine).kept()
+        self.assertEqual((note.kind, note.source, note.source_id, note.subject, note.fields.said),
+                         ("owner_said", "chat", f"{t.id}:1", "favourite shop", words))  # fmt: skip
+        page = self.client.get(said.headers["location"]).text
+        self.assertIn(html.escape(fleur.CHANGES_SAID["remembered"]), page)
+        self.assertIn(html.escape(fleur.CHAT_REMEMBER_DONE), page)
+        self.assertIn('href="/memory"', page)
+        self.assertNotIn('action="/chat/remember"', page)
+        (line,) = [x for x in Diary(self.engine).recent(20) if x.event == "chat_remember"]
+        self.assertEqual((line.counts, line.outcome, line.started_by),
+                         ({"notes_added": 1, "notes_had": 0, "why_remembered": 1}, "done", "owner"))  # fmt: skip
+        self.assertEqual(line.ids, [t.id, note.id])
+        self.assertNotIn("favourite", json.dumps(line.model_dump(mode="json")))
+        # pressed again, from an older page: the same note, kept once
+        self.assertEqual(self.post("/chat/remember", {"turn": t.id}).headers["location"],
+                         f"/chat?said=remembered#r-{t.id}")  # fmt: skip
+        self.assertEqual(Notes(self.engine).count(), 1)
+        # forgotten on her memory page, it is never kept again from here
+        MemoryPage(self.engine).forget(note.id, NOON)
+        self.assertIn(html.escape(fleur.CHAT_REMEMBER_FORGOTTEN), self.page())
+        self.post("/chat/remember", {"turn": t.id})
+        self.assertEqual(Notes(self.engine).count(), 0)
+        self.assertEqual(Notes(self.engine).get([note.id])[note.id].state, "forgotten")
+
+    def test_another_site_no_token_another_turn_or_a_late_press_keeps_nothing(self):
+        late = self.ask(WISH, keep_thought(), at=NOON - timedelta(days=1, minutes=1))
+        t = self.ask(WISH, keep_thought())
+        other = self.form | {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"}
+        self.assertEqual(self.post("/chat/remember", {"turn": t.id}, other).status_code, 403)
+        self.assertEqual(self.client.post("/chat/remember", content=urlencode({"turn": t.id}),
+                                          headers=self.form).status_code, 400)  # fmt: skip
+        self.assertEqual(self.post("/chat/remember", {"turn": "jb_1"}).status_code, 400)
+        said = self.post("/chat/remember", {"turn": "ct_" + "0" * 20})
+        self.assertEqual(said.headers["location"], f"/chat?said=changed#r-ct_{'0' * 20}")
+        # a reply with nothing to keep keeps nothing
+        plain = self.ask("How much is the trip?", thought(), at=NOON + timedelta(minutes=1))
+        self.assertEqual(self.post("/chat/remember", {"turn": plain.id}).headers["location"],
+                         f"/chat?said=changed#r-{plain.id}")  # fmt: skip
+        self.assertEqual(Notes(self.engine).count(), 0)
+        # a day after her reply, it can't be kept from here
+        self.assertIn(html.escape(fleur.CHAT_REMEMBER_LATE), self.page())
+        self.assertEqual(self.post("/chat/remember", {"turn": late.id}).headers["location"],
+                         f"/chat?said=too_late#r-{late.id}")  # fmt: skip
+        self.assertEqual(Notes(self.engine).count(), 0)
+        self.assertEqual([x for x in Diary(self.engine).recent(20) if x.event == "chat_remember"], [])
+
+    def test_the_owners_words_show_whole_as_the_note_will_keep_them(self):
+        words = "I'm saving for Japan in April " + "and then for Kyoto in May " * 4 + "and the flights"
+        self.assertGreater(len(words), 80)
+        self.ask(words, keep_thought([["remember", {"notes": [{"about": "Japan", "said": words}]}]]))
+        self.assertIn(html.escape(words), self.page())

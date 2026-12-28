@@ -25,6 +25,7 @@ class Making(unittest.TestCase):
             "shop_amount": {"correction"},
             "line_amount": {"correction"},
             "month_end": {"outcome"},
+            "owner_said": {"chat"},
         }
         self.assertEqual({k: set(v.sources) for k, v in notes.KINDS.items()}, allowed)
         fields = {
@@ -33,6 +34,7 @@ class Making(unittest.TestCase):
             "shop_amount": {"was": 35_300, "now": 3_530, "currency": "PHP"},
             "line_amount": {"was": 300_000, "now": 450_000},
             "month_end": {"month": "2026-11", "planned": 300_000, "spent": 345_000},
+            "owner_said": {"said": "I'm saving for a trip to Japan in April"},
         }
         for kind, sources in allowed.items():
             for source in ("receipt", "email", "sheet", "mail", *notes.SOURCES):
@@ -53,6 +55,7 @@ class Making(unittest.TestCase):
                 "shop_amount": "owner",
                 "line_amount": "owner",
                 "month_end": "fleur",
+                "owner_said": "owner",
             },
         )
 

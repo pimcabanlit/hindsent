@@ -80,6 +80,7 @@ from hindsent.domain import chat, fleur, lookahead, schedule
 from hindsent.domain import notes as notes_
 from hindsent.domain.brief import Brief, as_now
 from hindsent.domain.checkins import NUDGE
+from hindsent.domain.logbook import NotARow
 from hindsent.domain.planner import Event
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
@@ -89,11 +90,13 @@ from hindsent.infrastructure.db.owner.repository import (
     Approvals,
     Briefs,
     Chats,
+    ChatTurn,
     Checkins,
     Clash,
     Diary,
     DiaryLine,
     FormTokens,
+    Full,
     LogWrites,
     Looks,
     MemoryPage,
@@ -149,9 +152,15 @@ TITLES_FROM = 14  # days of notes looked back through for a follow-up's planner 
 MONTH = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])")
 PROPOSAL_ID = re.compile(r"pr_[0-9a-f]{20}")
 APPROVAL_ID = re.compile(r"ap_[0-9a-f]{20}")
+WRITE_ID = re.compile(r"w_[0-9a-f]{20}")
+TURN_ID = re.compile(r"ct_[0-9a-f]{20}")
 FINGERPRINT = re.compile(r"[0-9a-f]{64}")
 DAY = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
 LOG_DAYS = 7  # days of her log her site offers to undo
+SHOWN_WHOLE = (
+    400  # characters of the owner's words shown under her reply for Log it or Remember it: all of them
+)
+REMEMBER_LASTS = timedelta(hours=24)  # how long after her reply the owner may keep what it holds to remember
 DECIDED_SHOWN = 10  # changes answered, shown under the one waiting
 REFUSED_FORMS_A_DAY = (
     50  # refused forms kept in her diary in a Manila day, so a flood of them can't bury the rest
@@ -259,15 +268,15 @@ def _lines(brief: Brief | None) -> str:
     return "".join(out)
 
 
-def _with_quote(s: fleur.Said) -> str:
+def _with_quote(s: fleur.Said, most: int = 80) -> str:
     """Her sentence and the owner's words it is about, both escaped: the words as a title above it when they lead, or
-    quoted under it."""
+    quoted under it, up to `most` characters."""
     text = html.escape(s.text)
     if s.quote is None:
         return text
     if s.quote_first:
-        return f'<span class="about">{html.escape(s.quote[:80])}</span>{text}'
-    return f'{text}<span class="quote">{html.escape(s.quote[:80])}</span>'
+        return f'<span class="about">{html.escape(s.quote[:most])}</span>{text}'
+    return f'{text}<span class="quote">{html.escape(s.quote[:most])}</span>'
 
 
 def page(brief: Brief | None, key: str, phone: bool) -> bytes:
@@ -563,8 +572,8 @@ def _hidden(fields: dict[str, str]) -> str:
     return "".join(f'<input type="hidden" name="{k}" value="{html.escape(v)}">' for k, v in fields.items())
 
 
-def _said(s: fleur.Said) -> str:
-    return f'<p class="text">{_with_quote(s)}</p>'
+def _said(s: fleur.Said, most: int = 80) -> str:
+    return f'<p class="text">{_with_quote(s, most)}</p>'
 
 
 def checkins_page(engine, notes: Briefs, now: datetime, mint: Callable[[], str], said: str | None) -> bytes:
@@ -721,6 +730,105 @@ def _card(
     ), busy
 
 
+def _log(book: Approvals, writes: LogWrites, turn_id: str, shown: dict,
+         get_token: Callable[[], str]) -> tuple[str, bool]:  # fmt: skip
+    """What the owner told her they paid, beside her reply: each expense as plain code checked it, and how the worker's
+    writing of it stands, with Undo once it is in her log. Gives whether the worker is still on it. The shop and what
+    it was are the owner's own words, shown as text; the button is the site's, outside her reply."""
+    told = []
+    for x in shown.get("log", ()):
+        try:
+            told.append(chat.Logged.from_json(x))
+        except (ValueError, NotARow):
+            continue
+    if not told:
+        return "", False
+    rows = "".join(
+        f"<li>{_said(fleur.chat_log_row(x.day, x.shop, x.what, x.amount, x.line), SHOWN_WHOLE)}</li>"
+        for x in told
+    )
+    busy, button, line = False, "", fleur.CHAT_LOG_FAILED
+    logging = book.latest_about("chat_log", turn_id)
+    if logging is None or logging.state in ("stopped", "refused"):
+        # nothing is logged until the owner says so here: her reply alone never asks the worker
+        line = fleur.CHAT_LOG_ASK if logging is None else fleur.CHAT_LOG_FAILED
+        button = _form("/chat/log", {"token": get_token(), "turn": turn_id}, fleur.CHAT_LOG_YES, True,
+                       about=f"lr-{turn_id}")  # fmt: skip
+    elif logging.state in ("waiting", "running"):
+        busy, line = True, fleur.CHAT_LOG_WRITING
+    elif logging is not None and logging.state == "done":
+        mine = writes.of_turn(turn_id)
+        w = mine[0] if mine else None
+        undoing = book.latest_about("undo_log", w.id) if w is not None else None
+        if w is None:
+            line = fleur.CHAT_LOG_ALREADY
+        elif undoing is not None and undoing.state in ("waiting", "running"):
+            busy, line = True, fleur.CHAT_LOG_UNDOING
+        elif w.state == "undone":
+            line = fleur.CHAT_LOG_UNDONE + (" " + fleur.chat_log_kept(w.kept) if w.kept else "")
+        elif w.state == "done":
+            line = fleur.CHAT_LOG_UNDO_FAILED if undoing is not None else fleur.CHAT_LOG_DONE
+            button = _form("/chat/undo-log", {"token": get_token(), "write": w.id}, fleur.CHAT_LOG_UNDO,
+                           about=f"lr-{turn_id}")  # fmt: skip
+    return (
+        f'<section class="card log" id="l-{turn_id}" aria-labelledby="lh-{turn_id}">'
+        f'<h3 id="lh-{turn_id}">{html.escape(fleur.CHAT_LOG)}</h3>'
+        f'<ul class="notes asks" id="lr-{turn_id}">{rows}</ul>'
+        f'<p class="meta" role="status">{html.escape(line)}</p>{button}</section>'
+    ), busy
+
+
+def _to_keep(turn_id: str, shown: dict) -> list[tuple[str, chat.Kept]]:
+    """What her reply holds for the owner to keep, each with its source, the turn's ID and its number. One she
+    couldn't have made is left out, and the others keep their numbers."""
+    out = []
+    held = shown.get("remember", ())
+    for n, x in enumerate(held[: chat.REMEMBER_MAX] if isinstance(held, list) else (), 1):
+        try:
+            out.append((f"{turn_id}:{n}", chat.Kept.from_json(x)))
+        except (ValueError, notes_.NotANote):
+            continue
+    return out
+
+
+def _chat_note_id(source: str) -> str:
+    return notes_.note_id("owner", "owner_said", "chat", source)
+
+
+def _remember(book: Notes, t: ChatTurn, shown: dict, get_token: Callable[[], str], now: datetime) -> str:
+    """What the owner told her to remember, beside her reply: each note quoting their words, with "Remember it" until
+    they press it, within a day of her reply. A note they kept and then forgot on her memory page is never kept again
+    from here: the same note is the same ID, and a forgotten one stays forgotten (Notes.add)."""
+    told = _to_keep(t.id, shown)
+    if not told:
+        return ""
+    # the owner's words whole, as the note will keep them: what they say yes to is all they see
+    rows = "".join(
+        f"<li>{_said(fleur.chat_remember_row(k.about, k.said), SHOWN_WHOLE)}</li>" for _, k in told
+    )
+    have = book.get([_chat_note_id(source) for source, _ in told])
+    button, link = "", ""
+    if any(n.state == "kept" for n in have.values()):
+        line, link = (
+            fleur.CHAT_REMEMBER_DONE,
+            f'<p><a href="/memory">{html.escape(fleur.CHAT_REMEMBER_MEMORY)}</a></p>',
+        )
+    elif have:
+        line = fleur.CHAT_REMEMBER_FORGOTTEN
+    elif t.ended_at is None or not now - REMEMBER_LASTS <= t.ended_at <= now:
+        line = fleur.CHAT_REMEMBER_LATE
+    else:
+        line = fleur.CHAT_REMEMBER_ASK
+        button = _form("/chat/remember", {"token": get_token(), "turn": t.id}, fleur.CHAT_REMEMBER_YES, True,
+                       about=f"rr-{t.id}")  # fmt: skip
+    return (
+        f'<section class="card remember" id="r-{t.id}" aria-labelledby="rh-{t.id}">'
+        f'<h3 id="rh-{t.id}">{html.escape(fleur.CHAT_REMEMBER)}</h3>'
+        f'<ul class="notes asks" id="rr-{t.id}">{rows}</ul>'
+        f'<p class="meta" role="status">{html.escape(line)}</p>{button}{link}</section>'
+    )
+
+
 def chat_page(
     chats: Chats, mint: Callable[[], str], book: Approvals | None = None, said: str | None = None
 ) -> tuple[bytes, bool]:
@@ -755,6 +863,9 @@ def chat_page(
             if book is not None:
                 card, on_it = _card(book, shown, get_token, on_its_way)
                 body, busy = body + card, busy or on_it
+                log, on_it = _log(book, LogWrites(book.engine), t.id, shown, get_token)
+                body, busy = body + log, busy or on_it
+                body += _remember(Notes(book.engine), t, shown, get_token, datetime.now(UTC))
         else:
             body = f'<p class="text">{html.escape(fleur.CHAT_FAILED.get(t.why or "", fleur.CHAT_FAILED_OTHER))}</p>'
         items.append(f'<li class="her"><p class="who">{html.escape(fleur.CHAT_ME)}</p>{body}</li>')
@@ -1590,6 +1701,73 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     @api.post("/chat/undo")
     async def chat_undo(request: Request) -> Response:
         return await change_job(request, "undo_change", "undoing", chat_=True)
+
+    def to_log(said: str, turn_id: str) -> Response:
+        at = f"#l-{turn_id}" if TURN_ID.fullmatch(turn_id) else "#latest"
+        return answer(b"", "text/plain", status=303, location=f"/chat?{urlencode({'said': said})}{at}")
+
+    # What the owner told her they paid: logged only on their "Log it" under her reply, and undone there
+    @api.post("/chat/log")
+    async def chat_log(request: Request) -> Response:
+        fields = await form(request, ("token", "turn"), FORM_MAX, chat_back)
+        if isinstance(fields, Response):
+            return fields
+        if not TURN_ID.fullmatch(fields["turn"]):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 400)
+        asked = Approvals(engine).ask("chat_log", fields["turn"], datetime.now(UTC))
+        return to_log("logging" if asked else "changed", fields["turn"])
+
+    @api.post("/chat/undo-log")
+    async def chat_undo_log(request: Request) -> Response:
+        fields = await form(request, ("token", "write"), FORM_MAX, chat_back)
+        if isinstance(fields, Response):
+            return fields
+        if not WRITE_ID.fullmatch(fields["write"]):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 400)
+        asked = Approvals(engine).ask("undo_log", fields["write"], datetime.now(UTC))
+        try:
+            turn_id = LogWrites(engine).get(fields["write"]).sources[0].split(":")[0]
+        except (KeyError, IndexError):
+            turn_id = ""
+        return to_log("undoing_log" if asked else "changed", turn_id)
+
+    # What the owner told her to remember: kept as notes only on their "Remember it" under her reply, by the site
+    # itself, as her memory page forgets them. Only what her reply holds, made again by notes.make, within a day
+    @api.post("/chat/remember")
+    async def chat_remember(request: Request) -> Response:
+        fields = await form(request, ("token", "turn"), FORM_MAX, chat_back)
+        if isinstance(fields, Response):
+            return fields
+        turn_id, now = fields["turn"], datetime.now(UTC)
+        if not TURN_ID.fullmatch(turn_id):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 400)
+        t = chats.get(turn_id)
+        shown = t.shown() if t is not None and t.state == "answered" else None
+        told = _to_keep(turn_id, shown) if isinstance(shown, dict) else []
+        if not told:
+            return to_remember("changed", turn_id)
+        if t.ended_at is None or not now - REMEMBER_LASTS <= t.ended_at <= now:
+            return to_remember("too_late", turn_id)
+        made = []
+        for source, k in told:
+            try:
+                made.append(k.note(source, now))
+            except notes_.NotANote:
+                return to_remember("changed", turn_id)
+        try:
+            added, _ = book.add(made)
+        except Full:
+            return to_remember("memory_full", turn_id)
+        diary.write(DiaryLine(at=now, event="chat_remember", started_by="owner",
+                              counts={"notes_added": len(added), "notes_had": len(made) - len(added),
+                                      "why_remembered": 1},
+                              ids=[turn_id, *(n.id for n in made)], outcome="done"))  # fmt: skip
+        return to_remember("remembered", turn_id)
+
+    def to_remember(said: str, turn_id: str) -> Response:
+        return answer(
+            b"", "text/plain", status=303, location=f"/chat?{urlencode({'said': said})}#r-{turn_id}"
+        )
 
     @api.post("/chat/send")
     async def chat_send(request: Request) -> Response:

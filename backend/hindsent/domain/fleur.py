@@ -380,12 +380,14 @@ MEMORY_KINDS = {
     "shop_amount": "Amounts you changed",
     "line_amount": "Budget lines you changed",
     "month_end": "How each month ended",
+    "owner_said": "What you told me in our chat",
 }
 MEMORY_OTHER_KIND = "Other notes"
 MEMORY_SOURCES = {
     "planner": "From your planner",
     "correction": "From a change you made",
     "answer": "From your answer",
+    "chat": "From our chat",
     "outcome": "From plain code's count of a month",
 }
 MEMORY_SAID = {
@@ -528,6 +530,8 @@ _CHAT_STEP = {
     "add_up": "I added up cells of {where}.",
     "run_code": "I ran my code on your tabs.",
     "suggest_change": "I put a change to your plan on a card for you.",
+    "log_expense": "I noted what you paid, to write it to my log.",
+    "remember": "I noted what you told me, to remember it.",
     "hand_in": "I wrote my answer, and I'm checking it again.",
     "search_mail": "I searched your email.",
 }
@@ -544,6 +548,54 @@ CHAT_CARD_REFUSED = {
     "sheets_unreadable": "I couldn't put that change on a card, as I couldn't read your plan tab just now.",
 }
 CHAT_CARD_REFUSED_OTHER = "I couldn't put that change on a card, so nothing was suggested."
+# What the owner told her they paid, beside her reply: each row as plain code checked it, and how its writing stands
+CHAT_LOG = "What you told me you paid"
+CHAT_LOG_NO_LINE = "no line"
+CHAT_LOG_ASK = "Nothing is logged until you say so. You can undo it here afterwards."
+CHAT_LOG_YES = "Log it"
+CHAT_LOG_WRITING = "I'm writing it to my log on your budget sheet now."
+CHAT_LOG_DONE = "It's in my log, the Fleur tab of your budget sheet. You can undo it here."
+CHAT_LOG_ALREADY = "It was in my log already, so I didn't write it again."
+CHAT_LOG_UNDO = "Undo"
+CHAT_LOG_UNDOING = "I'm taking it out of my log now."
+CHAT_LOG_UNDONE = "I took it out of my log."
+CHAT_LOG_KEPT = "I left {rows} as you changed {them} since."
+CHAT_LOG_FAILED = "I couldn't write it to my log just now. Look at the Fleur tab before you tell me again."
+CHAT_LOG_UNDO_FAILED = (
+    "I couldn't take it out of my log just now. You can undo the day's logging on your changes page."
+)
+
+
+# What the owner told her to remember, beside her reply: each note quoting their words, and whether it is kept
+CHAT_REMEMBER = "What you told me to remember"
+CHAT_REMEMBER_ASK = "Nothing is remembered until you say so. You can forget it on my memory page afterwards."
+CHAT_REMEMBER_YES = "Remember it"
+CHAT_REMEMBER_DONE = "I'll remember it. You can forget it on my memory page."
+CHAT_REMEMBER_FORGOTTEN = "You had me forget it on my memory page."
+CHAT_REMEMBER_LATE = (
+    "That was more than a day ago, so it can't be kept from here. Tell me again if you'd like me to."
+)
+CHAT_REMEMBER_FULL = "My memory is full, so nothing was kept. Forget a few notes on my memory page first."
+CHAT_REMEMBER_MEMORY = "My memory page"
+
+
+def chat_remember_row(about: str, said: str) -> Said:
+    """One note the owner told her to keep, as her site lists it: what it is about, and their words, as the quote."""
+    return Said(f"About {about}:", said)
+
+
+def chat_log_kept(rows: int) -> str:
+    return CHAT_LOG_KEPT.format(
+        rows="1 row" if rows == 1 else f"{rows} rows", them="it" if rows == 1 else "them"
+    )
+
+
+def chat_log_row(paid: date, shop: str, what: str, amount: Decimal, line: str) -> Said:
+    """One expense the owner told her of, as her site lists it: the day, the amount and the line in fixed words, and
+    the shop and what it was, the owner's own words, as the quote."""
+    return Said(
+        f"{day(paid)}, {pesos(amount)}, {line or CHAT_LOG_NO_LINE}:", f"{shop}, {what}" if what else shop
+    )
 
 
 def chat_step(tool: str, file: str | None, tab: str | None) -> str:
@@ -671,6 +723,9 @@ DIARY_EVENTS = {
     "finish": "Finishing a change",
     "undo_change": "Undoing a change",
     "undo_day": "Undoing a day of my log",
+    "chat_log": "Logging what you told me you paid",
+    "undo_log": "Undoing what I logged from our chat",
+    "chat_remember": "Remembering what you told me",
     "refusal": "Something I refused",
 }
 DIARY_OUTCOMES = {
@@ -783,6 +838,14 @@ DIARY_WHY: dict[str, tuple[str, int | None]] = {
     "why_crashed": ("I stopped on an error partway, so the rest waits for you to finish or undo.", 21),
     "why_not_written": ("A cell didn't come back as I wrote it, so I stopped there.", 21),
     "why_not_put_back": ("A cell didn't come back as it was, so I stopped there.", 21),
+    # the worker, on what the owner told her in the chat (services/worker.py)
+    "why_logged": ("You told me in our chat, with the amount in your own words, so I wrote it to my log.", 9),
+    "why_no_log": ("My reply held nothing I could write as a row of my log, so nothing was written.", 13),
+    # her site, on what the owner told her to remember in the chat (services/owner.py)
+    "why_remembered": (
+        "You told me in our chat, in your own words, and pressed Remember it, so I kept it.",
+        12,
+    ),
     # a call refused by Fly or a service (services/trace.py), or held back by her limits (services/limits.py)
     "why_not_on_list": ("Fly's list for that connector doesn't hold this call, so Fly refused it.", 6),
     "why_wrong_label": ("The Sprite that asked lacks the label that connector needs, so Fly refused it.", 1),
@@ -814,6 +877,9 @@ DIARY_PROOF_EVENTS = (
     "finish",
     "undo_change",
     "undo_day",
+    "chat_log",
+    "undo_log",
+    "chat_remember",
     "pause",
     "resume",
     "refusal",
@@ -841,7 +907,10 @@ def diary_why(event: str, counts: dict[str, int], outcome: str) -> list[tuple[st
         found.insert(0, DIARY_YES)
     if event == "tool_call" and outcome == "refused" and counts.get("tool_hand_in") and counts.get("on_fork"):
         found.append(DIARY_HANDED_IN)
-    if event in ("apply", "finish", "undo_change", "undo_day") and outcome == "couldnt_finish":
+    if (
+        event in ("apply", "finish", "undo_change", "undo_day", "chat_log", "undo_log")
+        and outcome == "couldnt_finish"
+    ):
         for k in sorted(counts):
             if k.startswith("why_") and k not in DIARY_WHY:
                 found.append((f"It stopped on {k.removeprefix('why_')}, so I changed nothing more.", 21))
@@ -912,6 +981,16 @@ def diary_summary(event: str, counts: dict[str, int]) -> str:
                 f"{counts.get('cells_kept', 0)} left as you made them.")  # fmt: skip
     if event == "undo_day":
         return (f"{_many(counts.get('writes', 0), 'write')}: {_many(counts.get('rows_cleared', 0), 'row')} cleared, "
+                f"{counts.get('rows_kept', 0)} left as you made them.")  # fmt: skip
+    if event == "chat_log":
+        return (f"{_many(counts.get('rows_written', 0), 'row')} written, "
+                f"{counts.get('rows_skipped', 0)} in my log already.")  # fmt: skip
+    if event == "chat_remember":
+        return (
+            f"{_many(counts.get('notes_added', 0), 'note')} kept, {counts.get('notes_had', 0)} kept already."
+        )
+    if event == "undo_log":
+        return (f"{_many(counts.get('rows_cleared', 0), 'row')} cleared, "
                 f"{counts.get('rows_kept', 0)} left as you made them.")  # fmt: skip
     if event == "task":
         for kind, one in DIARY_TASKS.items():
@@ -1034,6 +1113,11 @@ CHANGES_SAID = {
     "finishing": "I'm finishing the change now.",
     "undoing": "I'm putting the change back now.",
     "undoing_day": "I'm clearing that day's rows now.",
+    "logging": "Thank you. I'm writing it to my log now.",
+    "undoing_log": "I'm taking it out of my log now.",
+    "remembered": "Thank you. I'll remember it.",
+    "too_late": CHAT_REMEMBER_LATE,
+    "memory_full": CHAT_REMEMBER_FULL,
     "changed": "That change had already moved on, so nothing changed. Here is how it stands now.",
 }
 CHANGES_REFUSED = {

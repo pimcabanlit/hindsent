@@ -136,7 +136,10 @@ class ExpenseRow(Base):
     shop: Mapped[str]
     line: Mapped[str | None]
     source: Mapped[str]
-    source_id: Mapped[str]  # a receipt's Gmail ID, the check-in an answer came from, or a sheet row
+    source_id: Mapped[
+        str
+    ]  # a receipt's Gmail ID; for an answer, the chat turn and the expense's number in it
+    # (ct_...:1), or the check-in it came from; or a sheet row
     logged_by: Mapped[str]
     logged_at: Mapped[datetime] = mapped_column(UtcTime)
     state: Mapped[str]
@@ -213,13 +216,14 @@ class ScheduleRow(Base):
 
 class NoteRow(Base):
     """A memory note: a kind, a subject, a value, its source, when it was made and last used, and its state. Notes
-    come only from the owner's answers and corrections, counted outcomes and the planner, never from an email."""
+    come only from the owner's answers and corrections, their own words in the chat (kept on their "Remember it"),
+    counted outcomes and the planner, never from an email. Its sources since 0024."""
 
     __tablename__ = "notes"
     __table_args__ = (
         an_id("id"), one_of("namespace", "owner", "fleur"), name("kind"), capped("subject", SHORT),
         capped("value", LONG),
-        one_of("source", "answer", "correction", "outcome", "planner"), capped("source_id", SHORT),
+        one_of("source", "answer", "chat", "correction", "outcome", "planner"), capped("source_id", SHORT),
         one_of("state", "kept", "merged", "clashing", "forgotten"),
         a_time("made_at"), a_time("used_at"),
         Index("notes_by_kind", "namespace", "kind", "state"),
@@ -1065,7 +1069,7 @@ PROPOSAL_BODY_MAX = 20_000  # 50 cells, each a line's name and an amount as the 
 CELLS_A_PROPOSAL = 50  # as domain/proposal.CELLS_MAX
 APPROVAL_OUTCOMES = ("applied", "changed", "expired", "used", "stopped", "unavailable")
 CHANGE_STATES = ("planned", "sent", "done", "undone", "not_written")
-JOB_KINDS = ("apply", "finish", "undo_change", "undo_day")
+JOB_KINDS = ("apply", "finish", "undo_change", "undo_day", "chat_log", "undo_log")
 JOB_STATES = ("waiting", "running", "done", "refused", "stopped")
 
 
@@ -1181,13 +1185,16 @@ class ChangeRow(Base):
 
 
 class JobRow(Base):
-    """Work her site asks the worker for: apply a yes, finish or undo an applied change, or undo a day of her logging.
-    The site writes it, the worker takes it within a minute and says how it ended, in counts."""
+    """Work her site asks the worker for: apply a yes, finish or undo an applied change, undo a day of her logging, log
+    what the owner told her in a turn of the chat (`chat_log`, about the turn) or undo that (`undo_log`, about the
+    write). The site, or the chat's service with her reply, writes it, the worker takes it within a minute and says how it ended, in counts."""
 
     __tablename__ = "jobs"
     __table_args__ = (
         an_id("id"), one_of("kind", *JOB_KINDS), an_id("about"),
         CheckConstraint(f"kind != 'undo_day' OR about GLOB '{DAY}'", name="a_day_for_a_day"),
+        CheckConstraint("kind != 'chat_log' OR about GLOB 'ct_*'", name="a_turn_for_a_chat_log"),
+        CheckConstraint("kind != 'undo_log' OR about GLOB 'w_*'", name="a_write_for_an_undo"),
         a_time("asked_at"), a_time("started_at"), a_time("ended_at"),
         one_of("state", *JOB_STATES), name("outcome"),
         CheckConstraint("(state IN ('waiting', 'running')) = (ended_at IS NULL)", name="ended_when_over"),

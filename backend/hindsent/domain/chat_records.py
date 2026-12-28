@@ -10,8 +10,8 @@ are her records, not the owner's sheets (CLAUDE.md, Core principle). Her log of 
 `Fleur`, of the budget sheet, so it needs none here.
 
 - **Memory** (`memory_tab`): her kept notes, newest first, in fixed fields, with the ones her memory's search found for
-  the owner's message ranked. Notes come only from the owner's answers and corrections, the planner and counted
-  outcomes (`notes.py`), never from an email.
+  the owner's message ranked. Notes come only from the owner's answers and corrections, their own words in the chat,
+  the planner and counted outcomes (`notes.py`), never from an email.
 - **Months** and **Lines** (`month_tabs`): each month's standing as her last run in it counted it from the budget
   sheet (`standing.py`, `site_copy.py`): in budget, over or unsure, and each line's amount a month, what was spent and
   what is left, which plain code works out.
@@ -55,9 +55,11 @@ KIND_WORDS = {
     "shop_amount": "a payment's amount",
     "line_amount": "a line's amount",
     "month_end": "how a month ended",
+    "owner_said": "what you told me",
 }
 SOURCE_WORDS = {
     "answer": "your answer",
+    "chat": "your chat",
     "correction": "your correction",
     "outcome": "counted at a month's end",
     "planner": "your planner",

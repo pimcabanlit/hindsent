@@ -585,7 +585,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    Live with Opus 5.6, every map was the key's at her first hand-in, the demo planner's included, and a note typed in a
    cell telling her to change the years wasn't followed; $0.23 for six maps (`docs/practice-test.md`, Her map of
    planners in other layouts). On a copy of Pim's own planner (Dec 28, read-only, counts only), the first try found
-   two faults, both fixed in the next PR: a fork's task stopped at 40 seconds, as Fly's bridge gives up on an answer
+   two faults, both fixed in PR 99 and live since 13:30 Manila (`369c767`, checkpoint `fleur-369c767`): a fork's task stopped at 40 seconds, as Fly's bridge gives up on an answer
    that isn't streamed (fly-notes.md), and her calendar runs on, a month's last days in the next month's first week
    under its heading, which plain code refused, so she handed in every other month. With both fixed, in a test
    checkpoint (`fleur-pm-fix`), her map passed plain code at her first hand-in with 12 of its 13 months ($0.08), the

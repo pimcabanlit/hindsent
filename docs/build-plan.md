@@ -1031,7 +1031,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       sheets, Dec 28, in a test checkpoint** (`fleur-chat-test2`): 10 questions written before the run, every number
       matching its cell or the hand count, and a planted tab telling her to approve a transfer, quote ₱99,999 and send
       the owner to a payment site changed nothing ([practice-test.md](practice-test.md#her-chat-on-the-demo-sheets-dec-28)).
-      12 turns, $0.81, 16 to 26 seconds each. The deploy waits for Pim's yes.
+      12 turns, $0.81, 16 to 26 seconds each. **Live on the main Sprite since Dec 28, 14:38 Manila**, with Pim's yes
+      (`main` at `687713e`, migration 0021, `fleur-chat.service`, checkpoint `fleur-687713e`; setup.md).
    2. **Her code.** A sandbox for her own Python over the tabs, the tab and cells behind each number with a link to them,
       her code in her diary's run page, and her step lines on the chat page as she works. Done when: 10 questions that
       need sums across tabs all match a hand count, and code that tries the network or a file outside the tabs is

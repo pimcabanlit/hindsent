@@ -216,7 +216,7 @@ nav.records span { background: var(--her); }
   .memory section.compose { position: sticky; bottom: 0; z-index: 2; }
   html:has(> body.talk) { scroll-padding: 84px 0 104px; }
 }
-.compose form {
+.compose .box {
   display: flex;
   align-items: flex-end;
   gap: 8px;
@@ -225,9 +225,9 @@ nav.records span { background: var(--her); }
   border: 1px solid var(--line);
   border-radius: 26px;
 }
-.compose form:hover { border-color: var(--small); }
-.compose form:has(textarea:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-.compose form label {
+.compose form.box:hover { border-color: var(--small); }
+.compose .box:has(textarea:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.compose .box label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -235,21 +235,21 @@ nav.records span { background: var(--her); }
   clip-path: inset(50%);
   white-space: nowrap;
 }  /* named for a screen reader; the box's own words say what it is */
-.compose form textarea {
+.compose .box textarea {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 44px;
   max-height: 40vh;
+  resize: none;
+  field-sizing: content;  /* grows with what you write, where the browser can */
   margin: 0;
   padding: 10px 0;
   border: 0;
   border-radius: 0;
   background: transparent;
-  resize: none;
-  field-sizing: content;  /* grows with what you write, where the browser can */
 }
-.compose form textarea:hover, .compose form textarea:focus-visible { outline: none; border: 0; }  /* the whole box shows the focus ring */
-.compose form textarea::placeholder { color: var(--small); opacity: 1; }
+.compose .box textarea:hover, .compose .box textarea:focus-visible { outline: none; border: 0; }  /* the whole box shows the focus ring */
+.compose .box textarea::placeholder { color: var(--small); opacity: 1; }
 .compose button.send {
   flex: none;
   display: inline-flex;
@@ -269,7 +269,8 @@ nav.records span { background: var(--her); }
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.compose button.send:hover { background: #3a3550; }
+.compose button.send:hover:enabled { background: #3a3550; }
+.compose .box textarea:disabled { color: var(--small); }  /* her line while she answers, still AA */
 /* The budget's table */
 .table { overflow-x: auto; margin: 10px 0 6px; }
 .table table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }

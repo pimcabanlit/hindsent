@@ -517,6 +517,7 @@ CHAT_INTRO = (
 )
 CHAT_LABEL = "Your message"
 CHAT_SEND = "Send"
+CHAT_BUSY = "I'm answering your message"  # in the message box while she answers
 CHAT_PLACEHOLDER = "Message Fleur"  # in the empty message box, as Claude Duet's says "Message Claude Duet"
 CHAT_WORKING = "I'm reading your sheets for this. The page looks again every few seconds."
 CHAT_SOURCES = "Where these come from"

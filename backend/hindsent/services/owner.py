@@ -121,6 +121,7 @@ TYPES = {
     "/panel.css": "text/css; charset=utf-8",
     "/manifest.webmanifest": "application/manifest+json",
     "/fleur.svg": "image/svg+xml",
+    "/chat.js": "text/javascript; charset=utf-8",
     "/fonts/nunito-sans-latin.woff2": "font/woff2",
     "/fonts/nunito-sans-latin-ext.woff2": "font/woff2",
     "/fonts/grandstander-800-latin.woff2": "font/woff2",
@@ -145,6 +146,9 @@ MEMORY = (
     "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; "
     "frame-ancestors 'none'"
 )
+# Her chat: the same, and one script of her own site's, /chat.js, so Enter sends and Shift+Enter starts a new line
+# (Pim, Dec 28)
+CHAT_POLICY = MEMORY.replace("default-src 'none';", "default-src 'none'; script-src 'self';")
 BODY_MAX = 4096
 FORM_MAX = 512  # a memory form: a token, one or two note IDs and a choice
 PER_PAGE = 100
@@ -1019,16 +1023,33 @@ def chat_page(
         out.append(
             f'<section aria-label="{html.escape(fleur.CHAT_TITLE)}"><ol class="chat">{"".join(items)}</ol></section>'
         )
-    if not open_:
+    # The message box: Enter sends and Shift+Enter starts a new line, by /chat.js (Pim, Dec 28). While she answers it
+    # stays in view, greyed and with no form, since a second message waits for the first
+    label = f'<label for="message">{html.escape(fleur.CHAT_LABEL)}</label>'
+    arrow = f"{_SVG.format(SEND)}<span>{html.escape(fleur.CHAT_SEND)}</span>"
+    if open_:
         out.append(
-            f'<section class="compose"><form method="post" action="/chat/send" class="asks">'
-            f'{_hidden({"token": get_token()})}<label for="message">{html.escape(fleur.CHAT_LABEL)}</label>'
-            f'<textarea id="message" name="text" rows="1" maxlength="{chat.MESSAGE_MAX}" required '
-            f'placeholder="{html.escape(fleur.CHAT_PLACEHOLDER)}"></textarea>'
-            f'<button type="submit" class="send">{_SVG.format(SEND)}<span>{html.escape(fleur.CHAT_SEND)}</span>'
-            "</button></form></section>"
+            f'<section class="compose"><div class="box asks">{label}'
+            f'<textarea id="message" rows="1" disabled placeholder="{html.escape(fleur.CHAT_BUSY)}"></textarea>'
+            f'<button type="button" class="send" disabled>{arrow}</button></div></section>'
         )
-    head = f'<meta http-equiv="refresh" content="{CHAT_LOOK_AGAIN};url=/chat#latest">' if open_ else ""
+    else:
+        out.append(
+            f'<section class="compose"><form method="post" action="/chat/send" class="box asks">'
+            f"{_hidden({'token': get_token()})}{label}"
+            f'<textarea id="message" name="text" rows="1" maxlength="{chat.MESSAGE_MAX}" required '
+            f'enterkeyhint="send" placeholder="{html.escape(fleur.CHAT_PLACEHOLDER)}"></textarea>'
+            f'<button type="submit" class="send">{arrow}</button></form></section>'
+        )
+    # Each look a new address, so the browser loads the page again rather than only moving to #latest, as it does for
+    # an address that differs from the one shown by its # part alone
+    look = int(now.timestamp())
+    head = (
+        f'<meta http-equiv="refresh" content="{CHAT_LOOK_AGAIN};url=/chat?look={look}#latest">'
+        if open_
+        else ""
+    )
+    head += '<script src="/chat.js" defer></script>'
     return _shell(fleur.CHAT_TITLE, "".join(out), fleur.CHAT_TAG, "/chat", head), open_
 
 
@@ -1464,10 +1485,10 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
             headers["Location"] = location
         return Response(body, status, media_type=kind, headers=headers)  # fmt: skip
 
-    def memory_answer(body: bytes, status: int = 200) -> Response:
+    def memory_answer(body: bytes, status: int = 200, policy: str = MEMORY) -> Response:
         # A form sends the site's own Origin only from a page whose referrer policy lets it (Fetch, Origin header)
         body = with_sessions(body, sessions(diary, datetime.now(UTC)))
-        return answer(body, "text/html; charset=utf-8", MEMORY, status, referrer="same-origin")
+        return answer(body, "text/html; charset=utf-8", policy, status, referrer="same-origin")
 
     def from_her_page(request: Request) -> bool:
         """The site's own Origin, and, when the browser says, a request from this site's own page."""
@@ -1818,7 +1839,7 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         body, _ = chat_page(
             chats, lambda: tokens.make("memory", datetime.now(UTC)), Approvals(engine), said or None, notes
         )
-        return memory_answer(body)
+        return memory_answer(body, policy=CHAT_POLICY)
 
     # Her cards: the owner's yes, not now, finish and undo on a change she suggested in the chat, through the same
     # checks and the same fingerprint as on her changes page, back to the card

@@ -912,7 +912,9 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
 
 1. **The owner writes** on `/chat`, behind the site's cross-site check. `chat.message` masks every number of 9 digits
    or more and refuses a message that holds a code or a password; `Chats.ask` keeps it as a turn waiting, and refuses
-   while another is open. The page looks again every few seconds while the turn is open, with no script.
+   while another is open. The page loads again every few seconds while the turn is open, each time from a new address
+   (`/chat?look=…#latest`), since a browser only scrolls for an address that differs by its `#` part alone. The message
+   box stays in view, greyed, with no form.
 2. **The chat service takes it within a second**, unless her log's lock is held or it is 8 minutes either side of 7:00
    Manila (a turn in two parts can take that long), so a turn never takes the fork or the lock the daily run needs (Fly allows three Sprites). Its forks have a
    ledger of their own, `forks-chat`, as the daily run's sweep deletes every fork its own ledger names.
@@ -1110,7 +1112,8 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   good once and for an hour, at most 100 waiting. Anything else changes nothing and is refused in plain words. The
   memory pages send `Referrer-Policy: same-origin`, because a browser sends `Origin: null` for a form on a page that
   sends no referrer (tried in Chromium on Dec 27), and their policy allows no script at all and forms that post only
-  to the site. Her pages load styles, pictures and fonts from her own site only (`font-src 'self'`, added Dec 28 for
+  to the site. Her chat alone allows one script of her site's own (`CHAT_POLICY`, `owner_files/chat.js`, Pim, Dec 28): Enter
+  presses the form's own Send and Shift+Enter starts a new line; it reads, stores and fetches nothing. Her pages load styles, pictures and fonts from her own site only (`font-src 'self'`, added Dec 28 for
   design E's two fonts, served from `owner_files/fonts/`). Jobs and approvals will use the same check.
 - Only our own add-on may show the owner's page inside a frame, and no other website can read the 8 AM note: the note
   carries no CORS header, so only a page on Fleur's own address, or the add-on once the owner allows it, can read it

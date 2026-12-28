@@ -319,7 +319,7 @@ class ThePage(Case):
     def page(self):
         answer = self.client.get("/chat")
         self.assertEqual(answer.status_code, 200)
-        self.assertEqual(answer.headers["content-security-policy"], owner.MEMORY)
+        self.assertEqual(answer.headers["content-security-policy"], owner.CHAT_POLICY)
         return answer.text
 
     def send(self, text, headers=None):
@@ -332,7 +332,8 @@ class ThePage(Case):
         self.assertIn(html.escape(fleur.CHAT_INTRO), page)
         self.assertIn('action="/chat/send"', page)
         self.assertIn(f'maxlength="{chat.MESSAGE_MAX}"', page)
-        self.assertNotIn("<script", page)
+        # one script, her site's own, for Enter to send (Pim, Dec 28); nothing inline
+        self.assertEqual(re.findall(r"<script[^>]*>", page), ['<script src="/chat.js" defer>'])
         self.assertNotIn("http-equiv", page)
         self.assertIn('<span aria-current="page">Ask me</span>', page)
         self.assertEqual(len(re.findall(r"<h1>", page)), 1)

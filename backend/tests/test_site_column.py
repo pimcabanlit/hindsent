@@ -188,7 +188,9 @@ class TheChatAsInDuet(Case):
                       f'<p class="text">{html.escape(fleur.CHAT_INTRO)}</p></li>', page)  # fmt: skip
         box = re.search(r'<section class="compose">(.*?)</section>', page).group(1)
         self.assertIn(f'<label for="message">{fleur.CHAT_LABEL}</label>', box)
-        self.assertIn('rows="1"', box)
+        self.assertIn(
+            '<textarea id="message" name="text" rows="1"', box
+        )  # Enter sends, Shift+Enter a new line
         self.assertIn(f'placeholder="{fleur.CHAT_PLACEHOLDER}"', box)
         self.assertIn('<button type="submit" class="send"><svg aria-hidden="true"', box)
         self.assertIn(f"<span>{fleur.CHAT_SEND}</span></button>", box)
@@ -197,3 +199,54 @@ class TheChatAsInDuet(Case):
         Chats(self.engine).ask("How much is the trip?", NOON - timedelta(minutes=5))
         body, _ = owner.chat_page(Chats(self.engine), lambda: "t" * 43, None, None, Briefs(self.engine), NOON)
         self.assertNotIn(html.escape(fleur.CHAT_INTRO), body.decode())
+
+
+class WhileSheAnswers(Case):
+    """Pim, Dec 28: the box stays in view while she answers, and the page loads again until her answer is in."""
+
+    def test_the_box_stays_greyed_with_no_form_and_the_page_loads_again(self):
+        Chats(self.engine).ask("How much is the trip?", NOON - timedelta(seconds=5))
+        body, open_ = owner.chat_page(
+            Chats(self.engine), lambda: "t" * 43, None, None, Briefs(self.engine), NOON
+        )
+        page = body.decode()
+        self.assertTrue(open_)
+        box = re.search(r'<section class="compose">(.*?)</section>', page).group(1)
+        self.assertIn(f'disabled placeholder="{html.escape(fleur.CHAT_BUSY)}"', box)
+        self.assertIn('<button type="button" class="send" disabled>', box)
+        self.assertNotIn("<form", box)
+        self.assertNotIn('name="token"', box)
+        # a new address each time: one that differed only by its #part would only move the page, never load it
+        look = int(NOON.timestamp())
+        self.assertIn(
+            f'<meta http-equiv="refresh" content="{owner.CHAT_LOOK_AGAIN};url=/chat?look={look}#latest">',
+            page,
+        )
+
+    def test_a_look_again_address_is_served(self):
+        self.assertEqual(self.client.get("/chat?look=1798000000").status_code, 200)
+
+
+class EnterSends(Case):
+    """Pim, Dec 28: Enter sends and Shift+Enter starts a new line, by one small script of her site's own, on her chat
+    alone. Her other pages still allow no script at all."""
+
+    def test_only_her_chat_may_run_her_own_script(self):
+        policy = self.client.get("/chat").headers["content-security-policy"]
+        self.assertEqual(
+            policy, owner.MEMORY.replace("default-src 'none';", "default-src 'none'; script-src 'self';")
+        )
+        self.assertNotIn("unsafe", policy)
+        for path in ("/coming", "/budget", "/memory", "/diary", "/checkins", "/limits", "/changes"):
+            with self.subTest(path):
+                self.assertNotIn("script-src", self.client.get(path).headers["content-security-policy"])
+
+    def test_the_script_is_served_and_only_presses_send(self):
+        served = self.client.get("/chat.js")
+        self.assertEqual(served.status_code, 200)
+        self.assertTrue(served.headers["content-type"].startswith("text/javascript"))
+        code = served.text
+        self.assertIn("requestSubmit()", code)
+        self.assertIn("e.shiftKey", code)
+        for never in ("fetch(", "XMLHttpRequest", "localStorage", "cookie", "innerHTML", "eval(", "import"):
+            self.assertNotIn(never, code)

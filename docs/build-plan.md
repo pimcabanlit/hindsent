@@ -898,7 +898,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    hindsent.services.apply propose FILE` keeps a hand-in waiting), and a line in the 8 AM note when a change waits.
 4. **Limits that stop her.** Spend caps on Claude per hour and per day, caps on Composio and Pinecone calls, and one switch
    that pauses the automation. Done when: each cap is hit on purpose and the site explains why.
-   **Status:** in code on Dec 28, not yet on the main Sprite (it adds `pauses`, migration 0019). One module,
+   **Status:** done on Dec 28. In code (PR 92, which adds `pauses`, migration 0019), and live on the main Sprite
+   since 10:04 Manila, with Pim's yes. One module,
    `services/limits.py`, counts each limit from the diary, so it holds across runs, commands and restarts: $5 a Manila
    day and $4 in any 60 minutes on Claude, from the `task` lines, for the run, her dream and her map alike; 300 calls a
    Manila day to Composio and 300 to Pinecone, from her trace's `tool_call` lines. The values come from the environment
@@ -912,7 +913,10 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    shows each use beside its limit and every run a limit or the pause stopped, with why and a link to the run.
    `test_limits.py` hits each cap on purpose. Pim set a spend limit of $40 a month in the Claude Console on Dec 28,
    from her measured costs: about $5 a month for the owner's daily use, $20 to $30 for a practice run, so $10 after
-   the contest. Still to do: deploy, with Pim's go-ahead, and hit each cap and the pause on the main Sprite.
+   the contest. **Each was hit on purpose on the main Sprite** (main at `71277eb`), set low for one run on a copy of
+   `owner.db`: the pause, Composio's cap, the hour's and the day's caps on Claude, and Pinecone's cap each stopped
+   what it should with no call past it, and the pause switch worked through her real site, which refused it from
+   another origin ([safety.md](safety.md), row 20). Fly's own spend limit waits for Phase 9.
 5. **Sensitive data.** One-time codes, password resets and full card or account numbers never go to Claude, Pinecone or a
    log. Done when: planted ones are found and kept out.
    **Status:** done in code on Dec 28 ([safety.md](safety.md), rules 14 and 23). Mail was already held: an email with a

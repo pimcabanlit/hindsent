@@ -692,6 +692,23 @@ February whose days go on into March, a month whose 1st doesn't fall where its t
 where no week from a Sunday or a Monday puts it with no day names over it, a year typed in an entry that the tab's
 name says against (found by the security review), the same month twice, a held-back cell, a quote that doesn't match, and a list read in an order its dates don't fit or with no year.
 
+**On a copy of Pim's own planner, Dec 28** (read-only, with Pim's yes, counts only; nothing of it is in the repo or
+a log). One tab of 1,254 cells, 13 months one under another, 3 cells held back. Spike 3's reader reads no entry in it.
+Each run was in a fork deleted after, on a throwaway copy of `owner.db`, where the map was also confirmed.
+
+| Try | Rehearsal code | What happened | Months in her map | Entries read by it | Cost of the map |
+|---|---|---|---|---|---|
+| 1 | `fleur-3628888` (main) | The fork's task stopped at 40 s: Fly's bridge gives up on an answer that isn't streamed | none | none | not known |
+| 2 | the same, with streaming on the main Sprite | Passed plain code, but every other month: her fork's check refused two months sharing a week, so she left half out | 6 of 13 | 453 | $0.29 |
+| 3 | `fleur-pm-fix` (both fixes) | Passed plain code at her first hand-in | 12 of 13 | 852 on 279 days, 35 cells that look like entries left out | $0.08 |
+
+Her calendar runs on: a month's last days sit in the next month's first week, under that month's heading. Plain code
+now gives each day's cells to its own month, so a week can hold the end of one month and the start of the next, and a
+month's heading is never read as an entry (`test_plannermap.py`, `test_a_calendar_that_runs_on_...`). The 13th month
+is left out because its days don't count from its 1st: one of its days isn't where the count puts it. Her look-ahead
+on the planner read by try 3's map, with the 16 lines of her map of a copy of Pim's budget: 60 entries in the next
+two months, 11 costing money, 2 on a line and 9 with none, and plain code's check passed it ($0.06).
+
 What this doesn't show: the planners were written by the same hand as the checks, so these runs aren't a test on
 layouts she hasn't seen; a calendar with no month headings at all, or weeks running down a column, isn't mapped yet;
 and that a trip tab prices its planner entry (both are read, so a cost could count twice in the look-ahead) is task 8,

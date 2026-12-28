@@ -16,13 +16,13 @@ every cell she names, the owner says yes, and from then on plain code reads the 
     first), the columns whose text makes an entry, a column of amounts when it has one, and the first row.
 - **What plain code checks** (`check`): each cell she names was shown to her and holds what she says. A heading names
   her month and no other, and her year is said by it, by the cell she names or by the tab's name, and is within a year
-  of any year the tab's name says. Counting from the
-  1st, every day of the month is found where the count puts it, week by week down the columns she named, and the cell
-  after the last day doesn't go on counting, so a heading can't be paired with another month's days. With seven
-  columns, the 1st falls on its weekday for a week that starts on a Sunday or a Monday, or under its own name in a
-  row of day names, and the week starts on the same day in every month of a tab. No two months share a cell. Every date in a list reads in the
-  order she gave, or most do and none could be read another way, and a date with no year has one she can point at. A
-  refusal names fields and cells only, never text from the sheet.
+  of any year the tab's name says. Counting from the 1st, every day of the month is found where the count puts it,
+  week by week down the columns she named, and the cell after the last day doesn't go on counting, so a heading can't
+  be paired with another month's days. With seven columns, the 1st falls on its weekday for a week that starts on a
+  Sunday or a Monday, or under its own name in a row of day names, and the week starts on the same day in every month
+  of a tab. No two months share a day's cells, though a week can hold the end of one month and the start of the next.
+  Every date in a list reads in the order she gave, or most do and none could be read another way, and a date with no
+  year has one she can point at. A refusal names fields and cells only, never text from the sheet.
 - **What is kept** (`Map`): places, columns and numbers only, never the planner's text, and the layout's hash
   (`layout`): the tabs' names and every cell that reads as a month's heading. New entries typed in a day change
   nothing; a tab added, a month added or a heading moved makes the map unsure until she maps it again and the owner
@@ -341,16 +341,33 @@ def walk(
     return weeks
 
 
-def last_row(get: Get, weeks: Sequence[Week], width: int) -> int:
+def last_row(
+    get: Get, weeks: Sequence[Week], width: int, week: Sequence[int] = (), numbers: str = "own_cells"
+) -> int:
     """The last row of a month's entries: its last week is as tall as its tallest other week, and ends before a row
-    holding a month's heading."""
+    holding a month's heading or a week's day numbers (the next month's, when a heading between them made a week
+    look taller)."""
     height = max(b.row - a.row for a, b in pairwise(weeks))
     end = weeks[-1].row
     for r in range(weeks[-1].row + 1, weeks[-1].row + height):
-        if any(heading_like(get(r, c)) for c in range(width)):
+        if any(heading_like(get(r, c)) for c in range(width)) or _a_week(get, r, week, numbers):
             break
         end = r
     return end
+
+
+def box_end(get: Get, row: int, to: int, width: int) -> int:
+    """Where a week's day boxes end: at the next week's row, or before a month's heading under them, which is never
+    an entry."""
+    return next((r for r in range(row + 1, to) if any(heading_like(get(r, c)) for c in range(width))), to)
+
+
+def _a_week(get: Get, r: int, week: Sequence[int], numbers: str) -> bool:
+    """Whether a row holds a whole week's day numbers, each the day after the one before, or the 1st after a last."""
+    days = [_any_day(get(r, c), numbers) for c in week]
+    if len(days) < 5 or None in days:
+        return False
+    return all(b == a + 1 or (b == 1 and a >= 28) for a, b in pairwise(days))
 
 
 # The check
@@ -475,12 +492,20 @@ def check(given: Given, tabs: Sequence[SeenTab]) -> Map | None:
                 raise NotAMap(
                     f"{where} first: its 1st doesn't fall where the other months of its tab say it should"
                 )
-        end = last_row(get, weeks, _width(tab))
-        for r in range(weeks[0].row, end + 1):
-            for c in week:
-                if (x.tab, r, c) in taken:
-                    raise NotAMap(f"{where}: {cell_name(r, c)} is already in month {taken[(x.tab, r, c)]}")
-                taken[(x.tab, r, c)] = n
+        end = last_row(get, weeks, _width(tab), week, x.numbers)
+        # Each day's box is the month's alone: its column, from its week's row to the next week's. A week can be
+        # shared with the month before or after, its own days in some columns and theirs in the rest, as in a
+        # calendar that runs on and puts a month's heading where the month changes (Pim's planner, Dec 28)
+        for i, w in enumerate(weeks):
+            for r in range(
+                w.row, box_end(get, w.row, weeks[i + 1].row if i + 1 < len(weeks) else end + 1, _width(tab))
+            ):
+                for c in w.days:
+                    if (x.tab, r, c) in taken:
+                        raise NotAMap(
+                            f"{where}: {cell_name(r, c)} is already in month {taken[(x.tab, r, c)]}"
+                        )
+                    taken[(x.tab, r, c)] = n
         m = MapMonth(x.tab, x.heading.cell, x.month, x.year, None if x.year_from is None else x.year_from.cell,
                      x.first.cell, tuple(week), x.numbers)  # fmt: skip
         months.append(m)
@@ -536,7 +561,7 @@ def placed(m: Map, tabs: Sequence[SeenTab]) -> list[Placed]:
         tab = by_name[x.tab]
         get = _getter(tab)
         weeks = walk(get, place(x.first), x.week, calendar.monthrange(x.year, x.month)[1], x.numbers, x.month)
-        out.append(Placed(x, tuple(weeks), last_row(get, weeks, _width(tab))))
+        out.append(Placed(x, tuple(weeks), last_row(get, weeks, _width(tab), x.week, x.numbers)))
     return out
 
 
@@ -627,11 +652,12 @@ def read(
         except Off:
             out.problems.append(Problem(x.tab, x.heading, "layout_changed"))
             continue
-        end = last_row(get, weeks, max(len(r) for r in rows[x.tab]) if rows[x.tab] else 0)
+        width = max(len(r) for r in rows[x.tab]) if rows[x.tab] else 0
+        end = last_row(get, weeks, width, x.week, x.numbers)
         merged = tab_merges.get(x.tab) if merges is not None else None
         struck = tab_struck.get(x.tab, set()) if crossed_out is not None else None
         for w, week in enumerate(weeks):
-            to = weeks[w + 1].row if w + 1 < len(weeks) else end + 1
+            to = box_end(get, week.row, weeks[w + 1].row if w + 1 < len(weeks) else end + 1, width)
             days = {c: date(x.year, x.month, d) for c, d in week.days.items()}
             for c, day in days.items():
                 cells = []
@@ -726,8 +752,9 @@ def left_out(m: Map, tabs: Sequence[SeenTab]) -> int:
     for p in placed(m, tabs):
         x = p.month
         read |= {(x.tab, x.heading), *([(x.tab, x.year_from)] if x.year_from else [])}
+        get, width = _getter(by_name[x.tab]), _width(by_name[x.tab])
         for w, week in enumerate(p.weeks):
-            to = p.weeks[w + 1].row if w + 1 < len(p.weeks) else p.end + 1
+            to = box_end(get, week.row, p.weeks[w + 1].row if w + 1 < len(p.weeks) else p.end + 1, width)
             for c in week.days:
                 read |= {(x.tab, cell_name(r, c)) for r in range(week.row, to)}
     for x in m.lists:

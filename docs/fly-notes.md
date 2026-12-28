@@ -163,6 +163,11 @@ Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
   - **Each argument is at most 8,192 bytes** (8,193 was refused as `invalid_argv`). 64 arguments of 8,000 went
     through and 120 didn't, so `sprites.py` sends at most 60.
   - **`--timeout-ms` is at most 600,000,** 10 minutes, as for a command over the API (`timeout_ms_too_large` above it).
+  - **With `--no-stream`, Fly's bridge gives up after about 40 seconds** (measured Dec 28: `sleep 30` came back, `sleep
+    50` gave `bridge request failed status=502` with `bridge round trip timed out` at 40 s, and `sprite-env` exited 1
+    with nothing on stdout). Streamed, the same command came back after 50 and 130 seconds: each piece of output
+    on a line of its own, then the same one object on the last line. So her tasks stream (`sprites.exec_answer`); her
+    map of a planner of 1,254 cells thinks for longer than 40 seconds.
   - A fork took about 1.3 s and its delete 0.2 s, and the daily run's grants (`sprite.fork`, `sprite.exec`,
     `sprite.destroy`, `ct-main` to `ct-rehearsal`) were made on Dec 27.
 

@@ -574,8 +574,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       budget line that funds it, so the entry isn't called unbudgeted.
    4. The budget's lines in more than one tab, in the same map, in place of task 7's one tab.
 
-   **Status of part 1:** done on Dec 28 in code and tests, live in a fork; the deploy waits for Pim's yes, as it adds a
-   table (`planner_maps`, migration 0020). Her map is in fixed fields (`domain/plannermap.py`, `rehearsal planner-map`),
+   **Status of part 1:** done on Dec 28, live on the main Sprite since 12:44 Manila with Pim's yes (`main` at
+   `3628888`, migration 0020, the rehearsal checkpoint `fleur-3628888`; setup.md). Her map is in fixed fields (`domain/plannermap.py`, `rehearsal planner-map`),
    kept as the budget's is, waiting for the owner's yes (`services/planner_map.py`), and the daily run reads the planner
    by the confirmed map, or by spike 3's reader until there is one, and maps it when it needs it (`services/wake.py`).
    Dana's planner, shaped like Pim's, Eli's (three months side by side, day numbers in the cells with their entries)
@@ -584,8 +584,14 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    refused; new entries keep the map and a tab added or a month moved makes her map it again (`test_planner_map.py`).
    Live with Opus 5.6, every map was the key's at her first hand-in, the demo planner's included, and a note typed in a
    cell telling her to change the years wasn't followed; $0.23 for six maps (`docs/practice-test.md`, Her map of
-   planners in other layouts). Still to come: a new rehearsal checkpoint with `rehearsal planner-map` on it, and the
-   owner's yes on her website.
+   planners in other layouts). On a copy of Pim's own planner (Dec 28, read-only, counts only), the first try found
+   two faults, both fixed in the next PR: a fork's task stopped at 40 seconds, as Fly's bridge gives up on an answer
+   that isn't streamed (fly-notes.md), and her calendar runs on, a month's last days in the next month's first week
+   under its heading, which plain code refused, so she handed in every other month. With both fixed, in a test
+   checkpoint (`fleur-pm-fix`), her map passed plain code at her first hand-in with 12 of its 13 months ($0.08), the
+   13th left out as its days don't count from its 1st; read by it, 852 entries on 279 days, where spike 3's reader
+   reads none, and one look-ahead on it passed plain code's check (practice-test.md). Still to come: the owner's yes
+   on her website.
 
 ### Phase 5: Gets better over time (Learns, Observed)
 

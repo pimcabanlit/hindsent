@@ -288,6 +288,43 @@ class Refused(unittest.TestCase):
 
 
 class Reading(unittest.TestCase):
+    def test_a_calendar_that_runs_on_with_a_heading_where_the_month_changes(self):
+        """A week shared by two months: July's last days in August's first week, under August's heading, as in a
+        calendar that runs on (Pim's planner, Dec 28). Each day's cells are its own month's, and nothing is read twice."""
+        rows = [[""] * 8]
+
+        def block(year, month, weeks):
+            rows.append(["", f"{calendar.month_name[month]} {year}"] + [""] * 6)
+            for wk in weeks:
+                rows.append([""] + [str(d.day) for d in wk])
+                rows.extend([[""] * 8 for _ in range(4)])
+
+        cal = calendar.Calendar(firstweekday=6)  # Sunday first
+        july, august = cal.monthdatescalendar(2026, 7), cal.monthdatescalendar(2026, 8)
+        block(2026, 7, july[:-1])  # July's last week is August's first
+        block(2026, 8, august)
+        r = next(i for i, row in enumerate(rows) if row[1:3] == ["26", "27"])
+        rows[r + 1][2] = "Rent [100]"  # Mon, July 27, in August's first week
+        rows[r + 1][7] = "Trip"  # Sat, August 1
+        tabs = {"Calendar": rows}
+        seen = pm.seen(list(tabs.items()))
+        heads = [f"B{i + 1}" for i, row in enumerate(rows) if row[1].endswith(" 2026")]
+        firsts = [next(f"{chr(66 + c)}{i + 1}" for i in range(int(h[1:]), len(rows)) for c in range(7)
+                       if rows[i][1 + c] == "1") for h in heads]  # fmt: skip
+        m = {"months": [{"tab": "Calendar", "heading": h, "month": mo, "year": 2026, "first": f,
+                         "week": list("BCDEFGH"), "numbers": "own_cells"}
+                        for h, mo, f in zip(heads, (7, 8), firsts, strict=True)], "lists": []}  # fmt: skip
+        checked = pm.check(given(m, seen), seen)
+        self.assertEqual(len(checked.months), 2)
+        p = pm.read(checked, tabs, {}, {}, pm.layout(list(tabs.items())))
+        self.assertEqual(
+            entries(p), [("Calendar", date(2026, 7, 27), "Rent"), ("Calendar", date(2026, 8, 1), "Trip")]
+        )
+        bad = copy.deepcopy(m)
+        bad["months"][1]["first"] = bad["months"][0]["first"]  # August's heading paired with July's 1st
+        with self.assertRaises(pm.NotAMap):
+            pm.check(given(bad, seen), seen)
+
     def setUp(self):
         self.tabs, m, seen = dana()
         self.map = pm.check(given(m, seen), seen)

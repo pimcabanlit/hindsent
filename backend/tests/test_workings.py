@@ -142,7 +142,7 @@ class WhatItCanDo(unittest.TestCase):
             'saved = cells("planner", "Goals")[1][1]\nshow(round(saved * (1 + 0.005) ** 12, 2), money=True)'
         )
         self.assertEqual(out.shown[0].value, D("15925.17"))
-        self.assertEqual(out.shown[0].typed, (D("0.005"), D(12)))
+        self.assertEqual(out.shown[0].typed, (D("0.005"), D(1), D(12)))
         refused(self, "x = 2 ** 1000", "a power of at most")
         refused(self, "x = (0 - 2) ** 0.5", "raised to a part")
 
@@ -200,7 +200,29 @@ class WhatItCantReach(unittest.TestCase):
             with self.subTest(code=code):
                 refused(self, code, "from no cell")
         out = run('show(len("aaaaa") + cells("budget", "Trip")[1][1] * 0)')
-        self.assertEqual(out.shown[0].typed, (D(5),))  # laundered through a cell, it is still named
+        self.assertEqual(out.shown[0].typed, (D(0), D(5)))  # laundered through a cell, it is still named
+
+    def test_no_number_she_types_is_free(self):
+        # the security review's three: a number built from 0, 1 and 100, a count of one cell made many times, and a
+        # count kept by adding 1. Each is shown, and each names what she typed into it
+        trip = 'c = cells("budget", "Trip")[1][1]\n'
+        for code, typed in [
+            (trip + "show(c * 0 + 100 * 100 * 100 / (1 + 1), money=True)", (D(0), D(1), D(100))),
+            (trip + "show(len([c for i in range(12345)]), money=True)", (D(12345),)),
+            (trip + "n = c - c\nfor i in range(4321):\n    n += 1\nshow(n, money=True)", (D(1),)),
+            (trip + "show(c * 100 / 4)", (D(4), D(100))),
+        ]:
+            with self.subTest(code=code):
+                self.assertEqual(run(code).shown[0].typed, typed)
+        # a total started at 0 owes nothing to that 0, and a count of cells of their own is the cells'
+        out = run('t = 0\nfor r in cells("budget", "Trip")[1:3]:\n    t += amount(r[1])\nshow(t)')
+        self.assertEqual(out.shown[0].typed, ())
+        out = run('show(len([r for r in cells("budget", "Trip")[1:] if r[1] is not None]))')
+        self.assertEqual(out.shown[0].typed, ())
+        out = run(
+            'show(len(cells("budget", "Trip")[1:] + cells("budget", "Trip")[1:]))'
+        )  # the same rows twice
+        self.assertTrue(out.shown[0].typed)
 
 
 class ItsLimits(unittest.TestCase):

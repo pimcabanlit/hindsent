@@ -924,7 +924,12 @@ Her code (`run_code`, `domain/workings.py`, part 2) is a small Python that plain
 the same in her fork and here: no import, file, network, class, def or attribute but a few methods of text, lists and
 dicts; `cells()` reads only the workbook she was given; numbers are `Decimal`, dicts keep their order and sets are
 refused, so the replay gives the same values. Each number carries the cells it was worked out from and the numbers and
-dates she typed into it, and `show()` refuses one from no cell.
+dates she typed into it, every one, 0, 1 and 100 included (security review, Dec 28: small numbers put together make any
+other), and `show()` refuses one from no cell. A count (`len`) is the cells' only when each thing counted is cells of its
+own; counting a cell twice, an empty cell or something she wrote is a number she chose, named as typed. What plain code
+can't prove is that her sums mean what she says: a cell cancelled out, as in `c - c`, still counts as a source. That is
+why her code is kept with the turn and shown on her diary's run page, and why every number she typed is named under the
+reply.
 
 ### A practice run
 

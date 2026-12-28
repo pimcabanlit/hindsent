@@ -334,7 +334,7 @@ class HerCode(unittest.TestCase):
         code = 'trip = cells("planner", "Baguio trip")\nshow(date("2027-02-12") - today() + trip[2][1] * 0)'
         s = session(("run_code", {"code": code}))
         _, shown = chat.render(reply("It is [[1]] days away.", {"result": 1, "out": 1}), s)
-        self.assertEqual((shown[0].value, shown[0].typed), ("46", ("February 12, 2027",)))
+        self.assertEqual((shown[0].value, shown[0].typed), ("46", ("0", "February 12, 2027")))
 
     def test_a_replay_runs_her_code_again_to_the_same_values(self):
         s = session(("run_code", {"code": CODE}))

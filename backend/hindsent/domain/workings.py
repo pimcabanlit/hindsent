@@ -19,7 +19,10 @@ It is not Python run by Python. Plain code reads her code with `ast` and walks i
   the "[15k]" of "Baguio trip [15k]", is still that cell's. Text she writes herself carries nothing.
 - **She shows what the owner sees** with `show(value)`: a number, or a cell's text exactly as it is. A number made only
   of numbers she typed is refused, so a value shown always comes from the sheets, and the site says which cells it
-  came from and which numbers she typed into it (`fleur.chat_source`).
+  came from and which numbers she typed into it (`fleur.chat_source`). Every number she types is named, 0, 1 and 100
+  too, and a count is the cells' only when each thing counted is cells of its own (security review, Dec 28). What this
+  can't prove is that her sums mean what she says: a cell cancelled out, as in `c - c`, still counts as a source, which
+  is why her code is kept and shown on her diary's run page.
 """
 
 from __future__ import annotations
@@ -160,15 +163,22 @@ _MISSING = object()
 
 
 def _typed(d: Decimal) -> frozenset[Decimal]:
-    """A number she wrote, as named beside a value it went into: never 0, 1 or 100, which only count, keep or make a
-    percent of what the cells hold."""
-    return frozenset() if d in (0, 1, 100) else frozenset({d})
+    """A number she wrote, as named beside a value it went into. Every one is named, 0, 1 and 100 too: small numbers
+    put together make any other, so none of them is free."""
+    return frozenset({d})
 
 
 def _number(value: Decimal, cells=frozenset(), typed=frozenset()) -> Num:
     if not value.is_finite() or abs(value) >= NUMBER_MAX:
         raise Fault("a number grew too large")
     return Num(value, cells, typed)
+
+
+def _worked(value: Decimal, *parts: Num) -> Num:
+    """A number worked out from others: their cells, and every number she typed into them."""
+    return _number(
+        value, frozenset().union(*(x.cells for x in parts)), frozenset().union(*(x.typed for x in parts))
+    )
 
 
 def _from(*values) -> tuple[frozenset[Cell], frozenset[Decimal | dt.date]]:
@@ -665,25 +675,23 @@ class Run:
                 raise Fault("a negative number can't be raised to a part")
             if a.value == 0 and b.value < 0:
                 raise Fault("a number was divided by zero")
-            return _number(a.value**b.value, a.cells | b.cells, a.typed | b.typed)
+            return _worked(a.value**b.value, a, b)
         if isinstance(a, Num) and isinstance(b, Num):
-            cells, typed = a.cells | b.cells, a.typed | b.typed
-            if isinstance(op, ast.Add):
-                return _number(a.value + b.value, cells, typed)
-            if isinstance(op, ast.Sub):
-                return _number(a.value - b.value, cells, typed)
+            if isinstance(op, ast.Add | ast.Sub):
+                # a total started at a 0 she typed owes nothing to that 0
+                keep = [x for x in (a, b) if x.cells or x.value != 0] or [a, b]
+                value = a.value + b.value if isinstance(op, ast.Add) else a.value - b.value
+                return _worked(value, *keep)
             if isinstance(op, ast.Mult):
-                return _number(a.value * b.value, cells, typed)
+                return _worked(a.value * b.value, a, b)
             if isinstance(op, ast.Div | ast.FloorDiv | ast.Mod) and b.value == 0:
                 raise Fault("a number was divided by zero")
             if isinstance(op, ast.Div):
-                return _number(a.value / b.value, cells, typed)
+                return _worked(a.value / b.value, a, b)
             if isinstance(op, ast.FloorDiv):
-                return _number((a.value / b.value).to_integral_value(rounding="ROUND_FLOOR"), cells, typed)
+                return _worked((a.value / b.value).to_integral_value(rounding="ROUND_FLOOR"), a, b)
             if isinstance(op, ast.Mod):
-                return _number(
-                    a.value - b.value * (a.value / b.value).to_integral_value("ROUND_FLOOR"), cells, typed
-                )
+                return _worked(a.value - b.value * (a.value / b.value).to_integral_value("ROUND_FLOOR"), a, b)
             raise Fault(f"{type(op).__name__} isn't allowed; use + - * / // % **")
         if isinstance(op, ast.Add) and isinstance(a, str) and isinstance(b, str):
             return self._made(str(a) + str(b))
@@ -1018,9 +1026,21 @@ class Run:
             n = len(x.items)
         else:
             raise Fault(f"{_kind(x)} has no length")
-        cells, _ = _from(x)
         d = Decimal(n)
-        return Num(d, cells, frozenset() if cells else _typed(d))
+        if isinstance(x, str):
+            return Num(d, frozenset({x.cell})) if isinstance(x, Text) else Num(d, typed=_typed(d))
+        # a count is the cells' only when each thing counted is cells of its own: counting one cell twice, an empty
+        # one, or something she wrote is a number she chose, and named as typed
+        items = [(k, v) for k, v in x.items.values()] if isinstance(x, _Dict) else list(x)
+        cells, typed, own = set(), set(), True
+        for item in items:
+            these, more = _from(item)
+            own = own and bool(these) and not (these & cells)
+            cells |= these
+            typed |= more
+        if own:
+            return Num(d, frozenset(cells), frozenset(typed))
+        return Num(d, frozenset(cells), frozenset(typed) | _typed(d))
 
     def _numbers(self, items, what: str) -> list[Num]:
         out = []
@@ -1105,7 +1125,10 @@ class Run:
         if len(range(start, stop, step)) > ITEMS_MAX:
             raise Fault(f"a range of more than {ITEMS_MAX:,} numbers")
         cells, typed = _from(*nums)
-        return self._made([Num(Decimal(i), cells, typed) for i in range(start, stop, step)])
+        return self._made(
+            [Num(Decimal(i), cells, typed) if cells else Num(Decimal(i), typed=_typed(Decimal(i)))
+             for i in range(start, stop, step)]
+        )  # fmt: skip
 
     def _b_enumerate(self, args, kwargs):
         self._takes(args, kwargs, 1, 2, ("start",))

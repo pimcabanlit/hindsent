@@ -432,7 +432,9 @@ days_in_month take a date. ** raises to a power. where(value) \
 gives the cell a value came from. show(value) shows a value for your reply, with show(value, money=True) for an \
 amount of money: a number worked out from the cells, or a cell's text exactly as it holds it. print() is for you \
 only. Every number you show remembers the cells it came from and any number you typed into it, and the owner sees \
-both, so read the tabs for numbers rather than typing them. Read a tab with read_range first when you don't know its \
+both, 0, 1 and 100 included, so read the tabs for numbers rather than typing them. Count with len() of the rows \
+you picked, never by adding 1 in a loop: a count of rows of their own is the cells', and one that counts a cell twice \
+or an empty one is named as yours. Read a tab with read_range first when you don't know its \
 layout, and print() what you aren't sure of before you show it.
 
 Never add, subtract or work out a number yourself: use add_up or run_code.

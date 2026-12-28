@@ -1070,7 +1070,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       email was held on the main Sprite and never reached a fork. 21 turns over three runs, $3.31 counted. The runs
       found two fixes (search only first; a month's question starts from her own count) and a fork's answer twice
       cut short by Fly on one question, whole once the step 2 thread's step lines were merged (fly-notes.md). One date in her words was wrong,
-      the one thing in them plain code doesn't check, for part 5 to count. Not deployed.
+      the one thing in them plain code doesn't check, for part 5 to count. **Live since Dec 28, 17:08 Manila** (setup.md).
    4. **Doing things from the chat.** Cards to approve a change, logging what the owner tells her with undo, and
       remembering what they say. Done when: a card applies only after Approve, and only the change shown; undo restores
       the tab; a message about a card can't approve it.

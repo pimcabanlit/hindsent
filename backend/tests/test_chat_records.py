@@ -538,3 +538,20 @@ class TwoParts(Case):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AsAScript(unittest.TestCase):
+    def test_run_with_python_m_it_runs_the_module_by_its_name(self):
+        # As `__main__` the file is a second copy, whose WantsMail chat_records would never catch (live, Dec 28: the
+        # chat service stopped on the first turn that asked for mail)
+        import runpy
+
+        with (
+            unittest.mock.patch.object(chatting, "main", return_value=0) as by_name,
+            self.assertRaises(SystemExit),
+        ):
+            runpy.run_module("hindsent.services.chat", run_name="__main__")
+        by_name.assert_called_once_with()
+        self.assertIs(
+            chatting.WantsMail, __import__("hindsent.services.chat_records").services.chat_records.WantsMail
+        )

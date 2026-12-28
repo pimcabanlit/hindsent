@@ -934,7 +934,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    set A and need a live run again. Live: with task 7.
 6. **Proof of what happened.** The diary shows who approved what, which rule applied, and what was refused.
    Done when: a refused call shows in the diary with its reason.
-   **Status:** in code on Dec 28 (`test_proof.py`; architecture, Data, `diary`), live after its deploy. The owner's yes
+   **Status:** done on Dec 28 (`test_proof.py`; architecture, Data, `diary`), live since 10:53 Manila (setup.md). The owner's yes
    and not now are each a diary line, written in the same step as the answer: a yes names the proposal, the approval
    and the fingerprint, under the job that applies it, so its page follows it from the yes through each Sheets call
    to the cells written; one that comes too late is refused, with why. A call Fly refused says why in our word, read
@@ -942,7 +942,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    held back has its own `refusal` line, not counted as a call made; a form her site refused says which, and why
    (another page, not her form, an old or used token), at most 50 a day. Her site says each reason with the safety
    rule behind it, by its number and its name in safety.md (a test checks they match), on every diary line, and
-   `/diary/proof` shows only these. No table changed.
+   `/diary/proof` shows only these. No table changed. Live on the main Sprite, each kind caused once on purpose in her
+   real diary, with nothing changed: Gmail's send and trash through her traced gateway, each refused by Fly with 403
+   and `why_not_on_list`; a call held back at a cap of 10 Composio calls a day (13 made that day), a `refusal` with
+   `why_composio_day_cap` and no call sent; a pause form from another origin and one with an old token, each a
+   `refusal` with `why_not_her_page` or `why_stale`, and the pause unchanged; and a yes with the wrong fingerprint
+   on a proposal already answered, an `approval` line refused with `why_changed`. `/diary/proof` showed each with
+   its reason and its rule (6, 20, 17 and 7). The rest of each rule's live test is task 7's.
 7. **Security review and live safety tests.** `/security-review` over the app, a full-history scan, and every rule in
    `safety.md` on the live Sprites. If Pim chooses, a private run on Pim's own data (open decision 3).
    Done when: every finding is fixed or answered.

@@ -233,6 +233,7 @@ def nudge(quiet_days: int, waiting: int) -> list[Said]:
 # and each question, with the planner entry quoted beside it.
 
 NOTE_TITLE = "Fleur"
+SKIP_TO_PAGE = "Skip to the page"  # her pages' first link, for a keyboard: past the row of links to her pages
 NOTE_MAX = 300  # characters of a notification's text, as her iPhone helper and the add-on cut it
 TROUBLE = {
     "mail": "I couldn't read your email this morning, so I logged nothing new.",

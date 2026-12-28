@@ -1,9 +1,18 @@
-/* The add-on's side panel, on top of iphone.css. Colours from docs/look-and-feel.md; nothing under 16px. */
+/* The add-on's side panel, on top of iphone.css: the phone's layout, design E (docs/look-and-feel.md, Her site). */
 body { padding: 14px 14px 20px; }
-.panel nav { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+.panel nav { background: var(--card); border: 1px solid var(--rule); border-radius: 18px; padding: 12px 16px; margin: 12px 0; }
 .panel nav ul { list-style: none; margin: 0 0 6px; padding: 0; }
-.panel nav li { border-top: 1px solid var(--line); }
+.panel nav li { border-top: 1px solid var(--rule); }
 .panel nav li:first-child { border-top: 0; }
-.panel nav a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+.panel nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  margin: 0 -8px;
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.panel nav a:hover { background: var(--her); color: var(--ink); }
 .panel .small { font-size: 16px; margin: 0; }
-header .tag { font-size: 16px; }

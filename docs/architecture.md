@@ -1108,7 +1108,8 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   good once and for an hour, at most 100 waiting. Anything else changes nothing and is refused in plain words. The
   memory pages send `Referrer-Policy: same-origin`, because a browser sends `Origin: null` for a form on a page that
   sends no referrer (tried in Chromium on Dec 27), and their policy allows no script at all and forms that post only
-  to the site. Jobs and approvals will use the same check.
+  to the site. Her pages load styles, pictures and fonts from her own site only (`font-src 'self'`, added Dec 28 for
+  design E's two fonts, served from `owner_files/fonts/`). Jobs and approvals will use the same check.
 - Only our own add-on may show the owner's page inside a frame, and no other website can read the 8 AM note: the note
   carries no CORS header, so only a page on Fleur's own address, or the add-on once the owner allows it, can read it
   (spike 5). The add-on's ID comes from a public key in its settings file, so anyone can load a copy with the same ID:

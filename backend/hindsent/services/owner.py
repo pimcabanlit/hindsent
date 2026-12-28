@@ -120,6 +120,10 @@ TYPES = {
     "/site.css": "text/css; charset=utf-8",
     "/panel.css": "text/css; charset=utf-8",
     "/manifest.webmanifest": "application/manifest+json",
+    "/fleur.svg": "image/svg+xml",
+    "/fonts/nunito-sans-latin.woff2": "font/woff2",
+    "/fonts/nunito-sans-latin-ext.woff2": "font/woff2",
+    "/fonts/grandstander-800-latin.woff2": "font/woff2",
     "/icon-180.png": "image/png",
     "/icon-192.png": "image/png",
     "/icon-512.png": "image/png",
@@ -127,18 +131,18 @@ TYPES = {
 B64URL = re.compile(r"^[A-Za-z0-9_-]+={0,2}$")
 NONE = "default-src 'none'; frame-ancestors 'none'"
 PAGE = (
-    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; "
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; "
     "connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors {frame}"
 )
 # The add-on's panel: no script and no form; only the add-on may frame it. Its links open her pages in a tab, which
 # refuse every frame, so a yes is only ever given on her own page, with its own check
 PANEL = (
-    "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; "
+    "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
     "frame-ancestors {frame}"
 )
 # The memory pages: no script at all, and forms that post only to this site
 MEMORY = (
-    "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; "
+    "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; "
     "frame-ancestors 'none'"
 )
 BODY_MAX = 4096
@@ -279,6 +283,11 @@ def _with_quote(s: fleur.Said, most: int = 80) -> str:
     return f'{text}<span class="quote">{html.escape(s.quote[:most])}</span>'
 
 
+# Fleur's drawing on its ring, still: a picture, so it never moves (her moving drawings need inline SVG, which her
+# pages' policy refuses). Beside her name, so it says nothing itself.
+FACE = '<span class="face"><img src="/fleur.svg" alt="" width="48" height="46"></span>'
+
+
 def page(brief: Brief | None, key: str, phone: bool) -> bytes:
     day = "" if brief is None else f" for {fleur.day(brief.day)}"
     setup = (
@@ -307,10 +316,10 @@ def page(brief: Brief | None, key: str, phone: bool) -> bytes:
         "<title>Fleur</title>"
         '<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">'
         '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
-        '<meta name="apple-mobile-web-app-title" content="Fleur"><meta name="theme-color" content="#f4efe6">'
+        '<meta name="apple-mobile-web-app-title" content="Fleur"><meta name="theme-color" content="#fbfaf7">'
         '<link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/iphone.css">'
         f"{script}"
-        '<header><img src="/icon-180.png" alt=""><div><h1>Fleur</h1>'
+        f"<header>{FACE}<div><h1>Fleur</h1>"
         f'<p class="tag">This morning\'s note{html.escape(day)}</p></div></header>'
         f'<main><section class="note" aria-label="This morning\'s note">{_lines(brief)}</section>{setup}{memory}</main>'
     ).encode()
@@ -329,7 +338,7 @@ def panel_page(brief: Brief | None, links: tuple[tuple[str, str], ...] | None = 
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>Fleur</title><link rel="stylesheet" href="/iphone.css"><link rel="stylesheet" href="/panel.css">'
-        '<header><img src="/icon-180.png" alt=""><div><h1>Fleur</h1>'
+        f"<header>{FACE}<div><h1>Fleur</h1>"
         f'<p class="tag">This morning\'s note{html.escape(day)}</p></div></header>'
         f'<main class="panel"><section class="note" aria-label="This morning\'s note">{_lines(brief)}</section>'
         f'<nav aria-labelledby="pages"><h2 id="pages">My pages</h2><ul>{items}</ul>'
@@ -377,29 +386,51 @@ def _settle_form(token: str, clash: Clash, use_it: bool, label: str, about: str)
     )
 
 
+# Each of her pages' icon in the row of links: one line weight, drawn as SVG, never an emoji (look-and-feel.md)
+ICONS = {
+    "/": '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
+    "/chat": '<path d="M4 5h16v11H9l-5 4z"/>',
+    "/budget": '<path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5c-3-.5-6 0-8 1.5zM12 6v14.5"/>',
+    "/coming": '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    "/checkins": '<circle cx="12" cy="12" r="8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 16.5v.5"/>',
+    "/diary": '<path d="M4 12h4l2-6 4 12 2-6h4"/>',
+    "/memory": '<rect x="5" y="5" width="14" height="14" rx="3" stroke-dasharray="3 2"/><path d="M9 12h6"/>',
+    "/changes": '<path d="M5 12l4 4 10-10"/>',
+    "/limits": '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',
+}
+_SVG = (
+    '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{}</svg>'
+)
+
+
 def _nav(here: str) -> str:
-    """The row of links to her pages; the page open now is named, not linked."""
+    """The row of links to her pages, each with its icon; the page open now is named, not linked."""
     items = [
-        f'<li><span aria-current="page">{html.escape(name)}</span></li>'
+        f'<li>{_SVG.format(ICONS[href])}<span aria-current="page">{html.escape(name)}</span></li>'
         if href == here
-        else f'<li><a href="{href}">{html.escape(name)}</a></li>'
+        else f'<li>{_SVG.format(ICONS[href])}<a href="{href}">{html.escape(name)}</a></li>'
         for href, name in PAGES
     ]
     return f'<nav class="site" aria-label="Fleur\'s pages"><ul>{"".join(items)}</ul></nav>'
 
 
 def _shell(title: str, body: str, tag: str = "Fleur's notes", here: str = "/memory", head: str = "") -> bytes:
+    """Her pages' frame, design E (look-and-feel.md, Her site): Fleur and her pages at the side on a wide screen and
+    across the top on a phone, the page's title and what it holds above its parts."""
     return (
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         f"{head}"
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         f"<title>{html.escape(title)} · Fleur</title>"
-        '<meta name="theme-color" content="#f4efe6"><link rel="apple-touch-icon" href="/icon-180.png">'
+        '<meta name="theme-color" content="#fbfaf7"><link rel="apple-touch-icon" href="/icon-180.png">'
         '<link rel="stylesheet" href="/iphone.css"><link rel="stylesheet" href="/memory.css">'
         '<link rel="stylesheet" href="/site.css">'
-        f'<header><img src="/icon-180.png" alt=""><div><h1>{html.escape(title)}</h1>'
-        f'<p class="tag">{html.escape(tag)}</p></div></header>'
-        f'<main class="memory">{body}{_nav(here)}</main>'
+        f'<body class="site"><a class="skip" href="#page">{html.escape(fleur.SKIP_TO_PAGE)}</a><div class="frame">'
+        f'<header class="side"><div class="me">{FACE}<p class="name">{html.escape(fleur.NOTE_TITLE)}</p></div>'
+        f"{_nav(here)}</header>"
+        f'<main class="memory" id="page"><div class="head"><h1>{html.escape(title)}</h1>'
+        f'<p class="tag">{html.escape(tag)}</p></div>{body}</main></div>'
     ).encode()
 
 

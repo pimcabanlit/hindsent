@@ -1,29 +1,121 @@
-/* Her pages' row of links and the budget's table, on top of iphone.css and memory.css. Colours from
-   docs/look-and-feel.md; nothing under 16px, every link at least 44px tall. Kept light until the look is chosen. */
-nav.site { margin: 18px 0 0; }
-nav.site ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
-nav.site li { font-size: 16px; }
-nav.site a, nav.site span { display: inline-flex; align-items: center; min-height: 44px; }
-nav.site span { font-weight: 600; }
+/* Her pages' frame and parts, on top of iphone.css and memory.css: design E, the calm companion (docs/look-and-feel.md,
+   Her site). On a phone, Fleur and the row of her pages across the top; on a wide screen, at the side. Nothing under
+   16px, every link at least 44px tall. */
+body.site { padding: 0; }
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -80px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-weight: 700;
+}
+.skip:focus { top: 12px; }
+.site header.side {
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top)) 16px 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--page);
+}
+.side .me { display: flex; align-items: center; gap: 12px; padding: 0 0 6px; }
+.side .face { width: 48px; height: 48px; }
+.side .face img { width: 42px; height: 40px; }
+/* Her pages: on a phone, one row of pills to slide along */
+nav.site { margin: 0 -16px; }
+nav.site ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px 16px 12px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav.site ul::-webkit-scrollbar { display: none; }
+nav.site li { position: relative; flex: none; font-size: 16px; }
+nav.site svg { display: none; }
+nav.site a, nav.site span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+nav.site a:hover { background: var(--her); color: var(--ink); }
+nav.site span { background: var(--her); border-color: var(--ink); }
+.site main {
+  max-width: 42.5rem;
+  margin: 0 auto;
+  padding: 16px 16px max(32px, env(safe-area-inset-bottom));
+}
+.site main:focus { outline: none; }
+.head { margin: 4px 0 14px; }
+.head h1 { font-size: 22px; line-height: 1.25; margin: 0; }
+.head .tag { margin-top: 2px; }
+/* A wide screen: Fleur and her pages in a column at the side, the page beside it */
+@media (min-width: 60rem) {
+  .frame { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; }
+  .site header.side {
+    padding: 24px 16px;
+    border-bottom: 0;
+    border-right: 1px solid var(--rule);
+  }
+  /* the side column runs the page's whole height; Fleur and her pages stay in view as it scrolls */
+  .side .me { position: sticky; top: 0; z-index: 1; background: var(--page); }
+  nav.site { position: sticky; top: 88px; }
+  .side .me { padding: 4px 4px 20px; margin-top: -4px; }
+  .side .face { width: 64px; height: 64px; }
+  .side .face img { width: 56px; height: 54px; }
+  nav.site { margin: 0; }
+  nav.site ul { flex-direction: column; gap: 2px; padding: 0; overflow: visible; }
+  nav.site svg { display: block; position: absolute; left: 12px; top: 12px; pointer-events: none; }
+  nav.site a, nav.site span {
+    display: flex;
+    min-height: 44px;
+    padding: 0 12px 0 44px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    white-space: normal;
+  }
+  nav.site span { background: var(--her); }
+  .site main { width: 100%; padding: 32px 32px 48px; }
+  .head h1 { font-size: 22px; }
+}
+/* The budget's table */
 .table { overflow-x: auto; margin: 10px 0 6px; }
 .table table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
-.table th, .table td { padding: 8px 6px; border-top: 1px solid var(--line); text-align: right; vertical-align: top; }
-.table thead th { border-top: 0; color: var(--small); font-weight: 600; }
+.table th, .table td { padding: 8px 6px; border-top: 1px solid var(--rule); text-align: right; vertical-align: top; }
+.table thead th { border-top: 0; color: var(--small); font-weight: 700; }
 .table th:first-child { text-align: left; overflow-wrap: anywhere; font-weight: 400; }
-.table thead th:first-child { font-weight: 600; }
-.table tr.over td:last-child { font-weight: 700; }
-.months { margin: 0; padding-left: 20px; }
-.months li a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; }
+.table thead th:first-child { font-weight: 700; }
 .table td { white-space: nowrap; }
 .table th:first-child { overflow-wrap: break-word; }
+.table tr.over td:last-child { font-weight: 700; color: var(--naughty); }  /* over: in words too, "over" */
+.months { margin: 0; padding-left: 20px; }
+.months li a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 700; }
 /* On a phone: each line's name across the top, its three numbers under it, each named by its heading */
 @media (max-width: 34rem) {
   .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .table table, .table tbody { display: block; }
-  .table tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .table tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 8px; padding: 10px 0; border-top: 1px solid var(--rule); }
   .table tbody tr:first-child { border-top: 0; }
   .table th, .table td { border-top: 0; padding: 0; text-align: left; }
-  .table th:first-child { grid-column: 1 / -1; font-weight: 600; }
+  .table th:first-child { grid-column: 1 / -1; font-weight: 700; }
   .table td::before { content: attr(data-label); display: block; color: var(--small); font-size: 16px; }
   .table td:empty { display: none; }
 }
@@ -31,7 +123,7 @@ nav.site span { font-weight: 600; }
 .asks .text + .text { margin-top: 6px; }
 .asks .about {
   display: block;
-  font-weight: 600;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .asks .quote {
@@ -43,63 +135,93 @@ nav.site span { font-weight: 600; }
   font-size: 16px;
   overflow-wrap: anywhere;
 }
-.asks label { display: block; font-size: 16px; font-weight: 600; margin: 12px 0 4px; }
-.asks input[type="text"] {
+.asks label { display: block; font-size: 16px; font-weight: 700; margin: 12px 0 4px; }
+.asks input[type="text"], .asks textarea {
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   font: inherit;
   color: var(--ink);
-  background: #fff;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  padding: 8px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 10px 16px;
 }
-.asks input[type="text"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.asks textarea { min-height: 96px; resize: vertical; }
+.asks input[type="text"]:hover, .asks textarea:hover { border-color: var(--small); }
+.asks input[type="text"]:focus-visible, .asks textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .asks form + form { margin-top: 8px; }
 .asks form .row { margin-top: 10px; }
 /* Her diary: a line a thing she did, its counts folded away */
 details { margin-top: 6px; font-size: 16px; }
-summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--focus); }
-summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+summary { display: list-item; min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 700; color: var(--ink); }  /* keeps its triangle; 44px tall */
+summary:hover { color: var(--focus); }
+summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 details dl { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-/* Our chat: who said it above each message, hers with each number in bold and its source's number beside it */
-.chat { list-style: none; margin: 0; padding: 0; }
-.chat > li { padding: 10px 0; border-top: 1px solid var(--line); }
-.chat > li:first-child { border-top: 0; }
-.chat .who { margin: 0 0 2px; font-size: 16px; font-weight: 600; color: var(--small); }
+/* Our chat: your messages on the right in ink, hers on the left, each number in bold with its source's number beside
+   it, and a change, a payment or a note to keep on a card of its own under her message */
+section:has(> ol.chat) { background: transparent; border: 0; padding: 0; }
+.chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.chat > li { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.chat > li.you { align-items: flex-end; }
+.chat > li > .who:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}  /* who said it, for a screen reader; the side and colour show it on screen */
+.chat .who { margin: 8px 0 2px; font-size: 16px; font-weight: 700; color: var(--small); }
 .chat .text { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.chat > li > .text {
+  max-width: 92%;
+  padding: 10px 16px;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--her);
+}
+.chat > li.you > .text {
+  max-width: 80%;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--ink);
+  color: var(--card);
+}
 .chat .her .text { font-size: 17px; }
 .chat .num { font-weight: 700; font-variant-numeric: tabular-nums; }
-.chat .num.quote { font-weight: 600; font-style: italic; }
+.chat .num.quote { font-weight: 700; font-style: italic; }
 .chat sup { font-size: 13px; color: var(--small); margin-left: 1px; }
+.chat > li > details { margin: 2px 0 0 8px; }
 .chat .sources { margin: 4px 0 0; padding-left: 22px; font-size: 16px; }
 .chat .sources li { margin: 4px 0; overflow-wrap: anywhere; }
-.chat .sources .value { font-weight: 600; }
+.chat .sources .value { font-weight: 700; font-variant-numeric: tabular-nums; }
 .chat .steps { margin: 4px 0 0; padding-left: 22px; font-size: 16px; color: var(--small); }
-.chat .sources a.open { display: inline-flex; align-items: center; min-height: 44px; margin-right: 10px; color: var(--focus); }
+.chat .sources a.open { display: inline-flex; align-items: center; min-height: 44px; margin-right: 10px; font-weight: 700; }
 .chat .sources a.open:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.chat .card { margin-top: 12px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 8px; }
-.chat .card h3 { margin: 0 0 4px; font-size: 17px; }
+.chat > li > .meta { margin: 6px 0 0 8px; }
+/* A card: what waits for your yes, fixed and apart from her words */
+.chat .card {
+  align-self: stretch;
+  margin: 10px 0 0;
+  padding: 14px 16px 16px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+}
+.chat .card h3 { margin: 0 0 6px; font-size: 17px; }
 .chat .card .notes { margin-top: 6px; }
+.chat .card .notes > li { padding: 8px 0; }
 pre.code {
   margin: 4px 0 0;
   padding: 10px 12px;
   overflow-x: auto;
-  border-left: 3px solid var(--line);
-  font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  font: 16px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--ink);
   white-space: pre;
   tab-size: 4;
 }
-.asks textarea {
-  width: 100%;
-  min-height: 88px;
-  font: inherit;
-  color: var(--ink);
-  background: #fff;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  padding: 8px 12px;
-  resize: vertical;
-}
-.asks textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* A change waiting for your yes, on her changes page: the same fixed card as in the chat */
+.memory section[aria-labelledby^="w-"] { border: 2px solid var(--ink); }
+/* Pressed: the row darkens a step, and nothing moves */
+nav.site a:active, .back a:active, .panel nav a:active, .pill:active { background: var(--line); }

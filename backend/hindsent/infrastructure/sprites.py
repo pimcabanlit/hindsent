@@ -24,6 +24,8 @@ import json
 import re
 import socket
 import subprocess
+import tempfile
+import threading
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -93,6 +95,10 @@ def what_it_spent(fault: Exception, dollars: float) -> tuple[tuple[int, int, int
 # argv and seconds, to the exit code and what it printed; a path on the Sprite's own API, a JSON body and seconds
 Run = Callable[[Sequence[str], float], tuple[int, bytes]]
 Post = Callable[[str, dict, float], tuple[int, bytes]]
+# a command whose output is handed over line by line as it comes, as well as whole at the end
+Stream = Callable[[Sequence[str], float, Callable[[bytes], None]], tuple[int, bytes]]
+STEP_LINE_MAX = 600  # characters of one step line her task writes on stderr
+STEPS_MAX = 60  # step lines taken from one task
 FLY_ERROR = re.compile(rb'"code":"([a-z_]{1,40})"')
 
 
@@ -110,6 +116,77 @@ def run_here(argv: Sequence[str], seconds: float) -> tuple[int, bytes]:
     if done.returncode and not done.stdout and (m := FLY_ERROR.search(done.stderr)):
         return done.returncode, json.dumps({"fly_error": m[1].decode()}).encode()
     return done.returncode, done.stdout
+
+
+def stream_here(argv: Sequence[str], seconds: float, each: Callable[[bytes], None]) -> tuple[int, bytes]:
+    """As `run_here`, with each line of stdout handed to `each` as it comes. A line `each` can't take is skipped. Out
+    of time, the command is stopped and gives 124 with nothing, as `run_here` does; past 4 MB it is stopped too."""
+    lines: list[bytes] = []
+    late = threading.Event()
+    with tempfile.TemporaryFile() as errors:
+        try:
+            child = subprocess.Popen(
+                list(argv), stdout=subprocess.PIPE, stderr=errors, stdin=subprocess.DEVNULL
+            )
+        except OSError:
+            return 127, b""
+
+        def stop() -> None:
+            late.set()
+            child.kill()
+
+        timer = threading.Timer(seconds, stop)
+        timer.start()
+        try:
+            size = 0
+            for line in child.stdout or ():
+                size += len(line)
+                if size > 4_000_000:
+                    child.kill()
+                    break
+                lines.append(line)
+                try:
+                    each(line)
+                except Exception:  # noqa: BLE001, S112 - a step line is a help, never the answer
+                    continue
+            code = child.wait()
+        finally:
+            timer.cancel()
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+            if child.stdout is not None:
+                child.stdout.close()
+        if late.is_set():
+            return 124, b""
+        errors.seek(0)
+        said = errors.read(100_000)
+    out = b"".join(lines)
+    if code and not out and (m := FLY_ERROR.search(said)):
+        return code, json.dumps({"fly_error": m[1].decode()}).encode()
+    return code, out
+
+
+class StepLines:
+    """Her task's step lines, from the pieces of stderr a streamed exec hands over, each a JSON object of fixed
+    fields, handed to `step` whole. The lines are hers, so untrusted: the caller checks each field."""
+
+    def __init__(self, step: Callable[[dict], None]):
+        self._step, self._held, self._taken = step, "", 0
+
+    def __call__(self, line: bytes) -> None:
+        piece = _json(line)
+        if piece.get("type") != "stderr" or not isinstance(piece.get("data"), str):
+            return
+        self._held += piece["data"]
+        *whole, self._held = self._held.split("\n")
+        if len(self._held) > STEP_LINE_MAX:
+            self._held = ""
+        for text in whole:
+            got = _json(text) if len(text) <= STEP_LINE_MAX else {}
+            if "step" in got and self._taken < STEPS_MAX:
+                self._taken += 1
+                self._step(got)
 
 
 class _Unix(http.client.HTTPConnection):
@@ -143,14 +220,23 @@ class Rehearsals:
         post: Post = post_here,
         ledger: Path | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        stream: Stream | None = None,
     ):
         self._settings, self._run, self._post, self._ledger = settings, run, post, ledger
-        self._sleep = sleep
+        self._sleep, self._stream = sleep, stream
 
-    def task(self, task: Task, text: str, dollars: float, seconds: int | None = None) -> tuple[int, str]:
+    def task(
+        self,
+        task: Task,
+        text: str,
+        dollars: float,
+        seconds: int | None = None,
+        step: Callable[[dict], None] | None = None,
+    ) -> tuple[int, str]:
         """Runs one of her tasks on a fresh fork: the exit code of `rehearsal TASK FILE` and what it printed. The fork
         is deleted whatever happened. `dollars` is the most the task may spend on Claude, and `seconds`, when given,
-        how long it may take instead of the settings' `task_seconds`: a turn of the chat is kept short."""
+        how long it may take instead of the settings' `task_seconds`: a turn of the chat is kept short. `step`, with a
+        `stream` given, is handed each step line her task writes as it works (`StepLines`)."""
         if task not in TASKS:
             raise ValueError("an unknown task")
         if not 0 < dollars <= 10:
@@ -166,7 +252,7 @@ class Rehearsals:
         fork = self._fork(FORK_TRIES)
         self._note(fork, True)
         try:
-            return self._task(fork, task, pieces, dollars, seconds)
+            return self._task(fork, task, pieces, dollars, seconds, step)
         finally:
             self._delete(fork)
             self._note(fork, False)
@@ -209,7 +295,9 @@ class Rehearsals:
             raise Unsure("the fork came back with a name that isn't a fork's")
         return name
 
-    def _task(self, fork: str, task: str, pieces: list[str], dollars: float, seconds: int) -> tuple[int, str]:
+    def _task(
+        self, fork: str, task: str, pieces: list[str], dollars: float, seconds: int, step=None
+    ) -> tuple[int, str]:
         s = self._settings
         # On the fork: the pieces put back into the file, then her task on it, with only the model's settings. The
         # limits on time and spend are set after model.env, so it can't raise them
@@ -227,7 +315,10 @@ class Rehearsals:
             f"LIMIT_SECONDS={seconds - 60}", f"LIMIT_DOLLARS={dollars:.2f}",
             "/bin/sh", "-c", script, "sh", *pieces,
         ]  # fmt: skip
-        code, raw = self._run(argv, seconds + 30)
+        if step is not None and self._stream is not None:
+            code, raw = self._stream(argv, seconds + 30, StepLines(step))
+        else:
+            code, raw = self._run(argv, seconds + 30)
         answer = exec_answer(raw)
         if code != 0 or answer.get("type") != "exec" or answer.get("name") != fork:
             why = answer.get("fly_error") if isinstance(answer.get("fly_error"), str) else code

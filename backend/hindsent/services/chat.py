@@ -54,6 +54,7 @@ from hindsent.infrastructure.sprites import (
     TooBig,
     post_here,
     run_here,
+    stream_here,
 )
 from hindsent.services import limits as limiting
 from hindsent.services import logbook
@@ -105,7 +106,7 @@ class Thought:
     steps: int
 
 
-Thinker = Callable[[chat.Turn], Thought]
+Thinker = Callable[..., Thought]  # (turn, step=None): `step` is handed each of her step lines as she works
 Files = dict[str, list[tuple[str, list[list], list[list]]]]
 
 
@@ -182,9 +183,9 @@ def fork_thinker(rehearsals: Rehearsals, settings: ChatSettings) -> Thinker:
     """Her turn on a fresh fork. What the fork printed is checked for its shape only: the reply is checked against the
     workbook by the caller (`run_turn`)."""
 
-    def think(turn: chat.Turn) -> Thought:
+    def think(turn: chat.Turn, step: Callable[[dict], None] | None = None) -> Thought:
         code, printed = rehearsals.task(
-            "chat", chat.to_json(turn), settings.turn_dollars, settings.turn_seconds
+            "chat", chat.to_json(turn), settings.turn_dollars, settings.turn_seconds, step=step
         )
         try:
             answer = json.loads(printed)
@@ -288,7 +289,7 @@ def run_turn(
             return failed("no_sheets")
         the_turn = chat.Turn(now().astimezone(MANILA).date(), turn.text, history(engine, turn), book)
         try:
-            thought = think(the_turn)
+            thought = think(the_turn, step=stepper(chats, turn.id, book, now))
         except NotForked:
             if turn.tries + 1 >= settings.tries_max:
                 return failed("busy")
@@ -323,6 +324,27 @@ def run_turn(
         )
         chats.answer(turn.id, shown, thought.steps, thought.cost, now())
         return "answered"
+
+
+def stepper(
+    chats: Chats, turn_id: str, book: chat.Workbook, now: Callable[[], datetime]
+) -> Callable[[dict], None]:
+    """What keeps her step lines for the chat page as she works. A line is hers, so untrusted: only a tool of her
+    chat is kept, and a file and tab only when the workbook holds that tab, so no text of hers is ever shown."""
+    tabs = {(t.file, t.name) for t in book.tabs}
+    files = {file for file, _ in tabs}
+
+    def step(line: dict) -> None:
+        tool = line.get("step")
+        if tool not in chat.TOOLS and tool != "hand_in":
+            return
+        file, tab = line.get("file"), line.get("tab")
+        if (file, tab) not in tabs:
+            tab = None
+            file = file if file in files else None
+        chats.step(turn_id, tool, file, tab, now())
+
+    return step
 
 
 def kept_code(shown: dict, session: chat.Session) -> dict:
@@ -427,8 +449,9 @@ def main(argv: list[str] | None = None) -> int:
     run, post = trace.sprites(run_here, post_here)
     # A ledger of its own: the daily run's sweep deletes the forks its ledger names, and never a turn's
     rehearsals = Rehearsals(
-        from_file(RehearsalSettings, "rehearsal"), run, post, ledger=path.parent / "forks-chat"
-    )
+        from_file(RehearsalSettings, "rehearsal"), run, post, ledger=path.parent / "forks-chat",
+        stream=trace.stream(stream_here),
+    )  # fmt: skip
 
     def reader() -> SheetReader:
         return SheetReader(sheets, allowance.composio(trace.composio(sprite_gateway(sheets))))

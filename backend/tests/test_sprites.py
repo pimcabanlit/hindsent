@@ -352,3 +352,68 @@ class WhatItSpent(unittest.TestCase):
     def test_anything_else_counts_as_the_most(self):
         self.assertEqual(what_it_spent(SpriteError("ran"), 0.5), ((0, 0, 500_000), False))
         self.assertEqual(what_it_spent(Unsure("left"), 2.0), ((0, 0, 2_000_000), False))
+
+
+class HerStepLines(Case):
+    """Her chat's steps as she works (Phase 9, task 4, part 2): streamed pieces of stderr, as Fly gave them on Dec 28
+    (each piece its own JSON line, a line of hers split across pieces), handed over whole and in order."""
+
+    def test_step_lines_come_whole_from_pieces_of_stderr(self):
+        got = []
+        lines = sprites.StepLines(got.append)
+        for piece in [
+            {"type": "stdout", "data": '{"step": "not on stderr"}\n'},
+            {"type": "stderr", "data": '{"step": "read_range", "fi'},
+            {"type": "stderr", "data": 'le": "planner", "tab": "Trip"}\n{"step": "add_up"}\n'},
+            {"type": "stderr", "data": "Traceback: not a step\n" + "x" * 900 + "\n"},
+            {"type": "stderr", "data": "y" * 900},  # a line too long is dropped, not held
+            {"type": "stderr", "data": '\n{"other": 1}\n{"step": "run_code"}\n'},
+        ]:
+            lines(json.dumps(piece).encode() + b"\n")
+        lines(b"not json\n")
+        self.assertEqual(got, [{"step": "read_range", "file": "planner", "tab": "Trip"}, {"step": "add_up"},
+                               {"step": "run_code"}])  # fmt: skip
+        many = sprites.StepLines(got.append)
+        got.clear()
+        many(json.dumps({"type": "stderr", "data": '{"step": "x"}\n' * 100}).encode())
+        self.assertEqual(len(got), sprites.STEPS_MAX)
+
+    def test_a_task_with_a_step_streams_and_one_without_runs_as_before(self):
+        streamed = []
+
+        def stream(argv, seconds, each):
+            code, raw = self.sprite.run(argv, seconds)
+            if argv[:3] == ["sprite-env", "sprite", "exec"]:
+                piece = {"type": "stderr", "data": '{"step": "find_words"}\n'}
+                each(json.dumps(piece).encode() + b"\n")
+                streamed.append(argv[3])
+            return code, raw
+
+        r = Rehearsals(self.rehearsals._settings, self.sprite.run, self.sprite.post, stream=stream)
+        got = []
+        self.assertEqual(r.task("chat", "{}", 0.5, 150, step=got.append), (0, '{"answer": {}}'))
+        self.assertEqual((got, streamed, self.deleted()), ([{"step": "find_words"}], [FORK], [FORK]))
+        r.task("read", "{}", 2.0)  # no step: no stream
+        self.assertEqual(streamed, [FORK])
+
+    def test_stream_here_hands_over_each_line_as_it_comes_and_stops_at_its_time(self):
+        seen = []
+        code, raw = sprites.stream_here(
+            ["python3", "-c", "import time\nfor i in range(3):\n print(i, flush=True); time.sleep(0.05)"],
+            10, lambda line: seen.append((line, len(seen))),
+        )  # fmt: skip
+        self.assertEqual((code, raw, [s[0] for s in seen]), (0, b"0\n1\n2\n", [b"0\n", b"1\n", b"2\n"]))
+
+        def broken(line):
+            raise ValueError("a step line it can't take")
+
+        self.assertEqual(sprites.stream_here(["python3", "-c", "print(1)"], 10, broken), (0, b"1\n"))
+        self.assertEqual(
+            sprites.stream_here(["python3", "-c", "import time; time.sleep(5)"], 0.3, broken), (124, b"")
+        )
+        self.assertEqual(sprites.stream_here(["/no/such/command"], 5, broken), (127, b""))
+        refused = 'sprite-env: bridge request failed body={"error":{"code":"timeout_ms_too_large"}} ₱185 Andi'
+        code, raw = sprites.stream_here(
+            ["python3", "-c", f"import sys; sys.stderr.write({refused!r}); sys.exit(1)"], 10, broken
+        )
+        self.assertEqual((code, raw), (1, b'{"fly_error": "timeout_ms_too_large"}'))

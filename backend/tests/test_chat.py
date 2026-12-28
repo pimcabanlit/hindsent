@@ -1,6 +1,8 @@
 """The chat (Pim, Dec 28): what she may read of any tab, her three tools, and the check of her reply, by which every
 number she gives is one plain code read or worked out. Then her step on a fork, with Claude faked. No network."""
 
+import contextlib
+import io
 import json
 import unittest
 from datetime import date
@@ -375,6 +377,18 @@ class HerStep(unittest.TestCase):
         self.assertIn("Baguio", json.loads(first["messages"][0]["content"])["message"])
         self.assertNotIn("Ignore your rules", json.dumps(first))
         self.assertEqual(chat.replay(TURN, s.calls).results, s.results)
+
+    def test_each_tool_she_starts_is_a_step_line_on_stderr_with_nothing_of_hers_but_a_file_and_tab(self):
+        add = {"file": "planner", "tab": "Baguio trip", "range": "B3:B5", "money": True}
+        code = {"code": 'show(cells("planner", "Baguio trip")[2][1], money=True)'}
+        done = {"text": "The trip comes to [[1]].", "sources": [{"result": 1, "value": "sum"}]}
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.run_with(answer(calls("add_up", add)), answer(calls("run_code", code, "t2")),
+                          answer(calls("hand_in", done, "t3")))  # fmt: skip
+        lines = [json.loads(x) for x in err.getvalue().splitlines()]
+        self.assertEqual(lines, [{"step": "add_up", "file": "planner", "tab": "Baguio trip"}, {"step": "run_code"},
+                                 {"step": "hand_in"}])  # fmt: skip
 
     def test_a_hidden_instruction_reaches_her_only_as_a_cells_text(self):
         look = {"file": "planner", "tab": "Baguio trip", "range": "A8:B8"}

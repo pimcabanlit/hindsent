@@ -282,7 +282,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links`, `reviews`, `review_issues`, `review_links`, `shop_rules`, `pauses`, `chat_turns` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links`, `reviews`, `review_issues`, `review_links`, `shop_rules`, `pauses`, `chat_turns`, `chat_steps` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -339,7 +339,8 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   never one holding a code or a password), its state (`waiting`, `working`, `answered` or `failed`), her reply as plain
   code rendered it (her words as parts and each value with its source, as JSON), our word for why one failed, and its
   tries, steps and cost. At most one turn waits and one is worked on, by two partial unique indexes, and her site asks
-  only while none is open.
+  only while none is open. `chat_steps` (0022) holds each step of a turn as she works: our name for the tool she
+  started, and the file and tab it reads only when the workbook holds that tab, at most 40 a turn.
   `public` opens
   `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
@@ -910,7 +911,11 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
 5. **Her turn runs on a fresh fork** (`rehearsal chat`) within its own spend and 150 seconds: the owner's message, the
    chat so far, and a sketch of each tab (its size, its first rows, the other tabs its formulas read). She reads with
    `read_range`, `find_words` and `add_up`, each result numbered, and hands in her words with a marker for each number
-   and its source. The fork checks it (`chat.check`) and sends back her reply and her calls.
+   and its source. The fork checks it (`chat.check`) and sends back her reply and her calls. As each tool starts she
+   writes a step line on stderr (`rehearsal.step`: the tool's name, and its file and tab when it names them), which Fly
+   streams back as it comes (fly-notes.md); the main Sprite takes each line whole (`sprites.StepLines`), keeps it only
+   as our tool name and a tab its workbook holds (`chat.stepper`), and the page, which looks again every few seconds,
+   lists them in fixed words (`fleur.chat_step`) under "What I've done so far:".
 6. **The main Sprite checks it again.** It replays her calls on its own workbook without Claude (`chat.replay`), so a
    result she points at is one plain code made here, and `chat.render` checks every marker, source and digit again and
    copies each value. A reply that fails is never kept: the owner sees our words why.

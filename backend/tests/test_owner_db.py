@@ -22,6 +22,7 @@ from hindsent.infrastructure.db.owner.tables import (
     Base,
     BudgetLineRow,
     ChangeRow,
+    ChatStepRow,
     ChatTurnRow,
     CheckinRow,
     ComingCostRow,
@@ -135,6 +136,7 @@ GOOD = {
     ChatTurnRow: {"id": "ct_1", "asked_at": NOW, "text": "How much is the trip?", "state": "answered",
                   "started_at": NOW, "ended_at": NOW, "reply": '{"parts":[],"sources":[]}', "why": None, "tries": 0,
                   "steps": 2, "cost": 120000},
+    ChatStepRow: {"turn_id": "ct_1", "n": 1, "tool": "read_range", "file": "planner", "tab": "Baguio trip", "at": NOW},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -205,6 +207,7 @@ class OwnerDb(unittest.TestCase):
                 "shop_rules",
                 "pauses",
                 "chat_turns",
+                "chat_steps",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing
@@ -493,6 +496,15 @@ class OwnerDb(unittest.TestCase):
         self.refused(PauseRow, paused=2)  # paused or not, nothing between
         self.refused(PauseRow, paused="yes")
         self.refused(PauseRow, by="email")  # her site or a command on the Sprite, never anything she read
+        self.refused(ChatStepRow, n=0)  # her steps, numbered from 1, at most 40 a turn
+        self.refused(ChatStepRow, n=41)
+        self.refused(ChatStepRow, tool="Read range")
+        self.refused(ChatStepRow, file="mail")
+        self.refused(ChatStepRow, tab="")
+        self.refused(ChatStepRow, tab="x" * 101)
+        self.refused(ChatStepRow, file=None)  # a tab with no file
+        self.add(ChatStepRow, n=2, file=None, tab=None)
+        self.add(ChatStepRow, n=3, tab=None)
         self.refused(ChatTurnRow, text="")
         self.refused(ChatTurnRow, text="x" * 501)
         self.refused(ChatTurnRow, state="sent")

@@ -206,22 +206,7 @@ class Tracer:
 
     def sprites(self, run, post):
         def traced_run(argv: Sequence[str], seconds: float) -> tuple[int, bytes]:
-            argv = list(argv)
-            name, fork = _sprite_call(argv)
-            began = time.monotonic()
-            try:
-                code, raw = run(argv, seconds)
-            except BaseException:
-                self._tool(name, began, "couldnt_finish", fork, no_answer=1)
-                raise
-            exit_counts = {"exit": code} if code >= 0 else {"signal": -code}
-            answer = _exec_answer(raw) if name == "sprite_exec" else {}
-            task = {"task_exit": _count(answer.get("exit_status"), 256)} if "exit_status" in answer else {}
-            self._tool(name, began, "done" if code == 0 else "couldnt_finish", fork, **exit_counts, **task,
-                       bytes_in=len(raw))  # fmt: skip
-            if name == "sprite_exec" and isinstance(answer.get("stdout"), str):
-                self._her_calls(fork, answer["stdout"])
-            return code, raw
+            return self._traced(lambda argv: run(argv, seconds), argv)
 
         def traced_post(path: str, body: dict, seconds: float) -> tuple[int, bytes]:
             name = "sprite_fork" if path.endswith("/control/fork") else "sprite_other"
@@ -237,6 +222,32 @@ class Tracer:
             return status, raw
 
         return traced_run, traced_post
+
+    def stream(self, stream):
+        """`sprites.stream_here` traced as `sprites` traces a command: the same lines, whether streamed or not."""
+
+        def traced(argv: Sequence[str], seconds: float, each) -> tuple[int, bytes]:
+            return self._traced(lambda argv: stream(argv, seconds, each), argv)
+
+        return traced
+
+    def _traced(self, run, argv: Sequence[str]) -> tuple[int, bytes]:
+        argv = list(argv)
+        name, fork = _sprite_call(argv)
+        began = time.monotonic()
+        try:
+            code, raw = run(argv)
+        except BaseException:
+            self._tool(name, began, "couldnt_finish", fork, no_answer=1)
+            raise
+        exit_counts = {"exit": code} if code >= 0 else {"signal": -code}
+        answer = _exec_answer(raw) if name == "sprite_exec" else {}
+        task = {"task_exit": _count(answer.get("exit_status"), 256)} if "exit_status" in answer else {}
+        self._tool(name, began, "done" if code == 0 else "couldnt_finish", fork, **exit_counts, **task,
+                   bytes_in=len(raw))  # fmt: skip
+        if name == "sprite_exec" and isinstance(answer.get("stdout"), str):
+            self._her_calls(fork, answer["stdout"])
+        return code, raw
 
     def _her_calls(self, fork: Sequence[str], printed: str) -> None:
         """A line for each call to Claude the task made, and for each of her tool calls in it, in order. A task whose

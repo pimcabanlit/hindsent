@@ -1047,8 +1047,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       (practice-test.md, Her code on the demo sheets). The security review found that 0, 1 and 100 and some counts
       weren't named as hers, now fixed ([PR 103](https://github.com/pimcabanlit/hindsent/pull/103)). Each source's link
       to its cells in Google Sheets, built by her site from the spreadsheet's ID and the tab's number kept with the
-      reply, never from her or a cell, was built Dec 28 too. Still to come in this part: her step lines on the page as
-      she works.
+      reply, never from her or a cell, was built Dec 28 too, and so were her steps on the chat page as she works,
+      streamed from her fork as each tool starts and kept as our tool names and tabs the workbook holds
+      (`chat_steps`, owner.db at 0022).
    3. **Mail, her log, her memory and plain code's numbers.** A mail search the main Sprite runs for her, her log and the
       notes her memory finds, the month's standing, the goals and the look-ahead's costs, and the last 10 messages in
       each turn. Done when: "what did I spend at this shop last month?" matches her log and the demo mail, a receipt

@@ -141,7 +141,13 @@ class SheetPowers(Case):
         def can(kind):
             return {n for n, _ in inspect.getmembers(kind, callable) if not n.startswith("_")}
 
-        reads = {"values", "tabs", "has", "layout", "tab_ids"}  # tab_ids: each tab's number, for her chat's links
+        reads = {
+            "values",
+            "tabs",
+            "has",
+            "layout",
+            "tab_ids",
+        }  # tab_ids: each tab's number, for her chat's links
         self.assertEqual(can(SheetReader), reads)
         self.assertEqual(can(LogWriter), reads | {"tab", "rows", "append", "clear", "look", "dress"})
         # applying an approved change is a power of its own, one cell of the plan at a time (Phase 8, task 3)

@@ -518,6 +518,23 @@ CHAT_FAILED = {
 }
 CHAT_FAILED_OTHER = "I couldn't finish my answer, so I'm not showing one. Try again in a minute."
 CHAT_FILES = {"budget": "your budget sheet", "planner": "your planner"}
+CHAT_STEPS = "What I've done so far:"
+_CHAT_STEP = {
+    "read_range": "I read {where}.",
+    "find_words": "I looked for words in {where}.",
+    "add_up": "I added up cells of {where}.",
+    "run_code": "I ran my code on your tabs.",
+    "hand_in": "I wrote my answer, and I'm checking it again.",
+}
+CHAT_STEP_OTHER = "I took another step."
+
+
+def chat_step(tool: str, file: str | None, tab: str | None) -> str:
+    """One of her steps on the chat page while she works, in fixed words: the tab's name is one plain code read in
+    the workbook, and it is shown as plain text."""
+    place = CHAT_FILES.get(file or "")
+    where = f"the {tab} tab, in {place}" if tab and place else place or "your sheets"
+    return _CHAT_STEP.get(tool, CHAT_STEP_OTHER).format(where=where)
 
 
 def _ranges(spans: Sequence[str]) -> str:

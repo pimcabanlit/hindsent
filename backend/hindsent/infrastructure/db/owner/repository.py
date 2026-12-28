@@ -50,6 +50,7 @@ from hindsent.domain.corrections import Logged
 from hindsent.domain.notes import Note, Record
 
 from .tables import (
+    CHAT_STEPS,
     HANDLED,
     PUSH_HOST,
     SHORT,
@@ -58,6 +59,7 @@ from .tables import (
     BriefRow,
     BudgetLineRow,
     ChangeRow,
+    ChatStepRow,
     ChatTurnRow,
     CheckinRow,
     ComingCostRow,
@@ -295,7 +297,7 @@ TEXTS = (
     (MonthEndLineRow, "line"), (ReviewIssueRow, "shop"), (ReviewIssueRow, "line"), (ReviewIssueRow, "was"),
     (ShopRuleRow, "key"), (ShopRuleRow, "shop"), (ShopRuleRow, "line"), (ChangeRow, "tab"), (ChangeRow, "line"),
     (PushSubscriptionRow, "endpoint"), (PushSubscriptionRow, "p256dh"), (PushSubscriptionRow, "auth"),
-    (ChatTurnRow, "text"),
+    (ChatTurnRow, "text"), (ChatStepRow, "tab"),
 )  # fmt: skip
 
 
@@ -3090,6 +3092,31 @@ class Chats:
     def working(self) -> list[ChatTurn]:
         with self.engine.connect() as db:
             return self._where(db, select(ChatTurnRow.__table__).where(ChatTurnRow.state == "working"))
+
+    def step(self, turn_id: str, tool: str, file: str | None, tab: str | None, at: datetime) -> bool:
+        """One step she started for a turn still being worked on, numbered in order, at most CHAT_STEPS a turn."""
+        with self.engine.begin() as db:
+            if not db.execute(
+                select(ChatTurnRow.id).where(ChatTurnRow.id == turn_id, ChatTurnRow.state == "working")
+            ).first():
+                return False
+            n = db.execute(select(func.count()).where(ChatStepRow.turn_id == turn_id)).scalar() or 0
+            if n >= CHAT_STEPS:
+                return False
+            db.execute(
+                insert(ChatStepRow).values(turn_id=turn_id, n=n + 1, tool=tool, file=file, tab=tab, at=at)
+            )
+        return True
+
+    def steps(self, turn_id: str) -> list[tuple[str, str | None, str | None]]:
+        """A turn's steps, in order: (tool, file, tab)."""
+        with self.engine.connect() as db:
+            rows = db.execute(
+                select(ChatStepRow.tool, ChatStepRow.file, ChatStepRow.tab)
+                .where(ChatStepRow.turn_id == turn_id)
+                .order_by(ChatStepRow.n)
+            ).all()
+        return [tuple(r) for r in rows]
 
     def latest(self, most: int) -> list[ChatTurn]:
         """The last turns, oldest first."""

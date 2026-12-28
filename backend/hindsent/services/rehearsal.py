@@ -471,6 +471,13 @@ CHAT_TOOLS = {
 }
 
 
+def step(name: str, given) -> None:
+    """A line on stderr as each of her chat's tools starts, so the main Sprite can show the owner what she is doing
+    while she works: the tool's name, and the file and tab it reads when it names them, and nothing else."""
+    line = {"step": name} | {k: v for k in ("file", "tab") if isinstance(v := getattr(given, k, None), str)}
+    print(json.dumps(line, ensure_ascii=False), file=sys.stderr, flush=True)
+
+
 def chat_turn(
     claude, settings: ModelSettings, turn: chat.Turn
 ) -> tuple[chat.Reply, chat.Session, model.Used]:
@@ -478,6 +485,7 @@ def chat_turn(
 
     def tool(name: str, takes, run):
         def go(given):
+            step(name, given)
             try:
                 out = run(session, given)
             except chat.Refused as fault:

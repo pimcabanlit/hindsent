@@ -1276,3 +1276,31 @@ class ChatTurnRow(Base):
     tries: Mapped[int] = mapped_column(default=0)  # times a fork was refused and the turn waited again
     steps: Mapped[int] = mapped_column(default=0)  # calls to Claude
     cost: Mapped[int] = mapped_column(default=0)  # millionths of a dollar
+
+
+CHAT_STEPS = 40  # steps of one turn shown while she works
+CHAT_TAB = 100  # characters of a tab's name, as Sheets gives it
+
+
+class ChatStepRow(Base):
+    """One step of a chat turn as she works (Phase 9, task 4, part 2): the tool she started on her fork, and the file
+    and tab it reads when it names them, so the owner sees what she is doing before her answer comes. A tool's name is
+    ours; a tab's name is one the main Sprite read in the workbook, never text she wrote."""
+
+    __tablename__ = "chat_steps"
+    __table_args__ = (
+        an_id("turn_id"),
+        CheckConstraint(f"typeof(n) = 'integer' AND n BETWEEN 1 AND {CHAT_STEPS}", name="n_in_range"),
+        name("tool"),
+        CheckConstraint("file IS NULL OR file IN ('budget', 'planner', 'fleur')", name="file_known"),
+        CheckConstraint(f"tab IS NULL OR (length(tab) BETWEEN 1 AND {CHAT_TAB} AND {no_nul('tab')})", name="tab_capped"),
+        CheckConstraint("tab IS NULL OR file IS NOT NULL", name="tab_with_its_file"),
+        a_time("at"),
+    )  # fmt: skip
+
+    turn_id: Mapped[str] = mapped_column(primary_key=True)
+    n: Mapped[int] = mapped_column(primary_key=True)
+    tool: Mapped[str]
+    file: Mapped[str | None]
+    tab: Mapped[str | None]
+    at: Mapped[datetime] = mapped_column(UtcTime)

@@ -704,6 +704,10 @@ def chat_page(chats: Chats, mint: Callable[[], str]) -> tuple[bytes, bool]:
         )
         if t.state in ("waiting", "working"):
             body = f'<p class="text" role="status">{html.escape(fleur.CHAT_WORKING)}</p>'
+            steps = chats.steps(t.id) if t.state == "working" else []
+            if steps:
+                items_ = "".join(f"<li>{html.escape(fleur.chat_step(*x))}</li>" for x in steps)
+                body += f'<p class="who">{html.escape(fleur.CHAT_STEPS)}</p><ol class="steps">{items_}</ol>'
         elif t.state == "answered":
             body = _reply(t.shown())
         else:

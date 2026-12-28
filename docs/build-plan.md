@@ -98,7 +98,7 @@ ahead on the recommendation until the task in the last column.
 |---|---|---|---|
 | 1 | The product's name. "Hindsent" was made for email | Call the product **Fleur**, and keep the repo's name until launch | Phase 9, task 1 |
 | 2 | Multiplayer: one owner, or a second person (a partner or housemate) who shares some budget lines? | **Decided by Pim, Dec 27: one owner.** Phase 6, task 6 (a second person) is dropped, and so is its stretch goal. Fleur's multiplayer side is her surfaces: the website, the iPhone, the Chrome panel and the notification | Dropped |
-| 3 | Your real planner and budget | **Decide after Phase 8.** A private run on your own data is a stronger story, with counts only in public | Phase 8, task 7 |
+| 3 | Your real planner and budget | **Decided by Pim, Dec 28: one read-only run on copies,** counts only in public. Run on Dec 28 (Phase 8, task 7): her map of the budget passed; her reader can't yet place a planner whose months have no row of day names | Phase 8, task 7 |
 | 4 | How many quiet days before she reaches out, beyond the daily note? | **Three days** without a sheet change or a reply | Phase 4, task 3 |
 | 5 | Fleur's look. She is a knitted envelope, chosen for email | **Keep the envelope.** Receipts arrive as letters, and you chose her after three rounds. The sweater patches become lessons she learned | Phase 9, task 3 |
 | 6 | The Santa theme for money | **Santa's list for spending:** Nice is planned and funded, Naughty is unplanned or over. A real product with a knitted, jolly skin | Phase 9, task 3 |
@@ -952,6 +952,14 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 7. **Security review and live safety tests.** `/security-review` over the app, a full-history scan, and every rule in
    `safety.md` on the live Sprites. If Pim chooses, a private run on Pim's own data (open decision 3).
    Done when: every finding is fixed or answered.
+   **Status:** done on Dec 28, with Pim's yes, apart from what waits for Phase 9 (safety.md, Live safety tests, Dec
+   28). `/security-review` over the whole app found nothing at confidence 8 or above, and each weaker point is answered
+   in the PR. gitleaks over all 151 commits on every branch: no leak. Live on the main Sprite and in forks, with
+   invented data: rules 4, 7, 8, 11, 14, 22, 23 and 25 passed, and rules 5, 13, 19, 21, 26 and 27 in part. Rules 15
+   and 16 wait for the public site, and Fly's own spend limit (rule 20) for Phase 9. The private run on copies
+   of Pim's budget and planner (open decision 3): her map of the budget passed plain code's check with 16 lines; her
+   planner reader found nothing in Pim's layout, months that start with their day numbers and no row of day names, and
+   said nothing. It now says so (`no_weekdays`); reading that layout is Pim's choice.
 
 ### Phase 9: The site and judge mode
 

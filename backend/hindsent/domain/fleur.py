@@ -245,6 +245,10 @@ TROUBLE = {
     "no_run": "I didn't get to this morning's work, so nothing is new since my last note.",
     # only her dream, the last step, didn't finish: everything this note says was done
     "memory": "I didn't finish tidying my notes this morning. Nothing else waited on it, and I'll try again tomorrow.",
+    # her limits and the pause (services/limits.py)
+    "paused": "You paused me, so I did no more of this morning's work. My limits page turns me back on.",
+    "spend_hour": "I reached my hourly limit on what I may spend thinking, so some of my work waits for tomorrow's run.",
+    "calls": "I reached today's limit on calls to your email and sheets, so I stopped there and changed nothing more.",
 }
 
 
@@ -532,6 +536,9 @@ DIARY_EVENTS = {
     "step": "A step of my run",
     "tool_call": "A tool call",
     "model_call": "A call to Claude",
+    # the owner's switch (services/limits.py)
+    "pause": "My pause",
+    "resume": "Back to work",
 }
 DIARY_OUTCOMES = {
     "done": "done",
@@ -633,6 +640,8 @@ def diary_summary(event: str, counts: dict[str, int]) -> str:
             return f"More lines than one review reads, {counts.get('lines', 0):,} at most."
         return (f"{_many(counts.get('issues', 0), 'issue')} from {_many(counts.get('lines', 0), 'line')} and "
                 f"{_many(counts.get('corrections', 0), 'correction')}.")  # fmt: skip
+    if event in ("pause", "resume"):
+        return "From my site." if counts.get("from_site") else "From a command on my Sprite."
     if event == "task":
         for kind, one in DIARY_TASKS.items():
             if kind in counts:
@@ -810,3 +819,74 @@ def undo_day_ask(on: date, rows: int) -> str:
         f"This clears {many} I logged on {day(on)} from my tab of your sheet, and nothing else. A row you changed "
         "since stays as you made it. I won't log those receipts again."
     )
+
+
+# Her limits and the pause (services/owner.py, /limits; services/limits.py). Plain words, no jokes: it is a safety page
+
+LIMITS_TITLE = "My limits"
+LIMITS_TAG = "What I may spend and call, and my pause"
+LIMITS_SWITCH = "My pause"
+LIMITS_WORKING = "I'm working. Each morning at 7:00 I read your new receipts, log them and look ahead."
+LIMITS_PAUSE = "Pause me"
+LIMITS_RESUME = "Turn me back on"
+LIMITS_PAUSE_DOES = (
+    "Paused, my 7:00 run reads no email, logs nothing, calls nothing and spends nothing until you turn me back on. "
+    "A run already going stops before its next step. My 8 AM note still comes, to say I'm paused."
+)
+LIMITS_PAUSE_KEEPS = (
+    "Pausing stops only what I do on my own. Your changes page still works: a yes you give is applied, and an undo "
+    "still undoes."
+)
+LIMITS_SAID = {
+    "paused": "Paused. My next run does nothing until you turn me back on.",
+    "working": "I'm working again, from my next run at 7:00.",
+    "changed": "It was already so, so nothing changed.",
+}
+LIMITS_TODAY = "Today, so far"
+LIMITS_ROOM = "A task on a fork starts only when both leave room for the most it may cost. Otherwise it waits for my next run."
+LIMITS_DAY = (
+    "A new day starts at midnight in Manila. What you ask on my changes page counts here too, but a limit never stops "
+    "it, so an undo always works."
+)
+LIMITS_STOPS = "When a limit last stopped me"
+LIMITS_NONE = "No limit or pause has stopped a run of mine yet."
+# What stopped a run, from the counts of its diary line, in the order they are said
+LIMITS_STOPPED = (
+    ("paused", "your pause"),
+    ("spend_cap", "my daily limit on what I may spend thinking"),
+    ("dream_spend_cap", "my daily limit on what I may spend thinking, before dreaming"),
+    ("map_spend_cap", "my daily limit on what I may spend thinking, before mapping your sheet"),
+    ("hour_cap", "my hourly limit on what I may spend thinking"),
+    ("dream_hour_cap", "my hourly limit on what I may spend thinking, before dreaming"),
+    ("map_hour_cap", "my hourly limit on what I may spend thinking, before mapping your sheet"),
+    ("composio_day_cap", "my daily limit on calls to your email and sheets"),
+    ("pinecone_day_cap", "my daily limit on calls to my memory, so I went on without it"),
+)
+LIMITS_FOLLOW = "See that run step by step"
+
+
+def dollars(millionths: int) -> str:
+    """Millionths of a dollar, to the cent: $0.05."""
+    return f"${millionths / 1_000_000:,.2f}"
+
+
+def limits_paused(on: date, hour: int, minute: int, from_site: bool) -> str:
+    where = "from this page" if from_site else "with a command on my Sprite"
+    return f"I'm paused. You paused me {where} on {day(on)} at {clock(hour, minute)}."
+
+
+def limits_spent(spent: int, cap: float) -> str:
+    return f"Thinking today: {dollars(spent)} of my {dollars(round(cap * 1_000_000))} a day."
+
+
+def limits_spent_hour(spent: int, cap: float) -> str:
+    return f"Thinking in the last hour: {dollars(spent)} of my {dollars(round(cap * 1_000_000))} an hour."
+
+
+def limits_calls(used: int, cap: int, of: str) -> str:
+    return f"Calls to {of} today: {used:,} of {cap:,}."
+
+
+def limits_stopped(on: date, hour: int, minute: int, why: list[str]) -> str:
+    said = why[0] if len(why) == 1 else ", ".join(why[:-1]) + " and " + why[-1]
+    return f"My run on {day(on)} at {clock(hour, minute)} was held back by {said}."

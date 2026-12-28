@@ -43,8 +43,14 @@ repeats, she looks at the notes made since the last dream on one fork within the
 each finding before a note changes. With her memory the index is synced after it, so a merged note is out of every
 search before the note goes. One that fails changes no note of hers, and the run says it couldn't finish.
 
-Still to join the run: reading the planner for her follow-ups, the pause switch (with the owner's site) and
-`public_status` (Phase 9).
+Her limits and the owner's pause hold the whole run (services/limits.py; build plan, Phase 8, task 4). A task on a
+fork starts only while what her tasks spent today and in the last hour leaves room for the most it may cost; at
+either limit it waits for the next run, and the diary and the note say which limit. Her calls to Gmail and Sheets,
+and to Pinecone, are counted against the day's caps as her trace writes them: at Composio's the run stops where it
+is, at Pinecone's she works on without her memory. Paused, the run does nothing at all past reading the switch, and
+it reads the switch again before each step and each task; the log and its record are never split by it.
+
+Still to join the run: reading the planner for her follow-ups, and `public_status` (Phase 9).
 """
 
 import argparse
@@ -55,7 +61,7 @@ import uuid
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -63,7 +69,7 @@ from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
-from hindsent.core.settings import Settings
+from hindsent.core.settings import LimitSettings, Settings
 from hindsent.domain import lookahead, receipts, sheetmap
 from hindsent.domain.logbook import LogRow, NotARow, from_outcome
 from hindsent.domain.planner import Planner
@@ -112,6 +118,15 @@ from hindsent.services import (
     site_copy,
 )
 from hindsent.services import memory as remember
+from hindsent.services.limits import (
+    TROUBLES,
+    Allowance,
+    ComposioDayCap,
+    Paused,
+    PineconeDayCap,
+    paused,
+    room,
+)
 from hindsent.services.logbook import Busy, Stuck
 from hindsent.services.trace import Tracer
 
@@ -131,9 +146,7 @@ class WakeSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="HINDSENT_WAKE_", extra="ignore")
 
     tasks_max: int = Field(10, ge=1, le=50)  # of 20 receipts each: a skipped week fits in one run
-    dollars_a_day: float = Field(
-        5.0, gt=0, le=20
-    )  # on Claude, counted from the diary's task lines, Manila days
+    # what one task may cost on Claude; what the run may spend in a day and an hour is LimitSettings'
     task_dollars: float = Field(
         2.0, gt=0, le=10
     )  # what one task may cost: a task starts only with this much left
@@ -292,10 +305,18 @@ class Ran:
         None  # her memory this morning; None when the settings name none or it couldn't be reached
     )
     steps: Callable[[str], None] | None = None  # writes a step's diary line as it starts
+    is_paused: Callable[[], bool] | None = None  # reads the owner's switch now
+
+
+# The two steps the pause never comes between: her expenses written, and the mail they came from marked handled
+UNSPLIT = ("log", "record")
 
 
 def _step(ran: Ran, name: str) -> None:
-    """The run reached a step: counted for its own line, and a `step` line now, so the run can be followed."""
+    """The run reached a step: counted for its own line, and a `step` line now, so the run can be followed. Paused
+    meanwhile, the run stops here instead (`Paused`), unless the step finishes what the one before began."""
+    if name not in UNSPLIT and ran.is_paused is not None and ran.is_paused():
+        raise Paused()
     ran.counts[f"step_{name}"] = 1
     if ran.steps is not None:
         ran.steps(name)
@@ -318,17 +339,19 @@ def wake(
     mapper: sheet_map.Mapper | None = None,
     memory: Callable[[], Memory] | None = None,
     dreamer: dreaming.Dreamer | None = None,
+    limits: LimitSettings | None = None,
 ) -> Ran:
     """One daily run, holding her log. Whatever happens, it ends with one diary line, and, unless another job held the
-    log, with the morning's note (`overnight.write_note`). Every line written meanwhile names its job (`trace`)."""
+    log, with the morning's note (`overnight.write_note`). Every line written meanwhile names its job (`trace`).
+    `limits` are what her tasks may spend (LimitSettings' own, when None)."""
     ran = Ran(f"j_{uuid.uuid4().hex[:20]}")
     with job(ran.job_id, started_by):
         return _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper,
-                     memory, dreamer)  # fmt: skip
+                     memory, dreamer, limits or LimitSettings())  # fmt: skip
 
 
 def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory,
-          dreamer) -> Ran:  # fmt: skip
+          dreamer, limits) -> Ran:  # fmt: skip
     diary = Diary(engine)
 
     def step(name: str) -> None:
@@ -336,26 +359,28 @@ def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, 
                               counts={f"step_{name}": 1}, outcome="started"))  # fmt: skip
 
     ran.steps = step
+    ran.is_paused = lambda: paused(engine)
     try:
         with logbook.held(path):
-            if lease is not None:
+            # Paused, she does nothing past this: no lease, no call, no step. The note still says why
+            held_back = ran.is_paused()
+            leased = lease is not None and not held_back
+            if leased:
                 ran.counts["lease"] = int(lease.keep_awake(settings.lease_minutes))
             try:
-                _run(
-                    ran,
-                    engine,
-                    mail,
-                    writer,
-                    reader,
-                    clock,
-                    started_by,
-                    settings,
-                    lease,
-                    looker,
-                    mapper,
-                    memory,
-                    dreamer,
-                )
+                if held_back:
+                    raise Paused()
+                _run(ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory,
+                     dreamer, limits)  # fmt: skip
+            except Paused:
+                started = any(k.startswith("step_") for k in ran.counts)
+                ran.outcome = "couldnt_finish" if started else "refused"
+                ran.counts["paused"], ran.trouble = 1, TROUBLES["paused"]
+            # today's calls to Gmail and Sheets are used: she stops where she is
+            except ComposioDayCap as fault:
+                ran.outcome = "couldnt_finish"
+                ran.counts[_name(fault)] = 1
+                ran.trouble = TROUBLES["composio_day_cap"]
             except (MailError, Stuck, SpriteError, NotARow, ReadFault) as fault:
                 ran.outcome = "couldnt_finish"
                 ran.counts[_name(fault)] = 1
@@ -370,7 +395,7 @@ def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, 
                 raise
             finally:
                 _note(ran, engine, clock)
-                if lease is not None:
+                if leased:
                     lease.release()
     except Busy:  # another job holds her log, or a write is too recent to settle: nothing was changed
         ran.outcome, ran.counts["busy"] = "refused", 1
@@ -408,8 +433,9 @@ def _note(ran: Ran, engine: Engine, clock: Clock) -> None:
 
 def _run(
     ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory=None,
-    dreamer=None,
+    dreamer=None, limits=None,
 ) -> None:  # fmt: skip
+    limits = limits or LimitSettings()
     seen, book, diary, counts = MailSeen(engine), LogWrites(engine), Diary(engine), ran.counts
     ran.memory = None if memory is None else memory()  # one for the whole run, within its calls
     cursor = seen.cursor()
@@ -444,13 +470,9 @@ def _run(
     counts[f"plan_by_{for_run.by}"] = 1
     if mapper is not None and not sheet_map.sure(for_run):
         _step(ran, "map")
-        day_start = datetime.combine(clock().astimezone(MANILA).date(), time(0), MANILA)
-        room = (
-            diary.cost_since("task", day_start) + settings.task_dollars * MILLION
-            <= settings.dollars_a_day * MILLION
-        )
-        mapped = sheet_map.step(engine, writer, mapper, for_run, clock(), ran.job_id, started_by, room,
-                                settings.task_dollars)  # fmt: skip
+        blocked = room(engine, clock(), settings.task_dollars, limits)
+        mapped = sheet_map.step(engine, writer, mapper, for_run, clock(), ran.job_id, started_by, blocked is None,
+                                settings.task_dollars, cap=blocked or "spend_cap")  # fmt: skip
         counts.update(mapped.counts)
         ran.ids += mapped.ids
         if mapped.outcome != "done":
@@ -495,18 +517,19 @@ def _run(
     words = {m.id: receipts.fingerprint(m) for m in new if outcome.get(m.id) in (None, "repeat")}
     rows: list[LogRow] = []
     tasks = receipts.batches(screened.receipts)
-    day_start = datetime.combine(now.astimezone(MANILA).date(), time(0), MANILA)
     lease_at = clock()
     for n, batch in enumerate(tasks):
         if n >= settings.tasks_max:
             counts["tasks_left"] = len(tasks) - n
             break
-        if (
-            diary.cost_since("task", day_start) + settings.task_dollars * MILLION
-            > settings.dollars_a_day * MILLION
-        ):
-            counts["spend_cap"], counts["tasks_left"] = 1, len(tasks) - n
-            ran.trouble = ran.trouble or "spend"
+        # paused meanwhile: what she read so far is logged and recorded, and the next step stops the run
+        if ran.is_paused is not None and ran.is_paused():
+            counts["tasks_left"] = len(tasks) - n
+            break
+        blocked = room(engine, clock(), settings.task_dollars, limits)
+        if blocked:
+            counts[blocked], counts["tasks_left"] = 1, len(tasks) - n
+            ran.trouble = ran.trouble or TROUBLES[blocked]
             break
         if lease is not None and clock() - lease_at > timedelta(minutes=settings.lease_minutes / 2):
             lease.keep_awake(settings.lease_minutes)
@@ -633,7 +656,7 @@ def _run(
         ran.ids += reviewed.ids
 
     # 9. The look-ahead: one task on a fork, within the day's spend, then her follow-ups booked under the cap
-    booked = _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker)
+    booked = _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker, limits)
     counts["sheet_calls"] = writer.calls
     if (
         ran.coming is not None
@@ -643,7 +666,7 @@ def _run(
     # 10. Her dreaming, last, and only when every step before it finished: plain code merges exact repeats, she looks at
     # the notes made since the last dream on a fork within the day's spend, and plain code checks each finding before
     # a note changes (services/dreaming.py). The index follows at once when her memory is here
-    changed = _dream(ran, engine, clock, started_by, settings, lease, dreamer)
+    changed = _dream(ran, engine, clock, started_by, settings, lease, dreamer, limits)
     acted = (
         due["followups_run"] or due["followups_cancelled"] or reached.counts.get("sheets_changed")
         or reached.counts.get("nudges") or reached.counts.get("nudges_dropped") or booked or changed
@@ -674,7 +697,7 @@ def _remember(ran: Ran, engine: Engine, clock: Clock) -> None:
             counts["notes_held"] = seeded.held
         synced = remember.sync(book, index, clock())
         counts["memory_saved"], counts["memory_deleted"] = len(synced.saved), len(synced.deleted)
-    except (MemoryFault, Full) as fault:
+    except (MemoryFault, Full, PineconeDayCap) as fault:
         counts["memory_unavailable"], counts[_name(fault)] = 1, 1
         ran.memory = None
     finally:
@@ -682,7 +705,7 @@ def _remember(ran: Ran, engine: Engine, clock: Clock) -> None:
         counts["memory_embed_tokens"] = index.used.embed_tokens
 
 
-def _dream(ran, engine, clock, started_by, settings, lease, dreamer) -> int:
+def _dream(ran, engine, clock, started_by, settings, lease, dreamer, limits) -> int:
     """One dream, holding the run's lock. Its own counts go in a `dream` diary line under the run's job, when it had
     anything to look at; the run's line keeps four of them. A task that failed or was refused changes no note, and the run says it couldn't finish. Gives
     how many notes changed."""
@@ -691,14 +714,11 @@ def _dream(ran, engine, clock, started_by, settings, lease, dreamer) -> int:
         return 0
     _step(ran, "dream")
     now = clock()
-    day_start = datetime.combine(now.astimezone(MANILA).date(), time(0), MANILA)
-    room = (
-        Diary(engine).cost_since("task", day_start) + settings.dream_dollars * MILLION
-        <= settings.dollars_a_day * MILLION
-    )
+    blocked = room(engine, now, settings.dream_dollars, limits)
     if dreamer is not None and lease is not None:
         lease.keep_awake(settings.lease_minutes)
-    dreamt = dreaming.step(engine, dreamer, now, ran.job_id, started_by, room, settings.dream_dollars)
+    dreamt = dreaming.step(engine, dreamer, now, ran.job_id, started_by, blocked is None, settings.dream_dollars,
+                           cap=blocked or "spend_cap")  # fmt: skip
     did = {k: v for k, v in dreamt.counts.items() if v}
     if did.keys() - {"kept", "over_limit"}:  # a night with nothing new and nothing to merge keeps no line
         Diary(engine).write(DiaryLine(at=clock(), event="dream", started_by=started_by, job_id=ran.job_id, counts=did,
@@ -706,9 +726,9 @@ def _dream(ran, engine, clock, started_by, settings, lease, dreamer) -> int:
     changed = sum(dreamt.counts[k] for k in ("merged_exact", "merged", "clashing", "old", "retired"))
     counts["dream_looked"], counts["dream_changed"] = dreamt.counts["looked"], changed
     counts["dream_kept"], counts["dream_over_limit"] = dreamt.counts["kept"], dreamt.counts["over_limit"]
-    if dreamt.counts["spend_cap"]:
-        counts["dream_spend_cap"] = 1
-        ran.trouble = ran.trouble or "spend"
+    if blocked and dreamt.counts[blocked]:
+        counts[f"dream_{blocked}"] = 1
+        ran.trouble = ran.trouble or TROUBLES[blocked]
     if dreamt.outcome != "done":
         counts["dream_failed"] = 1  # the last step: the note says only that her notes weren't tidied
         ran.outcome, ran.trouble = "couldnt_finish", ran.trouble or "memory"
@@ -725,7 +745,7 @@ def _sync(ran: Ran, engine: Engine, clock: Clock) -> None:
         synced = remember.sync(Notes(engine), index, clock())
         counts["memory_saved"] += len(synced.saved)
         counts["memory_deleted"] += len(synced.deleted)
-    except (MemoryFault, Full) as fault:
+    except (MemoryFault, Full, PineconeDayCap) as fault:
         counts["memory_unavailable"], counts[_name(fault)] = 1, 1
         ran.memory = None
     finally:
@@ -742,7 +762,7 @@ def _like_before(ran: Ran, engine: Engine, the_slice, past, clock: Clock):
     counts, index = ran.counts, ran.memory
     try:
         recalled = overnight.like_before(engine, index, the_slice, clock())
-    except MemoryFault as fault:
+    except (MemoryFault, PineconeDayCap) as fault:
         counts["memory_unavailable"], counts[_name(fault)] = 1, 1
         ran.memory = None
         return the_slice
@@ -756,7 +776,7 @@ def _like_before(ran: Ran, engine: Engine, the_slice, past, clock: Clock):
     return near
 
 
-def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker) -> int:
+def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, looker, limits) -> int:
     """Her look-ahead, when there is a planner: what's coming with no line goes to the note, and the follow-ups she
     asks for are booked. Gives how many were booked."""
     counts, diary = ran.counts, Diary(engine)
@@ -764,7 +784,6 @@ def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, l
         return 0
     _step(ran, "look_ahead")
     now = clock()
-    day_start = datetime.combine(now.astimezone(MANILA).date(), time(0), MANILA)
     try:
         past, unread = overnight.past(writer.tab())
     except MailError as fault:
@@ -777,12 +796,10 @@ def _look_ahead(ran, engine, writer, plan, clock, started_by, settings, lease, l
     if not the_slice.coming:  # nothing in the next two months: nothing to judge, and nothing coming
         ran.coming = []
         return 0
-    if (
-        diary.cost_since("task", day_start) + settings.task_dollars * MILLION
-        > settings.dollars_a_day * MILLION
-    ):
-        counts["spend_cap"] = 1
-        ran.trouble = ran.trouble or "spend"
+    blocked = room(engine, clock(), settings.task_dollars, limits)
+    if blocked:
+        counts[blocked] = 1
+        ran.trouble = ran.trouble or TROUBLES[blocked]
         return 0
     if lease is not None:
         lease.keep_awake(settings.lease_minutes)
@@ -907,6 +924,9 @@ def main(argv: list[str] | None = None) -> int:
 
     # Every gateway the run calls through writes a diary line for each call (services/trace.py)
     trace = Tracer(engine)
+    # ...and her day's calls to Composio and Pinecone are counted from those lines, against their caps (limits.py)
+    limits = LimitSettings()
+    allowance = Allowance(engine, limits)
     mail_settings, sheet_settings = from_file(MailSettings, "mail"), from_file(SheetSettings, "sheets")
     run, post = trace.sprites(run_here, post_here)
     rehearsals = Rehearsals(
@@ -916,14 +936,14 @@ def main(argv: list[str] | None = None) -> int:
     memory_settings = from_file(MemorySettings, "memory") if "memory" in given else None
     ran = wake(
         path, engine,
-        lambda: MailReader(mail_settings, trace.composio(sprite_gateway(mail_settings))),
-        LogWriter(sheet_settings, trace.composio(sprite_gateway(sheet_settings))),
+        lambda: MailReader(mail_settings, allowance.composio(trace.composio(sprite_gateway(mail_settings)))),
+        LogWriter(sheet_settings, allowance.composio(trace.composio(sprite_gateway(sheet_settings)))),
         fork_reader(rehearsals, wake_settings.task_dollars), lambda: datetime.now(UTC), args.by, wake_settings,
         rehearsals, fork_looker(rehearsals, wake_settings.task_dollars),
         fork_mapper(rehearsals, wake_settings.task_dollars),
         None if memory_settings is None
-        else lambda: Memory(memory_settings, trace.pinecone(memory_gateway(memory_settings))),
-        dreaming.fork_dreamer(rehearsals, wake_settings.dream_dollars),
+        else lambda: Memory(memory_settings, allowance.pinecone(trace.pinecone(memory_gateway(memory_settings)))),
+        dreaming.fork_dreamer(rehearsals, wake_settings.dream_dollars), limits,
     )  # fmt: skip
     print(ran.job_id, ran.outcome, json.dumps(dict(ran.counts), sort_keys=True))
     return 0 if ran.outcome in ("done", "nothing_to_do") else 1

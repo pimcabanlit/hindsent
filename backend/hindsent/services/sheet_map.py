@@ -22,14 +22,14 @@ import json
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
 from sqlalchemy import Engine
 
-from hindsent.core.settings import Settings
+from hindsent.core.settings import LimitSettings, Settings
 from hindsent.domain import fleur, sheetmap
 from hindsent.domain.budget import MAX_ROWS, PLAN_TAB, Plan, read_plan
 from hindsent.domain.planner import Problem
@@ -45,6 +45,7 @@ from hindsent.infrastructure.sprites import (
     SpriteError,
     what_it_spent,
 )
+from hindsent.services.limits import room
 from hindsent.services.logbook import held
 
 RANGES_A_CALL = 20  # as SheetReader.values takes
@@ -150,8 +151,9 @@ def still_waits(stored: StoredMap | None, read: Tabs) -> bool:
 
 
 def step(engine: Engine, sheets: SheetReader, mapper: Mapper, run: ForRun, now: datetime, job_id: str,
-         started_by: str, room: bool, task_dollars: float) -> Mapped:  # fmt: skip
-    """Maps the sheet when it needs it (above). `room` says whether the day's spend leaves room for one task."""
+         started_by: str, room: bool, task_dollars: float, cap: str = "spend_cap") -> Mapped:  # fmt: skip
+    """Maps the sheet when it needs it (above). `room` says whether what her tasks spent today and in the last hour
+    leaves room for one more; `cap` names the limit in the way, as services/limits.room does."""
     if now.tzinfo is None:
         raise ValueError("a time without a time zone")
     if sure(run):
@@ -169,7 +171,7 @@ def step(engine: Engine, sheets: SheetReader, mapper: Mapper, run: ForRun, now: 
     if still_waits(maps.waiting(), read):
         return Mapped({"map_waiting": 1})
     if not room:
-        return Mapped({"map_spend_cap": 1})
+        return Mapped({f"map_{cap}": 1})
     tabs = sheetmap.seen([(n, shown, typed) for n, (shown, typed) in read.items()])
     if not any(t.cells for t in tabs):
         return Mapped({"map_empty": 1})
@@ -347,15 +349,12 @@ def main(argv: list[str] | None = None) -> int:
 
     wake_settings = from_file(WakeSettings, "wake")
     rehearsals = Rehearsals(from_file(RehearsalSettings, "rehearsal"), ledger=path.parent / "forks")
-    day_start = datetime.combine(now.astimezone(MANILA).date(), time(0), MANILA)
-    room = (
-        Diary(engine).cost_since("task", day_start) + wake_settings.task_dollars * MILLION
-        <= wake_settings.dollars_a_day * MILLION
-    )
+    blocked = room(engine, now, wake_settings.task_dollars, LimitSettings())
     with held(path):
         run = ForRun(Plan(), "none")  # the owner asks: she maps it, unless a map waits for the sheet as it is
         done = step(engine, sheets, fork_mapper(rehearsals, wake_settings.task_dollars), run, now,
-                    f"m_{now:%Y%m%d%H%M%S}", "owner", room, wake_settings.task_dollars)  # fmt: skip
+                    f"m_{now:%Y%m%d%H%M%S}", "owner", blocked is None, wake_settings.task_dollars,
+                    cap=blocked or "spend_cap")  # fmt: skip
     print(done.outcome, json.dumps(done.counts, sort_keys=True), " ".join(done.ids), f"{sheets.calls} calls")
     return 0 if done.outcome == "done" else 1
 

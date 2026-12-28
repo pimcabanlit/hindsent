@@ -17,12 +17,15 @@ ASKS_MAX = 5  # as tables.ASKS_MAX: questions one note names
 TITLE_MAX = 80  # as tables.SHORT
 # The pages a tap on the note opens, on her own site (services/owner.py, PAGES); the iPhone's helper opens only a path
 NOTE_PAGE = "/iphone?from=note"
-CHECKINS, COMING, BUDGET, DIARY = "/checkins", "/coming", "/budget", "/diary"
+CHECKINS, COMING, BUDGET, DIARY, LIMITS = "/checkins", "/coming", "/budget", "/diary", "/limits"
 # As owner.CHECKIN_ID: each question on /checkins is an anchor by its check-in's ID
 CHECKIN_ID = re.compile(r"c_[0-9a-f]{20}")
 Trouble = Literal[
-    "mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run", "memory"
-]
+    "mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run", "memory",
+    "paused", "spend_hour", "calls",
+]  # fmt: skip
+# Troubles that a limit or the owner's pause made: a tap opens her limits page, which says which and why
+LIMITED = ("paused", "spend", "spend_hour", "calls")
 
 
 @dataclass(frozen=True)
@@ -110,14 +113,19 @@ def centavos(pesos: Decimal | None) -> int | None:
 
 
 def tap(b: Brief) -> str:
-    """The page a tap on the note opens: what most needs the owner. Her questions, at the first one the note names,
-    when any wait; what's coming when costs are coming with no line; the diary when something went wrong; her budget
-    when she logged something; otherwise the note."""
+    """The page a tap on the note opens: what most needs the owner. Her limits page when she is paused; her questions,
+    at the first one the note names, when any wait; what's coming when costs are coming with no line; her limits page
+    when a limit stopped her, and the diary when something else went wrong; her budget when she logged something;
+    otherwise the note."""
+    if b.trouble == "paused":
+        return LIMITS
     if b.asks:
         first = next((a.checkin for a in b.asks_named if CHECKIN_ID.fullmatch(a.checkin)), None)
         return CHECKINS if first is None else f"{CHECKINS}#{first}"
     if b.looked_ahead and b.coming:
         return COMING
+    if b.trouble in LIMITED:
+        return LIMITS
     if b.trouble:
         return DIARY
     if b.logged:

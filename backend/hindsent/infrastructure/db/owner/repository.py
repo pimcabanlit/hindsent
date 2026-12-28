@@ -37,6 +37,7 @@ from sqlalchemy import (
     insert,
     literal,
     literal_column,
+    or_,
     select,
     type_coerce,
     update,
@@ -76,6 +77,7 @@ from .tables import (
     MonthStandingRow,
     NoteMarkRow,
     NoteRow,
+    PauseRow,
     PlannerEventRow,
     PlanSeenRow,
     ProposalRow,
@@ -205,6 +207,22 @@ class Diary:
         """What the lines of one event cost from `since` on, in millionths of a dollar."""
         query = select(func.coalesce(func.sum(DiaryRow.cost), 0)).where(
             DiaryRow.event == event, DiaryRow.at >= since
+        )
+        with self.engine.connect() as db:
+            return int(db.execute(query).scalar_one())
+
+    def tool_calls_since(self, tools: Sequence[str], since: datetime) -> int:
+        """How many `tool_call` lines from `since` on name one of these tools, each a GLOB on a count's name such as
+        `tool_gmail_*` (services/trace.py writes one for each call, each try included). For her limits on calls
+        (services/limits.py)."""
+        each = func.json_each(DiaryRow.counts).table_valued("key")
+        named = exists(
+            select(literal(1)).select_from(each).where(or_(*(each.c.key.op("GLOB")(t) for t in tools)))
+        )
+        query = (
+            select(func.count())
+            .select_from(DiaryRow)
+            .where(DiaryRow.event == "tool_call", DiaryRow.at >= since, named)
         )
         with self.engine.connect() as db:
             return int(db.execute(query).scalar_one())
@@ -2742,3 +2760,42 @@ class Approvals:
 def _new_job(job_id: str, kind: str, about: str, now: datetime) -> dict:
     return {"id": job_id, "kind": kind, "about": about, "asked_at": now, "started_at": None, "ended_at": None,
             "state": "waiting", "outcome": None, "total": 0, "done": 0, "kept": 0}  # fmt: skip
+
+
+# Her limits and the pause (build plan, Phase 8, task 4; services/limits.py)
+
+
+@dataclass(frozen=True)
+class Pause:
+    """How the owner's switch stands: paused or not, since when, and turned from where. None `at`: never turned."""
+
+    paused: bool
+    at: datetime | None = None
+    by: str | None = None
+
+
+class Pauses:
+    """The owner's switch. Each turn is a row and a diary line, written in one step; turning it to where it already
+    stands writes nothing."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def now(self) -> Pause:
+        query = select(PauseRow.paused, PauseRow.at, PauseRow.by).order_by(PauseRow.id.desc()).limit(1)
+        with self.engine.connect() as db:
+            row = db.execute(query).first()
+        return Pause(False) if row is None else Pause(bool(row.paused), row.at, row.by)
+
+    def turn(self, paused: bool, by: str, at: datetime) -> bool:
+        """Pauses her, or sets her working again. False when it already stood so."""
+        with self.engine.begin() as db:
+            last = db.execute(select(PauseRow.paused).order_by(PauseRow.id.desc()).limit(1)).scalar()
+            if bool(last) == paused:
+                return False
+            db.execute(insert(PauseRow).values(at=at, paused=int(paused), by=by))
+            job_id, started_by = current_job()
+            line = DiaryLine(at=at, event="pause" if paused else "resume", started_by=started_by, job_id=job_id,
+                             counts={f"from_{by}": 1}, outcome="done")  # fmt: skip
+            db.execute(insert(DiaryRow).values(**line.model_dump()))
+        return True

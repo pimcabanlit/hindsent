@@ -898,6 +898,21 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    hindsent.services.apply propose FILE` keeps a hand-in waiting), and a line in the 8 AM note when a change waits.
 4. **Limits that stop her.** Spend caps on Claude per hour and per day, caps on Composio and Pinecone calls, and one switch
    that pauses the automation. Done when: each cap is hit on purpose and the site explains why.
+   **Status:** in code on Dec 28, not yet on the main Sprite (it adds `pauses`, migration 0019). One module,
+   `services/limits.py`, counts each limit from the diary, so it holds across runs, commands and restarts: $5 a Manila
+   day and $4 in any 60 minutes on Claude, from the `task` lines, for the run, her dream and her map alike; 300 calls a
+   Manila day to Composio and 300 to Pinecone, from her trace's `tool_call` lines. The values come from the environment
+   only (`HINDSENT_LIMITS_*`), never a run's settings file, so the run and her site read the same ones. Her daily run's
+   gateways refuse the next call at a cap without sending it: Composio's stops the run as `couldnt_finish`, and with
+   Pinecone's she works on without her memory. The worker isn't stopped, as it only does what the owner asked, an undo
+   included. Her site can't reach Fly to pause the automation, so the pause is a switch in owner.db: on her site's new
+   `/limits` page, behind its form token and cross-site check, or `python -m hindsent.services.limits pause`. The
+   7:00 run reads it before anything else and before each step and task; paused, it takes no lease, calls nothing and
+   spends nothing, and the 8 AM note says so and opens `/limits`, as it does for each limit that stopped her. The page
+   shows each use beside its limit and every run a limit or the pause stopped, with why and a link to the run.
+   `test_limits.py` hits each cap on purpose. Pim set a spend limit of $40 a month in the Claude Console on Dec 28,
+   from her measured costs: about $5 a month for the owner's daily use, $20 to $30 for a practice run, so $10 after
+   the contest. Still to do: deploy, with Pim's go-ahead, and hit each cap and the pause on the main Sprite.
 5. **Sensitive data.** One-time codes, password resets and full card or account numbers never go to Claude, Pinecone or a
    log. Done when: planted ones are found and kept out.
    **Status:** done in code on Dec 28 ([safety.md](safety.md), rules 14 and 23). Mail was already held: an email with a
@@ -954,7 +969,7 @@ One step at a time.
 | Step | Holds up |
 |---|---|
 | Merge this plan, or comment on an open decision | Phase 0 |
-| A spend limit in the Claude Console | Phase 3, task 4 |
+| A spend limit in the Claude Console | Phase 3, task 4. Done on Dec 28: $40 a month, $10 after the contest |
 | A card on Fly, with a spend limit | Phase 9. The welcome credit ends during the contest |
 | Load the Chrome add-on in Chrome for testing | Phase 1, task 5 |
 | Add Fleur's website to an iPhone's Home Screen and allow notifications | Phase 1, task 8. Done on Dec 27 |

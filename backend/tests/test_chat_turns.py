@@ -943,3 +943,9 @@ class RemembersOnThePage(AtNoon, Asking, ThePage):
                          f"/chat?said=too_late#r-{late.id}")  # fmt: skip
         self.assertEqual(Notes(self.engine).count(), 0)
         self.assertEqual([x for x in Diary(self.engine).recent(20) if x.event == "chat_remember"], [])
+
+    def test_the_owners_words_show_whole_as_the_note_will_keep_them(self):
+        words = "I'm saving for Japan in April " + "and then for Kyoto in May " * 4 + "and the flights"
+        self.assertGreater(len(words), 80)
+        self.ask(words, keep_thought([["remember", {"notes": [{"about": "Japan", "said": words}]}]]))
+        self.assertIn(html.escape(words), self.page())

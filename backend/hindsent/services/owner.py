@@ -157,6 +157,9 @@ TURN_ID = re.compile(r"ct_[0-9a-f]{20}")
 FINGERPRINT = re.compile(r"[0-9a-f]{64}")
 DAY = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
 LOG_DAYS = 7  # days of her log her site offers to undo
+SHOWN_WHOLE = (
+    400  # characters of the owner's words shown under her reply for Log it or Remember it: all of them
+)
 REMEMBER_LASTS = timedelta(hours=24)  # how long after her reply the owner may keep what it holds to remember
 DECIDED_SHOWN = 10  # changes answered, shown under the one waiting
 REFUSED_FORMS_A_DAY = (
@@ -265,15 +268,15 @@ def _lines(brief: Brief | None) -> str:
     return "".join(out)
 
 
-def _with_quote(s: fleur.Said) -> str:
+def _with_quote(s: fleur.Said, most: int = 80) -> str:
     """Her sentence and the owner's words it is about, both escaped: the words as a title above it when they lead, or
-    quoted under it."""
+    quoted under it, up to `most` characters."""
     text = html.escape(s.text)
     if s.quote is None:
         return text
     if s.quote_first:
-        return f'<span class="about">{html.escape(s.quote[:80])}</span>{text}'
-    return f'{text}<span class="quote">{html.escape(s.quote[:80])}</span>'
+        return f'<span class="about">{html.escape(s.quote[:most])}</span>{text}'
+    return f'{text}<span class="quote">{html.escape(s.quote[:most])}</span>'
 
 
 def page(brief: Brief | None, key: str, phone: bool) -> bytes:
@@ -569,8 +572,8 @@ def _hidden(fields: dict[str, str]) -> str:
     return "".join(f'<input type="hidden" name="{k}" value="{html.escape(v)}">' for k, v in fields.items())
 
 
-def _said(s: fleur.Said) -> str:
-    return f'<p class="text">{_with_quote(s)}</p>'
+def _said(s: fleur.Said, most: int = 80) -> str:
+    return f'<p class="text">{_with_quote(s, most)}</p>'
 
 
 def checkins_page(engine, notes: Briefs, now: datetime, mint: Callable[[], str], said: str | None) -> bytes:
@@ -741,7 +744,8 @@ def _log(book: Approvals, writes: LogWrites, turn_id: str, shown: dict,
     if not told:
         return "", False
     rows = "".join(
-        f"<li>{_said(fleur.chat_log_row(x.day, x.shop, x.what, x.amount, x.line))}</li>" for x in told
+        f"<li>{_said(fleur.chat_log_row(x.day, x.shop, x.what, x.amount, x.line), SHOWN_WHOLE)}</li>"
+        for x in told
     )
     busy, button, line = False, "", fleur.CHAT_LOG_FAILED
     logging = book.latest_about("chat_log", turn_id)
@@ -798,7 +802,10 @@ def _remember(book: Notes, t: ChatTurn, shown: dict, get_token: Callable[[], str
     told = _to_keep(t.id, shown)
     if not told:
         return ""
-    rows = "".join(f"<li>{_said(fleur.chat_remember_row(k.about, k.said))}</li>" for _, k in told)
+    # the owner's words whole, as the note will keep them: what they say yes to is all they see
+    rows = "".join(
+        f"<li>{_said(fleur.chat_remember_row(k.about, k.said), SHOWN_WHOLE)}</li>" for _, k in told
+    )
     have = book.get([_chat_note_id(source) for source, _ in told])
     button, link = "", ""
     if any(n.state == "kept" for n in have.values()):

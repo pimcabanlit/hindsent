@@ -737,6 +737,17 @@ def _their_words(message: str, words: str) -> str | None:
     return None if found is None else found.group()
 
 
+def _whole_words(message: str, words: str) -> str | None:
+    """As `_their_words`, and only where the words start and end on a word's edge in the message, so a quote can't
+    start or end inside a word of theirs, as "eat out" from "don't eat outside" would."""
+    words = " ".join(words.split())
+    if not words or not any(ch.isalpha() for ch in words):
+        return None
+    flat = " ".join(message.split())
+    found = re.search(r"(?<!\w)" + re.escape(words) + r"(?!\w)", flat, re.IGNORECASE)
+    return None if found is None else found.group()
+
+
 def log_expense(s: Session, asked: LogExpense) -> str:
     """What the owner told her they paid, checked against this turn's message: each amount one they wrote, as often as
     they wrote it; the shop and what it was, their words; the day today or one of the LOG_DAYS before; the line one of
@@ -805,10 +816,12 @@ def remember(s: Session, asked: Remember) -> str:
     made_at = datetime.combine(s.turn.on, time(12), UTC)
     for n, x in enumerate(asked.notes, 1):
         where = f"remember: note {n}"
-        said = _their_words(s.turn.message, x.said)
+        said = _whole_words(s.turn.message, x.said)
         if said is None:
-            raise Refused(f"{where}: said: only the owner's own words in this message, as they wrote them.")
-        about = _their_words(s.turn.message, x.about)
+            raise Refused(
+                f"{where}: said: only the owner's own words in this message, as they wrote them, whole words."
+            )
+        about = _whole_words(s.turn.message, x.about)
         if about is None:
             raise Refused(
                 f"{where}: about: a few of the owner's own words in this message for what it is about."

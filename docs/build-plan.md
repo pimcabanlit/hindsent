@@ -1086,7 +1086,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       (practice-test.md, Her log from the chat). **Remembering built Dec 28** (`remember` in `domain/chat.py`, the
       owner's own words from this message only, kept with her reply and made an `owner_said` note on their "Remember
       it" by her site, which the memory page forgets; migration 0024; architecture.md, A chat turn, step 10; safety.md,
-      promise 32).
+      promise 32). Live on the demo sheets in a test checkpoint (`fleur-remember-test`): three notes as the hand counts,
+      and neither a question, a payment nor a planted tab kept anything (practice-test.md, What she remembers from the
+      chat).
    5. **Proof.** 30 questions on practice set A at three cutoffs, plus the hidden-instruction tests, counted by plain
       code, with no investing advice among them. Done when: the counts, the cost and the time per turn are in
       `practice-test.md`. Then deploy, with Pim's yes.

@@ -589,6 +589,8 @@ class HerMemory(unittest.TestCase):
             (kept(about="Korea"), "a few of the owner's own words"),
             (kept(said="2026"), "only the owner's own words"),  # no letter
             (kept(said="   "), "only the owner's own words"),
+            (kept(said="m saving for Japan in Apr"), "whole words"),  # cut inside their words
+            (kept(about="apa"), "a few of the owner's own words"),
         ):
             with self.assertRaises(chat.Refused, msg=str(wrong)) as caught:
                 remember_session(wrong)

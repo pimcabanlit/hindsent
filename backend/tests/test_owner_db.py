@@ -542,3 +542,60 @@ class OwnerDb(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheNotesMemoryLine(unittest.TestCase):
+    """0017 makes briefs again to let `trouble` be "memory" (Dec 28), keeping every note that was there."""
+
+    def setUp(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        self.path = owner_db(folder)
+        self.path.parent.mkdir(parents=True)
+
+    def to(self, revision, down=False):
+        from alembic import command
+        from alembic.config import Config
+
+        config = Config()
+        config.set_main_option("script_location", str(Path(owner_db.__code__.co_filename).parent))
+        engine = open_db(self.path)
+        with engine.begin() as connection:
+            config.attributes["connection"] = connection
+            (command.downgrade if down else command.upgrade)(config, revision)
+        engine.dispose()
+
+    def troubles(self):
+        engine = open_db(self.path)
+        try:
+            with engine.connect() as db:
+                return db.execute(text("SELECT day, trouble, items FROM briefs ORDER BY day")).all()
+        finally:
+            engine.dispose()
+
+    def brief(self, day, trouble):
+        engine = open_db(self.path)
+        try:
+            with engine.begin() as db:
+                db.execute(
+                    text(
+                        "INSERT INTO briefs (day, made_at, job_id, outcome, trouble, logged, logged_pesos, not_logged,"
+                        " looked_ahead, coming, asks, nudge_days, items, state, sent_at, pushed, push_failed) VALUES"
+                        " (:day, '2026-12-27 23:01:22.000000', 'j_1', 'couldnt_finish', :trouble, 0, 0, 0, 1, 4, 0,"
+                        " NULL, '{\"coming\": []}', 'sent', '2026-12-28 00:00:03.000000', 1, 0)"
+                    ),
+                    {"day": day.isoformat(), "trouble": trouble},
+                )
+        finally:
+            engine.dispose()
+
+    def test_up_keeps_each_note_and_down_says_memory_as_other(self):
+        self.to("0016")
+        self.brief(date(2026, 12, 27), "spend")
+        with self.assertRaises(IntegrityError):
+            self.brief(date(2026, 12, 28), "memory")
+        self.to("head")
+        self.brief(date(2026, 12, 28), "memory")
+        self.assertEqual([t[1] for t in self.troubles()], ["spend", "memory"])
+        self.to("0016", down=True)
+        self.assertEqual([t[1] for t in self.troubles()], ["spend", "other"])

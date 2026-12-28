@@ -605,7 +605,8 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
    repeats, she looks at the notes made since the last dream on one fork within the day's spend, at most $0.50, and
    plain code checks each finding before a note changes. With her memory, the index is synced in the same step, so a
    merged or clashing note is out of every search before the note goes. A task that fails or is refused changes no
-   note, the run ends as `couldnt_finish` and the next dream looks at the same notes; with no room in the day's spend
+   note, the run ends as `couldnt_finish` and the next dream looks at the same notes, and the note says only that she
+   didn't finish tidying her notes (`memory`), as everything before it finished; with no room in the day's spend
    only plain code's part runs. The dream's own counts go in a `dream` diary line under the run's job.
 11. It writes one `wake_up` diary line with the counts, and one `task` line for each of her tasks with its tokens and
    cost. Along the way, under the run's job, a `step` line as each step starts, a `tool_call` line for each call to
@@ -618,8 +619,12 @@ crash writes `crashed` and stops. Either way the cursor stays where it was. `wak
 last run's line.
 
 At the start of each run, inside the lock, any fork that the ledger still names is deleted, and its task, whose spend
-nobody saw, counts against the day's spend as $2. Fly still counts a deleted fork for about 2 s, so after that the
-next fork is tried again, at most five times, 2 s apart (measured Dec 27).
+nobody saw, counts against the day's spend as $2. Fly still counts a deleted fork for about 2 s (measured Dec 27),
+after a sweep and after any task that ends just before the next (her dream asked 13 ms after her look-ahead on Dec 28),
+so a fork Fly refuses is always tried again, at most five times, 2 s apart. One that got no answer is never asked for
+again, as a fork may have been made all the same. A task whose fork was refused every time spent nothing, and counts
+as nothing against the day's spend (`not_forked`, `sprites.what_it_spent`); any other task that failed without saying
+what it spent counts as the most it may cost.
 
 ### Overnight, then the 8 AM note
 

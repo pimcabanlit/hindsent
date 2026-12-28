@@ -509,7 +509,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    will be saved there once they exist (Phase 6). Live, with invented receipts on the demo Gmail: a run killed 12 s in,
    while her fork read the receipt, left the fork and no row; the next run deleted that fork, then logged the receipt
    once. Fly still counts a deleted fork for about 2 s, so with three Sprites the next fork was refused at first; the
-   fork is now tried again, at most five times, 2 s apart, after a fork has just been deleted. A second run, cut off
+   fork is now tried again, at most five times, 2 s apart, after a fork has just been deleted. On Dec 28 her dream's
+   fork was refused 13 ms after her look-ahead's was deleted, with nothing swept, so a refused fork is now always tried
+   again, and a task whose fork never started counts nothing against the day's spend. A second run, cut off
    after its write while her look-ahead ran, left its fork; the run after deleted it and logged nothing. A killed task
    writes no line of what it spent, so a fork left behind now counts against the day's spend as the most a task may
    cost. Her test row was then undone, so her tab holds only its heading. A crash after the write, before her log is

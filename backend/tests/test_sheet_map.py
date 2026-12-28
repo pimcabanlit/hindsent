@@ -17,7 +17,7 @@ from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Diary, NotConfirmed, SheetMaps
 from hindsent.infrastructure.db.owner.tables import SheetMapRow
 from hindsent.infrastructure.mail import SheetReader, SheetSettings
-from hindsent.infrastructure.sprites import SpriteError
+from hindsent.infrastructure.sprites import NotForked, SpriteError
 from hindsent.services import sheet_map
 from hindsent.services.sheet_map import MapFault, MapReading
 from practice.fleur import layouts
@@ -224,6 +224,11 @@ class Mapping(Case):
             (line.cost, line.counts.get("cost_unknown")), (2_000_000, 1)
         )  # the most it could cost
         self.assertIsNone(self.maps.waiting())
+        self.her.fault = NotForked("refused")
+        _, done = self.step()
+        line = Diary(self.engine).recent(1)[0]
+        self.assertEqual((done.counts, line.cost, line.counts.get("cost_unknown")),
+                         ({"map_failed": 1, "not_forked": 1}, 0, None))  # no fork, nothing spent  # fmt: skip
 
     def test_no_room_in_the_days_spend(self):
         _, done = self.step(room=False)

@@ -29,6 +29,7 @@ from hindsent.infrastructure import push
 from hindsent.infrastructure.db.owner.repository import (
     Briefs,
     Checkins,
+    Diary,
     LogWrites,
     Looks,
     MailSeen,
@@ -36,6 +37,7 @@ from hindsent.infrastructure.db.owner.repository import (
 )
 from hindsent.infrastructure.db.owner.tables import CheckinRow, ScheduleRow
 from hindsent.infrastructure.mail import LogWriter, MailReader, MailSettings, SheetSettings
+from hindsent.infrastructure.sprites import NotForked
 from hindsent.services import note, overnight, owner, wake
 from hindsent.services.wake import Looked, ReadFault, WakeSettings
 
@@ -237,6 +239,25 @@ class TheRunReadsThePlanner(WithPlanner):
         self.assertFalse(self.brief().looked_ahead)
         self.assertEqual(self.brief().trouble, "spend")  # said, not left as "nothing needs you"
         self.assertIn("today's limit", fleur.note(self.brief())[1])
+
+    def test_a_look_ahead_whose_fork_was_refused_spent_nothing(self):
+        self.start()
+
+        def refused(the_slice):
+            raise NotForked("the rehearsal couldn't be forked (403)")
+
+        ran = self.run_once(looker=refused)
+        self.assertEqual((ran.outcome, ran.counts["look_ahead_failed"], ran.counts["not_forked"]),
+                         ("couldnt_finish", 1, 1))  # fmt: skip
+        (task,) = [d for d in Diary(self.engine).recent(30) if d.job_id == ran.job_id and d.event == "task"
+                   and "entries" in d.counts]  # fmt: skip
+        self.assertEqual((task.cost, "cost_unknown" in task.counts), (0, False))
+        self.assertEqual(self.brief().trouble, "thinking")
+
+    def test_only_her_dream_failing_says_so_and_not_that_her_reading_didnt_finish(self):
+        said = fleur.note(Brief(day=date(2026, 12, 28), outcome="couldnt_finish", trouble="memory"))[1]
+        self.assertIn("tidying my notes", said)
+        self.assertNotIn("reading", said)
 
     def test_without_a_planner_there_is_no_look_ahead(self):
         self.start()

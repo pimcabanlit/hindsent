@@ -18,7 +18,7 @@ from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Diary, Dreams, Notes
 from hindsent.infrastructure.memory import Memory, MemorySettings
-from hindsent.infrastructure.sprites import SpriteError
+from hindsent.infrastructure.sprites import NotForked, SpriteError
 from hindsent.services import dreaming as service
 from hindsent.services import memory, rehearsal, wake
 from hindsent.services.wake import WakeSettings
@@ -527,8 +527,8 @@ class InTheDailyRun(WithMemory):
     def test_a_dream_that_fails_changes_no_note_of_hers_and_the_note_still_goes(self):
         ran = self.run_day(self.dreamer(SpriteError("the rehearsal couldn't be forked (503)")))
         self.assertEqual(
-            (ran.outcome, ran.trouble, ran.counts["dream_failed"]), ("couldnt_finish", "thinking", 1)
-        )
+            (ran.outcome, ran.trouble, ran.counts["dream_failed"]), ("couldnt_finish", "memory", 1)
+        )  # the note says only that her notes weren't tidied, not that her reading didn't finish (Dec 28)
         self.assertEqual(ran.counts["note"], 1)
         states = self.states()
         self.assertEqual(
@@ -539,6 +539,15 @@ class InTheDailyRun(WithMemory):
         lines = [d for d in Diary(self.engine).recent(20) if d.job_id == ran.job_id]
         (task,) = [d for d in lines if d.event == "task"]
         self.assertEqual((task.outcome, task.cost), ("couldnt_finish", 500_000))  # the most a dream may cost
+
+    def test_a_dream_whose_fork_was_refused_spent_nothing(self):
+        """Dec 28: the fork was refused, and the day's spend was charged $0.50 for a task that never started."""
+        ran = self.run_day(self.dreamer(NotForked("the rehearsal couldn't be forked (403)")))
+        self.assertEqual(
+            (ran.outcome, ran.trouble, ran.counts["dream_failed"]), ("couldnt_finish", "memory", 1)
+        )
+        (task,) = [d for d in Diary(self.engine).recent(20) if d.job_id == ran.job_id and d.event == "task"]
+        self.assertEqual((task.cost, task.counts), (0, {"notes": task.counts["notes"], "not_forked": 1}))
 
     def test_with_no_room_in_the_days_spend_her_dream_waits(self):
         Diary(self.engine).write(wake.DiaryLine(at=self.now, event="task", started_by="automation", cost=4_800_000,

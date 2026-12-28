@@ -1030,3 +1030,24 @@ def limits_calls(used: int, cap: int, of: str) -> str:
 def limits_stopped(on: date, hour: int, minute: int, why: list[str]) -> str:
     said = why[0] if len(why) == 1 else ", ".join(why[:-1]) + " and " + why[-1]
     return f"My run on {day(on)} at {clock(hour, minute)} was held back by {said}."
+
+
+def planner_mapped(months: int, lists: int, again: bool) -> list[Said]:
+    """Her words on the morning she maps the owner's planner (plannermap.py): how many months and dated lists she
+    found, and that nothing is read by the map until the owner says yes. `again` when it replaces a map the owner
+    confirmed before, whose layout changed."""
+    parts = [
+        p
+        for p in (_many(months, "month") if months else "", _many(lists, "dated list") if lists else "")
+        if p
+    ]
+    out = []
+    if again:
+        out.append(Said("Your planner's layout changed, so I've mapped it again. Until you check my new map, I read "
+                        "what still fits the old one."))  # fmt: skip
+    out.append(
+        Said(
+            f"I've mapped your planner: {' and '.join(parts)}. Please check that I read it right and say yes."
+        )
+    )
+    return out

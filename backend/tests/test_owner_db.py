@@ -173,6 +173,7 @@ class OwnerDb(unittest.TestCase):
                 "cursors",
                 "sheet_copies",
                 "sheet_maps",
+                "planner_maps",
                 "briefs",
                 "push_subscriptions",
                 "memory_records",

@@ -162,20 +162,23 @@ def worked_out(typed: object) -> bool:
 
 def seen(
     tabs: Sequence[tuple[str, Sequence[Sequence[object]], Sequence[Sequence[object]]]],
+    rows_shown: int = ROWS_SHOWN,
+    skip: str | None = LOG_TAB,
 ) -> tuple[SeenTab, ...]:
-    """What she is shown of the sheet: (name, as shown, as typed) for each tab in the sheet's order. Her own tab is
-    left out. The same tabs give the same result, so the main Sprite can check her map against what she saw."""
+    """What she is shown of the sheet: (name, as shown, as typed) for each tab in the sheet's order. Her own tab
+    (`skip`) is left out. The same tabs give the same result, so the main Sprite can check her map against what she
+    saw. The planner's map shows more rows of a tab (`plannermap.ROWS_SHOWN`), as a year of weeks is long."""
     out, left = [], CELLS_SHOWN
-    for name, shown, typed in [t for t in tabs if t[0] != LOG_TAB][:TABS_SHOWN]:
-        cells, formulas, cut = {}, set(), len(shown) > ROWS_SHOWN
+    for name, shown, typed in [t for t in tabs if t[0] != skip][:TABS_SHOWN]:
+        cells, formulas, cut = {}, set(), len(shown) > rows_shown
         beside = {
             (r + dr, c + dc)
-            for r, row in enumerate(shown[:ROWS_SHOWN])
+            for r, row in enumerate(shown[:rows_shown])
             for c, value in enumerate(row[:COLS_SHOWN])
             if label(_text(value))
             for dr, dc in ((0, 1), (1, 0))
         }
-        for r, row in enumerate(shown[:ROWS_SHOWN]):
+        for r, row in enumerate(shown[:rows_shown]):
             cut |= len(row) > COLS_SHOWN and any(_text(v) for v in row[COLS_SHOWN:])
             for c, value in enumerate(row[:COLS_SHOWN]):
                 text = _text(value)

@@ -106,6 +106,7 @@ Every task that needs judgement goes to a fresh fork with only what that task ne
 |---|---|---|
 | Read new receipts | Up to 20 receipts, numbered: the sender, the day, the subject and the text cut to 3,000 characters (the first 1,000 and the last 2,000, where a total usually sits), with today's date and the budget lines' names. Plain code holds back codes, resets, full card or account numbers and receipts sent again first (`receipts.py`). Notes from her memory join in Phase 5 | For each receipt, in fixed fields: its kind (expense, refund, money in, asks to pay, not money), the amount as plain digits, the currency's code, the shop and what was bought in words from the email, and the line. Plain code checks each one against the email and logs only what it backs; the owner is asked about the rest (`receipts.py`, below) |
 | Map the budget sheet | Every tab of the budget sheet but hers, up to 20 tabs of 500 rows and columns A to Z, 8,000 cells in all and 80 characters a cell, each cell by its place as the owner sees it, with the cells typed as a formula that reads other cells listed. A cell that names a password, a PIN or a code, a login typed with what follows it, or a number of 9 digits or more however spaced, such as a card or account number, is held back as `[held back]`, and so are the cells right of and under such a word (`sheetmap.py`) | The tab that holds the plan, or none; the pay's cells; and for each line the cell of its name, the cells whose amounts add up to its month, and its kind (need, want or savings) with the cell that says so, each cell with what she says it holds. Plain code checks every cell (Her map of the sheet, below), and the owner says yes before anything is read by it |
+| Map the planner | Every tab of the planner, up to 20 tabs of 2,000 rows and columns A to Z, 8,000 cells in all and 80 characters a cell, each by its place as the owner sees it, held back as the budget's map holds back (`plannermap.py`) | Each month of a calendar in any grid (its heading's cell, its month and year with the cell that says the year, the cell of its 1st, its week's columns in order, and whether day numbers sit in their own cells) and each dated list (its dates' column and order, its entry columns, its amount column and first row, and a year with the cell that says it). Plain code counts every day from each 1st and reads every date in the order given (Her map of the planner, below), and the owner says yes before anything is read by it |
 | Look ahead | The planner entries for the next two months, numbered, the budget lines' names and her past expenses (day, shop, what, pesos), numbered, the latest first, with no receipt that holds a code or a full number. Each entry's words and each expense's shop and what have every number of 9 digits or more masked to its last four, and go as `[held back]` when they hold a code or a password (`notes.shown`). With her memory, those from a month before to three days after the past planner entries it finds most like the coming ones, three for each (`lookahead.around`); without it, or when it finds none, the latest 400 | For each entry: whether it costs money, the line that covers it or none, and the past expenses of the occasion most like it, by number. Plain code adds those up into the suggested amount (`lookahead.py`) |
 | Answer "can I afford this?" | The owner's question, cut to 300 characters, today's date and the names of this month and the two after it. None of the numbers | What it asks, in fixed fields: afford, investing or other; the price as written in the question, which plain code checks is one whole amount of it in pesos; and the month, of the three. Plain code works out what the plan leaves (`afford.py`), and the answer is a template filled with those numbers (`fleur.py`), so investing gets a fixed polite no |
 | Ask anything | The owner's question, today's date and the budget lines' names. Everything else stays on a desk (`ask.py`) that her read-only tools hand over a little at a time, each result numbered | The kind of answer (answered, nothing found, investing, not about money) and which rows of which results answer it. Plain code says each row with Fleur's templates (`fleur.ask`) |
@@ -297,7 +298,9 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   and whether the owner or a run put it there. Her map of the sheet added `sheet_maps`: for each map she made, the tab,
   the places of its cells as JSON (never what they hold), a hash of the tab's layout, the fingerprint the owner says
   yes to, how many lines, and its state (waiting, confirmed, replaced or declined); SQLite lets one wait and one be
-  confirmed at a time. Her memory added `memory_records`: which notes the index holds, and the hash of each as it
+  confirmed at a time. Her map of the planner added `planner_maps`, kept the same way: where each month and dated list
+  sits, by places, columns and numbers (never what a cell holds), a hash of the planner's layout, the fingerprint, how
+  many months and lists, and its state. Her memory added `memory_records`: which notes the index holds, and the hash of each as it
   was sent, with no text, so a sync cut short is finished by the next. The owner's corrections added `corrections`:
   each change she learns from, a row of hers by its expense and a hash of the row as the owner left it (so it is
   recorded once), or a budget line, with the shop or line for her question to quote, what changed (a word from a fixed
@@ -405,6 +408,34 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   template name and numbers.
 - Access is through the repository classes, with parameters, never by building SQL from text. Changes to tables go
   through Alembic. Everything sent to a page is a response shape of its own, never a database row.
+
+## Her map of the planner
+
+The core principle (CLAUDE.md, Core principle: any layout, any tab): she reads the owner's planner as they keep it.
+`domain/plannermap.py` and `services/planner_map.py`, the build plan's Phase 4, task 8, part 1.
+
+- **She maps it in a fork** (`rehearsal planner-map`), from every tab as shown, and hands in each month (its heading,
+  its month and year, the cell of its 1st, its week's columns, whether a day number has its own cell) and each dated
+  list (its date column and the order a date is written in, its entry and amount columns, its first row).
+- **Plain code checks every cell**, on the fork, where a refusal goes back to her, and again on the main Sprite. A
+  heading must name that month alone and its year must be said by it, by a cell she names or by the tab's name; no other
+  heading may sit between it and its 1st. From the 1st, every day of the month must be where the count puts it, week by
+  week down her columns, and the cell after the last day must not go on counting, so a heading can't take another
+  month's days. With seven columns, every month of a tab must start its week on the same day, and under a row of day
+  names the 1st must sit under its own. No two months share a cell. A list's dates must read in the order she gave,
+  most of them at least, and none in another order only.
+- **The owner says yes** (`planner_map show`, `confirm`, `decline`), and only to a map that still fits the planner as
+  it is. Until then the run reads the planner by spike 3's reader, as before.
+- **Read by the map,** each line of an entry is an event on its day, merged and crossed out as the layout read says,
+  and each row of a list an event on its date, carried down from the row above, with an amount from its column. Every
+  other tab is read as a table, as before, for her goals. The look-ahead, her follow-ups and her memory read the result
+  as they read spike 3's.
+- **When it changes.** The layout's hash covers the tabs' names and every cell that reads as a month's heading, so new
+  entries change nothing, while a tab, a month or a moved heading makes the map unsure; so does a month whose days no
+  longer count from its 1st. The run reads what still fits and she maps it again, within the day's spend, for the owner's
+  yes. A map waiting for the planner as it is isn't made again.
+- **Not yet:** a calendar with no month headings, weeks running down a column, lists of costs and goals by her map
+  (part 2), and how tabs connect, such as a trip tab pricing a planner entry (part 3).
 
 ## Her memory
 
@@ -899,6 +930,7 @@ values, changed only in a PR that says so.
 | The worker (`services/worker.py`) | A look every 5 seconds, 5 jobs a look, one job at a time; one job waiting or running for one change or one day; a keep-awake lease of 10 minutes while a job runs |
 | A day's undo from her site | The last 7 Manila days, and only a day with rows still hers |
 | Her map of the sheet (`sheetmap.py`) | Shown: 20 tabs, 500 rows and columns A to Z a tab, 8,000 cells in all, 80 characters a cell; a tab cut says so. Handed in: 100 lines, 4 cells added up for a line's month or for the pay, ₱10,000,000 a month for a line. One task, counted in the day's spend |
+| Her map of the planner (`plannermap.py`) | Shown: 20 tabs, 2,000 rows and columns A to Z a tab, 8,000 cells in all, 80 characters a cell. Handed in: 60 months and 10 lists, 3 entry columns a list; a week of 5 to 7 columns, a 1st within 8 rows of its heading and 25 rows from one week to the next. One task, counted in the day's spend |
 | One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |
 | One open question (`ask.py`) | 300 characters of the question; 20 rows in a result, 62 days in a range, a year back; 12 results and 8 facts in one answer |
 | One month's standing (`standing.py`) | 20,000 rows of her tab, read whole or not at all; any row it can't read makes the month unsure |

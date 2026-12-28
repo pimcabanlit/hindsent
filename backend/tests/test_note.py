@@ -121,7 +121,7 @@ class WithPlanner(Case):
             self.sheets.layouts[name] = (tab["merges"], [tuple(c) for c in tab.get("struck", [])])
         self.looker = Her()
 
-    def run_once(self, at=None, reader=None, looker="her", **limits):
+    def run_once(self, at=None, reader=None, looker="her", planner_mapper=None, **limits):
         self.now = at or self.now
         mail_settings = MailSettings(_env_file=None, connector="custom_api/x", account_id="ca_m", user_id="u",
                                      address="demo@example.com")  # fmt: skip
@@ -133,10 +133,50 @@ class WithPlanner(Case):
             self.path, self.engine, lambda: MailReader(mail_settings, self.gmail.send, self.gmail.slept.append),
             self.writer, reader or self.her, lambda: self.now, "automation", WakeSettings(_env_file=None, **limits),
             self.lease, self.looker if looker == "her" else looker, limits=LimitSettings(_env_file=None, **spend),
+            planner_mapper=planner_mapper,
         )  # fmt: skip
 
     def brief(self, day=date(2026, 12, 28)) -> Brief:
         return Brief.from_row(Briefs(self.engine).get(day))
+
+
+class TheRunMapsThePlanner(WithPlanner):
+    """Her map of the planner in the daily run (build plan, Phase 4, task 8, part 1): mapped once, read by spike 3's
+    reader until the owner's yes, then by the map, with the same entries going to the look-ahead."""
+
+    def test_mapped_confirmed_and_read_by_the_map(self):
+        from hindsent.infrastructure.db.owner.repository import PlannerMaps
+
+        from .test_planner_map import Her as Mapper
+        from .test_plannermap import SHAPE_MAP
+
+        self.start()
+        mapper = Mapper(SHAPE_MAP)
+        ran = self.run_once(planner_mapper=mapper)
+        self.assertEqual((ran.counts["planner_by_reader"], ran.counts["planner_map_made"]), (1, 1))
+        before = sorted((c.title, c.day) for c in self.looker.slices[-1].coming)
+        maps = PlannerMaps(self.engine)
+        waiting = maps.waiting()
+        self.assertEqual(ran.ids[-1], waiting.id)
+        from hindsent.services import planner_map
+
+        planner_map.confirm(self.engine, self.writer, waiting.id, waiting.fingerprint, self.now)
+        ran = self.run_once(self.now + timedelta(days=1), planner_mapper=mapper)
+        self.assertEqual(ran.counts["planner_by_map"], 1)
+        self.assertNotIn("planner_map_made", ran.counts)
+        self.assertEqual(len(mapper.calls), 1)
+        after = sorted((c.title, c.day) for c in self.looker.slices[-1].coming)
+        trip_tab = [
+            ("Airbnb (2 nights)", date(2027, 2, 12)),
+            ("Bus home", date(2027, 2, 14)),
+            ("Bus to Baguio", date(2027, 2, 12)),
+            ("Cafe hopping", date(2027, 2, 13)),
+            ("Dinner at Good Taste", date(2027, 2, 12)),
+            ("Strawberry farm + pasalubong", date(2027, 2, 13)),
+        ]
+        # the same calendar entries, and the trip tab's dated rows too, which spike 3's reader read as a table only.
+        # That the trip tab prices the calendar's "Baguio trip" is task 8, part 3 (links across tabs)
+        self.assertEqual(after, sorted(before + trip_tab))  # fmt: skip
 
 
 class TheRunReadsThePlanner(WithPlanner):

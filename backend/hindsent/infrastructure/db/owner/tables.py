@@ -528,6 +528,51 @@ class SheetMapRow(Base):
     decided_at: Mapped[datetime | None] = mapped_column(UtcTime)
 
 
+class PlannerMapRow(Base):
+    """Her map of the owner's planner (domain/plannermap.py): where each month of a calendar and each dated list sits,
+    by places, columns and numbers, never what the cells hold, with a hash of the planner's layout and the fingerprint
+    the owner says yes to. One waits for the owner's yes at a time, and one is confirmed at a time."""
+
+    __tablename__ = "planner_maps"
+    __table_args__ = (
+        an_id("id"),
+        CheckConstraint(
+            "json_valid(body) AND json_type(body) = 'object' AND length(body) <= 20000 AND instr(body, char(0)) = 0",
+            name="body_is_a_map",
+        ),
+        CheckConstraint(
+            "typeof(layout) = 'text' AND length(layout) = 64 AND layout NOT GLOB '*[^0-9a-f]*'"
+            " AND instr(layout, char(0)) = 0",
+            name="layout_is_a_hash",
+        ),
+        CheckConstraint(
+            "typeof(fingerprint) = 'text' AND length(fingerprint) = 64 AND fingerprint NOT GLOB '*[^0-9a-f]*'"
+            " AND instr(fingerprint, char(0)) = 0",
+            name="fingerprint_is_a_hash",
+        ),
+        CheckConstraint("typeof(months) = 'integer' AND months BETWEEN 0 AND 60", name="months_a_count"),
+        CheckConstraint("typeof(lists) = 'integer' AND lists BETWEEN 0 AND 10", name="lists_a_count"),
+        CheckConstraint("months + lists >= 1", name="maps_something"),
+        one_of("state", "waiting", "confirmed", "replaced", "declined"), an_id("job_id"),
+        a_time("made_at"), a_time("decided_at"),
+        CheckConstraint("(state = 'waiting') = (decided_at IS NULL)", name="decided_unless_waiting"),
+        CheckConstraint("decided_at IS NULL OR decided_at >= made_at", name="decided_after_made"),
+        Index("one_planner_map_waiting", "state", unique=True, sqlite_where=text("state = 'waiting'")),
+        Index("one_planner_map_confirmed", "state", unique=True, sqlite_where=text("state = 'confirmed'")),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    body: Mapped[str]  # plannermap.Map.as_json
+    layout: Mapped[str]  # plannermap.layout of the planner when she mapped it
+    fingerprint: Mapped[str]  # plannermap.fingerprint: what the owner says yes to
+    months: Mapped[int]
+    lists: Mapped[int]
+    state: Mapped[str]
+    job_id: Mapped[str]
+    made_at: Mapped[datetime] = mapped_column(UtcTime)
+    decided_at: Mapped[datetime | None] = mapped_column(UtcTime)
+
+
 class MemoryRecordRow(Base):
     """Which notes are in the index, and the hash of each as it was sent (domain/notes.py, Record.hash). A kept note
     with no row, or another hash, waits to be sent; a row whose note isn't kept waits to be deleted from the index by

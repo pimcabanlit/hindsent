@@ -75,6 +75,16 @@ details dl { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .chat .sources { margin: 4px 0 0; padding-left: 22px; font-size: 16px; }
 .chat .sources li { margin: 4px 0; overflow-wrap: anywhere; }
 .chat .sources .value { font-weight: 600; }
+pre.code {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-left: 3px solid var(--line);
+  font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ink);
+  white-space: pre;
+  tab-size: 4;
+}
 .asks textarea {
   width: 100%;
   min-height: 88px;

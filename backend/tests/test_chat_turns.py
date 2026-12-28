@@ -20,6 +20,7 @@ from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Chats, Diary, DiaryLine, Pauses
+from hindsent.infrastructure.db.owner.tables import CHAT_REPLY
 from hindsent.infrastructure.mail import MailError
 from hindsent.infrastructure.sprites import NotForked, SpriteError, TooBig
 from hindsent.services import chat as chatting
@@ -99,6 +100,16 @@ class OneTurn(Case):
             (sent.message, sent.on), ("How much is the Baguio trip?", NOON.astimezone(MANILA).date())
         )
         self.assertEqual(sent.book, chat.workbook(FILES))
+
+    def test_code_too_long_to_keep_is_left_out_and_says_so(self):
+        session = chat.Session(TURN)
+        long = "x = 1\n" + "# " + "a" * 3_900 + "\n"
+        for _ in range(9):
+            chat.run_code(session, chat.RunCode(code=long))
+        kept = chatting.kept_code({"parts": [], "sources": []}, session)
+        self.assertEqual(len(kept["code"]), 7)
+        self.assertTrue(kept["code_cut"])
+        self.assertLessEqual(len(json.dumps(kept, ensure_ascii=False, separators=(",", ":"))), CHAT_REPLY)
 
     def test_a_result_she_made_up_on_the_fork_fails_the_replay_here(self):
         # She says result 1 is a sum, but the calls she hands back read a range: the replay here makes a range
@@ -299,6 +310,28 @@ class ThePage(Case):
         self.assertIn(f'<b class="num quote">{html.escape(HIDDEN)}</b>', page)
         self.assertNotIn('href="https://evil', page)
         self.assertIn('action="/chat/send"', page)
+
+    def test_her_code_its_values_and_the_code_on_her_diarys_run_page(self):
+        code = f'trip = cells("planner", "Baguio trip")\n# {HOSTILE}\nshow(trip[6][1] - trip[2][1], money=True)\n'
+        self.send("What's left after the bus?")
+        chatting.once(self.path, self.engine, lambda: FILES, self.thinker(thought(
+            text="After the bus it is [[1]].", sources=({"result": 1, "out": 1},),
+            calls=(["run_code", {"code": code}],),
+        )), LIMITS, SETTINGS, clock=lambda: datetime.now(UTC))  # fmt: skip
+        page = self.page()
+        self.assertIn('<b class="num">₱6,500.50</b><sup>1</sup>', page)
+        self.assertIn(
+            "Worked out by my code from 2 cells: B3 and B7 of the Baguio trip tab, in your planner.", page
+        )
+        t = self.chats.latest(1)[0]
+        self.assertEqual(t.shown()["code"], [{"result": 1, "code": code}])
+        run = self.client.get("/diary/run", params={"job": t.id})
+        self.assertEqual(run.status_code, 200)
+        self.assertIn(html.escape(fleur.DIARY_CODE_TITLE), run.text)
+        self.assertIn(html.escape(code, quote=True), run.text)
+        self.assertNotIn(HOSTILE, run.text)
+        (line,) = self.lines()
+        self.assertNotIn("cells(", json.dumps(line.model_dump(mode="json")), "the diary holds counts and IDs")
 
     def test_a_turn_that_failed_says_why_in_our_words(self):
         self.send("x")

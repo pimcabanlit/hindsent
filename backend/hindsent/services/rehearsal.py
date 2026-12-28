@@ -417,19 +417,33 @@ them with your tools:
 - read_range reads the cells of a range of one tab, with the formulas of the cells worked out from others, so you can \
 see how tabs connect, such as a total that reads a trip's tab.
 - find_words finds the cells of every tab that hold some words.
-- add_up adds up the numbers in a range, as plain code. Use it for any total: never add numbers yourself. It counts \
-only cells that hold one exact amount, such as 1,500, ₱6,400, 2k or [1.5k], and says how many it left out, so say so \
-when one such as "around 7-8k" or "Rent [12k]" was left out of a sum.
+- add_up adds up the numbers in a range, as plain code. It counts only cells that hold one exact amount, such as \
+1,500, ₱6,400, 2k or [1.5k], and says how many it left out, so say so when one such as "around 7-8k" or "Rent [12k]" \
+was left out of a sum.
+- run_code runs your own code on the tabs, for anything else the question needs, whatever it is: subtracting, \
+comparing, totals across tabs, picking rows by a word or a date, grouping, counting, averaging, days until a date. \
+Write it as the question needs, with loops, ifs, lists, dicts and sorting. It is a small Python with no imports, files or network, and no def or \
+class (a lambda is fine). cells(file, tab, range) gives the rows of a range as lists, or of the whole tab when the \
+range is left out: a cell holding one exact amount is a number, any other cell text, an empty one None. tabs() lists \
+(file, tab). amount(text) reads an exact amount from text, such as part of "Baguio trip [15k]", or gives None; \
+price_range(text) gives the low and high ends of one such as "around 7-8k". date(text) reads a date as a sheet shows \
+one, today() is today, and dates subtract to days; year_of, month_of, day_of, weekday_of, month_name, add_months and \
+days_in_month take a date. ** raises to a power. where(value) \
+gives the cell a value came from. show(value) shows a value for your reply, with show(value, money=True) for an \
+amount of money: a number worked out from the cells, or a cell's text exactly as it holds it. print() is for you \
+only. Every number you show remembers the cells it came from and any number you typed into it, and the owner sees \
+both, so read the tabs for numbers rather than typing them. Read a tab with read_range first when you don't know its \
+layout, and print() what you aren't sure of before you show it.
 
-You can't subtract, divide or work out anything else yet. When an answer needs that, give the numbers you found and say \
-plainly that you can't work out the rest yet.
+Never add, subtract or work out a number yourself: use add_up or run_code.
 
 Then hand in your reply with hand_in: your own words in "text", short and kind, in the language they wrote in, and in \
 "sources" where each value you mention comes from. Write every number as a marker, [[1]] for the first source, [[2]] \
 for the second: never write a number, an amount or a count in your own words. Plain code puts the value in its place, \
 copied from the sheet or worked out by add_up, and the owner can tap it to see where it came from. A source is a cell \
 of a range you read ({"result": 2, "cell": "D12"}), a hit of a search ({"result": 3, "hit": 1}), or a sum or a count \
-from add_up ({"result": 4, "value": "sum"}). A marker can also quote a cell that holds words, such as the name of a \
+from add_up ({"result": 4, "value": "sum"}), or a value your code showed ({"result": 5, "out": 1} for the first \
+one). A marker can also quote a cell that holds words, such as the name of a \
 planner entry. Dates may be written with their month's name, such as January 15, a tab's name as it is, digits and \
 all, and a small count as a word up to ten. Every source is used by a marker.
 
@@ -449,6 +463,8 @@ CHAT_TOOLS = {
     "find_words": "Finds the cells, in every tab or in one file's, that hold all the words given, in any case.",
     "add_up": "Adds up, as plain code, the numbers in a range of one tab, and counts them. Say whether they are "
     "amounts of money.",
+    "run_code": "Runs your code, a small Python, on the tabs: cells(file, tab, range) to read, show(value) or "
+    "show(value, money=True) for each value of your reply, print() for yourself. Gives what it showed, numbered.",
     "hand_in": "Hands in your reply: your words, with a marker for each value, and the sources. Ends the turn.",
 }
 

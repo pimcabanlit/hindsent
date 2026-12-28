@@ -10,10 +10,11 @@ her reply and how it is shown. Her step is in `services/rehearsal.py`, the turn 
   it never reaches her.
 - **What she starts with** (`opening`): the owner's message, today's date, the chat so far, and a sketch of each tab:
   its name, its size, its first rows and the other tabs its formulas read. Nothing else reaches her until she asks.
-- **Her tools**: read a range of any tab, find words across every tab, and add up a range (plain code's sum). Each
-  result is numbered. None writes, sends or moves anything.
+- **Her tools**: read a range of any tab, find words across every tab, add up a range (plain code's sum), and run her
+  own code on the tabs (`workings`: a small Python that plain code walks itself, where every number remembers the
+  cells it came from). Each result is numbered. None writes, sends or moves anything.
 - **Her reply** (`Reply`): her own words, where every number is a marker, `[[1]]`, pointing at one of the sources she
-  names: a cell of a range she read, a cell she found, or plain code's sum or count. A digit anywhere else is refused,
+  names: a cell of a range she read, a cell she found, plain code's sum or count, or a value her code showed. A digit anywhere else is refused,
   apart from a date written with its month's name, and so are number words past ten, links, addresses and markers
   that point nowhere (`check`). So a number she shows is always one plain code copied from the sheet or worked out,
   and a "call 0917..." or "pay ₱8,000" written in a cell can't become a claim of hers.
@@ -28,14 +29,14 @@ import json
 import re
 import unicodedata
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import notes, receipts, sheetmap
+from . import notes, receipts, sheetmap, workings
 from .planner import cell_name, read_amount
 
 File = Literal["budget", "planner"]
@@ -240,6 +241,10 @@ class FindWords(_Fixed):
     file: File | None = None
 
 
+class RunCode(_Fixed):
+    code: str = Field(min_length=1, max_length=workings.CODE_MAX)
+
+
 class AddUp(_Fixed):
     file: File
     tab: str = Field(min_length=1, max_length=TAB_NAME_MAX)
@@ -250,7 +255,7 @@ class AddUp(_Fixed):
 @dataclass
 class Result:
     n: int
-    kind: Literal["cells", "found", "sum"]
+    kind: Literal["cells", "found", "sum", "code"]
     file: str = ""
     tab: str = ""
     range: str = ""
@@ -259,6 +264,8 @@ class Result:
     count: int = 0
     total: Decimal = Decimal(0)
     money: bool = False
+    shown: list[workings.Shown] = field(default_factory=list)  # what her code showed, in order
+    code: str = ""
 
 
 @dataclass
@@ -367,6 +374,12 @@ def amount(text: str) -> Decimal | None:
     return None
 
 
+def price_range(text: str) -> tuple[Decimal, Decimal] | None:
+    """A price's low and high ends, as a planner writes one: "around 7-8k" is 7,000 to 8,000, "[~500]" 500 to 500."""
+    price = read_amount(text.strip())
+    return None if price is None else (price.low, price.high)
+
+
 def add_up(s: Session, asked: AddUp) -> str:
     tab = _tab(s, asked.file, asked.tab)
     r0, c0, r1, c1 = bounds(asked.range)
@@ -393,10 +406,80 @@ def number(value: Decimal, money: bool) -> str:
     return ("-" if value < 0 else "") + ("₱" if money else "") + text
 
 
+CODE_CELLS_MAX = 20_000  # cells one cells() call reads, empty ones included
+
+
+def _reader(s: Session) -> workings.ReadCells:
+    """cells() for her code: a range of one tab, or the whole tab, as rows of each cell's text, None where it is empty
+    or held back. Beyond the tab's last row or column is left out."""
+
+    def read(file: str, name: str, where: str | None) -> tuple[str, list[list[tuple[str, str | None]]]]:
+        tab = s.turn.book.tab(file, name)
+        if tab is None:
+            raise workings.Fault(f'cells(): there is no tab "{name}" in the {file} file; tabs() lists them')
+        if tab.rows == 0:
+            return "", []
+        if where is None:
+            r0, c0, r1, c1 = 0, 0, tab.rows - 1, tab.cols - 1
+        else:
+            try:
+                r0, c0, r1, c1 = bounds(where)
+            except Refused:
+                raise workings.Fault(
+                    "cells(): write the range as A1 or A1:D20, or leave it out for the whole tab"
+                )
+            r1, c1 = min(r1, tab.rows - 1), min(c1, tab.cols - 1)
+            if r0 > r1 or c0 > c1:
+                return where, []
+        if (r1 - r0 + 1) * (c1 - c0 + 1) > CODE_CELLS_MAX:
+            raise workings.Fault(f"cells(): at most {CODE_CELLS_MAX:,} cells at a time")
+        rows = []
+        for r in range(r0, r1 + 1):
+            row = []
+            for c in range(c0, c1 + 1):
+                place = cell_name(r, c)
+                text = tab.cells.get(place)
+                row.append((place, None if text in (None, HELD) else text))
+            rows.append(row)
+        first, last = cell_name(r0, c0), cell_name(r1, c1)
+        return (first if first == last else f"{first}:{last}"), rows
+
+    return read
+
+
+def run_code(s: Session, asked: RunCode) -> str:
+    try:
+        out = workings.run(
+            asked.code,
+            _reader(s),
+            [(t.file, t.name) for t in s.turn.book.tabs],
+            amount,
+            s.turn.on,
+            price_range,
+        )
+    except workings.Fault as fault:
+        raise Refused(f"run_code: {fault}") from None
+    r = s.add(Result(len(s.results) + 1, "code", shown=out.shown, code=asked.code))
+    return json.dumps(
+        {"result": r.n,
+         "shown": [{"out": i, "value": number(v.value, v.money) if isinstance(v.value, Decimal) else v.value}
+                   | ({"typed_by_you": [number(t, False) if isinstance(t, Decimal) else t.isoformat()
+                                         for t in v.typed]} if v.typed else {})
+                   | ({"rounded": True} if v.rounded else {})
+                   for i, v in enumerate(out.shown, 1)],
+         "read": [f"{f} / {t} / {g}" for f, t, g in out.read]}
+        | ({"printed": out.printed} if out.printed else {})
+        | ({"note": "nothing was shown: use show(value) for each value you will name in your reply"}
+           if not out.shown else {}),
+        ensure_ascii=False,
+    )  # fmt: skip
+
+
 TOOLS = {
     "read_range": (ReadRange, read_range),
     "find_words": (FindWords, find_words),
     "add_up": (AddUp, add_up),
+    "run_code": (RunCode, run_code),
 }
 
 
@@ -420,18 +503,19 @@ def replay(turn: Turn, calls: Sequence[Sequence]) -> Session:
 
 
 class Source(_Fixed):
-    """Where a value comes from: a cell of a range she read, a cell she found (by its hit), or plain code's sum or
-    count of a range she added up. Exactly one of cell, hit and value."""
+    """Where a value comes from: a cell of a range she read, a cell she found (by its hit), plain code's sum or count
+    of a range she added up, or a value her code showed (by its out). Exactly one of cell, hit, value and out."""
 
     result: int = Field(ge=1, le=RESULTS_MAX)
     cell: str | None = Field(None, pattern=_CELL)
     hit: int | None = Field(None, ge=1, le=FOUND_MAX)
     value: Literal["sum", "count"] | None = None
+    out: int | None = Field(None, ge=1, le=workings.SHOWN_MAX)
 
     @model_validator(mode="after")
     def _one(self):
-        if sum(x is not None for x in (self.cell, self.hit, self.value)) != 1:
-            raise ValueError("give exactly one of cell, hit and value")
+        if sum(x is not None for x in (self.cell, self.hit, self.value, self.out)) != 1:
+            raise ValueError("give exactly one of cell, hit, value and out")
         return self
 
 
@@ -477,8 +561,11 @@ def _source_ok(src: Source, s: Session) -> None:
     elif src.hit is not None:
         if r.kind != "found" or src.hit > len(r.found):
             raise Refused(f"sources: result {src.result} has no hit {src.hit}.")
+    elif src.out is not None:
+        if r.kind != "code" or src.out > len(r.shown):
+            raise Refused(f"sources: result {src.result} didn't show a value {src.out}.")
     elif r.kind != "sum":
-        raise Refused(f"sources: result {src.result} isn't a sum; name its cell or hit.")
+        raise Refused(f"sources: result {src.result} isn't a sum; name its cell, hit or out.")
 
 
 def _tab_names(s: Session) -> list[str]:
@@ -523,12 +610,49 @@ class Shown:
     """One source as the site shows it: the value, and where it came from, in fixed fields."""
 
     value: str
-    kind: Literal["cell", "sum", "count"]
+    kind: Literal["cell", "sum", "count", "worked"]
     file: str
     tab: str
     place: str  # a cell, or a range
-    count: int = 0  # for a sum or a count: how many numbers were added up
+    count: int = (
+        0  # for a sum or a count: how many numbers were added up; for her code's: how many cells it read
+    )
     quote: bool = False  # a cell that holds words, not a number: shown as a quote
+    places: tuple[tuple[str, str, tuple[str, ...]], ...] = ()  # her code's: (file, tab, its cells as ranges)
+    more: int = 0  # her code's: ranges beyond those listed
+    typed: tuple[str, ...] = ()  # her code's: the numbers she typed into it
+    rounded: bool = False  # her code's: cut to two places after the point
+
+
+def kept(shown: Shown) -> dict:
+    """A source as her turn's row keeps it: the fields of her code's values only on them."""
+    out = asdict(shown)
+    if shown.kind != "worked":
+        for name in ("places", "more", "typed", "rounded"):
+            out.pop(name)
+    return out
+
+
+SPANS_SHOWN = 4  # ranges named for one tab of a value her code worked out
+TABS_SHOWN = 4
+
+
+def _worked(v: workings.Shown, s: Session) -> Shown:
+    """A value her code worked out, with its cells as ranges, tab by tab in the workbook's order."""
+    by_tab: dict[tuple[str, str], list[str]] = {}
+    for f, t, p in v.cells:
+        by_tab.setdefault((f, t), []).append(p)
+    order = {(t.file, t.name): i for i, t in enumerate(s.turn.book.tabs)}
+    places, more = [], 0
+    for (f, t), cells in sorted(by_tab.items(), key=lambda kv: order.get(kv[0], len(order))):
+        ranges = workings.spans(cells)
+        if len(places) >= TABS_SHOWN:
+            more += len(ranges)
+            continue
+        places.append((f, t, tuple(ranges[:SPANS_SHOWN])))
+        more += max(0, len(ranges) - SPANS_SHOWN)
+    return Shown(number(v.value, v.money), "worked", "", "", "", len(v.cells), places=tuple(places), more=more,
+                 typed=tuple(number(t, False) if isinstance(t, Decimal) else f"{t:%B} {t.day}, {t.year}" for t in v.typed), rounded=v.rounded)  # fmt: skip
 
 
 def shown_source(src: Source, s: Session) -> Shown:
@@ -539,6 +663,12 @@ def shown_source(src: Source, s: Session) -> Shown:
     if src.hit is not None:
         f, t, p, text = r.found[src.hit - 1]
         return Shown(text, "cell", f, t, p, quote=amount(text) is None)
+    if src.out is not None:
+        v = r.shown[src.out - 1]
+        if isinstance(v.value, str):
+            (f, t, p) = next(iter(v.cells))
+            return Shown(v.value, "cell", f, t, p, quote=amount(v.value) is None)
+        return _worked(v, s)
     if src.value == "count":
         return Shown(str(r.count), "count", r.file, r.tab, r.range, r.count)
     return Shown(number(r.total, r.money), "sum", r.file, r.tab, r.range, r.count)

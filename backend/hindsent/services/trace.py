@@ -62,7 +62,7 @@ FORK = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")  # as sprites.NAME
 MODEL = re.compile(r"^claude-[a-z0-9-]{1,60}$")
 # Her tools on a fork, as services/rehearsal.py names them. Any other name is kept as "unknown"
 HER_TOOLS = frozenset({"hand_in", "read_line", "read_planner", "search_spending", "read_goals", "can_afford",
-                       "read_range", "find_words", "add_up"})  # fmt: skip
+                       "read_range", "find_words", "add_up", "run_code"})  # fmt: skip
 # How a call to Claude ended: the API's stop reasons, and the model module's words for a step with no answer
 STOPS = frozenset({
     "tool_use", "end_turn", "refusal", "max_tokens", "model_context_window_exceeded", "stop_sequence", "pause_turn",

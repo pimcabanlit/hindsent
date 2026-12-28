@@ -73,15 +73,20 @@ dresses her own site (every page in `services/owner.py`, the iPhone page and the
 screens. The Santa's list book above stays the plan for a main screen; the rules on this page still hold unless this
 section says otherwise.
 
-![Her chat on a wide screen: Fleur and her pages in a column at the left, your messages on the right in ink, hers on the left in warm grey, and her suggested change on a white card with an ink outline](design/site-e/chat-1280.png)
+![Her chat on a wide screen: Fleur, her pages and her latest daily runs in a column at the left with My records at its foot; yesterday's and this morning's notes among the messages, each under its day and time; your messages on the right in ink, hers on the left in warm grey](design/site-e/chat-1280.png)
 
-<img src="design/site-e/chat-375.png" width="300" alt="The same chat on a phone: Fleur and her name across the top, her pages in a row of pills under them, then the chat">
+<img src="design/site-e/chat-375.png" width="300" alt="The same chat on a phone: Fleur, her name and the My records button across the top, her pages in a row of pills under them, then the chat with the notes in it"> <img src="design/site-e/menu-375.png" width="300" alt="On a phone, My records open: her five records, then her latest daily runs as sessions">
+
+![On a wide screen, My records open upward from the foot of the column, over her sessions](design/site-e/menu-1280.png)
 
 | Part | How it looks |
 |---|---|
-| **Fleur and her pages** | On a wide screen (60rem and up), a column at the left: her drawing on a round ring, her name in Grandstander, then her pages, each with its icon, the open one on warm grey. On a phone, her drawing and name across the top and her pages in one row of pills to slide along |
+| **Fleur and her pages** | On a wide screen (60rem and up), a column at the left that stays in view: her drawing on a round ring, her name in Grandstander, then Ask me, What's coming and My questions, each with its icon, the open one on warm grey. On a phone, her drawing and name across the top and those three in one row of pills to slide along |
+| **Sessions** | Her latest five daily runs under her pages, as Claude Duet lists its sessions (Pim, Dec 28): "My daily run", then when and how it ended ("Today, 7:00 AM · done"), each a whole row to that run's steps on her diary. On a wide screen the list scrolls in its own space; on a phone it is in the records menu, under her records |
+| **My records** | Your budget, My limits, What I remember, Changes to your sheet and My diary, in a menu that opens from a button, as Grok's account menu does (Pim, Dec 28): at the foot of the column on a wide screen, opening upward, and at the top right on a phone, opening downward. It is a plain disclosure (`details`), so it works with no script, by keyboard and by a screen reader, and the button is on warm grey while one of those pages is open |
 | **The page** | Its title and the line under it, then its parts on white cards with a thin edge, in a column at most 680 pixels wide |
 | **The chat** | Your messages on the right in ink, hers on the left in warm grey, each with a small tail corner. Who said it is named for a screen reader. A change to approve, a payment to log or a note to keep is a card of its own under her message, with a 2 pixel ink outline, never words in her message. A change waiting on her changes page has the same card |
+| **Her note in the chat** | Each morning's note is her message in the chat, at the time it reached your phone (or when she made it, if no phone took it), under a small centred line with the day and time, as Claude Duet puts its morning greeting in the chat (Pim, Dec 28). The notes from the day of the first chat turn shown, at most seven, sit among the turns in time order, and a new day before a turn gets its own line. The note is the same note, with the same fixed sentences, as on the iPhone page |
 | **Her note** | Her message, in warm grey, on the iPhone page and in the panel |
 
 **Colours.** Page `#FBFAF7`, cards `#FFFFFF`, her messages, a hover and the open page `#F2EFEA`, lines between parts
@@ -105,8 +110,8 @@ dots. Colour only where it means something. One solid button on a screen, named 
 its side, 1280, or 200% and 400% zoom.
 
 **Not built yet from the canvas:** the right-hand column beside the chat (what she did this morning, what she is
-watching in the planner, the month's Nice and Naughty totals), the status line under her name, the bottom tab bar on a
-phone and the message box with a microphone. Each needs content or a state her site doesn't have yet.
+watching in the planner, the month's Nice and Naughty totals), the status line under her name and the message box with a
+microphone. Each needs content or a state her site doesn't have yet.
 
 ## Her app icon
 

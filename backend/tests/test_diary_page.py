@@ -75,10 +75,10 @@ class ThePage(Case):
         for n in range(150):
             self.write(SEVEN - timedelta(minutes=n), counts={"tasks": n})
         first = self.page()
-        self.assertEqual(first.count("<li>"), 100 + len(owner.PAGES))
+        self.assertEqual(first.count("<li>"), 100 + len(owner.SIDE_PAGES))  # and her pages at the side
         self.assertIn('<a href="/diary?page=2">Older</a>', first)
         second = self.page("/diary?page=2")
-        self.assertEqual(second.count("<li>"), 50 + len(owner.PAGES))
+        self.assertEqual(second.count("<li>"), 50 + len(owner.SIDE_PAGES))
         self.assertIn('<a href="/diary?page=1">Newer</a>', second)
         for bad in ("3", "0", "x", "-1", "99999"):
             self.assertEqual(self.client.get("/diary", params={"page": bad}).status_code, 404, bad)

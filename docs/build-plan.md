@@ -1015,7 +1015,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 3. **Look and polish.** The theme (open decisions 5 and 6), the sweater drawn from her lessons, phones, keyboard, reduced
    motion, and empty, waiting and failed states. Done when: screenshots at 375px and 1280px, and of the panel at 360px,
    show no overflow, and an automated accessibility check passes. **In part, Dec 28:** her site, the iPhone page, the
-   panel and the add-on's own screens in design E, the calm companion, which Pim picked (look-and-feel.md, Her site):
+   panel and the add-on's own screens in design E, the calm companion, which Pim picked (look-and-feel.md, Her site),
+   then her records in a menu at the column's foot, her latest daily runs as sessions and each morning's note in the
+   chat (Pim, Dec 28):
    no overflow at 375, 360, 812 on its side, 1280, 200% and 400% zoom, and axe finds nothing new (two older faults on
    the chat's cards, heading order and same-named cards, are left for their own change).
 

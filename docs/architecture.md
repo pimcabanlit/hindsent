@@ -97,8 +97,10 @@ its counts, why it ended so with the safety rule behind it, its cost and tokens,
 never content. A run's steps and calls are on its own page, `/diary/run?job=ID`, linked from the run's line, and from
 a yes and what the worker did with it: every line of its job in the order written. The proof, `/diary/proof`, linked
 from the diary, shows only the owner's yes and not now, what the worker did with each, the switch, and every line that
-was refused or held back for a reason, a run's refused calls included, each with why and its rule; Data, `diary`), and her limits (`/limits`: what she spent on Claude today and in the last hour and her calls to Composio and Pinecone today, each beside its limit, the runs a limit or the pause stopped, each linked to its run, and the pause switch, `POST /limits/pause` and `POST /limits/resume`, behind the same form token and cross-site check as her other forms; Limits, below). Her pages share one row of links
-(`PAGES` in `owner.py`). This morning's note is shown as things stand (`brief.as_now`, build plan, Phase 6, task 5):
+was refused or held back for a reason, a run's refused calls included, each with why and its rule; Data, `diary`), and her limits (`/limits`: what she spent on Claude today and in the last hour and her calls to Composio and Pinecone today, each beside its limit, the runs a limit or the pause stopped, each linked to its run, and the pause switch, `POST /limits/pause` and `POST /limits/resume`, behind the same form token and cross-site check as her other forms; Limits, below). Her pages share one side column (`_nav` in `owner.py`): her three main pages (`MAIN_PAGES`), her latest five daily
+runs from the diary's `wake_up` lines, each linked to its run page (`sessions`, put in by `memory_answer`), and her five
+records in a menu that is a plain `details`, so it needs no script (`RECORD_PAGES`). Her chat shows each morning's note
+among the turns, from `briefs`, at the time it was sent or made (`chat_page`). This morning's note is shown as things stand (`brief.as_now`, build plan, Phase 6, task 5):
 her questions and her nudge are counted again from `checkins` each time her page, the panel or `/note.json` draws it,
 and by the 8:00 sender before it pushes, so a question answered anywhere leaves every surface at once; nothing else in
 the note changes. The layers test keeps it from loading the mail, model, sprites, attic or push modules.

@@ -200,6 +200,18 @@ class Diary:
         with self.engine.connect() as db:
             return set(db.execute(query.distinct()).scalars())
 
+    def runs(self, limit: int) -> list[DiaryLine]:
+        """Her latest daily runs' own lines, newest first: the sessions her site lists at its side."""
+        query = (
+            select(DiaryRow.__table__)
+            .where(DiaryRow.event == "wake_up")
+            .order_by(DiaryRow.at.desc(), DiaryRow.id.desc())
+            .limit(limit)
+        )
+        with self.engine.connect() as db:
+            rows = db.execute(query).mappings().all()
+        return [DiaryLine(**{k: v for k, v in row.items() if k != "id"}) for row in rows]
+
     def stored(self, after: int, limit: int) -> list[dict]:
         """Lines after the ID `after`, in order, each field as SQLite holds it: counts and IDs as their JSON text. For
         the scan (`services/trace.py`), which reads what is stored rather than what our code makes of it."""
@@ -1052,6 +1064,16 @@ class Briefs:
         with self.engine.connect() as db:
             row = db.execute(select(BriefRow.__table__).where(BriefRow.day == day)).mappings().first()
         return None if row is None else dict(row)
+
+    def between(self, first: date, last: date) -> list[dict]:
+        """The notes from `first` to `last`, both kept, oldest first: what her chat shows among its turns."""
+        query = (
+            select(BriefRow.__table__)
+            .where(BriefRow.day >= first, BriefRow.day <= last)
+            .order_by(BriefRow.day)
+        )
+        with self.engine.connect() as db:
+            return [dict(row) for row in db.execute(query).mappings().all()]
 
     def claim(self, day: date) -> bool:
         """Takes the day's note for sending, once: False when it was taken before, by this job or another."""

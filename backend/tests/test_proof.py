@@ -299,7 +299,9 @@ class ProofPage(Site):
         self.assertIn("Your not now", page)
         self.assertNotIn("gmail_fetch_emails", page)  # a call that went through isn't proof of anything
         self.assertNotIn("A question for you", page)
-        self.assertEqual(page.count('href="/diary/run?job=j_run"'), 2)  # the refused call links to its run
+        # the page's own parts, past her side column's runs
+        own = page.partition('<main class="memory" id="page">')[2]
+        self.assertEqual(own.count('href="/diary/run?job=j_run"'), 2)  # the refused call links to its run
         self.assertEqual(self.client.get("/diary/proof?page=2").status_code, 404)
         self.assertEqual(self.client.get("/diary/proof?page=x").status_code, 404)
         loaded = self.client.get("/diary/proof", headers={"Sec-Fetch-Dest": "image"})

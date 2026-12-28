@@ -7,7 +7,7 @@ it as `quote`, which the page shows as quoted plain text, cut to a fixed length.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from . import ask as asking
@@ -234,6 +234,25 @@ def nudge(quiet_days: int, waiting: int) -> list[Said]:
 
 NOTE_TITLE = "Fleur"
 SKIP_TO_PAGE = "Skip to the page"  # her pages' first link, for a keyboard: past the row of links to her pages
+# Her site's side column (services/owner.py, _shell): her pages, her latest runs and the menu of her records
+RECORDS = "My records"  # the menu at its foot: your budget, my limits, what I remember, changes and my diary
+SESSIONS = "Sessions"  # her latest daily runs, each linked to its steps
+SESSIONS_EMPTY = "No runs yet. My first is at 7:00."
+
+
+def when(on: date, today: date, hour: int | None = None, minute: int | None = None) -> str:
+    """A day as her site names it beside a run or in her chat: Today, Yesterday or the date, with the time if given."""
+    name = (
+        "Today" if on == today else "Yesterday" if on == today - timedelta(days=1) else f"{on:%a}, {day(on)}"
+    )
+    return name if hour is None or minute is None else f"{name}, {clock(hour, minute)}"
+
+
+def run_line(on: date, today: date, hour: int, minute: int, outcome: str) -> str:
+    """Under a run in her sessions: when it ran and how it ended, in the diary's words."""
+    return f"{when(on, today, hour, minute)} · {DIARY_OUTCOMES.get(outcome, outcome)}"
+
+
 NOTE_MAX = 300  # characters of a notification's text, as her iPhone helper and the add-on cut it
 TROUBLE = {
     "mail": "I couldn't read your email this morning, so I logged nothing new.",

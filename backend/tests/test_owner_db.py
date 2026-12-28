@@ -680,6 +680,37 @@ class TheNotesMemoryLine(unittest.TestCase):
         self.to("0016", down=True)
         self.assertEqual([t[1] for t in self.troubles()], ["spend", "other"])
 
+    def job(self, job_id, kind, about):
+        engine = open_db(self.path)
+        try:
+            with engine.begin() as db:
+                db.execute(
+                    text("INSERT INTO jobs (id, kind, about, asked_at, state, total, done, kept) VALUES"
+                         " (:id, :kind, :about, '2026-12-28 04:00:00.000000', 'waiting', 0, 0, 0)"),
+                    {"id": job_id, "kind": kind, "about": about},
+                )  # fmt: skip
+            with engine.connect() as db:
+                return db.execute(text("SELECT id, kind FROM jobs ORDER BY id")).all()
+        finally:
+            engine.dispose()
+
+    def test_up_keeps_each_job_and_down_leaves_the_chats_log_behind(self):
+        self.to("0022")
+        self.job("jb_1", "undo_day", "2026-12-28")
+        with self.assertRaises(IntegrityError):
+            self.job("jb_2", "chat_log", "ct_" + "a" * 20)
+        self.to("head")
+        self.job("jb_2", "chat_log", "ct_" + "a" * 20)
+        with self.assertRaises(IntegrityError):
+            self.job("jb_3", "chat_log", "w_" + "a" * 20)
+        with self.assertRaises(IntegrityError):
+            self.job("jb_3", "undo_log", "ct_" + "a" * 20)
+        self.assertEqual(self.job("jb_3", "undo_log", "w_" + "a" * 20),
+                         [("jb_1", "undo_day"), ("jb_2", "chat_log"), ("jb_3", "undo_log")])  # fmt: skip
+        self.to("0022", down=True)
+        self.assertEqual(self.job("jb_4", "apply", "ap_1"), [("jb_1", "undo_day"), ("jb_4", "apply")])
+        self.to("head")
+
     def test_up_keeps_each_note_and_down_says_her_limits_as_the_nearest_line(self):
         self.to("0018")
         self.brief(date(2026, 12, 26), "spend")

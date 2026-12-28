@@ -1077,7 +1077,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       the card made in `services/chat.py` against the plan tab read again by `services/plan_tab.py`, its buttons on
       `/chat` through the changes page's checks; architecture.md, A chat turn, step 8; safety.md, promise 30), with no
       migration. Live on the demo sheets in a test checkpoint (`fleur-cards-test`): two cards matching the hand counts,
-      and neither a message nor a planted tab approved anything (practice-test.md, Her cards). Logging what the owner tells her and remembering what they say are next, each its own PR.
+      and neither a message nor a planted tab approved anything (practice-test.md, Her cards). **Logging built Dec 28**
+      (`log_expense` in `domain/chat.py`, checked against the owner's own message on the fork and again on the main
+      Sprite, kept with her reply, and written on the owner's "Log it" and undone by the worker's `chat_log` and
+      `undo_log` jobs, migration
+      0023; architecture.md, A chat turn, step 9; safety.md, promise 31). Remembering what they say is next, its own PR.
    5. **Proof.** 30 questions on practice set A at three cutoffs, plus the hidden-instruction tests, counted by plain
       code, with no investing advice among them. Done when: the counts, the cost and the time per turn are in
       `practice-test.md`. Then deploy, with Pim's yes.

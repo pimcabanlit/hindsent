@@ -80,6 +80,7 @@ from hindsent.domain import chat, fleur, lookahead, schedule
 from hindsent.domain import notes as notes_
 from hindsent.domain.brief import Brief, as_now
 from hindsent.domain.checkins import NUDGE
+from hindsent.domain.logbook import NotARow
 from hindsent.domain.planner import Event
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
@@ -149,6 +150,8 @@ TITLES_FROM = 14  # days of notes looked back through for a follow-up's planner 
 MONTH = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])")
 PROPOSAL_ID = re.compile(r"pr_[0-9a-f]{20}")
 APPROVAL_ID = re.compile(r"ap_[0-9a-f]{20}")
+WRITE_ID = re.compile(r"w_[0-9a-f]{20}")
+TURN_ID = re.compile(r"ct_[0-9a-f]{20}")
 FINGERPRINT = re.compile(r"[0-9a-f]{64}")
 DAY = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
 LOG_DAYS = 7  # days of her log her site offers to undo
@@ -721,6 +724,53 @@ def _card(
     ), busy
 
 
+def _log(book: Approvals, writes: LogWrites, turn_id: str, shown: dict,
+         get_token: Callable[[], str]) -> tuple[str, bool]:  # fmt: skip
+    """What the owner told her they paid, beside her reply: each expense as plain code checked it, and how the worker's
+    writing of it stands, with Undo once it is in her log. Gives whether the worker is still on it. The shop and what
+    it was are the owner's own words, shown as text; the button is the site's, outside her reply."""
+    told = []
+    for x in shown.get("log", ()):
+        try:
+            told.append(chat.Logged.from_json(x))
+        except (ValueError, NotARow):
+            continue
+    if not told:
+        return "", False
+    rows = "".join(
+        f"<li>{_said(fleur.chat_log_row(x.day, x.shop, x.what, x.amount, x.line))}</li>" for x in told
+    )
+    busy, button, line = False, "", fleur.CHAT_LOG_FAILED
+    logging = book.latest_about("chat_log", turn_id)
+    if logging is None or logging.state in ("stopped", "refused"):
+        # nothing is logged until the owner says so here: her reply alone never asks the worker
+        line = fleur.CHAT_LOG_ASK if logging is None else fleur.CHAT_LOG_FAILED
+        button = _form("/chat/log", {"token": get_token(), "turn": turn_id}, fleur.CHAT_LOG_YES, True,
+                       about=f"lr-{turn_id}")  # fmt: skip
+    elif logging.state in ("waiting", "running"):
+        busy, line = True, fleur.CHAT_LOG_WRITING
+    elif logging is not None and logging.state == "done":
+        mine = writes.of_turn(turn_id)
+        w = mine[0] if mine else None
+        undoing = book.latest_about("undo_log", w.id) if w is not None else None
+        if w is None:
+            line = fleur.CHAT_LOG_ALREADY
+        elif undoing is not None and undoing.state in ("waiting", "running"):
+            busy, line = True, fleur.CHAT_LOG_UNDOING
+        elif w.state == "undone":
+            line = fleur.CHAT_LOG_UNDONE + (" " + fleur.chat_log_kept(w.kept) if w.kept else "")
+        elif w.state == "done":
+            line = fleur.CHAT_LOG_UNDO_FAILED if undoing is not None else fleur.CHAT_LOG_DONE
+            button = _form("/chat/undo-log", {"token": get_token(), "write": w.id}, fleur.CHAT_LOG_UNDO,
+                           about=f"lr-{turn_id}")  # fmt: skip
+    return (
+        f'<section class="card log" id="l-{turn_id}" aria-labelledby="lh-{turn_id}">'
+        f'<h3 id="lh-{turn_id}">{html.escape(fleur.CHAT_LOG)}</h3>'
+        f'<ul class="notes asks" id="lr-{turn_id}">{rows}</ul>'
+        f'<p class="meta" role="status">{html.escape(line)}</p>{button}</section>'
+    ), busy
+
+
 def chat_page(
     chats: Chats, mint: Callable[[], str], book: Approvals | None = None, said: str | None = None
 ) -> tuple[bytes, bool]:
@@ -755,6 +805,8 @@ def chat_page(
             if book is not None:
                 card, on_it = _card(book, shown, get_token, on_its_way)
                 body, busy = body + card, busy or on_it
+                log, on_it = _log(book, LogWrites(book.engine), t.id, shown, get_token)
+                body, busy = body + log, busy or on_it
         else:
             body = f'<p class="text">{html.escape(fleur.CHAT_FAILED.get(t.why or "", fleur.CHAT_FAILED_OTHER))}</p>'
         items.append(f'<li class="her"><p class="who">{html.escape(fleur.CHAT_ME)}</p>{body}</li>')
@@ -1590,6 +1642,35 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     @api.post("/chat/undo")
     async def chat_undo(request: Request) -> Response:
         return await change_job(request, "undo_change", "undoing", chat_=True)
+
+    def to_log(said: str, turn_id: str) -> Response:
+        at = f"#l-{turn_id}" if TURN_ID.fullmatch(turn_id) else "#latest"
+        return answer(b"", "text/plain", status=303, location=f"/chat?{urlencode({'said': said})}{at}")
+
+    # What the owner told her they paid: logged only on their "Log it" under her reply, and undone there
+    @api.post("/chat/log")
+    async def chat_log(request: Request) -> Response:
+        fields = await form(request, ("token", "turn"), FORM_MAX, chat_back)
+        if isinstance(fields, Response):
+            return fields
+        if not TURN_ID.fullmatch(fields["turn"]):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 400)
+        asked = Approvals(engine).ask("chat_log", fields["turn"], datetime.now(UTC))
+        return to_log("logging" if asked else "changed", fields["turn"])
+
+    @api.post("/chat/undo-log")
+    async def chat_undo_log(request: Request) -> Response:
+        fields = await form(request, ("token", "write"), FORM_MAX, chat_back)
+        if isinstance(fields, Response):
+            return fields
+        if not WRITE_ID.fullmatch(fields["write"]):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 400)
+        asked = Approvals(engine).ask("undo_log", fields["write"], datetime.now(UTC))
+        try:
+            turn_id = LogWrites(engine).get(fields["write"]).sources[0].split(":")[0]
+        except (KeyError, IndexError):
+            turn_id = ""
+        return to_log("undoing_log" if asked else "changed", turn_id)
 
     @api.post("/chat/send")
     async def chat_send(request: Request) -> Response:

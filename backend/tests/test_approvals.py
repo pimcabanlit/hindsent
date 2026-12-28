@@ -13,13 +13,13 @@ from pathlib import Path
 
 from sqlalchemy import select, update
 
-from hindsent.domain import proposal
+from hindsent.domain import chat, proposal
 from hindsent.domain.logbook import LogRow
 from hindsent.domain.proposal import NotAProposal
 from hindsent.domain.standing import Change, Changes
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Approvals, Diary, LogWrites
+from hindsent.infrastructure.db.owner.repository import Approvals, Chats, Diary, LogWrites
 from hindsent.infrastructure.db.owner.tables import ExpenseRow, ProposalRow
 from hindsent.infrastructure.mail import LogWriter, PlanWriter, SheetSettings
 from hindsent.services import apply as applying
@@ -348,6 +348,101 @@ class UndoADay(Case):
         with log_service.held(self.path):
             self.assertEqual(self.look(), [])
         self.assertEqual(self.book.next_job().kind, "undo_day")
+
+
+class ChatLog(Case):
+    """What the owner told her in the chat is written to her log by the worker only, from her reply as kept, and its
+    undo clears only those rows."""
+
+    def told(self, *expenses, at=NOW):
+        chats = Chats(self.engine)
+        t = chats.ask("Paid 250 at Jollibee for lunch and 1,250.50 at Mercury Drug", at)
+        chats.start(t.id, at)
+        log = [chat.Logged(*e).to_json() for e in expenses or (
+            (date(2026, 12, 28), "Jollibee", "lunch", Decimal(250), "Eating out"),
+            (date(2026, 12, 27), "Mercury Drug", "", Decimal("1250.50"), ""),
+        )]  # fmt: skip
+        chats.answer(t.id, {"parts": [{"text": "It's below."}], "sources": [], "log": log}, 1, 1, at)
+        self.assertIsNone(self.book.latest_about("chat_log", t.id), "her reply alone asks nothing")
+        self.assertIsNotNone(self.book.ask("chat_log", t.id, at), "the owner's Log it")
+        return t.id
+
+    def tab(self):
+        return [r for r in self.sheets.tabs["Fleur"][1:] if any(c != "" for c in r)]
+
+    def test_log_it_works_once_within_a_day_and_only_for_a_reply_that_logs(self):
+        turn = self.told()
+        self.assertIsNone(self.book.ask("chat_log", turn, NOW), "once")
+        (j,) = self.book.jobs(5)
+        self.book.start(j.id, NOW)
+        self.book.end(j.id, "stopped", "unavailable", NOW)
+        self.assertIsNotNone(self.book.ask("chat_log", turn, NOW), "again after a try that stopped")
+        self.look()
+        self.assertIsNone(self.book.ask("chat_log", turn, NOW), "never after it is done")
+        chats = Chats(self.engine)
+        later = chats.ask("Paid 250 at Jollibee", NOW)
+        chats.start(later.id, NOW)
+        chats.answer(later.id, {"parts": [], "sources": [], "log": [chat.Logged(
+            date(2026, 12, 28), "Jollibee", "", Decimal(250), "").to_json()]}, 1, 1, NOW)  # fmt: skip
+        self.assertIsNone(self.book.ask("chat_log", later.id, NOW + timedelta(hours=25)), "a day old")
+        self.assertIsNone(self.book.ask("chat_log", "ct_" + "0" * 20, NOW), "no such turn")
+
+    def test_her_reply_asks_the_worker_which_writes_it_once(self):
+        turn = self.told()
+        (j,) = self.book.jobs(5)
+        self.assertEqual((j.kind, j.about, j.state), ("chat_log", turn, "waiting"))
+        self.assertEqual([(s, w) for _, s, w in self.look()], [("done", "logged")])
+        self.assertEqual(self.tab(), [
+            [46384, "Jollibee", "lunch", 250, "PHP", 250, "Eating out", f"{turn}:1"],
+            [46383, "Mercury Drug", "", 1250.5, "PHP", 1250.5, "", f"{turn}:2"],
+        ])  # fmt: skip
+        with self.engine.connect() as db:
+            got = db.execute(select(ExpenseRow.source, ExpenseRow.source_id, ExpenseRow.amount)).all()
+        self.assertEqual(sorted(got), [("answer", f"{turn}:1", 25000), ("answer", f"{turn}:2", 125050)])
+        # run again, as after a crash: nothing is written twice
+        self.book.again(j.id)
+        self.look()
+        self.assertEqual(len(self.tab()), 2)
+        line = next(x for x in Diary(self.engine).recent(30) if x.event == "chat_log")
+        self.assertEqual((line.outcome, line.ids), ("done", [turn]))
+        self.assertNotIn("Jollibee", str(line.model_dump(mode="json")))
+
+    def test_its_undo_clears_only_its_rows_and_only_a_chats_write_is_undone_so(self):
+        log_service.write([LogRow(date(2026, 12, 27), "Kalapati Cafe", "", Decimal(185), "PHP", Decimal(185),
+                                  "Eating out", "19b2c3d4e5f60001")], self.writers.log(), LogWrites(self.engine),
+                          NOW)  # fmt: skip
+        receipt = LogWrites(self.engine).recent(1)[0]
+        turn = self.told()
+        self.look()
+        (w,) = LogWrites(self.engine).of_turn(turn)
+        self.assertIsNone(
+            self.book.ask("undo_log", receipt.id, NOW), "a receipt's write is undone by its day"
+        )
+        self.assertIsNone(self.book.ask("undo_log", "w_" + "0" * 20, NOW))
+        self.sheets.tabs["Fleur"][3][3] = 1300  # they changed one of the two since
+        self.assertIsNotNone(self.book.ask("undo_log", w.id, NOW))
+        self.assertIsNone(self.book.ask("undo_log", w.id, NOW), "once at a time")
+        self.assertEqual([(s, x) for _, s, x in self.look()], [("done", "undone")])
+        self.assertEqual([r[1] for r in self.tab()], ["Kalapati Cafe", "Mercury Drug"])
+        self.assertEqual(LogWrites(self.engine).get(w.id).state, "undone")
+        self.assertIsNone(self.book.ask("undo_log", w.id, NOW), "an undone write isn't undone again")
+        with self.engine.connect() as db:
+            states = dict(db.execute(select(ExpenseRow.source_id, ExpenseRow.state)).all())
+        self.assertEqual(states, {"19b2c3d4e5f60001": "logged", f"{turn}:1": "undone", f"{turn}:2": "logged"})
+
+    def test_a_reply_without_a_log_asks_nothing_and_a_bad_one_is_refused(self):
+        chats = Chats(self.engine)
+        t = chats.ask("hi", NOW)
+        chats.start(t.id, NOW)
+        chats.answer(t.id, {"parts": [{"text": "Hello."}], "sources": []}, 1, 1, NOW)
+        self.assertEqual(self.book.jobs(5), [])
+        self.assertIsNone(self.book.ask("chat_log", t.id, NOW), "only her reply asks for it")
+        turn = self.told(
+            (date(2026, 12, 28), "=HYPERLINK", "", Decimal(5), ""), at=NOW + timedelta(minutes=1)
+        )
+        self.assertEqual([(s, w) for _, s, w in self.look()], [("refused", "no_log")])
+        self.assertEqual(self.tab(), [])
+        self.assertEqual(LogWrites(self.engine).of_turn(turn), [])
 
 
 class Writer(Case):

@@ -87,7 +87,9 @@ own records and her mail in that chat, her notes, each month's standing and her 
 receipts the main Sprite searches for her and screens before she sees them (`chat_records.py` and `chat_mail.py`, with
 the search and the turn's two parts in `services/chat_records.py`), and her
 cards in that chat, a change she suggests made a proposal by plain code against the plan tab as it is then and waiting
-for the owner's yes beside her reply (`suggest_change`, with `services/plan_tab.py`), are new, written for Fleur.
+for the owner's yes beside her reply (`suggest_change`, with `services/plan_tab.py`), and what the owner tells her they
+paid in that chat, logged to her tab by the worker only when the amount and the shop are the owner's own words in
+that message and the owner presses "Log it" under her reply, with an undo there (`log_expense`, the worker's `chat_log` and `undo_log`), are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -167,7 +169,9 @@ worked out from and any number she typed into it. Plain code copies the value in
 it refuses a reply with any other
   digit (a date with its month's name aside), a number word past ten, a link, an email address, or a source that isn't
   a result she was given or that names a cell held back. The main Sprite replays her tool calls on its own copy of the
-  tabs and checks the reply again before it is kept. Her chat has no tool that writes, sends or approves. Her mail
+  tabs and checks the reply again before it is kept. Her chat has no tool that sends or approves; its one write is
+  her log of a payment the owner's own message names, amount and shop, which only the worker writes, and only on the
+  owner's "Log it" under her reply, with an undo. Her mail
   reaches her chat only through the main Sprite: plain code writes the search from her words, screens what it finds as
   it screens receipts, and holds back an email with a code or a full number whole; her own records are read-only tabs.
 - **Sensitive numbers stay out.** One-time codes, password-reset mail and full card or account numbers never go to a

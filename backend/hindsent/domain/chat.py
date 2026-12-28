@@ -41,7 +41,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import chat_mail, notes, proposal, receipts, sheetmap, workings
+from . import chat_mail, logbook, notes, proposal, receipts, sheetmap, workings
 from .planner import cell_name, read_amount
 
 File = Literal["budget", "planner", "fleur"]
@@ -68,6 +68,8 @@ SOURCES_MAX = 20
 HELD = sheetmap.HELD
 TAB_NAME_MAX = 100
 CARD_LINES = 10  # lines one card changes
+LOG_MAX = 5  # expenses one turn logs
+LOG_DAYS = 31  # how far back an expense she logs from the chat may be paid, today counted as 0
 PLAN_LINES_MAX = 200  # lines of the plan she is shown, as budget.MAX_ROWS
 
 _RANGE = re.compile(r"^([A-Z]{1,2})([1-9][0-9]{0,4})(?::([A-Z]{1,2})([1-9][0-9]{0,4}))?$")
@@ -345,10 +347,57 @@ class SuggestChange(_Fixed):
     changes: list[Change] = Field(min_length=1, max_length=CARD_LINES)
 
 
+class Spent(_Fixed):
+    day: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    shop: str = Field(min_length=1, max_length=receipts.SHOP_MAX)
+    what: str = Field("", max_length=receipts.WHAT_MAX)
+    amount: str = Field(pattern=r"^[0-9]{1,8}(\.[0-9]{1,2})?$")
+    line: str = Field("", max_length=logbook.LINE_MAX)
+
+
+class LogExpense(_Fixed):
+    expenses: list[Spent] = Field(min_length=1, max_length=LOG_MAX)
+
+
+@dataclass(frozen=True)
+class Logged:
+    """An expense the owner told her of in this turn's message, as plain code checked it: the day, the shop and what
+    it was as the owner wrote them, the amount in pesos as they wrote it, and the plan's line or "" for none."""
+
+    day: date
+    shop: str
+    what: str
+    amount: Decimal
+    line: str
+
+    def row(self, source: str) -> logbook.LogRow:
+        """As a row of her log, from `source`, the turn's ID and its number: a payment in pesos."""
+        return logbook.LogRow(self.day, self.shop, self.what, self.amount, receipts.HOME, self.amount, self.line,
+                              source)  # fmt: skip
+
+    def to_json(self) -> dict[str, str]:
+        return {"day": self.day.isoformat(), "shop": self.shop, "what": self.what,
+                "amount": format(self.amount, "f"), "line": self.line}  # fmt: skip
+
+    @staticmethod
+    def from_json(j: object) -> "Logged":
+        """One as her reply keeps it. Raises ValueError, or logbook.NotARow, unless it is one she could have made."""
+        if not isinstance(j, dict) or set(j) != {"day", "shop", "what", "amount", "line"}:
+            raise ValueError("not an expense of hers")
+        if not all(isinstance(j[k], str) for k in j) or not _AMOUNT.fullmatch(j["amount"]):
+            raise ValueError("not an expense of hers")
+        out = Logged(date.fromisoformat(j["day"]), j["shop"], j["what"], Decimal(j["amount"]), j["line"])
+        out.row("ct_0:1")  # every rule of a row of her log
+        return out
+
+
+_AMOUNT = re.compile(r"[0-9]{1,8}(\.[0-9]{1,2})?")
+
+
 @dataclass
 class Result:
     n: int
-    kind: Literal["cells", "found", "sum", "code", "card"]
+    kind: Literal["cells", "found", "sum", "code", "card", "log"]
     file: str = ""
     tab: str = ""
     range: str = ""
@@ -360,6 +409,7 @@ class Result:
     shown: list[workings.Shown] = field(default_factory=list)  # what her code showed, in order
     code: str = ""
     card: list[tuple[str, str]] = field(default_factory=list)  # a card's changes: (line, new monthly amount)
+    log: list[Logged] = field(default_factory=list)  # what the owner told her they paid, to log
 
 
 @dataclass
@@ -611,12 +661,99 @@ def card(s: Session) -> list[tuple[str, str]] | None:
     return next((r.card for r in s.results if r.kind == "card"), None)
 
 
+# What the owner tells her they paid. Only what this turn's message says: each amount a number they wrote in it, as
+# often as they wrote it, and the shop and what it was their own words in it, so no amount or name of a cell, an email
+# or an earlier message is ever logged. Plain code can't tell a payment from a question, so nothing she logs is written
+# until the owner presses "Log it" under her reply (services/owner.py); then the worker alone writes her log
+
+# A number the owner wrote: 250, 1,250, 1250.50, ₱250, P250, PHP250 or 9k. Not a part of a longer number or of a word
+_SAID = re.compile(
+    r"(?:(?<![0-9A-Za-z.,])|(?<=(?<![A-Za-z])[Pp])|(?<=(?<![A-Za-z])[Pp][Hh][Pp]))"
+    r"([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(\.[0-9]{1,2})?(?!\.?[0-9])(?:\s?([kK])(?![A-Za-z0-9-]))?"
+)
+
+
+def said_amounts(text: str) -> list[Decimal]:
+    """Each amount the owner wrote in their message, in order, as often as they wrote it."""
+    out = []
+    for m in _SAID.finditer(text):
+        value = Decimal(m[1].replace(",", "") + (m[2] or ""))
+        out.append(value * 1000 if m[3] else value)
+    return out
+
+
+def _their_words(message: str, words: str) -> str | None:
+    """Their own words for a shop or a thing, as they wrote them in the message, in any case of letters; None when the
+    message doesn't hold them, or they hold no letter."""
+    words = " ".join(words.split())
+    if not words or not any(ch.isalpha() for ch in words):
+        return None
+    flat = " ".join(message.split())
+    found = re.search(re.escape(words), flat, re.IGNORECASE)
+    return None if found is None else found.group()
+
+
+def log_expense(s: Session, asked: LogExpense) -> str:
+    """What the owner told her they paid, checked against this turn's message: each amount one they wrote, as often as
+    they wrote it; the shop and what it was, their words; the day today or one of the LOG_DAYS before; the line one of
+    the plan's lines by its exact name, or none. Nothing is written here, nor until the owner says so under her reply."""
+    if any(r.kind == "log" for r in s.results):
+        raise Refused("log_expense: once a turn, so put every expense in one.")
+    said = said_amounts(s.turn.message)
+    lines = {x.name for x in s.turn.plan.lines} if s.turn.plan is not None else set()
+    out, told = [], []
+    for n, e in enumerate(asked.expenses, 1):
+        where = f"log_expense: expense {n}"
+        try:
+            day = date.fromisoformat(e.day)
+        except ValueError:
+            raise Refused(f"{where}: day: write it as YYYY-MM-DD.") from None
+        if not 0 <= (s.turn.on - day).days <= LOG_DAYS:
+            raise Refused(f"{where}: day: today or one of the {LOG_DAYS} days before, never a day to come.")
+        amount = Decimal(e.amount)
+        if amount not in said:
+            raise Refused(
+                f"{where}: amount: only an amount the owner wrote in this message, as they wrote it. Ask them for it."
+            )
+        said.remove(amount)
+        shop = _their_words(s.turn.message, e.shop)
+        if shop is None:
+            raise Refused(f"{where}: shop: only the owner's own words for it in this message.")
+        what = "" if not e.what.strip() else _their_words(s.turn.message, e.what)
+        if what is None:
+            raise Refused(f"{where}: what: only the owner's own words in this message, or nothing.")
+        if e.line and e.line not in lines:
+            raise Refused(f"{where}: line: a line of the plan by its exact name, or none; the names are in the first "
+                          "message.")  # fmt: skip
+        logged = Logged(day, shop, what, amount, e.line)
+        try:
+            logged.row(f"ct_0:{n}")
+        except logbook.NotARow as fault:
+            raise Refused(f"{where}: {fault}.") from None
+        out.append(logged)
+        told.append(
+            {"day": day.isoformat(), "shop": shop, "amount": number(amount, True), "line": e.line or "none"}
+        )
+    r = s.add(Result(len(s.results) + 1, "log", log=out))
+    return json.dumps(
+        {"result": r.n, "log": "kept: the owner sees each below your reply, and nothing is logged unless they press "
+         "Log it there; plain code then writes it to the Fleur tab, with an Undo", "expenses": told},
+        ensure_ascii=False,
+    )  # fmt: skip
+
+
+def logged(s: Session) -> list[Logged] | None:
+    """What the owner told her they paid in this turn, if she logged it."""
+    return next((r.log for r in s.results if r.kind == "log"), None)
+
+
 TOOLS = {
     "read_range": (ReadRange, read_range),
     "find_words": (FindWords, find_words),
     "add_up": (AddUp, add_up),
     "run_code": (RunCode, run_code),
     "suggest_change": (SuggestChange, suggest_change),
+    "log_expense": (LogExpense, log_expense),
 }
 
 
@@ -701,9 +838,9 @@ def _source_ok(src: Source, s: Session) -> None:
     elif src.out is not None:
         if r.kind != "code" or src.out > len(r.shown):
             raise Refused(f"sources: result {src.result} didn't show a value {src.out}.")
-    elif r.kind == "card":
+    elif r.kind in ("card", "log"):
         raise Refused(
-            f"sources: result {src.result} is a card, which the owner sees below your words: no marker."
+            f"sources: result {src.result} is a {r.kind}, which the owner sees below your words: no marker."
         )
     elif r.kind != "sum":
         raise Refused(f"sources: result {src.result} isn't a sum; name its cell, hit or out.")

@@ -84,8 +84,9 @@ helper, manifest and icons, the add-on's panel (`/panel`, the only page that may
 note and links to her pages, which open in a tab, with no script and no form), `POST /push/subscribe`, `POST
 /push/unsubscribe` (the iPhone's off switch, which deletes that phone's push address), the memory page (`/memory`),
 her chat (`/chat`, which keeps the owner's message as a turn for the chat service and shows each reply, with
-where each number came from, and her cards with their yes and not now; `POST /chat/send`, `/chat/approve`, `/chat/decline`,
-`/chat/finish` and `/chat/undo`; The main flows, A chat turn), the budget page (`/budget`, the month as the daily run last
+where each number came from, her cards with their yes and not now, and what the owner told her they paid with Log it and
+Undo; `POST /chat/send`, `/chat/approve`, `/chat/decline`, `/chat/finish`, `/chat/undo`, `/chat/log` and `/chat/undo-log`; The
+main flows, A chat turn), the budget page (`/budget`, the month as the daily run last
 counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one), what's coming (`/coming`, her last
 look-ahead's costs with no budget line, worded as on the note's page, with when she read the planner), her questions (`/checkins`, each
 waiting question by its check-in ID, `#c_...`, answered there: a reason for a correction through
@@ -344,6 +345,9 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   tries, steps and cost. At most one turn waits and one is worked on, by two partial unique indexes, and her site asks
   only while none is open. `chat_steps` (0022) holds each step of a turn as she works: our name for the tool she
   started, and the file and tab it reads only when the workbook holds that tab, at most 40 a turn.
+  Her log from the chat added two kinds of `jobs` (0023, which makes the table again with its rows): `chat_log`, about
+  a turn (`ct_...`), and `undo_log`, about a write (`w_...`), each rule checked by SQLite. What the owner told her
+  they paid is kept with her reply, so it needs no table of its own, and its expenses are `answer`s in `expenses`.
   `public` opens
   `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
@@ -396,7 +400,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
     each Sheets call to the worker's `apply` line. A yes or a not now that finds nothing waiting with that fingerprint
     is `refused`, with `why_changed` (another fingerprint, or a proposal replaced or declined since), `why_used` (a yes
     sent twice) or `why_answered` (a not now sent twice).
-  - `apply`, `finish`, `undo_change`, `undo_day`: the worker's line for each job, with the approval and the proposal as
+  - `apply`, `finish`, `undo_change`, `undo_day`, `chat_log`, `undo_log`: the worker's line for each job, with the approval and the proposal as
     IDs and its own word as `why_...` (`why_applied`, `why_changed`, `why_formula`, `why_expired`, ...).
   - `refusal`: something held back before it was done. A call her limits held back at a day's cap is one, with the
     call's name and `why_composio_day_cap` or `why_pinecone_day_cap`, under the run's job; it is not a `tool_call`, so
@@ -872,7 +876,8 @@ she doesn't rank the fixes.
 
 ### Approve, apply, undo
 
-Her site never reaches the sheet. A yes, a finish, an undo or a day's undo there writes a row in `jobs`, and the
+Her site never reaches the sheet. A yes, a finish, an undo, a day's undo or an undo of what she logged from the chat
+there writes a row in `jobs`, as does "Log it" under her reply (A chat turn, step 9), and the
 worker (`services/worker.py`) does it within a minute: it looks every 5 seconds, takes 5 jobs a look in the order
 asked, and holds her log's lock while it does, so it never runs beside the daily run. Each job has its diary line,
 counts and IDs only, with a line for each Sheets call under it.
@@ -949,6 +954,27 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
    applies it as it applies any yes, checking it against the sheet again first. Her words never hold the card's
    amounts, a card is never a source of hers, and no message can approve it: the yes is a form of the site's, and the
    chat service never loads the code that writes a change.
+9. **What the owner tells her they paid** (part 4, Dec 28). When their message says they paid for something, or asks
+   her to log a payment, she can log it (`log_expense`): up to 5 expenses, once a turn, each with its day, shop, what
+   it was, amount and line. Plain code checks each against this turn's message alone, on the fork and again here: the
+   amount is a number the owner wrote in it (250, 1,250.50, P250, ₱250 or 9k), used no more often than they wrote it;
+   the shop and what it was are words of theirs in it, kept as they wrote them; the day is today or one of the 31
+   before; the line is one of the plan's lines she was given, by its exact name, or none; and the row passes every
+   rule of a row of her log (`logbook.LogRow`: no formula, no control character). So no cell, email or earlier
+   message can put an amount or a name of its own in her log. Plain code can't tell a payment from a question with an
+   amount in it, though, nor her obeying a planted cell from her reading the owner (security review, Dec 28), so
+   nothing is logged on her word: her reply keeps the expenses (`log`), and the page shows each under it with "Log it",
+   a form of the site's behind the same checks as a yes (`/chat/log`). Only that press asks the worker's `chat_log` job
+   (`Approvals.ask`: a reply that holds expenses, within 24 hours, once, or again after a try that stopped). The
+   worker alone writes them, under
+   her log's lock, through `services/logbook.write` like a receipt's rows: each a payment in pesos, its source
+   `<turn ID>:<n>`, so it is written once however often the job runs, and its expense kept as `answer`, not
+   `receipt`, so corrections and month-end outcomes, which learn from receipts, leave it out. The page lists each
+   under her reply (the day, the amount and the line in Fleur's words, the shop and what it was the owner's own, as
+   text) with how its writing stands, and once it is in, an Undo (`/chat/undo-log`), which asks an `undo_log` job for
+   that write only: `Approvals.ask` refuses one for a write that isn't done or holds a receipt's row, which a day's
+   undo on `/changes` covers. The undo is `logbook.undo`, so a row the owner changed since stays theirs. Her words
+   never hold the amount, and a log is never a source of hers.
 
 Her code (`run_code`, `domain/workings.py`, part 2) is a small Python that plain code reads with `ast` and walks itself,
 the same in her fork and here: no import, file, network, class, def or attribute but a few methods of text, lists and

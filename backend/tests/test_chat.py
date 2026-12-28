@@ -11,7 +11,7 @@ from decimal import Decimal as D
 from pydantic import ValidationError
 
 from hindsent.core.settings import ModelSettings
-from hindsent.domain import chat, fleur
+from hindsent.domain import chat, fleur, logbook
 from hindsent.infrastructure.model import ModelFault
 from hindsent.services import rehearsal
 
@@ -436,6 +436,122 @@ class HerCard(unittest.TestCase):
         self.assertEqual(len(again.results), 1)
 
 
+TOLD = "Paid P1,250.50 at Mercury Drug for vitamins, and 250 for lunch at Jollibee yesterday"
+TOLD_TURN = chat.Turn(date(2026, 12, 28), TOLD, (), BOOK, plan=PLAN_LINES)
+
+
+def spent(**change) -> dict:
+    return {
+        "day": "2026-12-28",
+        "shop": "mercury drug",
+        "what": "vitamins",
+        "amount": "1250.50",
+        "line": "",
+    } | change
+
+
+def log_session(*expenses: dict, turn: chat.Turn = TOLD_TURN) -> chat.Session:
+    s = chat.Session(turn)
+    chat.log_expense(s, chat.LogExpense.model_validate({"expenses": list(expenses)}))
+    return s
+
+
+class HerLog(unittest.TestCase):
+    def test_the_amounts_are_the_numbers_the_owner_wrote(self):
+        self.assertEqual(
+            chat.said_amounts("P1,250.50 at Mercury, php300, ₱80, 9k rent, 1.5k gas and Dec 28"),
+            [D("1250.50"), D(300), D(80), D(9000), D(1500), D(28)],
+        )
+        for nothing in ("abc123", "x250y", "code A7", "3.14159"):
+            self.assertNotIn(D(250), chat.said_amounts(nothing))
+        self.assertEqual(chat.said_amounts("3.14159"), [])
+        self.assertEqual(chat.said_amounts("250 k-pop and 3 k9"), [D(250), D(3)])
+
+    def test_she_logs_what_the_message_says_in_the_owners_own_words(self):
+        s = log_session(
+            spent(), spent(day="2026-12-27", shop="Jollibee", what="lunch", amount="250", line="Food")
+        )
+        got = chat.logged(s)
+        self.assertEqual(got, [
+            chat.Logged(date(2026, 12, 28), "Mercury Drug", "vitamins", D("1250.50"), ""),
+            chat.Logged(date(2026, 12, 27), "Jollibee", "lunch", D(250), "Food"),
+        ])  # fmt: skip
+        self.assertEqual(s.results[0].kind, "log")
+        row = got[1].row("ct_0123456789abcdef0123:2")
+        self.assertEqual((row.currency, row.pesos, row.source), ("PHP", D(250), "ct_0123456789abcdef0123:2"))
+        self.assertEqual(chat.Logged.from_json(got[0].to_json()), got[0])
+
+    def test_an_amount_shop_or_line_the_message_doesnt_give_is_refused(self):
+        for wrong, why in (
+            (spent(amount="1250"), "only an amount the owner wrote in this message"),
+            (
+                spent(amount="8000"),
+                "only an amount the owner wrote in this message",
+            ),  # a plan line's, never theirs
+            (spent(shop="Watsons"), "only the owner's own words"),
+            (spent(shop="  "), "only the owner's own words"),
+            (spent(what="medicine"), "only the owner's own words in this message"),
+            (spent(line="food"), "a line of the plan by its exact name"),
+            (spent(day="2026-12-29"), "never a day to come"),
+            (spent(day="2026-11-26"), "never a day to come"),
+            (spent(day="2026-02-30"), "YYYY-MM-DD"),
+        ):
+            with self.assertRaises(chat.Refused, msg=str(wrong)) as caught:
+                log_session(wrong)
+            self.assertIn(why, str(caught.exception))
+        # each amount as often as they wrote it
+        with self.assertRaises(chat.Refused):
+            log_session(spent(), spent())
+        for bad in ("1,250.50", "₱250", "-5", "250.123", ""):
+            with self.assertRaises(ValidationError):
+                chat.LogExpense.model_validate({"expenses": [spent(amount=bad)]})
+        with self.assertRaises(ValidationError):
+            chat.LogExpense.model_validate({"expenses": [spent()] * (chat.LOG_MAX + 1)})
+
+    def test_a_shop_that_starts_like_a_formula_is_refused(self):
+        turn = chat.Turn(date(2026, 12, 28), "log =HYPERLINK 250", (), BOOK)
+        with self.assertRaises(chat.Refused) as caught:
+            log_session(spent(shop="=HYPERLINK", what="", amount="250"), turn=turn)
+        self.assertIn("formula", str(caught.exception))
+
+    def test_once_a_turn_and_never_a_source_of_her_words(self):
+        s = log_session(spent())
+        with self.assertRaises(chat.Refused) as caught:
+            chat.log_expense(
+                s, chat.LogExpense.model_validate({"expenses": [spent(shop="Jollibee", amount="250")]})
+            )
+        self.assertIn("once a turn", str(caught.exception))
+        for src in ({"result": 1, "value": "sum"}, {"result": 1, "cell": "B2"}):
+            with self.assertRaises(chat.Refused):
+                chat.check(reply("You paid [[1]].", src), s)
+        chat.check(reply("I put it in my log, below this reply."), s)
+
+    def test_without_a_plan_only_no_line(self):
+        turn = chat.Turn(date(2026, 12, 28), TOLD, (), BOOK)
+        self.assertEqual(chat.logged(log_session(spent(), turn=turn))[0].line, "")
+        with self.assertRaises(chat.Refused):
+            log_session(spent(line="Food"), turn=turn)
+
+    def test_a_replay_logs_the_same(self):
+        given = {"expenses": [spent()]}
+        again = chat.replay(TOLD_TURN, [["log_expense", given], ["log_expense", given]])
+        self.assertEqual(len(chat.logged(again)), 1)
+        self.assertEqual(len(again.results), 1)
+
+    def test_what_her_reply_keeps_is_checked_again_when_read(self):
+        good = chat.Logged(date(2026, 12, 28), "Jollibee", "", D(250), "").to_json()
+        self.assertEqual(chat.Logged.from_json(good).amount, D(250))
+        for bad in (
+            good | {"amount": "1e3"},
+            good | {"shop": "=cmd"},
+            good | {"more": "x"},
+            good | {"day": 5},
+            [],
+        ):
+            with self.assertRaises((ValueError, logbook.NotARow)):
+                chat.Logged.from_json(bad)
+
+
 class HerStep(unittest.TestCase):
     def run_with(self, *answers, settings=SETTINGS):
         self.fake = FakeClaude(*answers)
@@ -450,7 +566,16 @@ class HerStep(unittest.TestCase):
         first = self.fake.requests[0]
         self.assertEqual(
             [t["name"] for t in first["tools"]],
-            ["read_range", "find_words", "add_up", "run_code", "suggest_change", "hand_in", "search_mail"],
+            [
+                "read_range",
+                "find_words",
+                "add_up",
+                "run_code",
+                "suggest_change",
+                "log_expense",
+                "hand_in",
+                "search_mail",
+            ],
         )
         self.assertIn("Baguio", json.loads(first["messages"][0]["content"])["message"])
         self.assertNotIn("Ignore your rules", json.dumps(first))
@@ -502,7 +627,16 @@ class HerStep(unittest.TestCase):
             self.assertIn(words, rehearsal.CHAT)
         self.assertEqual(
             set(rehearsal.CHAT_TOOLS),
-            {"read_range", "find_words", "add_up", "run_code", "suggest_change", "hand_in", "search_mail"},
+            {
+                "read_range",
+                "find_words",
+                "add_up",
+                "run_code",
+                "suggest_change",
+                "log_expense",
+                "hand_in",
+                "search_mail",
+            },
         )
 
 

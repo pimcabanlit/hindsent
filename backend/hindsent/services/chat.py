@@ -23,7 +23,11 @@ the sheets or Fly. This service looks for a waiting turn every second (`serve`),
    reply, with Approve and Not now, and only the worker applies it, after that yes. This service never loads the code
    that writes a change (`services/apply.py`); a card that no longer fits the plan tab is never made, and the page
    says so.
-7. **Keeps the reply** in `chat_turns`, with the code she ran for it, which her diary's run page shows, and writes one
+7. **Keeps what the owner told her they paid**, when she logged it (`log_expense`): each expense as plain code checked
+   it against the owner's own message, kept with her reply. Plain code can't tell a payment from a question, so her
+   site shows each under her reply with "Log it", and only that press asks the worker's job to write it; only the
+   worker writes her log, under its lock, and her site then offers an Undo.
+8. **Keeps the reply** in `chat_turns`, with the code she ran for it, which her diary's run page shows, and writes one
    `task` line in her diary, counts and IDs only, with its cost, so her limits count the chat too. Her calls on the
    fork have their `model_call` and `tool_call` lines (`trace.py`).
 
@@ -442,6 +446,9 @@ def run_turn(
         changes = chat.card(session)
         if changes is not None and plan_now is not None:
             shown |= make_card(engine, turn.id, changes, plan_now, now())
+        told = chat.logged(session)
+        if told:  # shown under her reply, and logged by the worker only on the owner's "Log it" there
+            shown["log"] = [x.to_json() for x in told]
         shown = kept_code(shown, session)
         line(
             "done",
@@ -453,6 +460,7 @@ def run_turn(
                 **thought.counts,
             }
             | ({"chat_card": 1} if "card" in shown else {})
+            | ({"chat_log": len(told)} if told else {})
             | ({f"chat_card_{shown['card_refused']}": 1} if "card_refused" in shown else {}),
         )
         chats.answer(turn.id, shown, thought.steps, thought.cost, now())

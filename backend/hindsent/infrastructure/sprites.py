@@ -212,14 +212,14 @@ class Rehearsals:
             ' from hindsent.services.rehearsal import main; sys.exit(main(sys.argv[1:]))" "$TASK" "$FILE"'
         )
         argv = [
-            "sprite-env", "sprite", "exec", fork, "--no-stream", "--timeout-ms", str(s.task_seconds * 1000),
+            "sprite-env", "sprite", "exec", fork, "--timeout-ms", str(s.task_seconds * 1000),
             "--max-output-bytes", str(s.answer_bytes_max), "--",
             "/usr/bin/env", f"FOLDER={s.folder}", f"TASK={task}", f"FILE={TASK_FILE}",
             f"LIMIT_SECONDS={s.task_seconds - 60}", f"LIMIT_DOLLARS={dollars:.2f}",
             "/bin/sh", "-c", script, "sh", *pieces,
         ]  # fmt: skip
         code, raw = self._run(argv, s.task_seconds + 30)
-        answer = _json(raw)
+        answer = exec_answer(raw)
         if code != 0 or answer.get("type") != "exec" or answer.get("name") != fork:
             why = answer.get("fly_error") if isinstance(answer.get("fly_error"), str) else code
             raise SpriteError(f"her task couldn't be run on the fork ({why})")
@@ -248,7 +248,22 @@ class Rehearsals:
         return self._run(["sprite-env", "keep-awake", "--release"], 30)[0] == 0
 
 
-def _json(raw: bytes) -> dict:
+def exec_answer(raw: bytes | str) -> dict:
+    """What `sprite-env sprite exec` answered: its last line, the one object with `exit_status`, `stdout`, `stderr` and
+    `truncated`. Streamed, as a task's is, each piece of output comes first on a line of its own; without streaming
+    (`--no-stream`) the answer is that one object, but Fly's bridge gives up on it after 40 seconds (502, "bridge
+    round trip timed out", measured Dec 28), so a task that thinks longer streams. Anything else is `{}`, or, when
+    nothing was printed, the `fly_error` word `run_here` kept."""
+    whole = _json(raw)
+    if whole.get("type") == "exec" or "fly_error" in whole:
+        return whole
+    text = raw.decode(errors="replace") if isinstance(raw, bytes) else raw
+    lines = [line for line in text.splitlines() if line.strip()]
+    last = _json(lines[-1]) if lines else {}
+    return last if last.get("type") == "exec" else {}
+
+
+def _json(raw: bytes | str) -> dict:
     try:
         answer = json.loads(raw)
     except ValueError:

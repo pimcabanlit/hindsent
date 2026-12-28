@@ -126,6 +126,18 @@ def _count(value: object, top: float = 1e12) -> int:
     return int(value) if ok else 0
 
 
+def _exec_answer(raw: bytes | str) -> dict:
+    """What `sprite-env sprite exec` answered, as `sprites.exec_answer` reads it: the one object on its last line, as
+    a streamed answer ends. Copied here, as her site, which loads this module, never loads the sprites module."""
+    whole = _json(raw)
+    if whole.get("type") == "exec" or "fly_error" in whole:
+        return whole
+    text = raw.decode(errors="replace") if isinstance(raw, bytes) else raw
+    lines = [line for line in text.splitlines() if line.strip()]
+    last = _json(lines[-1]) if lines else {}
+    return last if last.get("type") == "exec" else {}
+
+
 def _json(raw: bytes | str) -> dict:
     try:
         answer = json.loads(raw)
@@ -202,7 +214,7 @@ class Tracer:
                 self._tool(name, began, "couldnt_finish", fork, no_answer=1)
                 raise
             exit_counts = {"exit": code} if code >= 0 else {"signal": -code}
-            answer = _json(raw) if name == "sprite_exec" else {}
+            answer = _exec_answer(raw) if name == "sprite_exec" else {}
             task = {"task_exit": _count(answer.get("exit_status"), 256)} if "exit_status" in answer else {}
             self._tool(name, began, "done" if code == 0 else "couldnt_finish", fork, **exit_counts, **task,
                        bytes_in=len(raw))  # fmt: skip

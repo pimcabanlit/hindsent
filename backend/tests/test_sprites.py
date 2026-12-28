@@ -43,7 +43,9 @@ class FakeSprite:
                 return self.exec_answer
             answer = {"type": "exec", "name": argv[3], "exit_status": self.exit_status, "stdout": self.printed,
                       "stderr": "", "truncated": False}  # fmt: skip
-            return 0, json.dumps(answer).encode()
+            # Streamed, as Fly answered on Dec 28: each piece of output on its own line, then the whole answer
+            pieces = [{"data": self.printed, "type": "stdout"}, {"data": "", "type": "stderr"}, answer]
+            return 0, "".join(json.dumps(p) + "\n" for p in pieces).encode()
         return 0, b""
 
 
@@ -80,6 +82,37 @@ class OneTaskOneFork(Case):
                 with self.assertRaises(SpriteError):
                     self.rehearsals.task("read", "{}", 2.0)
                 self.assertEqual(self.deleted(), [FORK])
+
+    def test_her_task_streams_so_fly_doesnt_cut_it_off(self):
+        """Fly's bridge gives up on an answer that isn't streamed after 40 seconds (measured Dec 28)."""
+        self.rehearsals.task("planner-map", "{}", 2.0)
+        self.assertNotIn("--no-stream", self.sprite.ran[0])
+
+    def test_the_answer_is_the_streams_last_line(self):
+        whole = {
+            "type": "exec",
+            "name": FORK,
+            "exit_status": 0,
+            "stdout": "{}",
+            "stderr": "",
+            "truncated": False,
+        }
+        streamed = '{"data": "{}", "type": "stdout"}\n' + json.dumps(whole) + "\n"
+        self.assertEqual(sprites.exec_answer(streamed.encode()), whole)
+        self.assertEqual(
+            sprites.exec_answer(json.dumps(whole).encode()), whole
+        )  # not streamed: the one object
+        for raw in (b"", b"\n\n", b'{"data": "x", "type": "stdout"}\n', b'{"type": "exec"', b"[1]\n[2]\n"):
+            with self.subTest(raw=raw):
+                self.assertEqual(sprites.exec_answer(raw), {})
+        from hindsent.services import trace  # her trace reads the same answer the same way
+
+        for raw in (streamed.encode(), json.dumps(whole).encode(), b"", b'{"data": "x", "type": "stdout"}\n'):
+            self.assertEqual(trace._exec_answer(raw), sprites.exec_answer(raw))
+        self.sprite.exec_answer = (0, b'{"data": "x", "type": "stdout"}\n{"data": "y", "type": "stderr"}\n')
+        with self.assertRaises(SpriteError):  # a stream that never says how the task ended
+            self.rehearsals.task("read", "{}", 2.0)
+        self.assertEqual(self.deleted(), [FORK])
 
     def test_her_task_failing_is_hers_to_say(self):
         self.sprite.exit_status, self.sprite.printed = 1, '{"fault": "too_slow"}'

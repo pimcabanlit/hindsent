@@ -27,7 +27,10 @@ the sheets or Fly. This service looks for a waiting turn every second (`serve`),
    it against the owner's own message, kept with her reply. Plain code can't tell a payment from a question, so her
    site shows each under her reply with "Log it", and only that press asks the worker's job to write it; only the
    worker writes her log, under its lock, and her site then offers an Undo.
-8. **Keeps the reply** in `chat_turns`, with the code she ran for it, which her diary's run page shows, and writes one
+8. **Keeps what the owner told her to remember**, when she kept it (`remember`): each note their own words in this
+   message, as plain code checked them, kept with her reply. Her site shows each with "Remember it", and only that
+   press makes the notes; the owner can forget each on her memory page.
+9. **Keeps the reply** in `chat_turns`, with the code she ran for it, which her diary's run page shows, and writes one
    `task` line in her diary, counts and IDs only, with its cost, so her limits count the chat too. Her calls on the
    fork have their `model_call` and `tool_call` lines (`trace.py`).
 
@@ -449,6 +452,9 @@ def run_turn(
         told = chat.logged(session)
         if told:  # shown under her reply, and logged by the worker only on the owner's "Log it" there
             shown["log"] = [x.to_json() for x in told]
+        keep = chat.kept_notes(session)
+        if keep:  # shown under her reply, and kept as notes only on the owner's "Remember it" there
+            shown["remember"] = [x.to_json() for x in keep]
         shown = kept_code(shown, session)
         line(
             "done",
@@ -461,6 +467,7 @@ def run_turn(
             }
             | ({"chat_card": 1} if "card" in shown else {})
             | ({"chat_log": len(told)} if told else {})
+            | ({"chat_remember": len(keep)} if keep else {})
             | ({f"chat_card_{shown['card_refused']}": 1} if "card_refused" in shown else {}),
         )
         chats.answer(turn.id, shown, thought.steps, thought.cost, now())

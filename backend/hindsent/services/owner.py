@@ -90,11 +90,13 @@ from hindsent.infrastructure.db.owner.repository import (
     Approvals,
     Briefs,
     Chats,
+    ChatTurn,
     Checkins,
     Clash,
     Diary,
     DiaryLine,
     FormTokens,
+    Full,
     LogWrites,
     Looks,
     MemoryPage,
@@ -155,6 +157,7 @@ TURN_ID = re.compile(r"ct_[0-9a-f]{20}")
 FINGERPRINT = re.compile(r"[0-9a-f]{64}")
 DAY = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
 LOG_DAYS = 7  # days of her log her site offers to undo
+REMEMBER_LASTS = timedelta(hours=24)  # how long after her reply the owner may keep what it holds to remember
 DECIDED_SHOWN = 10  # changes answered, shown under the one waiting
 REFUSED_FORMS_A_DAY = (
     50  # refused forms kept in her diary in a Manila day, so a flood of them can't bury the rest
@@ -771,6 +774,54 @@ def _log(book: Approvals, writes: LogWrites, turn_id: str, shown: dict,
     ), busy
 
 
+def _to_keep(turn_id: str, shown: dict) -> list[tuple[str, chat.Kept]]:
+    """What her reply holds for the owner to keep, each with its source, the turn's ID and its number. One she
+    couldn't have made is left out, and the others keep their numbers."""
+    out = []
+    held = shown.get("remember", ())
+    for n, x in enumerate(held[: chat.REMEMBER_MAX] if isinstance(held, list) else (), 1):
+        try:
+            out.append((f"{turn_id}:{n}", chat.Kept.from_json(x)))
+        except (ValueError, notes_.NotANote):
+            continue
+    return out
+
+
+def _chat_note_id(source: str) -> str:
+    return notes_.note_id("owner", "owner_said", "chat", source)
+
+
+def _remember(book: Notes, t: ChatTurn, shown: dict, get_token: Callable[[], str], now: datetime) -> str:
+    """What the owner told her to remember, beside her reply: each note quoting their words, with "Remember it" until
+    they press it, within a day of her reply. A note they kept and then forgot on her memory page is never kept again
+    from here: the same note is the same ID, and a forgotten one stays forgotten (Notes.add)."""
+    told = _to_keep(t.id, shown)
+    if not told:
+        return ""
+    rows = "".join(f"<li>{_said(fleur.chat_remember_row(k.about, k.said))}</li>" for _, k in told)
+    have = book.get([_chat_note_id(source) for source, _ in told])
+    button, link = "", ""
+    if any(n.state == "kept" for n in have.values()):
+        line, link = (
+            fleur.CHAT_REMEMBER_DONE,
+            f'<p><a href="/memory">{html.escape(fleur.CHAT_REMEMBER_MEMORY)}</a></p>',
+        )
+    elif have:
+        line = fleur.CHAT_REMEMBER_FORGOTTEN
+    elif t.ended_at is None or not now - REMEMBER_LASTS <= t.ended_at <= now:
+        line = fleur.CHAT_REMEMBER_LATE
+    else:
+        line = fleur.CHAT_REMEMBER_ASK
+        button = _form("/chat/remember", {"token": get_token(), "turn": t.id}, fleur.CHAT_REMEMBER_YES, True,
+                       about=f"rr-{t.id}")  # fmt: skip
+    return (
+        f'<section class="card remember" id="r-{t.id}" aria-labelledby="rh-{t.id}">'
+        f'<h3 id="rh-{t.id}">{html.escape(fleur.CHAT_REMEMBER)}</h3>'
+        f'<ul class="notes asks" id="rr-{t.id}">{rows}</ul>'
+        f'<p class="meta" role="status">{html.escape(line)}</p>{button}{link}</section>'
+    )
+
+
 def chat_page(
     chats: Chats, mint: Callable[[], str], book: Approvals | None = None, said: str | None = None
 ) -> tuple[bytes, bool]:
@@ -807,6 +858,7 @@ def chat_page(
                 body, busy = body + card, busy or on_it
                 log, on_it = _log(book, LogWrites(book.engine), t.id, shown, get_token)
                 body, busy = body + log, busy or on_it
+                body += _remember(Notes(book.engine), t, shown, get_token, datetime.now(UTC))
         else:
             body = f'<p class="text">{html.escape(fleur.CHAT_FAILED.get(t.why or "", fleur.CHAT_FAILED_OTHER))}</p>'
         items.append(f'<li class="her"><p class="who">{html.escape(fleur.CHAT_ME)}</p>{body}</li>')
@@ -1671,6 +1723,44 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         except (KeyError, IndexError):
             turn_id = ""
         return to_log("undoing_log" if asked else "changed", turn_id)
+
+    # What the owner told her to remember: kept as notes only on their "Remember it" under her reply, by the site
+    # itself, as her memory page forgets them. Only what her reply holds, made again by notes.make, within a day
+    @api.post("/chat/remember")
+    async def chat_remember(request: Request) -> Response:
+        fields = await form(request, ("token", "turn"), FORM_MAX, chat_back)
+        if isinstance(fields, Response):
+            return fields
+        turn_id, now = fields["turn"], datetime.now(UTC)
+        if not TURN_ID.fullmatch(turn_id):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 400)
+        t = chats.get(turn_id)
+        shown = t.shown() if t is not None and t.state == "answered" else None
+        told = _to_keep(turn_id, shown) if isinstance(shown, dict) else []
+        if not told:
+            return to_remember("changed", turn_id)
+        if t.ended_at is None or not now - REMEMBER_LASTS <= t.ended_at <= now:
+            return to_remember("too_late", turn_id)
+        made = []
+        for source, k in told:
+            try:
+                made.append(k.note(source, now))
+            except notes_.NotANote:
+                return to_remember("changed", turn_id)
+        try:
+            added, _ = book.add(made)
+        except Full:
+            return to_remember("memory_full", turn_id)
+        diary.write(DiaryLine(at=now, event="chat_remember", started_by="owner",
+                              counts={"notes_added": len(added), "notes_had": len(made) - len(added),
+                                      "why_remembered": 1},
+                              ids=[turn_id, *(n.id for n in made)], outcome="done"))  # fmt: skip
+        return to_remember("remembered", turn_id)
+
+    def to_remember(said: str, turn_id: str) -> Response:
+        return answer(
+            b"", "text/plain", status=303, location=f"/chat?{urlencode({'said': said})}#r-{turn_id}"
+        )
 
     @api.post("/chat/send")
     async def chat_send(request: Request) -> Response:

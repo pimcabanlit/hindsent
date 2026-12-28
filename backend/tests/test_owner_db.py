@@ -711,6 +711,37 @@ class TheNotesMemoryLine(unittest.TestCase):
         self.assertEqual(self.job("jb_4", "apply", "ap_1"), [("jb_1", "undo_day"), ("jb_4", "apply")])
         self.to("head")
 
+    def note(self, note_id, source):
+        engine = open_db(self.path)
+        try:
+            with engine.begin() as db:
+                db.execute(
+                    text("INSERT INTO notes (id, namespace, kind, subject, value, source, source_id, made_at, state)"
+                         " VALUES (:id, 'owner', 'owner_said', 'Japan', '{}', :source, 'ct_1:1',"
+                         " '2026-12-28 04:00:00.000000', 'kept')"),
+                    {"id": note_id, "source": source},
+                )  # fmt: skip
+            with engine.connect() as db:
+                return db.execute(text("SELECT id, source FROM notes ORDER BY id")).all()
+        finally:
+            engine.dispose()
+
+    def test_up_keeps_each_note_and_down_lets_the_chats_notes_go(self):
+        self.to("0023")
+        self.note("n_1", "answer")
+        with self.assertRaises(IntegrityError):
+            self.note("n_2", "chat")
+        self.to("head")
+        self.assertEqual(self.note("n_2", "chat"), [("n_1", "answer"), ("n_2", "chat")])
+        with self.assertRaises(IntegrityError):
+            self.note("n_3", "email")
+        self.to("0023", down=True)
+        self.assertEqual(self.note("n_3", "planner"), [("n_1", "answer"), ("n_3", "planner")])
+        self.to("head")
+        engine = open_db(self.path)
+        self.addCleanup(engine.dispose)
+        self.assertEqual([i["name"] for i in inspect(engine).get_indexes("notes")], ["notes_by_kind"])
+
     def test_up_keeps_each_note_and_down_says_her_limits_as_the_nearest_line(self):
         self.to("0018")
         self.brief(date(2026, 12, 26), "spend")

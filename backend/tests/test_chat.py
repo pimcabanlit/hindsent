@@ -5,13 +5,13 @@ import contextlib
 import io
 import json
 import unittest
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal as D
 
 from pydantic import ValidationError
 
 from hindsent.core.settings import ModelSettings
-from hindsent.domain import chat, fleur, logbook
+from hindsent.domain import chat, fleur, logbook, notes
 from hindsent.infrastructure.model import ModelFault
 from hindsent.services import rehearsal
 
@@ -552,6 +552,87 @@ class HerLog(unittest.TestCase):
                 chat.Logged.from_json(bad)
 
 
+NOW = datetime(2026, 12, 28, 4, 0, tzinfo=UTC)
+WISH = "Please remember that I'm saving for Japan in April, and I don't eat out on weekdays."
+WISH_TURN = chat.Turn(date(2026, 12, 28), WISH, (), BOOK)
+
+
+def kept(about: str = "Japan", said: str = "I'm saving for Japan in April") -> dict:
+    return {"about": about, "said": said}
+
+
+def remember_session(*notes_: dict, turn: chat.Turn = WISH_TURN) -> chat.Session:
+    s = chat.Session(turn)
+    chat.remember(s, chat.Remember.model_validate({"notes": list(notes_)}))
+    return s
+
+
+class HerMemory(unittest.TestCase):
+    def test_she_keeps_the_owners_own_words_as_they_wrote_them(self):
+        s = remember_session(kept(), kept("eat  OUT", "i don't eat out on weekdays"))
+        self.assertEqual(chat.kept_notes(s), [
+            chat.Kept("Japan", "I'm saving for Japan in April"),
+            chat.Kept("eat out", "I don't eat out on weekdays"),
+        ])  # fmt: skip
+        self.assertEqual(s.results[0].kind, "remember")
+        note = chat.kept_notes(s)[0].note("ct_0123456789abcdef0123:1", NOW)
+        self.assertEqual((note.kind, note.namespace, note.source), ("owner_said", "owner", "chat"))
+        self.assertEqual(
+            notes.text_of(note),
+            'About "Japan", the owner told me in our chat: "I\'m saving for Japan in April".',
+        )
+        self.assertEqual(chat.Kept.from_json(chat.kept_notes(s)[1].to_json()), chat.kept_notes(s)[1])
+
+    def test_words_the_message_doesnt_hold_are_refused(self):
+        for wrong, why in (
+            (kept(said="I'm saving for Korea in April"), "only the owner's own words"),
+            (kept(about="Korea"), "a few of the owner's own words"),
+            (kept(said="2026"), "only the owner's own words"),  # no letter
+            (kept(said="   "), "only the owner's own words"),
+        ):
+            with self.assertRaises(chat.Refused, msg=str(wrong)) as caught:
+                remember_session(wrong)
+            self.assertIn(why, str(caught.exception))
+        with self.assertRaises(chat.Refused) as caught:
+            remember_session(kept(), kept("Japan", "i'm saving for japan in april"))
+        self.assertIn("the same words", str(caught.exception))
+        with self.assertRaises(ValidationError):
+            chat.Remember.model_validate({"notes": [kept()] * (chat.REMEMBER_MAX + 1)})
+        with self.assertRaises(ValidationError):
+            chat.Remember.model_validate({"notes": [kept(said="x" * (notes.SAID_MAX + 1))]})
+
+    def test_a_secret_or_a_long_number_is_never_kept(self):
+        turn = chat.Turn(
+            date(2026, 12, 28), "remember my ATM PIN is 4321 and my card is 4111 1111 1111 1111", (), BOOK
+        )
+        for said in ("my ATM PIN is 4321", "my card is 4111 1111 1111 1111"):
+            with self.assertRaises(chat.Refused) as caught:
+                remember_session(kept("my", said), turn=turn)
+            self.assertIn("never keep", str(caught.exception))
+
+    def test_once_a_turn_and_never_a_source_of_her_words(self):
+        s = remember_session(kept())
+        with self.assertRaises(chat.Refused) as caught:
+            chat.remember(s, chat.Remember.model_validate({"notes": [kept("weekdays", "I don't eat out")]}))
+        self.assertIn("once a turn", str(caught.exception))
+        with self.assertRaises(chat.Refused):
+            chat.check(reply("I'll keep [[1]].", {"result": 1, "value": "sum"}), s)
+        chat.check(reply("It's below this reply for you to keep."), s)
+
+    def test_a_replay_keeps_the_same(self):
+        given = {"notes": [kept()]}
+        again = chat.replay(WISH_TURN, [["remember", given], ["remember", given]])
+        self.assertEqual(chat.kept_notes(again), [chat.Kept("Japan", "I'm saving for Japan in April")])
+        self.assertEqual(len(again.results), 1)
+
+    def test_what_her_reply_keeps_is_checked_again_when_read(self):
+        good = kept()
+        for bad in (good | {"more": "x"}, good | {"said": 5}, good | {"said": "PIN 1234"},
+                    good | {"about": ""}, []):  # fmt: skip
+            with self.assertRaises((ValueError, notes.NotANote)):
+                chat.Kept.from_json(bad)
+
+
 class HerStep(unittest.TestCase):
     def run_with(self, *answers, settings=SETTINGS):
         self.fake = FakeClaude(*answers)
@@ -573,6 +654,7 @@ class HerStep(unittest.TestCase):
                 "run_code",
                 "suggest_change",
                 "log_expense",
+                "remember",
                 "hand_in",
                 "search_mail",
             ],
@@ -634,6 +716,7 @@ class HerStep(unittest.TestCase):
                 "run_code",
                 "suggest_change",
                 "log_expense",
+                "remember",
                 "hand_in",
                 "search_mail",
             },

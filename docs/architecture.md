@@ -85,7 +85,8 @@ note and links to her pages, which open in a tab, with no script and no form), `
 /push/unsubscribe` (the iPhone's off switch, which deletes that phone's push address), the memory page (`/memory`),
 her chat (`/chat`, which keeps the owner's message as a turn for the chat service and shows each reply, with
 where each number came from, her cards with their yes and not now, and what the owner told her they paid with Log it and
-Undo; `POST /chat/send`, `/chat/approve`, `/chat/decline`, `/chat/finish`, `/chat/undo`, `/chat/log` and `/chat/undo-log`; The
+Undo, and what they told her to remember with Remember it; `POST /chat/send`, `/chat/approve`, `/chat/decline`,
+`/chat/finish`, `/chat/undo`, `/chat/log`, `/chat/undo-log` and `/chat/remember`; The
 main flows, A chat turn), the budget page (`/budget`, the month as the daily run last
 counted it, with the time it was counted; `?month=YYYY-MM` for an earlier one), what's coming (`/coming`, her last
 look-ahead's costs with no budget line, worded as on the note's page, with when she read the planner), her questions (`/checkins`, each
@@ -348,6 +349,8 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   Her log from the chat added two kinds of `jobs` (0023, which makes the table again with its rows): `chat_log`, about
   a turn (`ct_...`), and `undo_log`, about a write (`w_...`), each rule checked by SQLite. What the owner told her
   they paid is kept with her reply, so it needs no table of its own, and its expenses are `answer`s in `expenses`.
+  Remembering what the owner says in the chat added `chat` to the sources of `notes` (0024, which makes the table
+  again with its rows), for the `owner_said` notes their "Remember it" keeps.
   `public` opens
   `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
@@ -975,6 +978,20 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
    that write only: `Approvals.ask` refuses one for a write that isn't done or holds a receipt's row, which a day's
    undo on `/changes` covers. The undo is `logbook.undo`, so a row the owner changed since stays theirs. Her words
    never hold the amount, and a log is never a source of hers.
+10. **What the owner tells her to remember** (part 4, Dec 28). When their message asks her to remember something, or
+   tells her something about themselves to keep in mind, she can keep it (`remember`): up to 3 notes, once a turn,
+   each with what it is about and what they said. Plain code checks each against this turn's message alone, on the
+   fork and again here: both are words of theirs in it, kept as they wrote them, each note says something the others
+   don't, and none holds a code, a password or a long number (`notes.make`, safety promise 14). So no cell, email or
+   earlier message can put a word of its own in her memory. As with her log, plain code can't tell a wish from a
+   question, so nothing is kept on her word: her reply keeps the notes (`remember`), and the page shows each under it,
+   quoting the owner, with "Remember it", a form of the site's behind the same checks as a yes (`/chat/remember`).
+   That press, within 24 hours of her reply, makes each note through `notes.make` as an `owner_said` note from the
+   chat, its source `<turn ID>:<n>`, so pressing again keeps it once and a note the owner forgot on her memory page is
+   never kept again from there (`Notes.add`). The site writes it itself, as the memory page forgets one, with a
+   `chat_remember` line in her diary, counts and IDs only. The note is in her records from her next turn, and in her
+   memory's search after the next sync. Dreaming leaves these notes alone, as no rule of its own says when two of them
+   repeat or clash. A note is never a source of hers in the turn that keeps it.
 
 Her code (`run_code`, `domain/workings.py`, part 2) is a small Python that plain code reads with `ast` and walks itself,
 the same in her fork and here: no import, file, network, class, def or attribute but a few methods of text, lists and

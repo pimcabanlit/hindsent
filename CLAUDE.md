@@ -89,7 +89,9 @@ the search and the turn's two parts in `services/chat_records.py`), and her
 cards in that chat, a change she suggests made a proposal by plain code against the plan tab as it is then and waiting
 for the owner's yes beside her reply (`suggest_change`, with `services/plan_tab.py`), and what the owner tells her they
 paid in that chat, logged to her tab by the worker only when the amount and the shop are the owner's own words in
-that message and the owner presses "Log it" under her reply, with an undo there (`log_expense`, the worker's `chat_log` and `undo_log`), are new, written for Fleur.
+that message and the owner presses "Log it" under her reply, with an undo there (`log_expense`, the worker's `chat_log` and `undo_log`), and what the owner tells her to
+remember in that chat, a note of their own words from that message, kept only when they press "Remember it" under her
+reply (`remember`, an `owner_said` note, `/chat/remember`), are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -169,15 +171,16 @@ worked out from and any number she typed into it. Plain code copies the value in
 it refuses a reply with any other
   digit (a date with its month's name aside), a number word past ten, a link, an email address, or a source that isn't
   a result she was given or that names a cell held back. The main Sprite replays her tool calls on its own copy of the
-  tabs and checks the reply again before it is kept. Her chat has no tool that sends or approves; its one write is
+  tabs and checks the reply again before it is kept. Her chat has no tool that sends or approves; its writes are
   her log of a payment the owner's own message names, amount and shop, which only the worker writes, and only on the
-  owner's "Log it" under her reply, with an undo. Her mail
+  owner's "Log it" under her reply, with an undo, and a note quoting the owner's own words from that message, kept
+  only on their "Remember it" there and forgotten on her memory page. Her mail
   reaches her chat only through the main Sprite: plain code writes the search from her words, screens what it finds as
   it screens receipts, and holds back an email with a code or a full number whole; her own records are read-only tabs.
 - **Sensitive numbers stay out.** One-time codes, password-reset mail and full card or account numbers never go to a
   rehearsal, to Claude, to Pinecone or to a log.
-- **Email and sheets can't write to memory (S16).** Notes come only from the owner's answers and corrections, counted
-  outcomes and the planner, stored as fixed fields. Text from an email is never saved as a note or followed as an
+- **Email and sheets can't write to memory (S16).** Notes come only from the owner's answers and corrections, their
+  own words in the chat on their "Remember it", counted outcomes and the planner, stored as fixed fields. Text from an email is never saved as a note or followed as an
   instruction.
 - **Email and sheet text is untrusted (S15, S16).** It goes to the model as quoted, length-capped data. The model's only
   output is a proposal in a fixed format, limited to the items it was given (S20), or in her chat a reply whose every

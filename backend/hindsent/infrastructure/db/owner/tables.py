@@ -216,13 +216,14 @@ class ScheduleRow(Base):
 
 class NoteRow(Base):
     """A memory note: a kind, a subject, a value, its source, when it was made and last used, and its state. Notes
-    come only from the owner's answers and corrections, counted outcomes and the planner, never from an email."""
+    come only from the owner's answers and corrections, their own words in the chat (kept on their "Remember it"),
+    counted outcomes and the planner, never from an email. Its sources since 0024."""
 
     __tablename__ = "notes"
     __table_args__ = (
         an_id("id"), one_of("namespace", "owner", "fleur"), name("kind"), capped("subject", SHORT),
         capped("value", LONG),
-        one_of("source", "answer", "correction", "outcome", "planner"), capped("source_id", SHORT),
+        one_of("source", "answer", "chat", "correction", "outcome", "planner"), capped("source_id", SHORT),
         one_of("state", "kept", "merged", "clashing", "forgotten"),
         a_time("made_at"), a_time("used_at"),
         Index("notes_by_kind", "namespace", "kind", "state"),

@@ -14,9 +14,11 @@ Where a note may come from is fixed by its kind (`KINDS`), and no kind comes fro
     shop_amount    owner   correction            the owner changed the amount she logged for a payment to a shop
     line_amount    owner   correction            the owner changed what a budget line gets a month, added or removed one
     month_end      fleur   outcome               how a month ended on a line, as plain code counted it
+    owner_said     owner   chat                  what the owner told her in the chat to remember, in their own words
 
 The owner's notes (`owner`) and her own lessons (`fleur`) are kept apart, in two namespaces of the index. "Things she
-finds" are counted outcomes: plain code's counts, never her own words. `make` is the only way to a note, and it
+finds" are counted outcomes: plain code's counts, never her own words. What the owner told her in the chat is their own
+words only, quoted from their message, and kept only on their "Remember it" under her reply (domain/chat.py). `make` is the only way to a note, and it
 refuses a source its kind doesn't allow, so a receipt, an email or a sheet cell that isn't the planner can't become one
 (safety promise 12). SQLite refuses any other source too (tables.py).
 
@@ -42,17 +44,18 @@ from .receipts import FULL_NUMBER
 from .schedule import entry_key
 
 NAMESPACES = ("owner", "fleur")
-SOURCES = ("answer", "correction", "outcome", "planner")
+SOURCES = ("answer", "chat", "correction", "outcome", "planner")
 STATES = ("kept", "merged", "clashing", "forgotten")
 SUBJECT_MAX = 80  # characters, as owner.db holds it
 VALUE_MAX = 200  # characters of the fields, written as JSON
 WHY_MAX = 100  # characters of the owner's own reason
+SAID_MAX = 160  # characters of the owner's own words from the chat
 NOTES_MAX = 2_000  # kept notes in all (architecture.md, Limits)
 TEXT_MAX = 400  # characters of one note's sentence
 _SPACE = re.compile(r"\s+")
 
 Namespace = Literal["owner", "fleur"]
-Source = Literal["answer", "correction", "outcome", "planner"]
+Source = Literal["answer", "chat", "correction", "outcome", "planner"]
 Short = Annotated[str, StringConstraints(min_length=1, max_length=SUBJECT_MAX)]
 Why = Annotated[str, StringConstraints(max_length=WHY_MAX)]
 Centavos = Annotated[int, Field(ge=0, le=10**15, strict=True)]
@@ -119,6 +122,12 @@ class MonthEnd(Fields):
         return date(year, month, 1)
 
 
+class OwnerSaid(Fields):
+    """Subject: what it is about, in the owner's words. `said`: their words to remember, quoted from their message."""
+
+    said: Annotated[str, StringConstraints(min_length=1, max_length=SAID_MAX)]
+
+
 @dataclass(frozen=True)
 class Kind:
     name: str
@@ -135,6 +144,7 @@ KINDS: Mapping[str, Kind] = {
         Kind("shop_amount", "owner", ("correction",), ShopAmount),
         Kind("line_amount", "owner", ("correction",), LineAmount),
         Kind("month_end", "fleur", ("outcome",), MonthEnd),
+        Kind("owner_said", "owner", ("chat",), OwnerSaid),
     )
 }
 
@@ -299,8 +309,8 @@ def _centavos(pesos: Decimal) -> int:
 # The sentence each note is searched by and shown as. Text from outside is quoted, never followed.
 
 
-def quoted(text: str) -> str:
-    return '"' + plain(text, SUBJECT_MAX).replace('"', "'") + '"'
+def quoted(text: str, most: int = SUBJECT_MAX) -> str:
+    return '"' + plain(text, most).replace('"', "'") + '"'
 
 
 def _pesos(centavos: int, currency: str = "PHP") -> str:
@@ -351,6 +361,8 @@ def text_of(note: Note) -> str:
                 f"In {date(year, month, 1):%B %Y} the line {subject} had {_pesos(f.planned)} planned "
                 f"and {_pesos(f.spent)} spent"
             )
+        case OwnerSaid():
+            said = f"About {subject}, the owner told me in our chat: {quoted(f.said, SAID_MAX)}"
         case _:
             raise NotANote("a note of a kind we don't have")
     return (said + ".")[:TEXT_MAX]

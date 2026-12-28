@@ -380,12 +380,14 @@ MEMORY_KINDS = {
     "shop_amount": "Amounts you changed",
     "line_amount": "Budget lines you changed",
     "month_end": "How each month ended",
+    "owner_said": "What you told me in our chat",
 }
 MEMORY_OTHER_KIND = "Other notes"
 MEMORY_SOURCES = {
     "planner": "From your planner",
     "correction": "From a change you made",
     "answer": "From your answer",
+    "chat": "From our chat",
     "outcome": "From plain code's count of a month",
 }
 MEMORY_SAID = {
@@ -529,6 +531,7 @@ _CHAT_STEP = {
     "run_code": "I ran my code on your tabs.",
     "suggest_change": "I put a change to your plan on a card for you.",
     "log_expense": "I noted what you paid, to write it to my log.",
+    "remember": "I noted what you told me, to remember it.",
     "hand_in": "I wrote my answer, and I'm checking it again.",
     "search_mail": "I searched your email.",
 }
@@ -561,6 +564,24 @@ CHAT_LOG_FAILED = "I couldn't write it to my log just now. Look at the Fleur tab
 CHAT_LOG_UNDO_FAILED = (
     "I couldn't take it out of my log just now. You can undo the day's logging on your changes page."
 )
+
+
+# What the owner told her to remember, beside her reply: each note quoting their words, and whether it is kept
+CHAT_REMEMBER = "What you told me to remember"
+CHAT_REMEMBER_ASK = "Nothing is remembered until you say so. You can forget it on my memory page afterwards."
+CHAT_REMEMBER_YES = "Remember it"
+CHAT_REMEMBER_DONE = "I'll remember it. You can forget it on my memory page."
+CHAT_REMEMBER_FORGOTTEN = "You had me forget it on my memory page."
+CHAT_REMEMBER_LATE = (
+    "That was more than a day ago, so it can't be kept from here. Tell me again if you'd like me to."
+)
+CHAT_REMEMBER_FULL = "My memory is full, so nothing was kept. Forget a few notes on my memory page first."
+CHAT_REMEMBER_MEMORY = "My memory page"
+
+
+def chat_remember_row(about: str, said: str) -> Said:
+    """One note the owner told her to keep, as her site lists it: what it is about, and their words, as the quote."""
+    return Said(f"About {about}:", said)
 
 
 def chat_log_kept(rows: int) -> str:
@@ -704,6 +725,7 @@ DIARY_EVENTS = {
     "undo_day": "Undoing a day of my log",
     "chat_log": "Logging what you told me you paid",
     "undo_log": "Undoing what I logged from our chat",
+    "chat_remember": "Remembering what you told me",
     "refusal": "Something I refused",
 }
 DIARY_OUTCOMES = {
@@ -819,6 +841,11 @@ DIARY_WHY: dict[str, tuple[str, int | None]] = {
     # the worker, on what the owner told her in the chat (services/worker.py)
     "why_logged": ("You told me in our chat, with the amount in your own words, so I wrote it to my log.", 9),
     "why_no_log": ("My reply held nothing I could write as a row of my log, so nothing was written.", 13),
+    # her site, on what the owner told her to remember in the chat (services/owner.py)
+    "why_remembered": (
+        "You told me in our chat, in your own words, and pressed Remember it, so I kept it.",
+        12,
+    ),
     # a call refused by Fly or a service (services/trace.py), or held back by her limits (services/limits.py)
     "why_not_on_list": ("Fly's list for that connector doesn't hold this call, so Fly refused it.", 6),
     "why_wrong_label": ("The Sprite that asked lacks the label that connector needs, so Fly refused it.", 1),
@@ -852,6 +879,7 @@ DIARY_PROOF_EVENTS = (
     "undo_day",
     "chat_log",
     "undo_log",
+    "chat_remember",
     "pause",
     "resume",
     "refusal",
@@ -957,6 +985,10 @@ def diary_summary(event: str, counts: dict[str, int]) -> str:
     if event == "chat_log":
         return (f"{_many(counts.get('rows_written', 0), 'row')} written, "
                 f"{counts.get('rows_skipped', 0)} in my log already.")  # fmt: skip
+    if event == "chat_remember":
+        return (
+            f"{_many(counts.get('notes_added', 0), 'note')} kept, {counts.get('notes_had', 0)} kept already."
+        )
     if event == "undo_log":
         return (f"{_many(counts.get('rows_cleared', 0), 'row')} cleared, "
                 f"{counts.get('rows_kept', 0)} left as you made them.")  # fmt: skip
@@ -1083,6 +1115,9 @@ CHANGES_SAID = {
     "undoing_day": "I'm clearing that day's rows now.",
     "logging": "Thank you. I'm writing it to my log now.",
     "undoing_log": "I'm taking it out of my log now.",
+    "remembered": "Thank you. I'll remember it.",
+    "too_late": CHAT_REMEMBER_LATE,
+    "memory_full": CHAT_REMEMBER_FULL,
     "changed": "That change had already moved on, so nothing changed. Here is how it stands now.",
 }
 CHANGES_REFUSED = {

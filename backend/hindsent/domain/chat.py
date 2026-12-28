@@ -18,6 +18,10 @@ her reply and how it is shown. Her step is in `services/rehearsal.py`, the turn 
   never words of hers: the main Sprite makes a proposal of it against the plan tab as it is then, which waits for the
   owner's yes on a card beside her reply, and only the worker applies it, after that yes (`services/apply.py`). One
   card a turn, as one proposal waits at a time.
+- **What the owner tells her they paid** (`log_expense`), and **what they tell her to remember** (`remember`): each
+  amount one they wrote in this message, and each word of a shop, a thing or a note their own words in it, so nothing
+  from a cell, an email or an earlier message is ever logged or kept. Plain code can't tell a payment or a wish from a
+  question, so nothing is written or kept until the owner presses "Log it" or "Remember it" under her reply.
 - **Her reply** (`Reply`): her own words, where every number is a marker, `[[1]]`, pointing at one of the sources she
   names: a cell of a range she read, a cell she found, plain code's sum or count, or a value her code showed. A digit anywhere else is refused,
   apart from a date written with its month's name, and so are number words past ten, links, addresses and markers
@@ -35,7 +39,7 @@ import re
 import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime, time
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
@@ -70,6 +74,7 @@ TAB_NAME_MAX = 100
 CARD_LINES = 10  # lines one card changes
 LOG_MAX = 5  # expenses one turn logs
 LOG_DAYS = 31  # how far back an expense she logs from the chat may be paid, today counted as 0
+REMEMBER_MAX = 3  # notes one turn keeps of what the owner says
 PLAN_LINES_MAX = 200  # lines of the plan she is shown, as budget.MAX_ROWS
 
 _RANGE = re.compile(r"^([A-Z]{1,2})([1-9][0-9]{0,4})(?::([A-Z]{1,2})([1-9][0-9]{0,4}))?$")
@@ -359,6 +364,44 @@ class LogExpense(_Fixed):
     expenses: list[Spent] = Field(min_length=1, max_length=LOG_MAX)
 
 
+class Said(_Fixed):
+    about: str = Field(min_length=1, max_length=notes.SUBJECT_MAX)
+    said: str = Field(min_length=1, max_length=notes.SAID_MAX)
+
+
+class Remember(_Fixed):
+    notes: list[Said] = Field(min_length=1, max_length=REMEMBER_MAX)
+
+
+@dataclass(frozen=True)
+class Kept:
+    """Something the owner told her to remember in this turn's message, as plain code checked it: what it is about and
+    what they said, both their own words, quoted from that message."""
+
+    about: str
+    said: str
+
+    def note(self, source: str, now: datetime) -> notes.Note:
+        """As a note of hers, from `source`, the turn's ID and its number. Raises notes.NotANote, or notes.Held."""
+        return notes.make("owner_said", self.about, {"said": self.said}, "chat", source, now)
+
+    def to_json(self) -> dict[str, str]:
+        return {"about": self.about, "said": self.said}
+
+    @staticmethod
+    def from_json(j: object) -> "Kept":
+        """One as her reply keeps it. Raises ValueError, or notes.NotANote, unless it is one she could have made."""
+        if (
+            not isinstance(j, dict)
+            or set(j) != {"about", "said"}
+            or not all(isinstance(v, str) for v in j.values())
+        ):
+            raise ValueError("not a note of hers")
+        out = Kept(j["about"], j["said"])
+        out.note("ct_0:1", datetime.now(UTC))  # every rule of a note
+        return out
+
+
 @dataclass(frozen=True)
 class Logged:
     """An expense the owner told her of in this turn's message, as plain code checked it: the day, the shop and what
@@ -397,7 +440,7 @@ _AMOUNT = re.compile(r"[0-9]{1,8}(\.[0-9]{1,2})?")
 @dataclass
 class Result:
     n: int
-    kind: Literal["cells", "found", "sum", "code", "card", "log"]
+    kind: Literal["cells", "found", "sum", "code", "card", "log", "remember"]
     file: str = ""
     tab: str = ""
     range: str = ""
@@ -410,6 +453,7 @@ class Result:
     code: str = ""
     card: list[tuple[str, str]] = field(default_factory=list)  # a card's changes: (line, new monthly amount)
     log: list[Logged] = field(default_factory=list)  # what the owner told her they paid, to log
+    remember: list[Kept] = field(default_factory=list)  # what the owner told her to remember, to keep
 
 
 @dataclass
@@ -747,6 +791,54 @@ def logged(s: Session) -> list[Logged] | None:
     return next((r.log for r in s.results if r.kind == "log"), None)
 
 
+# What the owner tells her to remember. Only their own words in this turn's message, quoted as they wrote them, so no
+# word of a cell, an email or an earlier message ever becomes a note of hers. Nothing is kept until the owner presses
+# "Remember it" under her reply (services/owner.py), and a note kept can be forgotten on her memory page
+
+
+def remember(s: Session, asked: Remember) -> str:
+    """What the owner told her to remember, checked against this turn's message: what it is about and what they said,
+    each their own words in it, and no note that holds a code, a password or a long number. Nothing is kept here."""
+    if any(r.kind == "remember" for r in s.results):
+        raise Refused("remember: once a turn, so put every note in one.")
+    out, seen = [], set()
+    made_at = datetime.combine(s.turn.on, time(12), UTC)
+    for n, x in enumerate(asked.notes, 1):
+        where = f"remember: note {n}"
+        said = _their_words(s.turn.message, x.said)
+        if said is None:
+            raise Refused(f"{where}: said: only the owner's own words in this message, as they wrote them.")
+        about = _their_words(s.turn.message, x.about)
+        if about is None:
+            raise Refused(
+                f"{where}: about: a few of the owner's own words in this message for what it is about."
+            )
+        if said.casefold() in seen:
+            raise Refused(f"{where}: said: the same words as an earlier note.")
+        seen.add(said.casefold())
+        kept = Kept(about, said)
+        try:
+            kept.note(f"ct_0:{n}", made_at)
+        except notes.Held:
+            raise Refused(
+                f"{where}: it holds a code, a password or a long number, which you never keep."
+            ) from None
+        except notes.NotANote:
+            raise Refused(f"{where}: too long, or out of shape: quote fewer of their words.") from None
+        out.append(kept)
+    r = s.add(Result(len(s.results) + 1, "remember", remember=out))
+    return json.dumps(
+        {"result": r.n, "remember": "kept: the owner sees each below your reply, and nothing is remembered unless "
+         "they press Remember it there; they can forget it on your memory page", "notes": [k.to_json() for k in out]},
+        ensure_ascii=False,
+    )  # fmt: skip
+
+
+def kept_notes(s: Session) -> list[Kept] | None:
+    """What the owner told her to remember in this turn, if she kept it."""
+    return next((r.remember for r in s.results if r.kind == "remember"), None)
+
+
 TOOLS = {
     "read_range": (ReadRange, read_range),
     "find_words": (FindWords, find_words),
@@ -754,6 +846,7 @@ TOOLS = {
     "run_code": (RunCode, run_code),
     "suggest_change": (SuggestChange, suggest_change),
     "log_expense": (LogExpense, log_expense),
+    "remember": (Remember, remember),
 }
 
 
@@ -838,7 +931,7 @@ def _source_ok(src: Source, s: Session) -> None:
     elif src.out is not None:
         if r.kind != "code" or src.out > len(r.shown):
             raise Refused(f"sources: result {src.result} didn't show a value {src.out}.")
-    elif r.kind in ("card", "log"):
+    elif r.kind in ("card", "log", "remember"):
         raise Refused(
             f"sources: result {src.result} is a {r.kind}, which the owner sees below your words: no marker."
         )

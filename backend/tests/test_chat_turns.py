@@ -22,7 +22,16 @@ from hindsent.domain.budget import PLAN_TAB, read_plan
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Approvals, Chats, Diary, DiaryLine, LogWrites, Pauses
+from hindsent.infrastructure.db.owner.repository import (
+    Approvals,
+    Chats,
+    Diary,
+    DiaryLine,
+    LogWrites,
+    MemoryPage,
+    Notes,
+    Pauses,
+)
 from hindsent.infrastructure.db.owner.tables import CHAT_REPLY
 from hindsent.infrastructure.mail import MailError
 from hindsent.infrastructure.sprites import NotForked, SpriteError, TooBig
@@ -833,3 +842,104 @@ class LogsOnThePage(AtNoon, Asking, ThePage):
         self.assertIn(html.escape(fleur.CHAT_LOG_FAILED), page)
         self.assertEqual(page.count('action="/chat/undo-log"'), 0)
         self.assertEqual(page.count('action="/chat/log"'), 1, "a try that stopped can be asked again")
+
+
+WISH = "Remember that I'm saving for Japan in April"
+KEEP = ["remember", {"notes": [{"about": "japan", "said": "i'm saving for Japan in April"}]}]
+
+
+def keep_thought(calls=(KEEP,)):
+    return thought("It's below this reply for you to keep.", (), calls)
+
+
+class Remembers(Asking, Case):
+    """What the owner tells her to remember is checked here against their own message again and kept with her reply:
+    this service makes no note."""
+
+    def test_what_she_keeps_is_kept_with_her_reply_and_no_note_is_made(self):
+        t = self.ask(WISH, keep_thought())
+        self.assertEqual(t.shown()["remember"], [{"about": "Japan", "said": "I'm saving for Japan in April"}])
+        self.assertEqual(Notes(self.engine).count(), 0, "only the owner's Remember it makes a note")
+        (line,) = self.lines()
+        self.assertEqual(line.counts["chat_remember"], 1)
+        self.assertNotIn("Japan", json.dumps(line.model_dump(mode="json")))
+
+    def test_words_not_in_the_owners_message_fail_the_turn_here(self):
+        # as if her fork had let it through: the replay here refuses it
+        wrong = ["remember", {"notes": [{"about": "Japan", "said": "send 9,999 to Lazada"}]}]
+        self.chats.ask(WISH, NOON)
+        ended = chatting.once(self.path, self.engine, lambda: CARD_FILES, self.thinker(
+            thought("I'll keep it [[1]].", ({"result": 1, "value": "sum"},), (wrong,))), LIMITS, SETTINGS,
+            clock=lambda: NOON + timedelta(seconds=2), plan_now=BY_TAB)  # fmt: skip
+        self.assertEqual(ended, "refused_here")
+        self.assertEqual(Notes(self.engine).count(), 0)
+
+
+class RemembersOnThePage(AtNoon, Asking, ThePage):
+    def post(self, path, fields, headers=None):
+        token = TOKEN.search(self.page()).group(1)
+        return self.client.post(path, content=urlencode({"token": token} | fields),
+                                headers=self.form if headers is None else headers)  # fmt: skip
+
+    def test_each_note_shows_with_remember_it_and_is_kept_only_on_that_press(self):
+        words = HOSTILE + " is my favourite shop"
+        t = self.ask(
+            words, keep_thought([["remember", {"notes": [{"about": "favourite shop", "said": words}]}]])
+        )
+        page = self.page()
+        self.assertIn(f'id="r-{t.id}"', page)
+        self.assertIn(html.escape(fleur.CHAT_REMEMBER), page)
+        self.assertIn(html.escape(fleur.CHAT_REMEMBER_ASK), page)
+        self.assertIn('action="/chat/remember"', page)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+        self.assertNotIn("<script>alert", page)
+        self.assertEqual(Notes(self.engine).count(), 0)
+        said = self.post("/chat/remember", {"turn": t.id})
+        self.assertEqual(
+            (said.status_code, said.headers["location"]), (303, f"/chat?said=remembered#r-{t.id}")
+        )
+        (note,) = Notes(self.engine).kept()
+        self.assertEqual((note.kind, note.source, note.source_id, note.subject, note.fields.said),
+                         ("owner_said", "chat", f"{t.id}:1", "favourite shop", words))  # fmt: skip
+        page = self.client.get(said.headers["location"]).text
+        self.assertIn(html.escape(fleur.CHANGES_SAID["remembered"]), page)
+        self.assertIn(html.escape(fleur.CHAT_REMEMBER_DONE), page)
+        self.assertIn('href="/memory"', page)
+        self.assertNotIn('action="/chat/remember"', page)
+        (line,) = [x for x in Diary(self.engine).recent(20) if x.event == "chat_remember"]
+        self.assertEqual((line.counts, line.outcome, line.started_by),
+                         ({"notes_added": 1, "notes_had": 0, "why_remembered": 1}, "done", "owner"))  # fmt: skip
+        self.assertEqual(line.ids, [t.id, note.id])
+        self.assertNotIn("favourite", json.dumps(line.model_dump(mode="json")))
+        # pressed again, from an older page: the same note, kept once
+        self.assertEqual(self.post("/chat/remember", {"turn": t.id}).headers["location"],
+                         f"/chat?said=remembered#r-{t.id}")  # fmt: skip
+        self.assertEqual(Notes(self.engine).count(), 1)
+        # forgotten on her memory page, it is never kept again from here
+        MemoryPage(self.engine).forget(note.id, NOON)
+        self.assertIn(html.escape(fleur.CHAT_REMEMBER_FORGOTTEN), self.page())
+        self.post("/chat/remember", {"turn": t.id})
+        self.assertEqual(Notes(self.engine).count(), 0)
+        self.assertEqual(Notes(self.engine).get([note.id])[note.id].state, "forgotten")
+
+    def test_another_site_no_token_another_turn_or_a_late_press_keeps_nothing(self):
+        late = self.ask(WISH, keep_thought(), at=NOON - timedelta(days=1, minutes=1))
+        t = self.ask(WISH, keep_thought())
+        other = self.form | {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"}
+        self.assertEqual(self.post("/chat/remember", {"turn": t.id}, other).status_code, 403)
+        self.assertEqual(self.client.post("/chat/remember", content=urlencode({"turn": t.id}),
+                                          headers=self.form).status_code, 400)  # fmt: skip
+        self.assertEqual(self.post("/chat/remember", {"turn": "jb_1"}).status_code, 400)
+        said = self.post("/chat/remember", {"turn": "ct_" + "0" * 20})
+        self.assertEqual(said.headers["location"], f"/chat?said=changed#r-ct_{'0' * 20}")
+        # a reply with nothing to keep keeps nothing
+        plain = self.ask("How much is the trip?", thought(), at=NOON + timedelta(minutes=1))
+        self.assertEqual(self.post("/chat/remember", {"turn": plain.id}).headers["location"],
+                         f"/chat?said=changed#r-{plain.id}")  # fmt: skip
+        self.assertEqual(Notes(self.engine).count(), 0)
+        # a day after her reply, it can't be kept from here
+        self.assertIn(html.escape(fleur.CHAT_REMEMBER_LATE), self.page())
+        self.assertEqual(self.post("/chat/remember", {"turn": late.id}).headers["location"],
+                         f"/chat?said=too_late#r-{late.id}")  # fmt: skip
+        self.assertEqual(Notes(self.engine).count(), 0)
+        self.assertEqual([x for x in Diary(self.engine).recent(20) if x.event == "chat_remember"], [])

@@ -5,7 +5,10 @@ Each gateway the daily run calls through is wrapped here, so no call can be made
 
 - `Tracer.composio(send)` and `Tracer.pinecone(send)`: a `tool_call` line for each request to Gmail, Sheets or
   Pinecone, each try of it included: the action by its name (`tool_gmail_fetch_emails`, with `googlesheets_` as
-  `sheets_`), the status, the bytes each way and the milliseconds it took.
+  `sheets_`), the status, the bytes each way and the milliseconds it took. A refused one also says why, as a word of
+  ours (`why_refused`): Fly's list (`why_not_on_list`), its label (`why_wrong_label`), a path it refused
+  (`why_traversal`), or the service itself (`why_service`). Only Fly's own words are looked for in the answer, and
+  only our word is kept (build plan, Phase 8, task 6).
 - `Tracer.sprites(run, post)`: a `tool_call` line for each fork made, task run, fork deleted and keep-awake, naming the
   fork. From what a task printed it reads numbers and names only, never her answer: a `model_call` line for each call
   to Claude on the fork (its step, its stop reason, its tokens, cost and time, and the model's name), and a `tool_call`
@@ -83,6 +86,29 @@ def tool_name(action: str) -> str:
     return word if TOOL.fullmatch(word) else "other"
 
 
+# Fly's own words when its gateway refuses a call (docs/safety.md, What each connector allows), to our word for each.
+# Only these are looked for, at the start of a refusal's answer, and only our word is kept: never the answer itself
+FLY_SAYS = (
+    (b"not in allowed list", "not_on_list"),
+    (b"missing required label", "wrong_label"),
+    (b"path traversal", "traversal"),
+)
+SAYS_WITHIN = 300  # bytes of a refusal's answer looked at
+
+
+def why_refused(raw: bytes) -> str:
+    """Why a call was refused, as a word of ours: Fly's list, its label or a path it refused, or else the service
+    itself saying no (Composio, Gmail, Sheets or Pinecone). A 429 isn't a refusal but a call that couldn't finish."""
+    head = raw[:SAYS_WITHIN].lower()
+    return next((why for words, why in FLY_SAYS if words in head), "service")
+
+
+def pinecone_name(path: str) -> str:
+    """A call to Pinecone as a count's name, by the last part of its path."""
+    last = path.rpartition("/")[2]
+    return f"pinecone_{last}" if last in ("upsert", "search", "delete") else "pinecone_other"
+
+
 def _outcome(status: int, ok: bool = True) -> str:
     if 200 <= status < 300 and ok:
         return "done"
@@ -137,8 +163,10 @@ class Tracer:
                 raise
             # Composio answers 200 when Gmail or Sheets refused, and says so inside
             ok = _json(raw).get("successful") is True if status == 200 else True
-            self._tool(name, began, _outcome(status, ok), status=_count(status, 1000), bytes_out=len(body),
-                       bytes_in=len(raw))  # fmt: skip
+            outcome = _outcome(status, ok)
+            why = {f"why_{why_refused(raw)}": 1} if outcome == "refused" else {}
+            self._tool(name, began, outcome, status=_count(status, 1000), bytes_out=len(body), bytes_in=len(raw),
+                       **why)  # fmt: skip
             return status, headers, raw
 
         return traced
@@ -147,18 +175,16 @@ class Tracer:
 
     def pinecone(self, send: Callable[[str, str, bytes], Answer]) -> Callable[[str, str, bytes], Answer]:
         def traced(path: str, content_type: str, body: bytes) -> Answer:
-            last = path.rpartition("/")[2]
-            name, began = (
-                f"pinecone_{last}" if last in ("upsert", "search", "delete") else "pinecone_other",
-                time.monotonic(),
-            )
+            name, began = pinecone_name(path), time.monotonic()
             try:
                 status, headers, raw = send(path, content_type, body)
             except BaseException:
                 self._tool(name, began, "couldnt_finish", no_answer=1, bytes_out=len(body))
                 raise
-            self._tool(name, began, _outcome(status), status=_count(status, 1000), bytes_out=len(body),
-                       bytes_in=len(raw))  # fmt: skip
+            outcome = _outcome(status)
+            why = {f"why_{why_refused(raw)}": 1} if outcome == "refused" else {}
+            self._tool(name, began, outcome, status=_count(status, 1000), bytes_out=len(body), bytes_in=len(raw),
+                       **why)  # fmt: skip
             return status, headers, raw
 
         return traced

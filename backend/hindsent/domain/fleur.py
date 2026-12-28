@@ -519,6 +519,18 @@ def checkins_count(n: int) -> str:
 # Her diary page (services/owner.py, /diary): every line of the trace, in counts and IDs, never content. A count's
 # name is a word of our code, shown as it is under "Every count".
 
+# What held a run back, as its line counts it, said as on the limits page (LIMITS_STOPPED, below, is the same list)
+LIMITS_STOPPED_WORDS = (
+    ("spend_cap", "my daily limit on what I may spend thinking"),
+    ("dream_spend_cap", "my daily limit on what I may spend thinking, before dreaming"),
+    ("map_spend_cap", "my daily limit on what I may spend thinking, before mapping your sheet"),
+    ("hour_cap", "my hourly limit on what I may spend thinking"),
+    ("dream_hour_cap", "my hourly limit on what I may spend thinking, before dreaming"),
+    ("map_hour_cap", "my hourly limit on what I may spend thinking, before mapping your sheet"),
+    ("composio_day_cap", "my daily limit on calls to your email and sheets"),
+    ("pinecone_day_cap", "my daily limit on calls to my memory, so I went on without it"),
+)
+
 DIARY_TITLE = "My diary"
 DIARY_TAG = "Every run, in counts"
 DIARY_INTRO = "Each thing I did, when, what started it and what it cost. Counts only, never what an email or a sheet said."
@@ -539,6 +551,14 @@ DIARY_EVENTS = {
     # the owner's switch (services/limits.py)
     "pause": "My pause",
     "resume": "Back to work",
+    # the owner's answers on the changes page, and what the worker did with each (build plan, Phase 8, tasks 3 and 6)
+    "approval": "Your yes",
+    "decline": "Your not now",
+    "apply": "Applying your yes",
+    "finish": "Finishing a change",
+    "undo_change": "Undoing a change",
+    "undo_day": "Undoing a day of my log",
+    "refusal": "Something I refused",
 }
 DIARY_OUTCOMES = {
     "done": "done",
@@ -557,9 +577,15 @@ DIARY_OUTCOMES = {
 }
 # A call's own words where they differ: a call that was refused had started
 DIARY_CALL_OUTCOMES = {"refused": "refused"}
-DIARY_STARTED = {"automation": "on its schedule", "owner": "by you", "schedule": "by a follow-up"}
+# The same for an answer of the owner's, what the worker did with it, and something she refused
+DIARY_PROOF_OUTCOMES = {"refused": "refused"}
+DIARY_STARTED = {
+    "automation": "on its schedule", "owner": "by you", "schedule": "by a follow-up",
+    "browser": "sent to my site",
+}  # fmt: skip
 DIARY_TASKS = {"receipts": "receipt", "entries": "planner entry", "notes": "note", "tabs": "tab"}
 DIARY_COUNTS = "Every count"
+DIARY_IDS = "IDs"
 # The counts a line's summary names, in this order, with how she says each
 DIARY_SAYS = (
     ("mail_new", "new email", "new emails"),
@@ -592,6 +618,117 @@ DIARY_RUN_INTRO = (
     "every call to Claude, and every question for you. Counts and IDs only, never what an email or a sheet said."
 )
 DIARY_BACK = "Back to my diary"
+
+# The proof (build plan, Phase 8, task 6): who said yes to what, which rule applied, and what was refused. Each reason
+# is a count of the line, as a word of our code, said here with the safety rule it comes from (docs/safety.md, whose
+# names for the rules tests/test_proof.py checks against these). The line's counts and IDs stay under "Every count"
+DIARY_PROOF_TITLE = "What you approved and what I refused"
+DIARY_PROOF_TAG = "Each yes and not now, and each refusal, with why"
+DIARY_PROOF_INTRO = (
+    "Every yes and not now you gave on my changes page and what I did with each, every call and form that I or Fly "
+    "refused, and every run a limit or your pause held back, each with why and the safety rule behind it. Counts "
+    "and IDs only, never what an email or a sheet said."
+)
+DIARY_PROOF_EMPTY = "Nothing yet: no yes, no not now, and nothing refused."
+DIARY_PROOF_LINK = "Only what you approved and what I refused"
+DIARY_PROOF_CAP = (
+    "I keep at most {n} refused forms a day in my diary, so one flood of them can't bury the rest."
+)
+SAFETY_RULES = {
+    1: "The AI can't reach Gmail, Sheets or Pinecone",
+    6: "No money moves, nothing is sent or deleted for good, and her email is read-only",
+    7: "Only the approved change is applied",
+    8: "An approval works once",
+    9: "Everything she writes can be undone",
+    13: "Bad output is refused whole",
+    14: "Codes, resets and card or account numbers are never shared",
+    17: "Another site can't press approve",
+    20: "Spending stops at a limit",
+    21: "A step that can't finish changes nothing",
+}
+# A reason as a count's name, to what she says and the rule it comes from (None: no safety rule, a fact of the run)
+DIARY_WHY: dict[str, tuple[str, int | None]] = {
+    # the worker, on a yes, a finish or an undo (services/apply.py)
+    "why_applied": ("Your sheet still held what you said yes to, cell for cell, so I wrote it.", 7),
+    "why_undone": ("I put back what each cell held, apart from any you had changed since.", 9),
+    "why_changed": ("What you said yes to had changed since you saw it, so nothing was written.", 7),
+    "why_formula": ("A cell held a formula, which I never write over, so nothing was written.", 7),
+    "why_used": ("That yes had been used already, so nothing was written.", 8),
+    "why_expired": ("That yes was more than a day old, so nothing was written.", 8),
+    "why_answered": ("You had answered it already, so nothing changed.", None),
+    "why_not_stopped": ("That change wasn't stopped halfway, so there was nothing to finish.", None),
+    "why_not_applied": ("That change was never applied, so there was nothing to undo.", None),
+    "why_plan": ("I couldn't read your plan tab, so I changed nothing.", 21),
+    "why_crashed": ("I stopped on an error partway, so the rest waits for you to finish or undo.", 21),
+    "why_not_written": ("A cell didn't come back as I wrote it, so I stopped there.", 21),
+    "why_not_put_back": ("A cell didn't come back as it was, so I stopped there.", 21),
+    # a call refused by Fly or a service (services/trace.py), or held back by her limits (services/limits.py)
+    "why_not_on_list": ("Fly's list for that connector doesn't hold this call, so Fly refused it.", 6),
+    "why_wrong_label": ("The Sprite that asked lacks the label that connector needs, so Fly refused it.", 1),
+    "why_traversal": ("The call's path tried to step around Fly's list, so Fly refused it.", 6),
+    "why_service": ("The service itself said no.", None),
+    "why_composio_day_cap": ("Today's calls to your email and sheets were used, so I didn't send it.", 20),
+    "why_pinecone_day_cap": (
+        "Today's calls to my memory were used, so I didn't send it and went on without it.",
+        20,
+    ),
+    # a form sent to her site that didn't come from her own page as she sent it (services/owner.py)
+    "why_not_her_page": ("It didn't come from my own page, so nothing changed.", 17),
+    "why_not_a_form": ("It wasn't one of my forms as my page sends it, so nothing changed.", 17),
+    "why_stale": ("Its page was open too long, or it was sent twice, so nothing changed.", 17),
+    # a run: what held it back, or what it didn't read (services/wake.py)
+    "paused": ("You paused me, so I did no more.", 20),
+    **{k: (f"Held back by {words}.", 20) for k, words in LIMITS_STOPPED_WORDS},
+    "held_code": ("I didn't read an email that held a one-time code or a password reset.", 14),
+    "held_full_number": ("I didn't read an email that held a full card or account number.", 14),
+    "busy": ("Another job held my log, so I didn't start.", None),
+    "no_start": ("I haven't been told where to start reading your email, so I didn't start.", None),
+}
+# the reasons a line can hold, as GLOBs on its counts' names, for the proof's own page
+DIARY_WHY_NAMES = ("why_*", "paused", "*_cap", "held_*", "busy", "no_start")
+DIARY_PROOF_EVENTS = (
+    "approval",
+    "decline",
+    "apply",
+    "finish",
+    "undo_change",
+    "undo_day",
+    "pause",
+    "resume",
+    "refusal",
+)
+DIARY_YES = (
+    (
+        "You said yes to this exact change: its fingerprint is the last ID under Every count. Nothing is written "
+        "unless your sheet still matches it."
+    ),
+    7,
+)
+DIARY_HANDED_IN = ("Plain code refused what I handed in, so nothing of it was kept.", 13)
+
+
+def diary_rule(rule: int) -> str:
+    return f"Safety rule {rule}: {SAFETY_RULES[rule]}."
+
+
+def diary_why(event: str, counts: dict[str, int], outcome: str) -> list[tuple[str, int | None]]:
+    """Why a line ended as it did, and the safety rule behind it, for each reason it holds, in the order above. A
+    reason of the worker's that isn't above, the kind of a fault, is said by its name, as the rule of a step that
+    can't finish."""
+    found = [DIARY_WHY[k] for k in DIARY_WHY if counts.get(k)]
+    if event == "approval" and outcome == "done":
+        found.insert(0, DIARY_YES)
+    if event == "tool_call" and outcome == "refused" and counts.get("tool_hand_in") and counts.get("on_fork"):
+        found.append(DIARY_HANDED_IN)
+    if event in ("apply", "finish", "undo_change", "undo_day") and outcome == "couldnt_finish":
+        for k in sorted(counts):
+            if k.startswith("why_") and k not in DIARY_WHY:
+                found.append((f"It stopped on {k.removeprefix('why_')}, so I changed nothing more.", 21))
+    return found
+
+
+def diary_said_why(said: str, rule: int | None) -> str:
+    return said if rule is None else f"{said} {diary_rule(rule)}"
 
 
 def _named(counts: dict[str, int], prefix: str) -> str | None:
@@ -642,6 +779,19 @@ def diary_summary(event: str, counts: dict[str, int]) -> str:
                 f"{_many(counts.get('corrections', 0), 'correction')}.")  # fmt: skip
     if event in ("pause", "resume"):
         return "From my site." if counts.get("from_site") else "From a command on my Sprite."
+    if event == "refusal":
+        call, form = _named(counts, "tool_"), _named(counts, "form_")
+        return f"The call {call}." if call else f"The form {form}." if form else ""
+    if event in ("approval", "decline"):
+        return f"A change of {_many(counts['cells'], 'cell')}." if counts.get("cells") else ""
+    if event in ("apply", "finish"):
+        return f"{counts.get('cells_done', 0)} of {_many(counts.get('cells', 0), 'cell')} written."
+    if event == "undo_change":
+        return (f"{counts.get('cells_done', 0)} of {_many(counts.get('cells', 0), 'cell')} put back, "
+                f"{counts.get('cells_kept', 0)} left as you made them.")  # fmt: skip
+    if event == "undo_day":
+        return (f"{_many(counts.get('writes', 0), 'write')}: {_many(counts.get('rows_cleared', 0), 'row')} cleared, "
+                f"{counts.get('rows_kept', 0)} left as you made them.")  # fmt: skip
     if event == "task":
         for kind, one in DIARY_TASKS.items():
             if kind in counts:
@@ -851,17 +1001,7 @@ LIMITS_DAY = (
 LIMITS_STOPS = "When a limit last stopped me"
 LIMITS_NONE = "No limit or pause has stopped a run of mine yet."
 # What stopped a run, from the counts of its diary line, in the order they are said
-LIMITS_STOPPED = (
-    ("paused", "your pause"),
-    ("spend_cap", "my daily limit on what I may spend thinking"),
-    ("dream_spend_cap", "my daily limit on what I may spend thinking, before dreaming"),
-    ("map_spend_cap", "my daily limit on what I may spend thinking, before mapping your sheet"),
-    ("hour_cap", "my hourly limit on what I may spend thinking"),
-    ("dream_hour_cap", "my hourly limit on what I may spend thinking, before dreaming"),
-    ("map_hour_cap", "my hourly limit on what I may spend thinking, before mapping your sheet"),
-    ("composio_day_cap", "my daily limit on calls to your email and sheets"),
-    ("pinecone_day_cap", "my daily limit on calls to my memory, so I went on without it"),
-)
+LIMITS_STOPPED = (("paused", "your pause"), *LIMITS_STOPPED_WORDS)
 LIMITS_FOLLOW = "See that run step by step"
 
 

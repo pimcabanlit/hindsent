@@ -88,8 +88,11 @@ look-ahead's costs with no budget line, worded as on the note's page, with when 
 waiting question by its check-in ID, `#c_...`, answered there: a reason for a correction through
 `services/corrections.answer`, or "Nothing to add" for a nudge or a follow-up) and her diary (`/diary`, every line of
 the diary table by Manila day, newest first, 100 a page by `?page=N`: what started each, its outcome, a summary of
-its counts, its cost and tokens, and every count folded away; never content. A run's steps and calls are on its own
-page, `/diary/run?job=ID`, linked from the run's line: every line of its job in the order written), and her limits (`/limits`: what she spent on Claude today and in the last hour and her calls to Composio and Pinecone today, each beside its limit, the runs a limit or the pause stopped, each linked to its run, and the pause switch, `POST /limits/pause` and `POST /limits/resume`, behind the same form token and cross-site check as her other forms; Limits, below). Her pages share one row of links
+its counts, why it ended so with the safety rule behind it, its cost and tokens, and every count and ID folded away;
+never content. A run's steps and calls are on its own page, `/diary/run?job=ID`, linked from the run's line, and from
+a yes and what the worker did with it: every line of its job in the order written. The proof, `/diary/proof`, linked
+from the diary, shows only the owner's yes and not now, what the worker did with each, the switch, and every line that
+was refused or held back for a reason, a run's refused calls included, each with why and its rule; Data, `diary`), and her limits (`/limits`: what she spent on Claude today and in the last hour and her calls to Composio and Pinecone today, each beside its limit, the runs a limit or the pause stopped, each linked to its run, and the pause switch, `POST /limits/pause` and `POST /limits/resume`, behind the same form token and cross-site check as her other forms; Limits, below). Her pages share one row of links
 (`PAGES` in `owner.py`). This morning's note is shown as things stand (`brief.as_now`, build plan, Phase 6, task 5):
 her questions and her nudge are counted again from `checkins` each time her page, the panel or `/note.json` draws it,
 and by the 8:00 sender before it pushes, so a question answered anywhere leaves every surface at once; nothing else in
@@ -371,6 +374,28 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
     calls, marked `each_unknown`; the task's own line still holds the total;
   - `checkin`: a question asked, answered or dropped, by its kind and ID, written by `Checkins` in the same step as the
     question, so none is asked without its line. One the owner answers on her site has no job.
+
+  The proof (build plan, Phase 8, task 6): who approved what, which rule applied, and what was refused.
+  - `approval` and `decline`: the owner's yes or not now on `/changes`, written by `Approvals` in the same step as the
+    answer, so none is given without its line. A yes names the proposal, the approval and the fingerprint it was given
+    for, and the number of cells, under the `apply` job it starts, so the job's page follows it from the yes through
+    each Sheets call to the worker's `apply` line. A yes or a not now that finds nothing waiting with that fingerprint
+    is `refused`, with `why_changed` (another fingerprint, or a proposal replaced or declined since), `why_used` (a yes
+    sent twice) or `why_answered` (a not now sent twice).
+  - `apply`, `finish`, `undo_change`, `undo_day`: the worker's line for each job, with the approval and the proposal as
+    IDs and its own word as `why_...` (`why_applied`, `why_changed`, `why_formula`, `why_expired`, ...).
+  - `refusal`: something held back before it was done. A call her limits held back at a day's cap is one, with the
+    call's name and `why_composio_day_cap` or `why_pinecone_day_cap`, under the run's job; it is not a `tool_call`, so
+    it isn't counted as a call made. A form her site refused is one, started by `browser`, with the form by its
+    address (`form_changes_approve`) and `why_not_her_page`, `why_not_a_form` or `why_stale`, never what it carried;
+    at most 50 a Manila day, so a flood of them can't bury the rest.
+  - A `tool_call` that was refused says why: Fly's list (`why_not_on_list`), its label (`why_wrong_label`), a path it
+    refused (`why_traversal`), or the service itself (`why_service`). Only Fly's own words are looked for at the start
+    of the answer, and only our word is kept.
+
+  Each reason is said on her site with the safety rule it comes from (`fleur.DIARY_WHY`, by the rule's number and its
+  name here in safety.md), and a run's own counts that held it back (`paused`, each cap, `held_code`,
+  `held_full_number`, `busy`) are said the same way.
 
   `python -m hindsent.services.trace scan` reads every line as SQLite holds it, through `DiaryLine`'s own rules, and
   looks in it for every value of the owner's that `owner.db` keeps (`repository.TEXTS`: shops, lines, titles, places,

@@ -20,6 +20,8 @@ Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app
     GET  /diary                 every line of her diary, newest first, by Manila day, in counts (?page=N), a run's
                                 steps and calls aside
     GET  /diary/run             one run, step by step: every line of its job in the order written (?job=ID)
+    GET  /diary/proof           only the owner's yes and not now, what the worker did with each, and what was
+                                refused or held back, each with why and its safety rule (?page=N)
     GET  /changes               the change to her plan waiting for the owner's yes, what became of each yes, and her
                                 log by day
     POST /changes/approve       the owner's yes on the proposal's fingerprint as the page showed it: a job for the worker
@@ -96,6 +98,7 @@ from hindsent.infrastructure.db.owner.repository import (
     Proposed,
     PushSubscriptions,
     Standings,
+    refusal,
 )
 from hindsent.infrastructure.db.owner.tables import PUSH_HOST
 from hindsent.services import corrections as correcting
@@ -146,6 +149,10 @@ FINGERPRINT = re.compile(r"[0-9a-f]{64}")
 DAY = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
 LOG_DAYS = 7  # days of her log her site offers to undo
 DECIDED_SHOWN = 10  # changes answered, shown under the one waiting
+REFUSED_FORMS_A_DAY = (
+    50  # refused forms kept in her diary in a Manila day, so a flood of them can't bury the rest
+)
+FORM_NAME = re.compile(r"[a-z_]{1,35}")
 # Her pages, in the order of the row of links on each: the address and its name
 PAGES = (
     ("/", "This morning's note"),
@@ -639,12 +646,16 @@ DIARY_PAGE = 100  # lines a page
 
 
 def _diary_item(line: DiaryLine, follow: bool = False, in_run: bool = False) -> str:
-    """One diary line: its time, what it was, what started it and how it ended, a summary, its cost and every count.
-    `follow` links a run to its own page, where its steps can be followed. `in_run` leaves out what started a step or
-    a call, which the run's own line says."""
+    """One diary line: its time, what it was, what started it and how it ended, a summary, why it ended so with the
+    safety rule behind it, its cost and every count. `follow` links a line to its run's own page, where its steps can
+    be followed. `in_run` leaves out what started a step or a call, which the run's own line says."""
     at = _manila(line.at)
     event = fleur.DIARY_EVENTS.get(line.event, line.event)
-    calls = fleur.DIARY_CALL_OUTCOMES if line.event in DETAIL else {}
+    calls = (
+        fleur.DIARY_CALL_OUTCOMES if line.event in DETAIL
+        else fleur.DIARY_PROOF_OUTCOMES if line.event in fleur.DIARY_PROOF_EVENTS
+        else {}
+    )  # fmt: skip
     outcome = calls.get(line.outcome) or fleur.DIARY_OUTCOMES.get(line.outcome, line.outcome)
     started = fleur.DIARY_STARTED.get(line.started_by, line.started_by)
     if in_run and line.event in DETAIL:
@@ -655,6 +666,8 @@ def _diary_item(line: DiaryLine, follow: bool = False, in_run: bool = False) -> 
     parts = [f'<p class="text">{html.escape(head)}</p>']
     if summary:
         parts.append(f'<p class="meta">{html.escape(summary)}</p>')
+    for said, rule in fleur.diary_why(line.event, line.counts, line.outcome):
+        parts.append(f'<p class="why">{html.escape(fleur.diary_said_why(said, rule))}</p>')
     if line.cost or line.tokens_in or line.tokens_out:
         parts.append(
             f'<p class="meta">{html.escape(fleur.diary_cost(line.cost, line.tokens_in, line.tokens_out))}</p>'
@@ -664,8 +677,12 @@ def _diary_item(line: DiaryLine, follow: bool = False, in_run: bool = False) -> 
         parts.append(
             f'<p class="meta"><a href="{html.escape(link)}">{html.escape(fleur.DIARY_FOLLOW)}</a></p>'
         )
-    if line.counts:
+    if line.counts or line.ids:
         rows = "".join(f"<dt>{html.escape(k)}</dt><dd>{v:,}</dd>" for k, v in sorted(line.counts.items()))
+        # a run's receipts and writes, a fork, a proposal, a yes and the fingerprint it was given for
+        if line.ids:
+            ids = "".join(f'<span class="id">{html.escape(i)}</span> ' for i in line.ids)
+            rows += f"<dt>{html.escape(fleur.DIARY_IDS)}</dt><dd>{ids.strip()}</dd>"
         parts.append(
             f"<details><summary>{html.escape(fleur.DIARY_COUNTS)}</summary><dl>{rows}</dl></details>"
         )
@@ -679,30 +696,65 @@ def diary_page(diary: Diary, page: int) -> bytes | None:
     if page > pages:
         return None
     out = [f"<section><p>{html.escape(fleur.DIARY_INTRO if total else fleur.DIARY_EMPTY)}</p></section>"]
+    if total:
+        out.append(f'<p class="meta"><a href="/diary/proof">{html.escape(fleur.DIARY_PROOF_LINK)}</a></p>')
     lines = diary.recent(DIARY_PAGE, (page - 1) * DIARY_PAGE, details=False)
-    followed = diary.jobs_with_details(
-        [line.job_id for line in lines if line.event == "wake_up" and line.job_id]
-    )
+    out += _diary_days(diary, lines)
+    out += _diary_pages("/diary", page, pages)
+    return _shell(fleur.DIARY_TITLE, "".join(out), fleur.DIARY_TAG, "/diary")
+
+
+FOLLOWED = ("wake_up", *fleur.DIARY_PROOF_EVENTS)  # lines that link to their job's own page
+
+
+def _diary_days(diary: Diary, lines: list[DiaryLine], proof: bool = False) -> list[str]:
+    """The lines by Manila day. A run's line, an answer of the owner's and what became of it link to the job's own page
+    when it has steps or calls to follow; on the proof's page, every line does, a refused call included."""
+    followed = diary.jobs_with_details(sorted({line.job_id for line in lines if line.job_id}))
     days: list[tuple[date, list[str]]] = []
     for line in lines:
         at = _manila(line.at)
         if not days or days[-1][0] != at.date():
             days.append((at.date(), []))
-        days[-1][1].append(_diary_item(line, line.event == "wake_up" and line.job_id in followed))
-    for i, (day, items) in enumerate(days):
-        out.append(
-            f'<section aria-labelledby="d{i}"><h2 id="d{i}">{day:%A}, {fleur.day(day)}</h2>'
-            f'<ul class="notes">{"".join(items)}</ul></section>'
+        follow = (proof or line.event in FOLLOWED) and line.job_id in followed
+        days[-1][1].append(_diary_item(line, follow))
+    return [
+        f'<section aria-labelledby="d{i}"><h2 id="d{i}">{day:%A}, {fleur.day(day)}</h2>'
+        f'<ul class="notes">{"".join(items)}</ul></section>'
+        for i, (day, items) in enumerate(days)
+    ]
+
+
+def _diary_pages(path: str, page: int, pages: int) -> list[str]:
+    if pages <= 1:
+        return []
+    links = []
+    if page > 1:
+        links.append(f'<a href="{path}?page={page - 1}">Newer</a>')
+    links.append(f"<span>Page {page} of {pages}</span>")
+    if page < pages:
+        links.append(f'<a href="{path}?page={page + 1}">Older</a>')
+    return [f'<nav class="pages" aria-label="Pages of my diary">{"".join(links)}</nav>']
+
+
+def proof_page(diary: Diary, page: int) -> bytes | None:
+    """Only the owner's answers, what the worker did with each, and what was refused or held back, a run's steps and
+    calls included, each with why (build plan, Phase 8, task 6). None past its last page."""
+    events, reasons = fleur.DIARY_PROOF_EVENTS, fleur.DIARY_WHY_NAMES
+    total = diary.proof_count(events, reasons)
+    pages = max(1, -(-total // DIARY_PAGE))
+    if page > pages:
+        return None
+    out = [
+        (
+            f"<section><p>{html.escape(fleur.DIARY_PROOF_INTRO if total else fleur.DIARY_PROOF_EMPTY)}</p>"
+            f'<p class="meta">{html.escape(fleur.DIARY_PROOF_CAP.format(n=REFUSED_FORMS_A_DAY))}</p>'
+            f'<p class="meta"><a href="/diary">{html.escape(fleur.DIARY_BACK)}</a></p></section>'
         )
-    if pages > 1:
-        links = []
-        if page > 1:
-            links.append(f'<a href="/diary?page={page - 1}">Newer</a>')
-        links.append(f"<span>Page {page} of {pages}</span>")
-        if page < pages:
-            links.append(f'<a href="/diary?page={page + 1}">Older</a>')
-        out.append(f'<nav class="pages" aria-label="Pages of my diary">{"".join(links)}</nav>')
-    return _shell(fleur.DIARY_TITLE, "".join(out), fleur.DIARY_TAG, "/diary")
+    ]
+    out += _diary_days(diary, diary.proof(events, reasons, DIARY_PAGE, (page - 1) * DIARY_PAGE), proof=True)
+    out += _diary_pages("/diary/proof", page, pages)
+    return _shell(fleur.DIARY_PROOF_TITLE, "".join(out), fleur.DIARY_PROOF_TAG, "/diary")
 
 
 def diary_run(diary: Diary, job_id: str) -> bytes | None:
@@ -973,30 +1025,41 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         that push the owner's own out (FormTokens.MOST)."""
         return request.headers.get("sec-fetch-dest", "document") == "document"
 
+    def refused_form(request: Request, why: str) -> None:
+        """A form refused here, as a `refusal` line: which form, by its address, and why, as a word of ours. Never
+        what it carried or where it came from. At most REFUSED_FORMS_A_DAY a Manila day, counted from the diary."""
+        now = datetime.now(UTC)
+        if diary.named_since("refusal", ("form_*",), limiting.day_start(now)) >= REFUSED_FORMS_A_DAY:
+            return
+        name = re.sub(r"[/-]", "_", request.url.path.strip("/"))
+        refusal(engine, now, f"form_{name if FORM_NAME.fullmatch(name) else 'other'}", why, "browser")
+
     async def form(
         request: Request, names: tuple[str, ...], most: int = FORM_MAX, back: tuple[str, str] | None = None
     ) -> dict[str, str] | Response:
-        """The form's fields once it came from her page with a token good for it, or the answer that refuses it.
-        Her forms share one kind of token, "memory", from when the memory page's were the only ones."""
+        """The form's fields once it came from her page with a token good for it, or the answer that refuses it, with
+        its line in her diary. Her forms share one kind of token, "memory", from when the memory page's were the only
+        ones."""
 
-        def refused(line: str, status: int) -> Response:
+        def refused(line: str, status: int, why: str) -> Response:
+            refused_form(request, why)
             return memory_answer(refused_page(line, *(back or ())), status)
 
         if not from_her_page(request):
-            return refused(fleur.MEMORY_NOT_OURS, 403)
+            return refused(fleur.MEMORY_NOT_OURS, 403, "not_her_page")
         size = request.headers.get("content-length", "")
         kind = request.headers.get("content-type", "").split(";")[0].strip()
         if kind != "application/x-www-form-urlencoded" or not size.isdigit() or not 0 < int(size) <= most:
-            return refused(fleur.MEMORY_NOT_OURS, 400)
+            return refused(fleur.MEMORY_NOT_OURS, 400, "not_a_form")
         raw = await request.body()
         try:
             if len(raw) > most:
                 raise ValueError("too big")
             fields = memory_form(raw, names)
         except (ValueError, UnicodeDecodeError):
-            return refused(fleur.MEMORY_NOT_OURS, 400)
+            return refused(fleur.MEMORY_NOT_OURS, 400, "not_a_form")
         if not tokens.use("memory", fields["token"], datetime.now(UTC)):
-            return refused(fleur.MEMORY_STALE, 403)
+            return refused(fleur.MEMORY_STALE, 403, "stale")
         return fields
 
     def back(said: str) -> Response:
@@ -1039,16 +1102,17 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
 
     async def push_body(request: Request) -> bytes | Response:
         """A push form's body once it came from her own page: same site, JSON, small. Or the answer that refuses it."""
-        if not config.site or request.headers.get("origin") != config.site:
-            return answer(b"not from her page", "text/plain", status=403)
-        if request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+        if not from_her_page(request):
+            refused_form(request, "not_her_page")
             return answer(b"not from her page", "text/plain", status=403)
         size = request.headers.get("content-length", "")
         kind = request.headers.get("content-type", "").split(";")[0].strip()
         if kind != "application/json" or not size.isdigit() or not 0 < int(size) <= BODY_MAX:
+            refused_form(request, "not_a_form")
             return answer(b"not a push address", "text/plain", status=400)
         raw = await request.body()
         if len(raw) > BODY_MAX:
+            refused_form(request, "not_a_form")
             return answer(b"not a push address", "text/plain", status=400)
         return raw
 
@@ -1165,6 +1229,16 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         if not a_page(request):
             return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
         body = diary_page(diary, number)
+        if body is None:
+            return answer(b"not found", "text/plain", status=404)
+        return memory_answer(body)
+
+    @api.get("/diary/proof")
+    def diary_proof(request: Request, page: str = "1") -> Response:
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS), 403)
+        number = int(page) if page.isdigit() and 0 < len(page) <= 4 else 0
+        body = proof_page(diary, number) if number > 0 else None
         if body is None:
             return answer(b"not found", "text/plain", status=404)
         return memory_answer(body)

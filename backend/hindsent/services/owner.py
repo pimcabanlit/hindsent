@@ -61,6 +61,7 @@ Run it from backend/: `uvicorn hindsent.services.owner:app --factory --fd 3` und
 
 import base64
 import binascii
+import hashlib
 import html
 import json
 import re
@@ -122,6 +123,7 @@ TYPES = {
     "/manifest.webmanifest": "application/manifest+json",
     "/fleur.svg": "image/svg+xml",
     "/chat.js": "text/javascript; charset=utf-8",
+    "/site.js": "text/javascript; charset=utf-8",
     "/fonts/nunito-sans-latin.woff2": "font/woff2",
     "/fonts/nunito-sans-latin-ext.woff2": "font/woff2",
     "/fonts/grandstander-800-latin.woff2": "font/woff2",
@@ -129,6 +131,37 @@ TYPES = {
     "/icon-192.png": "image/png",
     "/icon-512.png": "image/png",
 }
+# Her site's own design files, which hold nothing of the owner's: a page names each with its version (`asset`), and the
+# browser keeps that version, so a page loads its styles, fonts, drawing and scripts once rather than each time from
+# Virginia (Pim, Dec 28: "everything is taking some time to load"). The helper, the manifest and the icons are never
+# kept, so a phone always has the current ones; a page and every other answer is never kept either
+KEPT = frozenset(
+    p for p in TYPES if p.endswith((".css", ".woff2", ".svg")) or p in ("/chat.js", "/site.js", "/iphone.js")
+)
+KEEP = "private, max-age=31536000, immutable"  # a year, in this browser only: a new version is a new address
+FONT_URL = re.compile(r'url\("(/fonts/[a-z0-9-]+\.woff2)"\)')
+
+
+def _static() -> dict[str, tuple[bytes, str]]:
+    """Each file as served and its version, read once at the start: they are part of the code. A style names its fonts
+    with their versions too, so a new font is a new style."""
+    out: dict[str, tuple[bytes, str]] = {}
+    for name in sorted(TYPES, key=lambda n: n.endswith(".css")):  # the fonts before the styles that name them
+        body = (FILES / name.lstrip("/")).read_bytes()
+        if name.endswith(".css"):
+            body = FONT_URL.sub(lambda m: f'url("{m[1]}?v={out[m[1]][1]}")', body.decode()).encode()
+        out[name] = (body, hashlib.sha256(body).hexdigest()[:16])
+    return out
+
+
+STATIC = _static()
+
+
+def asset(name: str) -> str:
+    """A design file's address with its version, which the browser may keep."""
+    return f"{name}?v={STATIC[name][1]}"
+
+
 B64URL = re.compile(r"^[A-Za-z0-9_-]+={0,2}$")
 NONE = "default-src 'none'; frame-ancestors 'none'"
 PAGE = (
@@ -141,14 +174,13 @@ PANEL = (
     "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
     "frame-ancestors {frame}"
 )
-# The memory pages: no script at all, and forms that post only to this site
+# Her pages: scripts of her own site's only, /site.js, which folds her side column, and in her chat /chat.js, so Enter
+# sends and Shift+Enter starts a new line (Pim, Dec 28); forms that post only to this site
 MEMORY = (
-    "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; "
-    "frame-ancestors 'none'"
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'none'"
 )
-# Her chat: the same, and one script of her own site's, /chat.js, so Enter sends and Shift+Enter starts a new line
-# (Pim, Dec 28)
-CHAT_POLICY = MEMORY.replace("default-src 'none';", "default-src 'none'; script-src 'self';")
+CHAT_POLICY = MEMORY
 BODY_MAX = 4096
 FORM_MAX = 512  # a memory form: a token, one or two note IDs and a choice
 PER_PAGE = 100
@@ -289,7 +321,7 @@ def _with_quote(s: fleur.Said, most: int = 80) -> str:
 
 # Fleur's drawing on its ring, still: a picture, so it never moves (her moving drawings need inline SVG, which her
 # pages' policy refuses). Beside her name, so it says nothing itself.
-FACE = '<span class="face"><img src="/fleur.svg" alt="" width="48" height="46"></span>'
+FACE = f'<span class="face"><img src="{asset("/fleur.svg")}" alt="" width="48" height="46"></span>'
 
 
 def page(brief: Brief | None, key: str, phone: bool) -> bytes:
@@ -306,7 +338,7 @@ def page(brief: Brief | None, key: str, phone: bool) -> bytes:
         if phone
         else ""
     )
-    script = '<script src="/iphone.js" defer></script>' if phone else ""
+    script = f'<script src="{asset("/iphone.js")}" defer></script>' if phone else ""
     memory = (
         '<nav aria-label="Fleur\'s pages">'
         + "".join(f'<p class="back"><a href="{href}">{html.escape(name)}</a></p>' for href, name in PAGES[1:])
@@ -321,7 +353,7 @@ def page(brief: Brief | None, key: str, phone: bool) -> bytes:
         '<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">'
         '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
         '<meta name="apple-mobile-web-app-title" content="Fleur"><meta name="theme-color" content="#fbfaf7">'
-        '<link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/iphone.css">'
+        f'<link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="{asset("/iphone.css")}">'
         f"{script}"
         f"<header>{FACE}<div><h1>Fleur</h1>"
         f'<p class="tag">This morning\'s note{html.escape(day)}</p></div></header>'
@@ -341,7 +373,8 @@ def panel_page(brief: Brief | None, links: tuple[tuple[str, str], ...] | None = 
     return (
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<title>Fleur</title><link rel="stylesheet" href="/iphone.css"><link rel="stylesheet" href="/panel.css">'
+        f'<title>Fleur</title><link rel="stylesheet" href="{asset("/iphone.css")}">'
+        f'<link rel="stylesheet" href="{asset("/panel.css")}">'
         f"<header>{FACE}<div><h1>Fleur</h1>"
         f'<p class="tag">This morning\'s note{html.escape(day)}</p></div></header>'
         f'<main class="panel"><section class="note" aria-label="This morning\'s note">{_lines(brief)}</section>'
@@ -416,6 +449,18 @@ SIDE_PAGES = MAIN_PAGES + RECORD_PAGES
 SESSIONS_SHOWN = 5  # her latest runs at the side
 CHAT_NOTES = 7  # her morning notes shown among the chat's turns, the latest
 SEND = '<path d="M12 19V5M6 11l6-6 6 6"/>'  # her chat's send button: an arrow up, as in Claude Duet
+SIDE = '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>'  # fold the side column, as in ChatGPT
+# Her pages' head: their styles, the two fonts every page shows first, and the script that folds her side column, which
+# comes before the page is drawn, so a folded column never shows for a moment
+SITE_HEAD = (
+    f'<link rel="stylesheet" href="{asset("/iphone.css")}"><link rel="stylesheet" href="{asset("/memory.css")}">'
+    f'<link rel="stylesheet" href="{asset("/site.css")}">'
+    + "".join(
+        f'<link rel="preload" href="{asset(f)}" as="font" type="font/woff2" crossorigin>'
+        for f in ("/fonts/nunito-sans-latin.woff2", "/fonts/grandstander-800-latin.woff2")
+    )
+    + f'<script src="{asset("/site.js")}"></script>'
+)
 SESSIONS_SLOT = "<!--sessions-->"  # where her site puts her runs, as each page is answered (with_sessions)
 GRID = (
     '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/>'
@@ -489,10 +534,12 @@ def _shell(title: str, body: str, tag: str = "Fleur's notes", here: str = "/memo
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         f"<title>{html.escape(title)} · Fleur</title>"
         '<meta name="theme-color" content="#fbfaf7"><link rel="apple-touch-icon" href="/icon-180.png">'
-        '<link rel="stylesheet" href="/iphone.css"><link rel="stylesheet" href="/memory.css">'
-        '<link rel="stylesheet" href="/site.css">'
+        f"{SITE_HEAD}"
         f'<body class="site{kind}"><a class="skip" href="#page">{html.escape(fleur.SKIP_TO_PAGE)}</a>'
-        f'<div class="frame"><header class="side"><div class="me"><p class="name">{html.escape(fleur.NOTE_TITLE)}</p>'
+        f'<div class="frame"><header class="side" id="side"><div class="me">'
+        f'<p class="name">{html.escape(fleur.NOTE_TITLE)}</p>'
+        f'<button type="button" class="fold" id="fold" aria-controls="side" aria-expanded="true" hidden>'
+        f"{_SVG.format(SIDE)}<span>{html.escape(fleur.SIDE_COLUMN)}</span></button>"
         f"</div>{_nav(here)}</header>"
         f'<main class="memory" id="page"><div class="mark">{FACE}</div><div class="head"><h1>{html.escape(title)}</h1>'
         f'<p class="tag">{html.escape(tag)}</p></div>{body}</main></div>'
@@ -733,7 +780,7 @@ def checkins_page(engine, notes: Briefs, now: datetime, mint: Callable[[], str],
 
 CHAT_SHOWN = 20  # turns on the page, the latest last
 CHAT_FORM_MAX = 6_000  # a token and a message of chat.MESSAGE_MAX characters, each sent as up to 9 bytes
-CHAT_LOOK_AGAIN = 4  # seconds before a page with a turn still open looks again
+CHAT_LOOK_AGAIN = 2  # seconds before a page with a turn still open looks again; its files are kept
 
 
 def _source_words(s: dict) -> str:
@@ -1049,7 +1096,7 @@ def chat_page(
         if open_
         else ""
     )
-    head += '<script src="/chat.js" defer></script>'
+    head += f'<script src="{asset("/chat.js")}" defer></script>'
     return _shell(fleur.CHAT_TITLE, "".join(out), fleur.CHAT_TAG, "/chat", head), open_
 
 
@@ -1473,9 +1520,10 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         status: int = 200,
         referrer: str = "no-referrer",
         location: str | None = None,
+        cache: str = "no-store",
     ) -> Response:
         headers = {
-            "Cache-Control": "no-store",
+            "Cache-Control": cache,
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": referrer,
             "Content-Security-Policy": policy,
@@ -1567,16 +1615,18 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     def panel() -> Response:
         return answer(panel_page(today()), "text/html", PANEL.format(frame=config.add_on))
 
-    def served(file: Path, kind: str):
-        body = file.read_bytes()  # read once, at the start: they are part of the code
+    def served(name: str):
+        body, version = STATIC[name]
 
-        def serve() -> Response:
-            return answer(body, kind)
+        def serve(request: Request) -> Response:
+            # kept only at its version's own address, so an old page never keeps a new file under an old name
+            kept = name in KEPT and request.query_params.get("v") == version
+            return answer(body, TYPES[name], cache=KEEP if kept else "no-store")
 
         return serve
 
-    for name, kind in TYPES.items():
-        api.get(name)(served(FILES / name.lstrip("/"), kind))
+    for name in TYPES:
+        api.get(name)(served(name))
 
     async def push_body(request: Request) -> bytes | Response:
         """A push form's body once it came from her own page: same site, JSON, small. Or the answer that refuses it."""

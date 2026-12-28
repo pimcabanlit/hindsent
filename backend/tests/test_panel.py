@@ -118,7 +118,7 @@ class Panel(unittest.TestCase):
         for name in ("/panel.css", "/iphone.css", "/icon-180.png"):
             self.assertEqual(self.client.get(name).status_code, 200, name)
         sheets = [a["href"] for tag, a in parts(self.client.get("/panel").text) if tag == "link"]
-        self.assertEqual(sheets, ["/iphone.css", "/panel.css"])
+        self.assertEqual(sheets, [owner.asset("/iphone.css"), owner.asset("/panel.css")])
         self.assertFalse(re.search(r"https?://", self.client.get("/panel").text))
 
 

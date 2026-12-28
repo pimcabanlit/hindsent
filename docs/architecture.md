@@ -99,7 +99,7 @@ a yes and what the worker did with it: every line of its job in the order writte
 from the diary, shows only the owner's yes and not now, what the worker did with each, the switch, and every line that
 was refused or held back for a reason, a run's refused calls included, each with why and its rule; Data, `diary`), and her limits (`/limits`: what she spent on Claude today and in the last hour and her calls to Composio and Pinecone today, each beside its limit, the runs a limit or the pause stopped, each linked to its run, and the pause switch, `POST /limits/pause` and `POST /limits/resume`, behind the same form token and cross-site check as her other forms; Limits, below). Her pages share one side column (`_nav` in `owner.py`): her three main pages (`MAIN_PAGES`), her latest five daily
 runs from the diary's `wake_up` lines, each linked to its run page (`sessions`, put in by `memory_answer`), and her five
-records in a menu that is a plain `details`, so it needs no script (`RECORD_PAGES`). Her chat shows each morning's note
+records in a menu that is a plain `details`, so it needs no script (`RECORD_PAGES`). On a wide screen a button folds the column away (`owner_files/site.js`, Pim, Dec 28), and it stays folded from page to page by one word in the browser's storage. Her chat shows each morning's note
 among the turns, from `briefs`, at the time it was sent or made (`chat_page`). This morning's note is shown as things stand (`brief.as_now`, build plan, Phase 6, task 5):
 her questions and her nudge are counted again from `checkins` each time her page, the panel or `/note.json` draws it,
 and by the 8:00 sender before it pushes, so a question answered anywhere leaves every surface at once; nothing else in
@@ -912,7 +912,7 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
 
 1. **The owner writes** on `/chat`, behind the site's cross-site check. `chat.message` masks every number of 9 digits
    or more and refuses a message that holds a code or a password; `Chats.ask` keeps it as a turn waiting, and refuses
-   while another is open. The page loads again every few seconds while the turn is open, each time from a new address
+   while another is open. The page loads again every two seconds while the turn is open, each time from a new address
    (`/chat?look=…#latest`), since a browser only scrolls for an address that differs by its `#` part alone. The message
    box stays in view, greyed, with no form.
 2. **The chat service takes it within a second**, unless her log's lock is held or it is 8 minutes either side of 7:00
@@ -921,7 +921,12 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
 3. **It checks the pause and her limits** (`limits.paused`, `limits.room` with the turn's $0.50). Stopped, the turn
    fails with our word why and spends nothing.
 4. **It reads both files whole**: every tab, as shown and as typed, two calls for every 20 tabs, each counted against
-   her day's Composio cap, and keeps them 10 minutes for the next turns. `chat.workbook` holds back what `sheetmap`
+   her day's Composio cap, and keeps them 10 minutes for the next turns. The two files are read at once, each in a
+   thread with a reader of its own, and her records and her memory's search for the message are gathered at the same
+   time in a thread of their own, every call under the turn's job, so each keeps its diary line (`read_files`,
+   `run_turn`; Pim, Dec 28: "the latency is also too long"). In a turn her memory gets two tries of 5 seconds
+   (`MEMORY_IN_A_TURN`), since its first search after a quiet spell can hang until Fly's gateway gives up at 15 s
+   (fly-notes.md); without it she still answers from the files. `chat.workbook` holds back what `sheetmap`
    holds back (a code, a password, a long number, and the cells beside a label naming one), keeps the formulas that
    read other cells, and caps tabs, rows, columns and cells.
 5. **Her turn runs on a fresh fork** (`rehearsal chat`) within its own spend and 150 seconds: the owner's message, the
@@ -1111,9 +1116,13 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   the form has, and a one-time form token (`FormTokens`): 32 random bytes made with each page, kept only as a hash,
   good once and for an hour, at most 100 waiting. Anything else changes nothing and is refused in plain words. The
   memory pages send `Referrer-Policy: same-origin`, because a browser sends `Origin: null` for a form on a page that
-  sends no referrer (tried in Chromium on Dec 27), and their policy allows no script at all and forms that post only
-  to the site. Her chat alone allows one script of her site's own (`CHAT_POLICY`, `owner_files/chat.js`, Pim, Dec 28): Enter
-  presses the form's own Send and Shift+Enter starts a new line; it reads, stores and fetches nothing. Her pages load styles, pictures and fonts from her own site only (`font-src 'self'`, added Dec 28 for
+  sends no referrer (tried in Chromium on Dec 27), and their policy allows forms that post only to the site and scripts
+  from her site's own files only (`script-src 'self'`), never one written into a page. There are two, both Pim's asks on
+  Dec 28: `owner_files/site.js` on every page folds her side column away and keeps the one word "folded" in the
+  browser's storage while it is folded, and `owner_files/chat.js` in her chat presses the form's own Send on Enter and
+  lets Shift+Enter start a new line. Neither reads the page's words, sends or fetches anything (`test_site_column.py`).
+  Her site serves only fixed files as scripts, each `nosniff`, and every answer that carries the owner's data is HTML
+  or JSON. Her pages load styles, pictures and fonts from her own site only (`font-src 'self'`, added Dec 28 for
   design E's two fonts, served from `owner_files/fonts/`). Jobs and approvals will use the same check.
 - Only our own add-on may show the owner's page inside a frame, and no other website can read the 8 AM note: the note
   carries no CORS header, so only a page on Fleur's own address, or the add-on once the owner allows it, can read it
@@ -1124,8 +1133,12 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   frame, so `/panel` links to them in a tab.
 - The iPhone web app is the owner site itself, added to the Home Screen. Fly's sign-in carried over from Safari when
   it was added (spike 8, tested Dec 27). Its helper (service worker) only shows notes: it has no fetch handler, so it
-  keeps no page and no data, and every answer of her site says `Cache-Control: no-store` and sets no cookie. The page's
-  script uses no storage. What stays on the phone is the page while it is shown, the helper, the push address iOS holds
+  keeps no page and no data, and every answer of her site says `Cache-Control: no-store` and sets no cookie, apart
+  from her design files: her styles, fonts, drawing and scripts, which hold nothing of the owner's, are named by each
+  page at a version of their own (`?v=`, the first 16 hex of their SHA-256) and kept by the browser at that address
+  for a year (`private, max-age=31536000, immutable`, `owner.KEPT`), so a page loads only itself from Virginia (Pim,
+  Dec 28: "everything is taking some time to load"). The helper, the manifest and the icons are never kept. The page's
+  script uses no storage; on a wide screen, her pages' own keeps one word while her column is folded (above). What stays on the phone is the page while it is shown, the helper, the push address iOS holds
   for the notes and the last note on the lock screen (`test_iphone.py`, `tests/iphone.test.mjs`). Turning notifications
   off on her page deletes the push address on her Sprite first, so no note can go to it, then on the phone. Turning them
   off in iOS's Settings does the same the next time her page is opened, since Apple may keep accepting notes for that phone.

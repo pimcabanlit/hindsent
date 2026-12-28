@@ -83,11 +83,13 @@ class ThePage(Case):
         for bad in ("3", "0", "x", "-1", "99999"):
             self.assertEqual(self.client.get("/diary", params={"page": bad}).status_code, 404, bad)
 
-    def test_it_holds_no_script_no_form_and_sits_in_no_frame(self):
+    def test_it_holds_only_her_own_script_no_form_and_sits_in_no_frame(self):
         self.write(counts={"tasks": 1})
         answer = self.client.get("/diary")
         self.assertEqual(answer.headers["content-security-policy"], owner.MEMORY)
-        self.assertNotIn("<script", answer.text)
+        self.assertEqual(
+            re.findall(r"<script[^>]*>", answer.text), [f'<script src="{owner.asset("/site.js")}">']
+        )  # her site's own script alone, which folds her side column
         self.assertNotIn("<form", answer.text)
         for dest in ("image", "iframe", "script"):
             self.assertEqual(self.client.get("/diary", headers={"Sec-Fetch-Dest": dest}).status_code, 403)
@@ -143,7 +145,9 @@ class OneRunStepByStep(Case):
         self.assertEqual(len(re.findall(r"<h1>", page)), 1)
         self.assertIn(f'<a href="/diary">{fleur.DIARY_BACK}</a>', page)
         self.assertNotIn(fleur.DIARY_FOLLOW, page)
-        self.assertNotIn("<script", page)
+        self.assertEqual(
+            re.findall(r"<script[^>]*>", page), [f'<script src="{owner.asset("/site.js")}">']
+        )  # her site's own script alone, which folds her side column
 
     def test_a_run_with_no_lines_or_a_job_that_cant_be_one_is_not_found(self):
         self.run_of()

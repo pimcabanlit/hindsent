@@ -134,8 +134,9 @@ def files_at(
     the real sheet works them out from her tab, which the fake Sheets doesn't."""
     world = World(folder, work)
     world.begin(cutoff)
-    reader = SheetReader(world.sheet_settings, world.sheets.send, lambda _seconds: None)
-    files = chatting.read_files(reader)
+    files = chatting.read_files(
+        lambda: SheetReader(world.sheet_settings, world.sheets.send, lambda _seconds: None)
+    )
     log = her_log(world)
     sums = budget_sheet.copy_at(world.rows, cutoff - timedelta(days=1), log)["Spent by month"]
     files["budget"] = [

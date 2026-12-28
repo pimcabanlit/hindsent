@@ -137,7 +137,9 @@ class ThePage(Site):
             self.assertIn(words, page)
         self.assertLess(page.index("About you"), page.index("My own lessons"))
         self.assertIn(f"{len(self.book.kept())} notes in use.", page)
-        self.assertNotIn("<script", page)
+        self.assertEqual(
+            re.findall(r"<script[^>]*>", page), [f'<script src="{owner.asset("/site.js")}">']
+        )  # her site's own script alone, which folds her side column
         self.assertEqual(len(re.findall(r"<h1>", page)), 1)
 
     def test_with_no_notes_it_says_where_they_come_from(self):
@@ -170,7 +172,7 @@ class ThePage(Site):
         self.assertIn(fleur.MEMORY_OLD.replace("'", "&#x27;"), page)
         self.assertIn("2 notes in use, 1 repeat folded in.", page)
 
-    def test_the_memory_pages_carry_no_script_post_only_here_and_sit_in_no_frame(self):
+    def test_the_memory_pages_carry_only_her_own_script_post_only_here_and_sit_in_no_frame(self):
         n = line("Grab", "Transport", "e_1")
         self.book.add([n])
         for path in ("/memory", f"/memory/forget?note={n.id}"):
@@ -178,7 +180,8 @@ class ThePage(Site):
             policy = answer.headers["content-security-policy"]
             self.assertIn("form-action 'self'", policy)
             self.assertIn("frame-ancestors 'none'", policy)
-            self.assertNotIn("script-src", policy)
+            self.assertIn("script-src 'self';", policy)  # her site's own files only
+            self.assertNotIn("unsafe", policy)
             # a browser sends Origin: null for a form on a page with no referrer, so these send theirs here only
             self.assertEqual(answer.headers["referrer-policy"], "same-origin")
             self.assertEqual(answer.headers["cache-control"], "no-store")

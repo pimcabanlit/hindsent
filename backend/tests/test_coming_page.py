@@ -152,10 +152,12 @@ class ThePage(Case):
         self.assertNotIn("<script>alert", page)
         self.assertIn(html.escape(HOSTILE[:80]), page)
 
-    def test_it_holds_no_script_no_form_and_sits_in_no_frame(self):
+    def test_it_holds_only_her_own_script_no_form_and_sits_in_no_frame(self):
         answer = self.client.get("/coming")
         self.assertEqual(answer.headers["content-security-policy"], owner.MEMORY)
-        self.assertNotIn("<script", answer.text)
+        self.assertEqual(
+            re.findall(r"<script[^>]*>", answer.text), [f'<script src="{owner.asset("/site.js")}">']
+        )  # her site's own script alone, which folds her side column
         self.assertNotIn("<form", answer.text)
         for dest in ("image", "iframe", "script"):
             self.assertEqual(self.client.get("/coming", headers={"Sec-Fetch-Dest": dest}).status_code, 403)

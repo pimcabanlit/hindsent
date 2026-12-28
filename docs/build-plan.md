@@ -774,7 +774,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    iOS's Settings do the same the next time her page opens, because Apple may keep answering 201 for such a phone (a
    [WebKit bug report](https://bugs.webkit.org/show_bug.cgi?id=273063) and [Apple's forums](https://developer.apple.com/forums/thread/719990)).
    **Nothing kept:** every answer of her site says `Cache-Control: no-store` and sets no cookie, the helper has no fetch
-   handler and touches no storage, and the page's script uses none; in Chromium, after the page loaded twice under its
+   handler and touches no storage, and the page's script uses none (since Dec 28, her design files, which hold nothing
+   of the owner's, are kept by version, and her pages keep the one word "folded" while her column is folded on a wide
+   screen: architecture.md, Security); in Chromium, after the page loaded twice under its
    helper, the caches, IndexedDB, both storages and cookies were empty, and no request was answered by the helper.
    `test_iphone.py` and `tests/iphone.test.mjs` cover both. **Taps:** each note carries the page of her site it is
    about, chosen by plain code (`brief.tap`): her questions, at the first one the note names (`/checkins#c_ID`), when
@@ -1018,7 +1020,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    panel and the add-on's own screens in design E, the calm companion, which Pim picked (look-and-feel.md, Her site),
    then her records in a menu at the column's foot, her latest daily runs as sessions and each morning's note in the
    chat, then her chat after Claude Duet's, with her drawing held at its top, the message box held at its foot and a
-   shaded column (Pim, Dec 28):
+   shaded column, then after Gemini's and ChatGPT's, with her replies on the page with no box, yours on a quiet grey,
+   a tighter top to the column with a button that folds it away, and a slightly narrower chat (Pim, Dec 28):
    no overflow at 375, 360, 812 on its side, 1280, 200% and 400% zoom, and axe finds nothing new (two older faults on
    the chat's cards, heading order and same-named cards, are left for their own change).
 

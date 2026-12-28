@@ -234,6 +234,8 @@ def nudge(quiet_days: int, waiting: int) -> list[Said]:
 
 NOTE_TITLE = "Fleur"
 SKIP_TO_PAGE = "Skip to the page"  # her pages' first link, for a keyboard: past the row of links to her pages
+# the button that folds her side column away and back, on a wide screen (Pim, Dec 28)
+SIDE_COLUMN = "Side column"
 # Her site's side column (services/owner.py, _shell): her pages, her latest runs and the menu of her records
 RECORDS = "My records"  # the menu at its foot: your budget, my limits, what I remember, changes and my diary
 SESSIONS = "Sessions"  # her latest daily runs, each linked to its steps

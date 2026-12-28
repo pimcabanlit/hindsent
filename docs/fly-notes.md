@@ -34,6 +34,9 @@ Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/inte
   exact path or a prefix ending in `*`. Blocks are checked first. Once an allowed list exists, everything else is
   refused, so **we use an allowed list for mail**, not a list of things to block.
 - `sprite-env connectors find <name>` inside a Sprite shows what it can use, and why not.
+- **Her memory's first search after a quiet spell can hang** (her diary, Dec 28): twice in four chat turns the first
+  call through the Pinecone connector came back `502` after 15.0 s, Fly's gateway giving up, and the next try answered
+  in 0.5 s. So a chat turn waits 5 s a try (`chat.MEMORY_IN_A_TURN`).
 - **The Pinecone connector serves Pinecone's Documents API** (read on the main Sprite, Dec 28): its description names
   documents and hybrid search, and its sample call is `POST <gateway>/indexes/<name>/namespaces/<ns>/documents/search`
   with `x-pinecone-api-version: 2026-10`. The gateway finds the index's own host from `/indexes/<name>/`, so one
@@ -178,6 +181,12 @@ Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
     then failed once and went through on the next turn. With the step lines printing as each tool starts, the same
     question came back whole after 41 seconds. Cause not known: a streamed `sleep 50` that prints nothing comes back
     whole (above), so it isn't simply silence. Watch for `sprite_error` in her diary.
+  - **A fresh fork reads its disk slowly, a file at a time** (measured Dec 28 on test forks of `fleur-4783754`, from
+    the main Sprite, each deleted after): the fork took 0.9 s, its first command 1.8 s (`/bin/true`; 17 ms the second
+    time), and importing her task's code 5.3 to 6.3 s, against 1.7 s once read. The Anthropic SDK alone brings in
+    about 4,000 modules. Compiled bytecode didn't help (7.0 s with it, caches dropped), and the time was the same
+    with the page cache dropped, so it is the disk. Reading the venv's 8,315 files ahead, 64 at a time, took 0.8 s,
+    and the import then 2.6 s: so her task's script reads them ahead first (`sprites.Rehearsals._task`).
   - A fork took about 1.3 s and its delete 0.2 s, and the daily run's grants (`sprite.fork`, `sprite.exec`,
     `sprite.destroy`, `ct-main` to `ct-rehearsal`) were made on Dec 27.
 

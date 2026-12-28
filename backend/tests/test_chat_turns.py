@@ -11,6 +11,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from unittest import mock
 from urllib.parse import urlencode
 
 from fastapi.testclient import TestClient
@@ -712,7 +713,24 @@ class Logs(Asking, Case):
         self.assertEqual(Approvals(self.engine).jobs(5), [])
 
 
-class LogsOnThePage(Asking, ThePage):
+class _Noon(datetime):
+    """Her site's clock, a few minutes after noon in Manila on Dec 28, so the day her buttons last is the test's own
+    and not the day it runs on."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return (NOON + timedelta(minutes=5)).astimezone(tz)
+
+
+class AtNoon:
+    def setUp(self):
+        clock = mock.patch.object(owner, "datetime", _Noon)
+        clock.start()
+        self.addCleanup(clock.stop)
+        super().setUp()
+
+
+class LogsOnThePage(AtNoon, Asking, ThePage):
     def post(self, path, fields, headers=None):
         token = TOKEN.search(self.page()).group(1)
         return self.client.post(path, content=urlencode({"token": token} | fields),

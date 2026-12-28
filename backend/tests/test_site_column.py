@@ -163,3 +163,37 @@ class NotesInTheChat(Case):
             self.note(TODAY - timedelta(days=n), SEVEN - timedelta(days=n))
         self.chats.ask("long ago", SEVEN - timedelta(days=30))
         self.assertEqual(self.page().count('class="her note"'), owner.CHAT_NOTES)
+
+
+class TheChatAsInDuet(Case):
+    """Pim, Dec 28: her drawing out of the column and at the top of the page, frozen in her chat; the chat's title for a
+    screen reader only; her intro only in an empty chat; and the message box one slim field with an arrow."""
+
+    def test_her_drawing_is_on_the_page_and_her_name_alone_in_the_column(self):
+        page = self.client.get("/budget").text
+        column = re.search(r'<header class="side">(.*?)</header>', page).group(1)
+        self.assertNotIn("<img", column)
+        self.assertIn(f'<p class="name">{fleur.NOTE_TITLE}</p>', column)
+        self.assertIn(f'<main class="memory" id="page"><div class="mark">{owner.FACE}</div>', page)
+        self.assertIn('<body class="site">', page)  # her other pages scroll as before
+
+    def test_only_her_chat_is_marked_to_hold_still(self):
+        page = self.client.get("/chat").text
+        self.assertIn('<body class="site talk">', page)
+        self.assertEqual(len(re.findall(r"<h1>", page)), 1)  # its title is still there, for a screen reader
+
+    def test_an_empty_chat_has_her_intro_as_her_message_and_a_slim_box(self):
+        page = self.client.get("/chat").text
+        self.assertIn(f'<li class="her"><p class="who">{fleur.CHAT_ME}</p>'
+                      f'<p class="text">{html.escape(fleur.CHAT_INTRO)}</p></li>', page)  # fmt: skip
+        box = re.search(r'<section class="compose">(.*?)</section>', page).group(1)
+        self.assertIn(f'<label for="message">{fleur.CHAT_LABEL}</label>', box)
+        self.assertIn('rows="1"', box)
+        self.assertIn(f'placeholder="{fleur.CHAT_PLACEHOLDER}"', box)
+        self.assertIn('<button type="submit" class="send"><svg aria-hidden="true"', box)
+        self.assertIn(f"<span>{fleur.CHAT_SEND}</span></button>", box)
+
+    def test_a_chat_with_messages_leaves_the_intro_out(self):
+        Chats(self.engine).ask("How much is the trip?", NOON - timedelta(minutes=5))
+        body, _ = owner.chat_page(Chats(self.engine), lambda: "t" * 43, None, None, Briefs(self.engine), NOON)
+        self.assertNotIn(html.escape(fleur.CHAT_INTRO), body.decode())

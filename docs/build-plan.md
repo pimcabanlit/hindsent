@@ -82,6 +82,7 @@ How the article's parts map onto ours (read Dec 26):
 | Data sources (Dec 26) | Gmail for receipts, Google Sheets for the planner and the budget, both through Composio on a Fly Custom API connector |
 | Demo data (Dec 26) | The demo Google account with an invented person, planner, budget and receipts. Pim's real Gmail, planner and budget stay out unless Pim decides otherwise (open decision 3) |
 | Any tracker's layout (Dec 27) | **Fleur maps the owner's own sheet, and the owner confirms it** (Pim). She reads the layout once, and again when it changes, and names the cells that hold the pay and each line; plain code checks that each cell she names is there and holds what she says, the owner says yes, and from then on plain code reads by that map. Her own log tab keeps its fixed columns, as the one place she writes. Phase 4, task 7 |
+| Any layout, any tab (Dec 28) | **A core principle, not a feature** (Pim): "we cant restrict on templates/pre determined formats and layouts" Fleur reads every tab of both sheets, whatever its shape, and how tabs and files connect, including tabs the owner adds later. She names it all in fixed fields, plain code checks every cell, the owner confirms. Readers that need a fixed shape (the planner's calendar with a row of day names, the table reader's heading row, the goals' column names, the old plan tab) are gaps to close. Phase 4, task 8 |
 | No planner or sheet (Dec 26) | Fleur keeps her own budget and plans on her Sprite, entered on her website. The planner and the sheets are optional extras |
 | Two Sprites (Dec 26) | The main Sprite holds the Gmail, Sheets and Pinecone connectors and applies changes with plain code. The rehearsal Sprite runs the AI and can reach only Claude |
 | Stack (Dec 26) | FastAPI and Pydantic, SQLite on the Sprite, a Next.js static export with Tailwind and shadcn/ui, Claude through Fly's connector, a Fly automation for the wake-ups, Pinecone through Fly's connector. Pinecone is off Pim's `my-stack` default (pgvector), and is the contest's partner |
@@ -551,6 +552,28 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    layout while that map waits. Still to come: a new rehearsal checkpoint with `rehearsal map` on it, shared with task
    5, and the owner's yes on her website.
 
+8. **Her map of every tab, in both sheets** (Pim, Dec 28: the core principle above). Task 7 maps one tab of the
+   budget sheet; the planner is still read by spike 3's fixed shapes, so on Pim's own planner, whose months start with
+   their day numbers and have no row of day names, she found nothing. She maps every tab of the planner and the budget
+   sheet in one task in a fork, naming what each holds in fixed fields: a calendar of any grid (each month's heading,
+   the cell of its 1st and the columns of its week, whether the day numbers sit in their own cells or beside the
+   entries), a dated list (its date column, the order its dates are written in and its entry columns), a list of costs
+   (a trip, a wishlist, a project: each item's name and amount, and its total), goals (each name, target, amount saved
+   and due date) and a tab with nothing to read. She also names how they connect: which items are the same thing, and
+   which line or list pays for which entry. Plain code checks every cell she names: each month's day numbers counted
+   from its 1st, each date read in the order she gave, each amount and each link between two things the map reads,
+   and it finds every formula that reads another tab itself. The owner confirms the map once, and again when she
+   remaps after a tab is added or a layout moves; typing new entries changes nothing. *Designed.* In small PRs:
+   1. Calendars of any grid and dated lists, in any tab, read by the confirmed map into the planner the look-ahead,
+      her follow-ups and her memory already use. Done when: the demo planner and three invented layouts (one shaped
+      like Pim's, with no row of day names and days of the month before and after; one with three months side by
+      side; a dated list) are each mapped and read with their keys' entries and dates, a map naming a wrong day or
+      cell is refused, and new entries keep the map while a moved month makes it unsure.
+   2. Lists of costs and goals by her map, in place of the table reader's heading row and the goals' column names.
+   3. Links across tabs and files, used by the look-ahead: a trip tab's total as the cost of its planner entry, and a
+      budget line that funds it, so the entry isn't called unbudgeted.
+   4. The budget's lines in more than one tab, in the same map, in place of task 7's one tab.
+
 ### Phase 5: Gets better over time (Learns, Observed)
 
 1. **Memory.** Readable notes on the main Sprite, with Pinecone as the search over them. Four sources, each stored as fixed
@@ -959,7 +982,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    and 16 wait for the public site, and Fly's own spend limit (rule 20) for Phase 9. The private run on copies
    of Pim's budget and planner (open decision 3): her map of the budget passed plain code's check with 16 lines; her
    planner reader found nothing in Pim's layout, months that start with their day numbers and no row of day names, and
-   said nothing. It now says so (`no_weekdays`); reading that layout is Pim's choice.
+   said nothing. It now says so (`no_weekdays`). Pim's answer, Dec 28: she reads any layout, as a core principle
+   (Decisions, Any layout, any tab), so this is Phase 4, task 8.
 
 ### Phase 9: The site and judge mode
 

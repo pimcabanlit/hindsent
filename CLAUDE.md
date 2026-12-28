@@ -9,6 +9,17 @@ from the inbox cleaner it started as on Dec 26, until the product's name is sett
 Pim's entry in [Fly.io Hack-mas 2026](https://fly.io/hackmas/), and it is separate from Pim's other projects
 (CleanTape, Overnight): copy no code, design or data from them. Setup files adapted from CleanTape are fine, and say so.
 
+## Core principle: any layout, any tab (Pim, Dec 28)
+
+Fleur works with the owner's sheets as they already keep them. **Never require a template, a tab name, a column name
+or a fixed layout.** She reads every tab of the budget sheet and the planner, whatever its shape (a calendar of any
+grid, a dated list, a trip's costs, goals, notes), and how the tabs and the two files connect: a planner entry and the
+trip tab that prices it, the budget line that funds it, a formula that reads another tab. A tab the owner adds later is
+read too. The safety model stays: she names what each tab holds and how they link in fixed fields, plain code checks
+every cell she names against the sheet, and the owner confirms her map before anything is read by it. Code that reads
+the owner's sheets by a fixed shape is a gap to close (build plan, Phase 4, task 8), not a design to extend. The one
+fixed layout is her own log tab, the only place she writes.
+
 ## The contest
 
 Read on Dec 26, 2026. The page changes daily, so check it again before relying on a rule.

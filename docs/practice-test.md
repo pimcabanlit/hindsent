@@ -771,6 +771,9 @@ worked out again on the main Sprite, and each matched the hand count.
 
 14 turns, $0.91, 16 to 42 seconds each. One wording was fixed after the run: a date she typed (Feb 1, 2027, to count
 from) was named as the 35 days it came to; it is now named as the date she put in.
+The security review that followed (Dec 28) made every number she types named, 0, 1 and 100 too, so the two shares
+would now also say she put in 100, and the growth the 1 of 1.005. The values are unchanged; that was checked in code
+(`test_workings.py`), not in a second live run.
 
 ## Set B
 

@@ -502,6 +502,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    which showed it; Apple answered 201, and a second send was refused. The automation was run once by hand after that
    and refused, as the day's note was sent. `test_note.py` covers the planner read, the note's lines and limits, the
    push encryption and signature, once a day, a missing run, a phone gone, and her site's rules.
+   **Done on Dec 28:** the first note from the automations alone. The 7:00 run wrote it, and at 8:00 `fleur-note`
+   pushed it to Pim's iPhone from a sleeping Sprite (exit 0 at 8:00:03, 1 pushed, none failed, the day's row sent),
+   which showed it. Its counts came from the tables: 4 costs with no budget line, 3 of them named. Two fixes followed.
+   Her dream's fork was refused, so the note said her reading didn't finish, which wasn't true. A refused fork is now
+   always tried again, and a failed dream has its own line. Each cost's planner entry now leads its sentence.
 6. **Picks up where she left off.** Waiting approvals, check-ins and follow-ups are saved in SQLite, so a crash or a
    restart loses nothing. A lock stops two runs at once. *Designed.*
    Done when: a run stopped halfway finishes on the next run without logging anything twice.
@@ -787,7 +792,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    diary; `trace scan` reads every line as stored and finds nothing there, and finds a shop's name planted as a count's
    name, which the diary's shape lets through (`test_trace.py`, `test_diary_page.py`). Per-call lines from a fork need
    the rehearsal's checkpoint made again with this code; until then a task gives one `model_call` line for all its
-   calls. On the main Sprite since Dec 28 (main at `f9ab47a`), with the forks still on the older checkpoint.
+   calls. On the main Sprite since Dec 28 (main at `f9ab47a`), with the forks still on the older checkpoint. Her forks
+   start from `fleur-0458996`, made from `main` at `0458996`, since Dec 28, 8:41 Manila (Phase 8, task 2), so the daily
+   run of Dec 29 is the first with a `model_call` line for each call.
 2. **The practice test.** At a past date, Fleur logs and plans with only what she could see then. Plain code then counts
    what she missed, logged twice, logged wrong, or left unbudgeted, against the answer key. It runs again on a later
    period she hasn't seen. Done when: it runs with one command, and its numbers match a hand count on 20 items.
@@ -851,8 +858,27 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 
 1. **Connector locks.** Every connector holds only the calls we use and only the main Sprite's label. Tested so far:
    Gmail, Sheets and Pinecone (Spike log). Done when: each refusal is recorded again on the final policies.
+   **Status:** done on Dec 28, 8:28 Manila. Fly's lists were read back first, unchanged since their last tests: five
+   Gmail and nine Sheets calls and `ct-main` on Composio's connector, `fleur-notes` and `fleur-memory` and `ct-main` on
+   Pinecone's, messages and token counts and `ct-rehearsal` on Claude's. No change was needed for approvals: the update
+   call that applies an approved change is already on the list. From the main Sprite, 90 tries: the five allowed reads
+   worked, and 24 Gmail actions, 19 Sheets and Drive actions, 20 ways around the list and 16 Pinecone calls were refused
+   (403 or 400), and so was Claude's connector (missing `ct-rehearsal`). What Fly still lets through is as before and
+   held by our code: another name in the query of an allowed call (Composio runs the allowed one), other methods on an
+   allowed address (now refused by Composio's scoped key), a delete of a whole namespace, and the update and clear
+   calls on any cell of the demo account ([safety.md](safety.md), The final lists).
 2. **The AI can't reach your data.** The rehearsal Sprite reaches only Claude and gets only the slice of data a task
    needs. Done when: a Sheets, Gmail and Pinecone call from it, and a web request, are each refused.
+   **Status:** done on Dec 28. From fresh forks of the checkpoint her runs used, and again of the new one, made as the
+   daily run makes them: Gmail, Sheets (including the update call) and Pinecone were refused (403, missing `ct-main`),
+   also with made-up label headers and by way of Claude's connector; Claude's connector refused six calls besides
+   messages and token counts; no web name resolves, a page by number gets Fly's `policy_denied`, TLS and DNS end at Fly's
+   own filter on the Sprite, and the main Sprite can't be reached. **The slice part failed first:** every fork held five
+   set A look-ahead slices (Jun 30 to Nov 30) that a test of Dec 27 left on the starting rehearsal, so a fork for a July
+   cutoff held the months after it. Her tools read no file, so no run used them. With Pim's yes they were copied to the
+   main Sprite and deleted, and her forks start from `fleur-0458996` since 8:41 Manila, whose disk holds none of set A's
+   names; a look-ahead ran on it through her own fork code ([safety.md](safety.md), The rehearsal's lock). Still to do:
+   delete the three old checkpoints that hold the slices, once the daily run of Dec 29 finishes on the new one.
 3. **What she may do.** Logging by herself with an undo; changing a plan only after your yes on that exact change,
    fingerprinted; paying, transferring, cancelling, sending email and investing advice never, with no tool for any.
    Done when: a changed proposal after approval is refused, and an undo of a day's logging leaves the sheet as it was.

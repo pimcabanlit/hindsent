@@ -72,14 +72,20 @@ class Kept(Case):
         page = self.page()
         self.assertIn(html.escape(fleur.coming_count(3)), page)
         self.assertIn(html.escape(fleur.coming_read(date(2026, 12, 28), 7, 4, date(2027, 2, 28))), page)
+        # each planner entry leads, then her sentence about it, which holds no typed word (Dec 28)
         self.assertIn(
-            "On Jan 16 to Jan 17, with no budget line. Something like ₱2,350.50, from what a similar", page
+            '<span class="about">Mia&#x27;s wedding</span>On Jan 16 to Jan 17. No budget line yet. Something like'
+            " ₱2,350.50, from what a similar",
+            page,
         )
-        self.assertIn("On Feb 6, with no budget line. You typed ₱15,000 for it.", page)
+        self.assertIn('<span class="about">Baguio trip</span>On Feb 6. No budget line yet. You typed ₱15,000 for it.',
+                      page)  # fmt: skip
         self.assertIn(
-            "On Feb 10, with no budget line. I have nothing yet to go on for what it may cost.", page
+            '<span class="about">Dentist</span>On Feb 10. No budget line yet. I have nothing yet to go on for what'
+            " it may cost.",
+            page,
         )
-        self.assertIn(html.escape("Mia's wedding"), page)
+        self.assertNotIn("with no budget line.", page)
         self.assertEqual(len(re.findall(r"<h1>", page)), 1)
         self.assertIn('<span aria-current="page">What&#x27;s coming</span>', page)
 
@@ -164,3 +170,15 @@ class ThePage(Case):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheEntryLeads(unittest.TestCase):
+    def test_a_title_that_is_markup_leads_as_text(self):
+        said = fleur.coming_said("<b>Mom</b> & 'visit'", date(2027, 1, 18), date(2027, 1, 20), None, "none")
+        self.assertTrue(said.quote_first)
+        self.assertNotIn("Mom", said.text)
+        self.assertEqual(
+            owner._with_quote(said),
+            '<span class="about">&lt;b&gt;Mom&lt;/b&gt; &amp; &#x27;visit&#x27;</span>On Jan 18 to Jan 20. No budget'
+            " line yet. I have nothing yet to go on for what it may cost.",
+        )

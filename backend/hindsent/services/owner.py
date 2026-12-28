@@ -234,9 +234,19 @@ def _lines(brief: Brief | None) -> str:
         return "<p>No note yet today. I write it at 7:00, and it comes at 8:00.</p>"
     out = []
     for said in fleur.brief(brief):
-        quote = "" if said.quote is None else f'<span class="quote">{html.escape(said.quote[:80])}</span>'
-        out.append(f"<p>{html.escape(said.text)}{quote}</p>")
+        out.append(f"<p>{_with_quote(said)}</p>")
     return "".join(out)
+
+
+def _with_quote(s: fleur.Said) -> str:
+    """Her sentence and the owner's words it is about, both escaped: the words as a title above it when they lead, or
+    quoted under it."""
+    text = html.escape(s.text)
+    if s.quote is None:
+        return text
+    if s.quote_first:
+        return f'<span class="about">{html.escape(s.quote[:80])}</span>{text}'
+    return f'{text}<span class="quote">{html.escape(s.quote[:80])}</span>'
 
 
 def page(brief: Brief | None, key: str, phone: bool) -> bytes:
@@ -532,8 +542,7 @@ def _hidden(fields: dict[str, str]) -> str:
 
 
 def _said(s: fleur.Said) -> str:
-    quote = "" if s.quote is None else f'<span class="quote">{html.escape(s.quote[:80])}</span>'
-    return f'<p class="text">{html.escape(s.text)}{quote}</p>'
+    return f'<p class="text">{_with_quote(s)}</p>'
 
 
 def checkins_page(engine, notes: Briefs, now: datetime, mint: Callable[[], str], said: str | None) -> bytes:

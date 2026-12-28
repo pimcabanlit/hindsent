@@ -40,6 +40,8 @@ Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/inte
   allowed-list prefix per index covers its data calls. Creating an index (`POST /indexes`) goes through when the list
   allows `/indexes`; deleting or reconfiguring one never does (build plan, Spike log 20).
 - A request body can be at most 32 MB.
+- **Composio's key is scoped** (seen Dec 28): `GET`, `PUT` and `DELETE` on an allowed address get past Fly's list and are
+  refused by Composio, 403 "This scoped API key cannot be used for ...".
 - **Setting a policy:** `PUT /v1/oauth/connections/<id>` with `{"access_policy": {"sprite_labels": [...], "allowed_endpoints": [...]}}`. It
   replaces the whole policy. The address for custom APIs, `/v1/oauth/connections/custom_api/<id>`, answers normally but **ignores the
   policy**, so always read it back (tested Dec 26).
@@ -88,6 +90,11 @@ Source: `concepts/connectors.mdx`, `sprites-2/connectors.mdx`, `api/2026-12-01/o
   the Sprite can get around it. Deny everything with `{"rules":[{"domain":"*","action":"deny"}]}`.
 - Adding the first rules, or removing them all, restarts the Sprite.
 - `sprite.internal`, and so the connectors, still answers when everything is denied (tested Dec 26). It needs no exception.
+- **What a denied request meets** (tested Dec 28 from a fork with everything denied): names don't resolve (the
+  Sprite's resolver is `127.0.0.1`), and a DNS question sent to any address, even one that leads nowhere, is answered
+  `REFUSED` with no answer by Fly's own filter. A TCP connection to port 80 or 443 opens to that filter, even at an
+  address that leads nowhere: HTTP gets 403 `policy_denied` (or 400 `malformed_authority` for a bare address), and TLS
+  is ended before the handshake. Other ports are refused, and IPv6 is unreachable.
 - **Claude can fetch web pages for you.** A request to Claude that asks for its web fetch tool brings back a public page, even from a Sprite with
   everything denied (tested Dec 26). Fly's list checks the address, not the request, so only our code keeps those tools out.
 
@@ -142,7 +149,9 @@ Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
 - A Sprite can fork, reset and delete others without holding a token if a **service grant** allows it (tested Dec 26). Grants are made with
   `POST /service-grants`, one for each of `sprite.checkpoint`, `sprite.fork`, `sprite.restore`, `sprite.start` and `sprite.destroy`, from
   `ct-main` to `ct-rehearsal`. `http` lets the main Sprite call the rehearsal's service.
-- `sprite-env` has commands for all of these but the fork. For that, post `{"id": "<checkpoint>"}` to
+- `sprite-env` has commands for all of these but the fork. Inside a Sprite, `sprite-env checkpoint create ID --comment
+  TEXT` saves a checkpoint of that Sprite (used Dec 28 for `fleur-0458996`), and the checkpoint holds every file on its
+  disk then, so a test run on the starting rehearsal stays in every checkpoint made after it. For that, post `{"id": "<checkpoint>"}` to
   `http://sprite-env/v1/sprites/<name>/control/fork` over `/.sprite/api.sock`. The fork's name is chosen by Fly.
 - `sprite.destroy` also covers the starting rehearsal, because labels match both. Our code deletes only names that contain `-fork-`.
 - With three Sprites, a new fork is refused until the last one has finished deleting, a few seconds later.

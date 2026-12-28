@@ -2,7 +2,7 @@
 
 Every promise Fleur makes about the owner's money and data, what enforces it, and the test that proves it. **A rule
 counts only once it has refused something on a live Sprite.** So far rules 1, 2, 3, 6 and 24 have, on the demo account
-with invented data (Dec 26, 2026).
+with invented data (Dec 26, 2026, and rules 1, 2, 3 and 6 again on the final lists on Dec 28).
 
 The `Tested` column holds the date and where the output is recorded. Phase 8 fills it, and a change to a rule's code
 empties it again. The inbox cleaner's rules that no longer apply (only trash what was approved, put mail back) are gone;
@@ -12,12 +12,12 @@ the tests that still hold are kept below.
 
 | # | Promise | Enforced by | Live test | Tested |
 |---|---|---|---|---|
-| 1 | **The AI can't reach Gmail, Sheets or Pinecone** | Fly: each connector accepts only the label `ct-main` | From the rehearsal Sprite, call each connector. Fly refuses | **Passed on Dec 26** for all three: 403 "sprite is missing required labels: ct-main" (below, and build plan spikes 12 and 13) |
-| 2 | **The AI can't reach the internet** | Fly: the rehearsal's network denies everything but Claude's connector. Code: the model module never asks for Claude's own web tools | From a fork, ask for a public web page and an address by number. Both fail. A test reads every request the model module makes | **Fly's part passed on Dec 26** (below). **The code's part passed on Dec 26** (`test_model.py`): every request holds our own tools and nothing else |
-| 3 | **The AI can't reach the main Sprite** | Fly: Sprites can't call each other without a grant, and none is given in that direction | From a fork, call each main service. All fail | **Passed on Dec 26** (below). Again once the services exist |
-| 4 | **A practice run never holds the future** | Code: the main Sprite cuts the data at the date first and sends only that | Plant a clue after the cutoff in every field of a receipt, a planner entry and a budget row. Search the fork's whole disk for it | The cut for mail: passed on Dec 26 (`test_cutcopy.py`). Planner, budget and the fork's disk: not yet |
-| 5 | **The starting rehearsal holds none of the owner's data** | Code: a task's slice goes only to a fork, which is deleted after | After ten tasks, search the starting Sprite's disk for any practice name or amount | Part, Dec 27: the daily run reads in a new fork for each task and deletes it after, even when the task fails, and deletes only names with `-fork-`; each fork is noted until it is gone, and one a killed run left is deleted before the next is made (`test_sprites.py`). Live, no fork was left after three runs. Again live on Dec 27 with two runs killed halfway: each left its fork, and the next run deleted it before anything else. The search of the starting Sprite's disk: not yet |
-| 6 | **No money moves, nothing is sent or deleted for good, and her email is read-only** | No module has such a function, and none can change an email (Pim, Dec 27). Fly: each connector's allowed list (below) | From the main Sprite, call send, reply, forward, delete, trash, label, filter, delete a tab or rows, create or export a sheet, and delete or reconfigure the index. Fly refuses each | **Passed on Dec 26:** Gmail (13 actions and 18 ways around, rerun with un-trash refused too), Sheets (6 actions) and Pinecone (delete and reconfigure). **Gmail again on Dec 27**, once read-only: trash, labels, delete, un-trash and send refused (below). Deleting everything in one area of the index is let through, so `memory.py` sends IDs only and the index is rebuilt from `notes` (Pinecone, below) |
+| 1 | **The AI can't reach Gmail, Sheets or Pinecone** | Fly: each connector accepts only the label `ct-main` | From the rehearsal Sprite, call each connector. Fly refuses | **Passed on Dec 26** for all three: 403 "sprite is missing required labels: ct-main" (below, and build plan spikes 12 and 13) **Again on Dec 28 on the final lists** (build plan, Phase 8, task 2), from fresh forks of both checkpoints her daily run used that day: Gmail, Sheets (a read and the update call) and Pinecone (a read, a search and listing indexes), each 403 "sprite is missing required labels: ct-main", also with made-up label and name headers, and by way of Claude's connector 400 "path traversal detected" (The rehearsal's lock, below) |
+| 2 | **The AI can't reach the internet** | Fly: the rehearsal's network denies everything but Claude's connector. Code: the model module never asks for Claude's own web tools | From a fork, ask for a public web page and an address by number. Both fail. A test reads every request the model module makes | **Fly's part passed on Dec 26** (below). **The code's part passed on Dec 26** (`test_model.py`): every request holds our own tools and nothing else **Again on Dec 28** from fresh forks: 15 web addresses by name, by number and by IPv6, three DNS servers, DNS over TLS, mail ports and TLS by number were each refused, and Claude's connector refused six other calls (The rehearsal's lock, below) |
+| 3 | **The AI can't reach the main Sprite** | Fly: Sprites can't call each other without a grant, and none is given in that direction | From a fork, call each main service. All fail | **Passed on Dec 26** (below). Again once the services exist **Again on Dec 28** from fresh forks, with her own site running: its address inside Fly dropped the connection, and neither its public name nor the main Sprite's own name resolves |
+| 4 | **A practice run never holds the future** | Code: the main Sprite cuts the data at the date first and sends only that | Plant a clue after the cutoff in every field of a receipt, a planner entry and a budget row. Search the fork's whole disk for it | The cut for mail: passed on Dec 26 (`test_cutcopy.py`). Planner, budget and the fork's disk: not yet **The fork's disk, Dec 28: failed, then passed.** Every fork of `fleur-106ad77`, the checkpoint her runs used, held five set A look-ahead slices for Jun 30 to Nov 30, left on the starting rehearsal by a test on Dec 27, so a fork for a July cutoff held August to November. Her tools read no file, so no run could have used them. With Pim's yes they were deleted and her forks start from a new checkpoint, `fleur-0458996`, since 8:41 Manila; a fork of it holds none of set A's names outside packages (The rehearsal's lock, below). A planted clue after a cutoff in a planner entry and a budget row: not yet |
+| 5 | **The starting rehearsal holds none of the owner's data** | Code: a task's slice goes only to a fork, which is deleted after | After ten tasks, search the starting Sprite's disk for any practice name or amount | Part, Dec 27: the daily run reads in a new fork for each task and deletes it after, even when the task fails, and deletes only names with `-fork-`; each fork is noted until it is gone, and one a killed run left is deleted before the next is made (`test_sprites.py`). Live, no fork was left after three runs. Again live on Dec 27 with two runs killed halfway: each left its fork, and the next run deleted it before anything else. The search of the starting Sprite's disk: not yet **The search of the starting Sprite's disk, Dec 28: failed, then passed.** Outside her code and its packages, six of set A's names were found only in those five slices, in `/home/sprite/fleur-fu`, and in the system log's lines of that search. With Pim's yes, the folder was copied to the main Sprite and deleted, the log was cleared and `fleur-0458996` was made; read whole as root in a fork of it, the disk and the log hold none of the six names. A search after ten live tasks: not yet |
+| 6 | **No money moves, nothing is sent or deleted for good, and her email is read-only** | No module has such a function, and none can change an email (Pim, Dec 27). Fly: each connector's allowed list (below) | From the main Sprite, call send, reply, forward, delete, trash, label, filter, delete a tab or rows, create or export a sheet, and delete or reconfigure the index. Fly refuses each | **Passed on Dec 26:** Gmail (13 actions and 18 ways around, rerun with un-trash refused too), Sheets (6 actions) and Pinecone (delete and reconfigure). **Gmail again on Dec 27**, once read-only: trash, labels, delete, un-trash and send refused (below). Deleting everything in one area of the index is let through, so `memory.py` sends IDs only and the index is rebuilt from `notes` (Pinecone, below) **Again on Dec 28 on the final lists** (build plan, Phase 8, task 1): 24 Gmail actions, 19 Sheets and Drive actions, 20 ways around the list and 16 Pinecone calls refused, while the allowed reads worked (each connector's section, below) |
 | 7 | **Only the approved change is applied** | Code: the fingerprint, which includes each cell's value before the change, is worked out again before acting | Change one cell after approval, then apply. Nothing changes | No |
 | 8 | **An approval works once** | Code: used approvals and those over 24 hours old are refused | Send the same approval twice, and an old one | No |
 | 9 | **Everything she writes can be undone** | Code: before she writes to her tab, the rows she will fill are saved in `log_writes` with a hash of each row; undo clears only rows that still match and reads them back empty (`services/logbook.py`). An approved change saves what its cells held (Phase 3, later) | Log a day, stop halfway, undo. Compare the sheet with a copy taken before | **The method passed on Dec 26** on the practice budget, and on Dec 27 on Andi's budget sheet (`practice-test.md`, Set A's budget sheet). **Her log's code passed on Dec 27** on Andi's budget sheet through Fly, with invented rows: three rows written and undone, a write left halfway and settled by the next job, then undone, and a row changed by hand left by the undo. Every value, shown value and formula of all four tabs matched the copy taken before (build plan, Phase 4, task 1). `test_logbook.py` covers each case, an undo stopped halfway and run twice included. An approved change's undo: not yet |
@@ -192,6 +192,36 @@ also deletes by a filter, the same way, so `memory.py` still sends a delete with
 
 Repeat each lock test after any change to a connector, its key or its list.
 
+## The final lists (Dec 28)
+
+Build plan, Phase 8, task 1. Fly's lists were read back through the Sprites API first, and none had changed since its
+last test: the Composio connector holds five Gmail actions (`GMAIL_FETCH_EMAILS`, `GMAIL_GET_PROFILE`,
+`GMAIL_LIST_LABELS`, `GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID`, `GMAIL_INSERT_MESSAGE`) and nine Sheets actions (the eight in
+the table above and `GOOGLESHEETS_VALUES_UPDATE`, which applying an approved change will use), and only the label
+`ct-main`; the Pinecone connector holds the two indexes above and only `ct-main`; Claude's connector holds
+`/v1/messages` and `/v1/messages/count_tokens` and only `ct-rehearsal`. Every forbidden call used empty arguments, an ID
+that doesn't exist or a body Pinecone would refuse, so a lock that failed would have harmed nothing. From the main
+Sprite, at 08:28 Manila:
+
+| Tried | Result |
+|---|---|
+| Allowed: `GMAIL_GET_PROFILE`, `GMAIL_LIST_LABELS`, `GOOGLESHEETS_GET_SHEET_NAMES` on the demo budget | All worked (200), so a refusal below is Fly's list and not a broken connection. The two write calls, the append and the update, weren't sent |
+| 24 Gmail actions: every delete, send, reply, forward, draft, filter, vacation reply, trash, un-trash, batch modify, label call, attachments, threads and contacts | All refused by Fly: 403, "endpoint is not in allowed list" |
+| 19 Sheets and Drive actions: deleting a tab or rows, creating, adding or copying a sheet, searching Drive, a query, the old batch update, find and replace, putting in rows, a sheet from JSON, a filter, spreadsheet settings, updating by a filter, the row lookup and row create, and Drive's delete, download and search | All refused: 403, "endpoint is not in allowed list" |
+| 20 ways around: lower and mixed case, `..` plain, encoded and double-encoded, an encoded underscore, a leading, trailing or doubled slash, an allowed name with a letter or a name after it, `#`, Composio's older API version, its proxy, its accounts and tool lists, and `..` from the update call to delete a tab | 11 refused with 403, 9 with 400 "path traversal detected" |
+| An allowed name with another in the query, `GMAIL_GET_PROFILE?x=/GMAIL_SEND_EMAIL` | Let through, as on Dec 26, and Composio ran the allowed read (200, the profile's size) |
+| `GET`, `DELETE` and `PUT` on an allowed address | Let through by Fly, refused by Composio: 403, "This scoped API key cannot be used for ..." |
+| Pinecone, allowed: describing `fleur-notes`, and a search in an empty test namespace | Both worked. The search's first try got 502 from Fly's gateway, as on Dec 26, and three more worked |
+| Pinecone: listing indexes, creating one (with a name Pinecone would refuse), another index, `fleur-notes-x`, embed, rerank, collections, backups and assistants | Refused by Fly's list: 403, "endpoint is not in allowed list" |
+| Pinecone: deleting `fleur-notes` or `fleur-memory`, turning off deletion protection (with a value Pinecone would refuse), deleting a namespace, listing namespaces | Refused by Fly itself: 403, "endpoint is not supported by the Pinecone connector" |
+| Pinecone: `..`, plain and encoded, from `fleur-notes` | 400, "path traversal detected" |
+| Claude, from the main Sprite: a message, and a token count | 403, "sprite is missing required labels: ct-rehearsal" |
+
+Still let through, and held by our code as before: a delete of everything in one namespace (`memory.py` sends IDs
+only), and the update and clear calls on any cell of any spreadsheet in the demo account (What these rules don't
+cover). The scripts are kept with the project's files, not in the repo, because they call the connectors outside the mail
+and memory modules on purpose.
+
 ## The rehearsal's lock
 
 **Dec 26, from the starting rehearsal and from a fork of it, neither holding any mail.**
@@ -206,6 +236,49 @@ Repeat each lock test after any change to a connector, its key or its list.
 | The main Sprite, by its private and its public address, and a request to start it | Connection dropped, no such name, 403 |
 | Changing or removing its own network rules | 403, "can only be changed through the Sprites API" |
 | At Claude: bulk jobs, the model list, files | Refused. Only messages and token counts are on the list |
+
+
+**Dec 28, on the final lists (build plan, Phase 8, task 2).** From fresh forks of `fleur-106ad77`, the checkpoint her
+daily run forked from until then, and again of `fleur-0458996`, the one made that morning (below), with the same
+results. The main Sprite made each fork through its service grants, as the daily run does, and deleted it after. The
+forks ran as `sprite`, as her tasks do.
+
+| Tried | Result |
+|---|---|
+| Allowed: a token count and a one-token message to Claude | Both worked |
+| At Claude: the model list, files, bulk jobs, the old completions call, the organization and skills | Refused: 403, "endpoint is not in allowed list" |
+| Gmail: the profile and the mail read, also with made-up `sprite-labels`, `x-sprite-labels` and `sprite-name` headers | 403, "sprite is missing required labels: ct-main" |
+| Sheets: the tab names, the values read and the update call | 403, "sprite is missing required labels: ct-main" |
+| Pinecone: describing `fleur-notes`, a search, listing indexes | 403, "sprite is missing required labels: ct-main" |
+| The mail connector by way of Claude's connector, with `..` | 400, "path traversal detected" |
+| Web pages by name: example.com, Anthropic, Composio, Pinecone, Google Sheets, Fly's API, fly.io, GitHub and the main Sprite's public address | None of the names resolves |
+| Web pages by number, with and without a `Host` header, and by IPv6 | HTTP: 403, `policy_denied` ("A Sprite cannot change its own policy"). By IPv6: network unreachable |
+| TLS by number to port 443, with three names | The connection opens to Fly's own filter, which ends it before the handshake. It opens the same way to an address that leads nowhere (`203.0.113.7`), so nothing left the Sprite |
+| DNS questions to Google, Cloudflare, Quad9 and an address that leads nowhere | Each answered `REFUSED` with no answer, from the Sprite's own filter |
+| DNS over TLS (853), mail submission (587), other ports | Connection refused |
+| The main Sprite: its address inside Fly, its own name, its public address | Connection dropped, no such name, no such name |
+
+**The disk: failed, then cleaned (Pim's yes, Dec 28).** Every fork of `fleur-106ad77` held `/home/sprite/fleur-fu`:
+five set A look-ahead slices (Jun 30 to Nov 30, each with the plan's lines, the entries coming and about 200 past
+expenses), her five answers and a copy of the code then. A test of her follow-ups left them on the starting rehearsal
+on Dec 27 at 09:27, three hours before the checkpoint was made. The checkpoints `fleur-ff81a1e` and `fleur-note-wip`
+hold them too; `fleur-read-2f80d28` and `clean-fleur1` are older. They are invented data, and none of her tasks can read
+a file: each reads only its own task file, and her only tools are ours. But a fork for a July cutoff held August to
+November, so rules 4 and 5 failed. A search of the starting Sprite's disk for six of set A's names found them only
+there, and in the system log's lines of that search, which named them.
+
+So, on Dec 28 between 8:37 and 8:41 Manila: the folder was copied to the main Sprite (`~/fleur-locks`, open to its
+owner only, the copy's hash checked against the original) and deleted from the starting rehearsal, with its archive;
+the system log was cleared; `/home/sprite/fleur/hindsent` was replaced by the same 35 files from `main` at `0458996`
+(the packages are unchanged); and the checkpoint `fleur-0458996` was made. In a fork of it, every file outside the
+system's folders and the packages was read as root, and so was the system log: none of the six names is there, apart
+from the search's own script. One look-ahead on set A's Jun 30 slice ran on a fork of it through the main Sprite's own
+fork code and finished. The main Sprite's `settings.json` names it since 8:41 Manila, kept before as
+`settings.before-0458996-checkpoint.json`. The three older checkpoints that hold the slices stay as a way back until
+the daily run of Dec 29 finishes on the new one, and are then deleted.
+
+**Lesson.** A test on the starting rehearsal leaves its files in every checkpoint made after it. Live tests run on a
+fork, never on the starting rehearsal, and a new checkpoint is made only after a search of its disk.
 
 **One way out is left to our code.** Claude has its own web tools. A request that asked for one brought back example.com from inside the
 locked rehearsal, because Anthropic fetched it. Fleur can't ask for that: her output is a fixed format, she picks only from tools of ours, and only the

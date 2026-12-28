@@ -23,9 +23,13 @@ OUTSIDE = {
 OWNER_WAYS = ("owner_db", "importlib", "import_module", "__import__")
 
 # The one way to change a mailbox, adding invented mail to the demo account, has one owner. Writing to her log has
-# two: the log's own code, and the daily run, which hands it on.
+# three: the log's own code, and the daily run and the worker, which hand it on.
 ONE_USER = {"DemoLoader": "hindsent.services.load_demo"}
-FEW_USERS = {"LogWriter": {"hindsent.services.logbook", "hindsent.services.wake"}}
+FEW_USERS = {
+    "LogWriter": {"hindsent.services.logbook", "hindsent.services.wake", "hindsent.services.worker"},
+    # writing an approved change to the plan: the code that applies it, and the worker that hands it on
+    "PlanWriter": {"hindsent.services.apply", "hindsent.services.worker"},
+}
 # Fleur's mail is read-only (Pim, Dec 27). The inbox cleaner's ways to change mail are gone, and stay gone everywhere
 GONE = ("MailApplier", "put_back", "put_back_in_inbox", "add_labels", "labels_now")
 MAIL, MODEL, MEMORY = (
@@ -35,7 +39,9 @@ MAIL, MODEL, MEMORY = (
 )
 # Modules that may call Fly's gateway, and services that must never load the code that applies an approved change
 GATEWAY_USERS = {MAIL, MODEL, MEMORY, "hindsent.infrastructure.attic"}
-NEVER_APPLY = ("hindsent.services.wake", "hindsent.services.public", "hindsent.services.rehearsal")
+NEVER_APPLY = (
+    "hindsent.services.wake", "hindsent.services.public", "hindsent.services.rehearsal", "hindsent.services.owner",
+)  # fmt: skip
 
 
 def name_of(path: Path, root: Path) -> str:
@@ -156,6 +162,8 @@ class Layers(unittest.TestCase):
             "services/rehearsal.py": "from anthropic import Anthropic",
             "services/rehearsal.py ": "import anthropic.types as t",
             "services/wake.py ": "from hindsent.services import apply",
+            "services/owner.py  ": "from hindsent.services import worker",
+            "services/wake.py     ": "from hindsent.infrastructure.mail import PlanWriter",
             "services/wake.py  ": "import hindsent.services.apply",
             "infrastructure/mail.py": "def applier(): return MailApplier",
             "services/public.py": "def owner(settings): return open_db(settings.owner_db)",
@@ -188,6 +196,17 @@ class Layers(unittest.TestCase):
         )
         for service in ("public", "rehearsal"):  # the rehearsal is covered from the day its file appears
             self.assertEqual(forbidden(f"hindsent.services.{service}", GRAPH), set(), service)
+
+    def test_only_the_worker_applies_a_yes(self):
+        """Her site writes a job and nothing else; the daily run never loads the code that applies a change; only the
+        worker does (build plan, Phase 8, task 3)."""
+        users = {
+            m for m, found in GRAPH.items() if any(f.startswith("hindsent.services.apply") for f in found)
+        }
+        self.assertEqual(users, {"hindsent.services.worker"})
+        for service in NEVER_APPLY:
+            self.assertNotIn("hindsent.services.apply", reach(service, GRAPH), service)
+            self.assertNotIn("hindsent.services.worker", reach(service, GRAPH), service)
 
     def test_the_owners_site_reaches_no_mail_model_fork_push_or_index(self):
         """Her site on the main Sprite reads her own tables and nothing else; only the 8:00 sender signs a push, and a

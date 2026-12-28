@@ -42,7 +42,7 @@ from sqlalchemy import (
     update,
 )
 
-from hindsent.domain import notes, outcomes, review, schedule
+from hindsent.domain import notes, outcomes, proposal, review, schedule
 from hindsent.domain.corrections import Logged
 from hindsent.domain.notes import Note, Record
 
@@ -51,8 +51,10 @@ from .tables import (
     PUSH_HOST,
     SHORT,
     SUBSCRIPTIONS_MAX,
+    ApprovalRow,
     BriefRow,
     BudgetLineRow,
+    ChangeRow,
     CheckinRow,
     ComingCostRow,
     ComingLookRow,
@@ -63,6 +65,7 @@ from .tables import (
     ExpenseRow,
     FormTokenRow,
     GoalRow,
+    JobRow,
     LogWriteRow,
     MailSeenRow,
     MemoryChoiceRow,
@@ -75,6 +78,7 @@ from .tables import (
     NoteRow,
     PlannerEventRow,
     PlanSeenRow,
+    ProposalRow,
     PushSubscriptionRow,
     ReviewIssueRow,
     ReviewLinkRow,
@@ -214,7 +218,7 @@ TEXTS = (
     (NoteRow, "subject"), (NoteRow, "value"), (CorrectionRow, "subject"), (SheetMapRow, "tab"), (PlanSeenRow, "line"),
     (BudgetLineRow, "line"), (ComingCostRow, "title"), (SuggestionRow, "title"), (SuggestionRow, "line"),
     (MonthEndLineRow, "line"), (ReviewIssueRow, "shop"), (ReviewIssueRow, "line"), (ReviewIssueRow, "was"),
-    (ShopRuleRow, "key"), (ShopRuleRow, "shop"), (ShopRuleRow, "line"),
+    (ShopRuleRow, "key"), (ShopRuleRow, "shop"), (ShopRuleRow, "line"), (ChangeRow, "tab"), (ChangeRow, "line"),
     (PushSubscriptionRow, "endpoint"), (PushSubscriptionRow, "p256dh"), (PushSubscriptionRow, "auth"),
 )  # fmt: skip
 
@@ -346,6 +350,40 @@ class LogWrites:
         )
         with self.engine.connect() as db:
             return [_write(r) for r in db.execute(query).mappings()]
+
+    def of_day(self, day: date) -> list[LogWrite]:
+        """Her writes planned on one Manila day that may still hold rows in her tab, the newest first: what undoing
+        that day's logging walks through."""
+        start = schedule.due_at(day)
+        query = (
+            select(LogWriteRow.__table__)
+            .where(
+                LogWriteRow.planned_at >= start, LogWriteRow.planned_at < start + timedelta(days=1),
+                LogWriteRow.state.not_in(["undone", "not_written"]),
+            )
+            .order_by(LogWriteRow.planned_at.desc(), _ORDER.desc())
+        )  # fmt: skip
+        with self.engine.connect() as db:
+            return [_write(r) for r in db.execute(query).mappings()]
+
+    def days(self, limit: int, since: datetime) -> list[tuple[date, int, int]]:
+        """The Manila days from `since` on with a write of hers that still holds rows, the newest first, with the
+        writes and the rows of each: what her site offers to undo, a day at a time."""
+        query = (
+            select(LogWriteRow.planned_at, LogWriteRow.rows, LogWriteRow.kept)
+            .where(LogWriteRow.planned_at >= since, LogWriteRow.state.not_in(["undone", "not_written"]))
+            .order_by(LogWriteRow.planned_at.desc())
+        )
+        out: dict[date, list[int]] = {}
+        with self.engine.connect() as db:
+            for at, rows, kept in db.execute(query):
+                day = schedule.manila_day(at)
+                if day not in out and len(out) >= limit:
+                    break
+                got = out.setdefault(day, [0, 0])
+                got[0] += 1
+                got[1] += rows - kept
+        return [(d, w, r) for d, (w, r) in out.items()]
 
     def handled(self) -> set[str]:
         """Every receipt she logged, undone or not, and every one in a write that may have reached the sheet: none
@@ -2381,3 +2419,326 @@ class Reviews:
         """Each shop rule accepted: the shop squashed, and its line."""
         with self.engine.connect() as db:
             return dict(db.execute(select(ShopRuleRow.key, ShopRuleRow.line)).all())
+
+
+# What she may do (build plan, Phase 8, task 3; docs/architecture.md, The proposal, and Approve, apply, undo)
+
+APPLIES = ("approved", "stopped")  # a proposal whose cells the worker may still write
+_APPROVAL = re.compile(r"ap_[0-9a-f]{20}")
+
+
+@dataclass(frozen=True)
+class Proposed:
+    id: str
+    made_at: datetime
+    kind: str
+    body: str
+    fingerprint: str
+    cells: int
+    state: str
+    job_id: str | None
+    decided_at: datetime | None
+
+    @property
+    def proposal(self) -> proposal.Proposal:
+        return proposal.from_json(self.body)
+
+
+@dataclass(frozen=True)
+class Approval:
+    id: str
+    proposal_id: str
+    fingerprint: str
+    approved_at: datetime
+    used_at: datetime | None
+    outcome: str | None
+
+
+@dataclass(frozen=True)
+class CellChange:
+    approval_id: str
+    position: int
+    proposal_id: str
+    tab: str
+    cell: str
+    line: str
+    before: str
+    was: object
+    after: str
+    state: str
+    kept: int
+    planned_at: datetime
+    sent_at: datetime | None
+    done_at: datetime | None
+    undone_at: datetime | None
+
+
+@dataclass(frozen=True)
+class Job:
+    id: str
+    kind: str
+    about: str
+    asked_at: datetime
+    started_at: datetime | None
+    ended_at: datetime | None
+    state: str
+    outcome: str | None
+    total: int
+    done: int
+    kept: int
+
+
+class Approvals:
+    """Proposals, the owner's yes on each, the cells a yes writes, and the jobs her site asks the worker for. A yes is
+    for one fingerprint, given once, and starts a job in the same step; the worker takes the yes in the statement
+    that marks it used, so it works once and only within APPROVAL_LASTS."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    # Proposals
+
+    def propose(self, p: proposal.Proposal, job_id: str | None, now: datetime) -> Proposed:
+        """Keeps a proposal waiting for the owner's yes, in place of any that waited: one waits at a time, so two can
+        never be approved for one cell."""
+        proposal.shaped(p)
+        body = p.as_json()
+        with self.engine.begin() as db:
+            db.execute(
+                update(ProposalRow)
+                .where(ProposalRow.state == "waiting")
+                .values(state="replaced", decided_at=now)
+            )
+            db.execute(
+                insert(ProposalRow).values(
+                    id=p.proposal_id, made_at=now, kind=p.kind, body=body, fingerprint=p.fingerprint(),
+                    cells=len(p.items), state="waiting", job_id=job_id, decided_at=None,
+                )
+            )  # fmt: skip
+        return self.get(p.proposal_id)
+
+    def get(self, proposal_id: str) -> Proposed | None:
+        with self.engine.connect() as db:
+            row = (
+                db.execute(select(ProposalRow.__table__).where(ProposalRow.id == proposal_id))
+                .mappings()
+                .first()
+            )
+        return None if row is None else Proposed(**row)
+
+    def waiting(self) -> list[Proposed]:
+        query = (
+            select(ProposalRow.__table__).where(ProposalRow.state == "waiting").order_by(ProposalRow.made_at)
+        )
+        with self.engine.connect() as db:
+            return [Proposed(**r) for r in db.execute(query).mappings()]
+
+    def decided(self, limit: int) -> list[Proposed]:
+        """The latest proposals the owner answered, newest first: approved, applied, stopped, undone or declined."""
+        query = (
+            select(ProposalRow.__table__)
+            .where(ProposalRow.state.not_in(["waiting", "replaced"]))
+            .order_by(ProposalRow.decided_at.desc(), ProposalRow.made_at.desc())
+            .limit(limit)
+        )
+        with self.engine.connect() as db:
+            return [Proposed(**r) for r in db.execute(query).mappings()]
+
+    def approve(self, proposal_id: str, fingerprint: str, now: datetime) -> str | None:
+        """The owner's yes on this proposal as they saw it: only while it waits and only for its fingerprint, with
+        the job that applies it, in one step. None for anything else, and nothing changes."""
+        approval_id, job_id = f"ap_{uuid.uuid4().hex[:20]}", f"jb_{uuid.uuid4().hex[:20]}"
+        with self.engine.begin() as db:
+            moved = db.execute(
+                update(ProposalRow)
+                .where(ProposalRow.id == proposal_id, ProposalRow.state == "waiting",
+                       ProposalRow.fingerprint == fingerprint)
+                .values(state="approved", decided_at=now)
+            ).rowcount  # fmt: skip
+            if moved != 1:
+                return None
+            db.execute(
+                insert(ApprovalRow).values(
+                    id=approval_id, proposal_id=proposal_id, fingerprint=fingerprint, approved_at=now, used_at=None,
+                    outcome=None,
+                )
+            )  # fmt: skip
+            db.execute(insert(JobRow).values(**_new_job(job_id, "apply", approval_id, now)))
+        return approval_id
+
+    def decline(self, proposal_id: str, fingerprint: str, now: datetime) -> bool:
+        with self.engine.begin() as db:
+            return db.execute(
+                update(ProposalRow)
+                .where(ProposalRow.id == proposal_id, ProposalRow.state == "waiting",
+                       ProposalRow.fingerprint == fingerprint)
+                .values(state="declined", decided_at=now)
+            ).rowcount == 1  # fmt: skip
+
+    def move(self, proposal_id: str, before: Sequence[str], state: str, now: datetime) -> bool:
+        with self.engine.begin() as db:
+            return db.execute(
+                update(ProposalRow)
+                .where(ProposalRow.id == proposal_id, ProposalRow.state.in_(list(before)))
+                .values(state=state, decided_at=now)
+            ).rowcount == 1  # fmt: skip
+
+    # Approvals
+
+    def approval(self, approval_id: str) -> Approval | None:
+        with self.engine.connect() as db:
+            row = (
+                db.execute(select(ApprovalRow.__table__).where(ApprovalRow.id == approval_id))
+                .mappings()
+                .first()
+            )
+        return None if row is None else Approval(**row)
+
+    def approval_of(self, proposal_id: str) -> Approval | None:
+        """Its latest yes."""
+        query = (
+            select(ApprovalRow.__table__)
+            .where(ApprovalRow.proposal_id == proposal_id)
+            .order_by(ApprovalRow.approved_at.desc(), literal_column("approvals.rowid").desc())
+        )
+        with self.engine.connect() as db:
+            row = db.execute(query).mappings().first()
+        return None if row is None else Approval(**row)
+
+    def take(self, approval_id: str, fingerprint: str, now: datetime) -> bool:
+        """True once for a yes on this fingerprint given less than a day ago; False for anything else, and after."""
+        with self.engine.begin() as db:
+            return db.execute(
+                update(ApprovalRow)
+                .where(
+                    ApprovalRow.id == approval_id, ApprovalRow.fingerprint == fingerprint,
+                    ApprovalRow.used_at.is_(None), ApprovalRow.outcome.is_(None),
+                    ApprovalRow.approved_at > now - proposal.APPROVAL_LASTS, ApprovalRow.approved_at <= now,
+                )
+                .values(used_at=now)
+            ).rowcount == 1  # fmt: skip
+
+    def ended(self, approval_id: str, outcome: str) -> None:
+        """How a yes ended. One refused before it was used ends it too, so it can't be used later."""
+        with self.engine.begin() as db:
+            db.execute(update(ApprovalRow).where(ApprovalRow.id == approval_id).values(outcome=outcome))
+
+    # The cells a yes writes
+
+    def plan(self, approval_id: str, proposal_id: str, items: Sequence[tuple[str, str, str, str, object, str]],
+             now: datetime) -> list[CellChange]:  # fmt: skip
+        """Saves each cell before it is touched: (tab, cell, line, its text as shown, its value as typed, the amount
+        to write). Once only for a yes."""
+        with self.engine.begin() as db:
+            for n, (tab, cell, line, before, was, after) in enumerate(items, 1):
+                db.execute(
+                    insert(ChangeRow).values(
+                        approval_id=approval_id, position=n, proposal_id=proposal_id, tab=tab, cell=cell, line=line,
+                        before=before, was=was, after=after, state="planned", kept=0, planned_at=now,
+                    )
+                )  # fmt: skip
+        return self.changes(approval_id)
+
+    def changes(self, approval_id: str) -> list[CellChange]:
+        query = (
+            select(ChangeRow.__table__)
+            .where(ChangeRow.approval_id == approval_id)
+            .order_by(ChangeRow.position)
+        )
+        with self.engine.connect() as db:
+            return [CellChange(**r) for r in db.execute(query).mappings()]
+
+    def cell(self, approval_id: str, position: int, before: Sequence[str], **values) -> None:
+        with self.engine.begin() as db:
+            moved = db.execute(
+                update(ChangeRow)
+                .where(ChangeRow.approval_id == approval_id, ChangeRow.position == position,
+                       ChangeRow.state.in_(list(before)))
+                .values(**values)
+            ).rowcount  # fmt: skip
+        if moved != 1:
+            raise ValueError("that cell isn't in a state that can move this way")
+
+    # Jobs
+
+    def ask(self, kind: str, about: str, now: datetime) -> str | None:
+        """A job from her site, or None when it can't be asked now: a job for the same thing already waits or runs,
+        a change to finish isn't stopped halfway, or a change to undo was never applied."""
+        job_id = f"jb_{uuid.uuid4().hex[:20]}"
+        with self.engine.begin() as db:
+            busy = db.execute(
+                select(JobRow.id).where(JobRow.about == about, JobRow.state.in_(["waiting", "running"]))
+            ).first()
+            if busy is not None:
+                return None
+            if kind in ("finish", "undo_change"):
+                if not _APPROVAL.fullmatch(about):
+                    return None
+                state = db.execute(
+                    select(ProposalRow.state)
+                    .join(ApprovalRow, ApprovalRow.proposal_id == ProposalRow.id)
+                    .where(ApprovalRow.id == about)
+                ).scalar()
+                if state not in ({"finish": ("stopped",), "undo_change": ("applied", "stopped")}[kind]):
+                    return None
+            elif kind != "undo_day":
+                return None
+            db.execute(insert(JobRow).values(**_new_job(job_id, kind, about, now)))
+        return job_id
+
+    def job(self, job_id: str) -> Job | None:
+        with self.engine.connect() as db:
+            row = db.execute(select(JobRow.__table__).where(JobRow.id == job_id)).mappings().first()
+        return None if row is None else Job(**row)
+
+    def next_job(self) -> Job | None:
+        query = select(JobRow.__table__).where(JobRow.state == "waiting").order_by(JobRow.asked_at, JobRow.id)
+        with self.engine.connect() as db:
+            row = db.execute(query.limit(1)).mappings().first()
+        return None if row is None else Job(**row)
+
+    def running(self) -> list[Job]:
+        query = select(JobRow.__table__).where(JobRow.state == "running").order_by(JobRow.asked_at)
+        with self.engine.connect() as db:
+            return [Job(**r) for r in db.execute(query).mappings()]
+
+    def jobs(self, limit: int) -> list[Job]:
+        query = select(JobRow.__table__).order_by(JobRow.asked_at.desc(), JobRow.id).limit(limit)
+        with self.engine.connect() as db:
+            return [Job(**r) for r in db.execute(query).mappings()]
+
+    def waiting_about(self) -> set[str]:
+        """What a job waits or runs for: an approval's ID or a day, so her site shows it as on its way."""
+        query = select(JobRow.about).where(JobRow.state.in_(["waiting", "running"]))
+        with self.engine.connect() as db:
+            return set(db.execute(query).scalars())
+
+    def start(self, job_id: str, now: datetime) -> bool:
+        with self.engine.begin() as db:
+            return db.execute(
+                update(JobRow).where(JobRow.id == job_id, JobRow.state == "waiting").values(state="running",
+                                                                                          started_at=now)
+            ).rowcount == 1  # fmt: skip
+
+    def again(self, job_id: str) -> None:
+        """A job a crash left running goes back to wait, for one that is safe to run twice."""
+        with self.engine.begin() as db:
+            db.execute(
+                update(JobRow).where(JobRow.id == job_id, JobRow.state == "running").values(state="waiting")
+            )
+
+    def end(self, job_id: str, state: str, outcome: str, now: datetime, total: int = 0, done: int = 0,
+            kept: int = 0) -> None:  # fmt: skip
+        with self.engine.begin() as db:
+            moved = db.execute(
+                update(JobRow)
+                .where(JobRow.id == job_id, JobRow.state == "running")
+                .values(state=state, outcome=outcome, ended_at=now, total=total, done=done, kept=kept)
+            ).rowcount
+        if moved != 1:
+            raise ValueError("that job isn't running")
+
+
+def _new_job(job_id: str, kind: str, about: str, now: datetime) -> dict:
+    return {"id": job_id, "kind": kind, "about": about, "asked_at": now, "started_at": None, "ended_at": None,
+            "state": "waiting", "outcome": None, "total": 0, "done": 0, "kept": 0}  # fmt: skip

@@ -11,8 +11,13 @@ no such function, and Fly's connector refuses those calls anyway (docs/safety.md
                  tab, never a column past H. Which of her rows are hers to clear is services/logbook.py's to check.
                  It also gives her tab its look for a phone (logbook.LOOK): what stays on screen, widths, a bold
                  heading and how dates and amounts show. Never a value, never another tab, and nothing but those.
+    PlanWriter   can also write one cell of the budget sheet at a time, raw, as a number or a text: an approved
+                 change to a line's monthly amount, or its undo. Never her tab, never a range, never a formula. Which
+                 cell, and whether it still holds what the owner approved, is services/apply.py's to check first,
+                 and only it may use this.
 
-The daily run gets MailReader, SheetReader and LogWriter, and nothing that writes any other cell. A test checks who
+The daily run gets MailReader, SheetReader and LogWriter, and nothing that writes any other cell: PlanWriter is the
+worker's, which applies only the owner's yes (services/worker.py). A test checks who
 uses which. No error made here holds a subject, an address, a cell or any other part of a message or a sheet.
 """
 
@@ -669,6 +674,49 @@ class LogWriter(SheetReader):
             "GOOGLESHEETS_CLEAR_VALUES",
             {"spreadsheet_id": self._settings.budget_id, "range": _cells(first, last)},
         )
+
+
+PLAN_CELL = re.compile(r"[A-Z]{1,2}[1-9][0-9]{0,4}")  # one cell, such as B7: never a range
+PLAN_CELL_PARTS = re.compile(r"([A-Z]{1,2})([1-9][0-9]{0,4})")
+
+
+class PlanWriter(SheetReader):
+    """One cell of the budget sheet at a time, outside her tab: an approved change to a line's monthly amount, or the
+    value it held, put back. Every write is raw, so a text is kept as text and never read as a formula."""
+
+    def put(self, tab: str, cell: str, value: float | str) -> None:
+        """Writes `value` to one cell, raw. Sent once: after silence it may or may not have happened, so the caller
+        reads the cell back. Refused unless Sheets says it wrote exactly that cell."""
+        if not isinstance(tab, str) or not 1 <= len(tab) <= TAB_NAME_MAX or tab == LOG_TAB:
+            raise ValueError("a tab of the plan, never hers")
+        if not isinstance(cell, str) or not PLAN_CELL.fullmatch(cell):
+            raise ValueError("one cell, such as B7")
+        if isinstance(value, bool) or not (
+            isinstance(value, int | float) or (isinstance(value, str) and len(value) <= CELL_MAX)
+        ):
+            raise ValueError("a number, or a text of a cell's length")
+        if isinstance(value, str) and value.startswith(("=", "+", "-", "@")):
+            raise ValueError("never a text that reads as a formula")
+        if self.calls_left < 2:
+            raise TooMuch("not enough calls left to read the cell back")
+        place = "'" + tab.replace("'", "''") + "'!" + cell
+        data = self._call(
+            "GOOGLESHEETS_VALUES_UPDATE",
+            {
+                "spreadsheet_id": self._spreadsheet("budget"),
+                "range": place,
+                "values": [[value]],
+                "value_input_option": "RAW",
+                "auto_expand_sheet": False,
+            },
+            repeatable=False,  # a late second try could write over a change the owner made meanwhile
+        )
+        answer = data.get("response_data") if isinstance(data.get("response_data"), dict) else data
+        if answer.get("spreadsheetId") not in (None, self._settings.budget_id):
+            raise WrongSheet("the answer came from another spreadsheet")
+        col, row = PLAN_CELL_PARTS.fullmatch(cell).groups()
+        if where(answer.get("updatedRange")) != (tab, col, int(row), "") or answer.get("updatedCells") != 1:
+            raise Unavailable("Sheets didn't say it wrote exactly that cell")
 
 
 def _count(value: object, least: int = 1) -> bool:

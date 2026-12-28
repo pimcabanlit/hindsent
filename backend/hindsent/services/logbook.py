@@ -13,6 +13,9 @@ and Approve, apply, undo). Run on the main Sprite only.
   read back empty. A row the owner changed since is left as it is, and counted. Undoing twice changes nothing more,
   and an undo stopped halfway finishes the next time.
 
+- **Undo a day.** Every write planned on one Manila day, the newest first: each is undone as above, after any left
+  open is settled. A write stuck stops the day there; running it again goes on from what is left.
+
 - **Look.** Her tab's look on a phone (`logbook.LOOK`, Phase 6, task 4): `dress` reads it, sets only the parts it
   lacks, and reads it again; a part still missing after that is an error. It never touches a value, so it has no undo
   of its own: what it set is a frozen heading, widths and number formats on her tab, which the owner can change back
@@ -32,7 +35,7 @@ import os
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from hindsent.core.settings import Settings
@@ -98,6 +101,14 @@ class Undone:
     empty: int  # rows that were empty already
     kept: int  # rows the owner changed since, left as they are
     again: bool = False  # the write was undone before: nothing more to do
+
+
+@dataclass(frozen=True)
+class UndoneDay:
+    writes: tuple[str, ...]  # the writes undone now, newest first
+    cleared: int
+    empty: int
+    kept: int
 
 
 @dataclass(frozen=True)
@@ -190,6 +201,18 @@ def undo(write_id: str, writer: LogWriter, book: LogWrites, now: datetime) -> Un
     return Undone(len(mine), len(empty), kept)
 
 
+def undo_day(day: date, writer: LogWriter, book: LogWrites, now: datetime) -> UndoneDay:
+    """Undoes every write of hers planned on one Manila day, the newest first, so the rows she wrote that day leave
+    her tab and nothing else does. Any write left open is settled from the sheet first."""
+    finish(writer, book, now)
+    writes, cleared, empty, kept = [], 0, 0, 0
+    for w in book.of_day(day):
+        result = undo(w.id, writer, book, now)
+        writes.append(w.id)
+        cleared, empty, kept = cleared + result.cleared, empty + result.empty, kept + result.kept
+    return UndoneDay(tuple(writes), cleared, empty, kept)
+
+
 def _rows(tab: Sequence[Sequence[object]], w: LogWrite) -> list[list]:
     rows = [list(tab[n - 1]) if n <= len(tab) else [] for n in range(w.first_row, w.last_row + 1)]
     return [row + [""] * (logbook.COLUMNS - len(row)) for row in rows]
@@ -211,6 +234,8 @@ def main() -> None:
     commands.add_parser("dress", help="gives her tab the parts of its look it lacks, and checks them")
     one = commands.add_parser("undo", help="clears the rows of one write that still hold what she wrote")
     one.add_argument("write_id")
+    a_day = commands.add_parser("undo-day", help="undoes every write of one Manila day, the newest first")
+    a_day.add_argument("day", type=date.fromisoformat)
     args = parser.parse_args()
     path = owner_db(Settings().data_dir)
     upgrade_owner(path)
@@ -237,6 +262,10 @@ def main() -> None:
         elif args.command == "finish":
             result = finish(writer, book, now)
             print(f"{len(result.done)} done, {len(result.not_written)} not written, {writer.calls} calls")
+        elif args.command == "undo-day":
+            day = undo_day(args.day, writer, book, now)
+            print(f"{len(day.writes)} writes undone, {day.cleared} cleared, {day.empty} already empty, {day.kept} kept,"
+                  f" {writer.calls} calls")  # fmt: skip
         else:
             result = undo(args.write_id, writer, book, now)
             print(

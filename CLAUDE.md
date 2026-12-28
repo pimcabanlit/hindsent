@@ -59,7 +59,10 @@ with `world.py`, `her.py`, `simulated.py` and `score.py`), and how each month en
 3rd of the next with the logs, corrections and look-ahead judgements that led to it, and her `month_end` notes
 (`outcomes.py`, with the step in `services/outcomes.py`), and her weekly self-review, which groups a week of her trace
 and the owner's corrections into issues, each with one fix for the owner to accept, and applies an accepted shop's fix
-(`review.py`, with the step and the answers in `services/review.py`), are new, written for Fleur.
+(`review.py`, with the step and the answers in `services/review.py`), and the owner's yes to a change in her plan,
+fingerprinted, on her changes page (`/changes`), applied within a minute by the worker on the main Sprite with its
+undo, and a whole day's logging undone from the same page (`proposal.py`, `services/apply.py`, `services/worker.py`),
+are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -284,6 +287,7 @@ python -m hindsent.services.note send               # on the main Sprite only, a
                                                    # show prints it; add-phone FILE signs up a phone from a push address file
 uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page, its push sign-up,
                                                    # its off switch, the memory page (/memory), the budget page (/budget),
+                                                   # her changes waiting for a yes, with undo (/changes),
                                                    # her questions (/checkins), her diary (/diary, a run at /diary/run)
                                                    # and what's coming (/coming).
                                                    # HINDSENT_OWNER_SITE names its address; on the main Sprite it is fleur-owner
@@ -314,6 +318,15 @@ python -m hindsent.services.review show [WEEK]     # on the main Sprite only: he
                                                    # first run on or after a Monday made it: each issue with its fix, links
                                                    # and fingerprint; accept ID FINGERPRINT is the owner's yes, decline ID
                                                    # their no, undo ID takes back a shop rule; weeks and rules list them
+python -m hindsent.services.apply --settings F propose FILE --why REF  # on the main Sprite only: a hand-in of changes (as
+                                                   # `rehearsal keep` hands in) checked against the plan tab now and kept
+                                                   # waiting for the owner's yes on /changes; show lists what waits and
+                                                   # what was decided
+python -m hindsent.services.worker --settings F serve  # on the main Sprite only: does what her site asks (a yes, finish,
+                                                   # undo, a day's undo) within a minute, one job at a time, under her
+                                                   # log's lock; once does one look, jobs lists the latest
+python -m hindsent.services.logbook undo-day DAY   # on the main Sprite only: undoes every write of her log on one Manila
+                                                   # day, as the worker does for her site
 ```
 
 From `frontend/`, after `npm ci`:

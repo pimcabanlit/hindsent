@@ -1006,3 +1006,155 @@ class ShopRuleRow(Base):
     line: Mapped[str]
     issue_id: Mapped[str]
     made_at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+# What she may do (build plan, Phase 8, task 3; docs/architecture.md, The proposal, and Approve, apply, undo). A change
+# to the plan is a proposal, the owner's yes on its exact fingerprint is an approval, and the worker writes each cell
+# only after saving what it held in `changes`. Her site writes a job, and the worker does it (services/worker.py)
+PROPOSAL_STATES = ("waiting", "replaced", "declined", "approved", "refused", "applied", "stopped", "undone")
+PROPOSAL_BODY_MAX = 20_000  # 50 cells, each a line's name and an amount as the sheet shows it, with room
+CELLS_A_PROPOSAL = 50  # as domain/proposal.CELLS_MAX
+APPROVAL_OUTCOMES = ("applied", "changed", "expired", "used", "stopped", "unavailable")
+CHANGE_STATES = ("planned", "sent", "done", "undone", "not_written")
+JOB_KINDS = ("apply", "finish", "undo_change", "undo_day")
+JOB_STATES = ("waiting", "running", "done", "refused", "stopped")
+
+
+def a_hash(column: str) -> CheckConstraint:
+    return CheckConstraint(
+        f"typeof({column}) = 'text' AND length({column}) = 64 AND {column} NOT GLOB '*[^0-9a-f]*'"
+        f" AND {no_nul(column)}",
+        name=f"{column}_a_hash",
+    )
+
+
+class ProposalRow(Base):
+    """A change to the plan waiting for the owner's yes, as `domain/proposal.py` made it: its JSON, the text the
+    fingerprint is worked out from, and the fingerprint. The line names and the cells' text in it are the sheet's, kept
+    for the owner to read and for the worker to check against the sheet again, never read as an instruction."""
+
+    __tablename__ = "proposals"
+    __table_args__ = (
+        an_id("id"), a_time("made_at"), one_of("kind", "budget_change"),
+        CheckConstraint(
+            f"json_valid(body) AND json_type(body) = 'object' AND length(body) <= {PROPOSAL_BODY_MAX}"
+            f" AND {no_nul('body')}",
+            name="body_capped",
+        ),
+        a_hash("fingerprint"),
+        CheckConstraint(f"typeof(cells) = 'integer' AND cells BETWEEN 1 AND {CELLS_A_PROPOSAL}", name="cells_counted"),
+        one_of("state", *PROPOSAL_STATES), an_id("job_id"), a_time("decided_at"),
+        CheckConstraint("(state = 'waiting') = (decided_at IS NULL)", name="decided_unless_waiting"),
+        Index("proposals_by_state", "state", "made_at"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)  # as the proposal's own proposal_id
+    made_at: Mapped[datetime] = mapped_column(UtcTime)
+    kind: Mapped[str]
+    body: Mapped[str]  # Proposal.as_json()
+    fingerprint: Mapped[str]
+    cells: Mapped[int]
+    state: Mapped[str]
+    job_id: Mapped[str | None]  # the run or command that made it
+    decided_at: Mapped[datetime | None] = mapped_column(UtcTime)
+
+
+class ApprovalRow(Base):
+    """The owner's yes on one proposal's fingerprint, and when. It lasts a day and works once: the worker takes it in
+    the statement that marks it used, and says how it ended. A yes the worker couldn't check, as the sheet couldn't be
+    read, ends `unavailable` and the proposal waits again, for another yes."""
+
+    __tablename__ = "approvals"
+    __table_args__ = (
+        an_id("id"), an_id("proposal_id"),
+        a_hash("fingerprint"), a_time("approved_at"), a_time("used_at"),
+        one_of("outcome", *APPROVAL_OUTCOMES),
+        CheckConstraint("outcome IS NULL OR outcome IN ('changed', 'expired', 'used', 'unavailable') OR used_at IS NOT NULL",
+                        name="applied_only_once_used"),
+        Index("approvals_by_proposal", "proposal_id", "approved_at"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)  # ap_...
+    proposal_id: Mapped[str]
+    fingerprint: Mapped[str]
+    approved_at: Mapped[datetime] = mapped_column(UtcTime)
+    used_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    outcome: Mapped[str | None]
+
+
+class ChangeRow(Base):
+    """One cell an approved change writes, saved before it is touched: the cell, the line, its text as shown when the
+    proposal was made, what it held as typed (a number or a text, as JSON), and the amount written. Each moves planned,
+    sent, done, or undone; not_written when a crash left the cell as it was. `kept` is a cell the owner changed after
+    the change, which an undo left as they made it."""
+
+    __tablename__ = "changes"
+    __table_args__ = (
+        an_id("approval_id"), an_id("proposal_id"),
+        CheckConstraint(f"typeof(position) = 'integer' AND position BETWEEN 1 AND {CELLS_A_PROPOSAL}",
+                        name="position_in_a_proposal"),
+        capped("tab", SHORT), CheckConstraint("length(tab) >= 1", name="tab_named"),
+        CheckConstraint(
+            "length(cell) BETWEEN 2 AND 7 AND (cell GLOB '[A-Z][1-9]*' OR cell GLOB '[A-Z][A-Z][1-9]*')"
+            f" AND cell NOT GLOB '*[^A-Z0-9]*' AND cell NOT GLOB '*[0-9][A-Z]*' AND {no_nul('cell')}",
+            name="cell_is_one_cell",
+        ),
+        capped("line", SHORT), CheckConstraint("length(line) >= 1", name="line_named"),
+        capped("before", SHORT),
+        CheckConstraint(
+            "json_valid(was) AND json_type(was) IN ('integer', 'real', 'text') AND length(was) <= 400"
+            f" AND {no_nul('was')}",
+            name="was_a_value",
+        ),
+        CheckConstraint(f"length(after) BETWEEN 1 AND 11 AND after NOT GLOB '*[^0-9.]*' AND {no_nul('after')}",
+                        name="after_an_amount"),
+        one_of("state", *CHANGE_STATES),
+        CheckConstraint("typeof(kept) = 'integer' AND kept IN (0, 1)", name="kept_a_flag"),
+        CheckConstraint("kept = 0 OR state = 'undone'", name="kept_by_an_undo"),
+        a_time("planned_at"), a_time("sent_at"), a_time("done_at"), a_time("undone_at"),
+    )  # fmt: skip
+
+    approval_id: Mapped[str] = mapped_column(primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)  # from 1, in the order written; undone backwards
+    proposal_id: Mapped[str]
+    tab: Mapped[str]
+    cell: Mapped[str]  # B7
+    line: Mapped[str]
+    before: Mapped[str]  # as shown when the proposal was made, such as 3,000
+    was: Mapped[object] = mapped_column(Compact)  # as typed just before the write: 3000, or a text
+    after: Mapped[str]  # 4500
+    state: Mapped[str]
+    kept: Mapped[int]
+    planned_at: Mapped[datetime] = mapped_column(UtcTime)
+    sent_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    done_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    undone_at: Mapped[datetime | None] = mapped_column(UtcTime)
+
+
+class JobRow(Base):
+    """Work her site asks the worker for: apply a yes, finish or undo an applied change, or undo a day of her logging.
+    The site writes it, the worker takes it within a minute and says how it ended, in counts."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (
+        an_id("id"), one_of("kind", *JOB_KINDS), an_id("about"),
+        CheckConstraint(f"kind != 'undo_day' OR about GLOB '{DAY}'", name="a_day_for_a_day"),
+        a_time("asked_at"), a_time("started_at"), a_time("ended_at"),
+        one_of("state", *JOB_STATES), name("outcome"),
+        CheckConstraint("(state IN ('waiting', 'running')) = (ended_at IS NULL)", name="ended_when_over"),
+        CheckConstraint("state = 'waiting' OR started_at IS NOT NULL", name="started_unless_waiting"),
+        count("total"), count("done"), count("kept"),
+        Index("jobs_by_state", "state", "asked_at"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)  # jb_...
+    kind: Mapped[str]
+    about: Mapped[str]  # an approval's ID, or a Manila day for undo_day
+    asked_at: Mapped[datetime] = mapped_column(UtcTime)
+    started_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    ended_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    state: Mapped[str]
+    outcome: Mapped[str | None]  # a word of ours: applied, changed, expired, undone, busy...
+    total: Mapped[int]  # cells, or rows for a day
+    done: Mapped[int]  # written, put back or cleared
+    kept: Mapped[int]  # left as the owner made them

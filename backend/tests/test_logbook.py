@@ -22,6 +22,7 @@ from hindsent.infrastructure.db.owner.tables import ExpenseRow
 from hindsent.infrastructure.mail import (
     LogWriter,
     PartialCopy,
+    PlanWriter,
     Refused,
     SheetReader,
     SheetSettings,
@@ -145,8 +146,9 @@ class SheetPowers(Case):
             can(LogWriter),
             {"values", "tabs", "has", "layout", "tab", "rows", "append", "clear", "look", "dress"},
         )
+        # applying an approved change is a power of its own, one cell of the plan at a time (Phase 8, task 3)
+        self.assertEqual(can(PlanWriter), {"values", "tabs", "has", "layout", "put"})
         used = set(re.findall(r"GOOGLESHEETS_[A-Z_]+", inspect.getsource(mail)))
-        # applying an approved change (VALUES_UPDATE) is a later task, with a power of its own
         self.assertEqual(
             used,
             {
@@ -159,6 +161,7 @@ class SheetPowers(Case):
                 "GOOGLESHEETS_UPDATE_SHEET_PROPERTIES",
                 "GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES",
                 "GOOGLESHEETS_FORMAT_CELL",
+                "GOOGLESHEETS_VALUES_UPDATE",
             },
         )
         self.assertLessEqual(used, FLY_ALLOWS)

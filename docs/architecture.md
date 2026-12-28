@@ -207,7 +207,12 @@ backend/
       db/           one folder for each database, `owner/` and `practice/`: its tables, migrations and repository classes
     services/
       public.py  owner.py  worker.py  rehearsal.py
-      logbook.py    her log on the budget sheet: write, finish what a crash left, undo. On the main Sprite only
+      logbook.py    her log on the budget sheet: write, finish what a crash left, undo, and undo a whole day. On
+                    the main Sprite only
+      apply.py      the owner's yes to a proposal checked against the sheet again and applied, a change stopped
+                    halfway finished, and undo; `propose` and `show` by hand. On the main Sprite only, by the worker
+      worker.py     the jobs her site writes, done one at a time within a minute, under her log's lock. On the main
+                    Sprite only
       wake.py       the daily run: the cursor, the lock, her reading in forks, the log, the planner, her memory, her look-ahead,
                     the diary and the day's note. On the main Sprite only
       overnight.py  the run's planner read (values and layout), her past expenses from her tab, the look-ahead's slice,
@@ -255,12 +260,13 @@ extension/        the Chrome add-on: a settings file, the side panel (her /panel
   without any account.**
 - **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
   and nothing else: her email is read-only, Pim, Dec 27), `SheetReader` (reads ranges of the budget and the planner named in the settings), `LogWriter` (appends to her log tab and clears its own rows, gives that tab its look for a phone,
-  nothing else: rows 2 and down, columns A to H, only after her tab was read with her heading), `ChangeApplier` (writes the cells of an approved change, for `apply` only) and `DemoLoader` (adds
+  nothing else: rows 2 and down, columns A to H, only after her tab was read with her heading), `PlanWriter` (writes one cell of the plan tab at a time, raw, as a number, never her log tab, and checks that the
+  answer names that cell alone: for `services/apply.py` and the worker only) and `DemoLoader` (adds
   invented data, for the demo account only: text only, and every @ in any header or text followed by a reserved
   domain). Each first checks that the connected account is the one in the settings. Sheets has no call on the
   allowed list that names its account, so for the sheets the check is the file: only the spreadsheet IDs in the
   settings can be named, and an answer from another spreadsheet, tab or range is refused.
-  The wake-up gets `MailReader`, `SheetReader` and `LogWriter`, and never `ChangeApplier`. `LogWriter` is a
+  The wake-up gets `MailReader`, `SheetReader` and `LogWriter`, and never `PlanWriter`; her site gets none of them. `LogWriter` is a
   `SheetReader` too, and the run reads the plan's lines through it.
 - The rehearsal Sprite gets only `core`, `domain`, `model.py` and `rehearsal.py`.
 
@@ -475,14 +481,25 @@ What the owner approves is an exact change to exact cells, not an idea.
 }
 ```
 
-- **Fingerprint:** SHA-256 of the proposal as JSON, with sorted keys, items sorted by range and no spaces.
+- **Fingerprint:** SHA-256 of the proposal as JSON, with sorted keys, items sorted by range and no spaces. Her proposal
+  IDs are `pr_` and 20 hex digits.
+- **Where it waits:** `proposals` keeps its JSON whole and its fingerprint, and at most one waits at a time: a new one
+  replaces it, and a yes on the old page is then refused. Her site shows it on `/changes`, with each line's name and
+  its amount before and after, and a yes and a no as forms behind the same one-time token, origin and size checks
+  as the memory page (What the browser may do, below). The yes carries the fingerprint the page showed.
 - **The `before` values are part of it.** If the owner changed a cell since, the proposal no longer fits and is refused.
 - **So is each line's name.** If the owner moved rows so that the cell now holds another line's amount, even an equal
   one, the proposal is refused: a yes is for a line, not only for a cell.
-- **Approval** stores the fingerprint and the time. It lasts 24 hours and works once.
+- **Approval** stores the fingerprint and the time in `approvals`, only if the proposal still waits and the
+  fingerprint is its own. It lasts 24 hours and works once. The stored proposal must still give that fingerprint when
+  the worker takes it.
 - The worker reads every cell again and works the fingerprint out again right before it writes. If anything differs,
   nothing is written.
+- **A cell that holds a formula is never written over,** and each new amount is written raw, as a number, one cell a
+  call.
 - After writing, it reads each cell back. Only then is a change marked done.
+- **When the sheet can't be read,** nothing is written and the yes is not used: the proposal waits again for another
+  yes (S23).
 - **Only a line's monthly amount in the plan tab** can be in a proposal (`proposal.check`). No item can touch her log,
   the pay or any other cell, so leaving an expense out is not a change anyone can approve.
 - **A proposal changes no count.** Whether a month is in budget (`standing.py`) is counted from the plan as the sheet
@@ -781,15 +798,26 @@ she doesn't rank the fixes.
 
 ### Approve, apply, undo
 
-1. The owner reviews a proposal on the website or in the side panel, and approves it.
-2. **Before touching a cell,** the worker saves its value in `changes`, then follows The proposal, above.
-3. **Undo** walks `changes` backwards and puts every saved value back, unless the owner changed that cell since, which it
+Her site never reaches the sheet. A yes, a finish, an undo or a day's undo there writes a row in `jobs`, and the
+worker (`services/worker.py`) does it within a minute: it looks every 5 seconds, takes 5 jobs a look in the order
+asked, and holds her log's lock while it does, so it never runs beside the daily run. Each job has its diary line,
+counts and IDs only, with a line for each Sheets call under it.
+
+1. The owner reviews a proposal on `/changes`, and approves it. The approval and its `apply` job are written together.
+2. **Before touching a cell,** the worker checks everything in The proposal, above, takes the yes and saves each cell's
+   value as typed, its line and the new amount in `changes`. Then it writes each cell and reads it back.
+3. **A change stopped halfway,** by a write that failed or a crash, stays `stopped` on her site, with two choices:
+   finish writes the cells still to write, each only if it still holds what it held and is still that line's amount;
+   undo puts it all back. A crash before the yes was taken just runs the job again.
+4. **Undo** walks `changes` backwards and puts every saved value back, unless the owner changed that cell since, which it
    reports. It works after a crash halfway, and running it twice changes nothing more.
-4. Undoing her logging clears only the rows `log_writes` says she wrote, and only if they still hold what she wrote:
+5. Undoing her logging clears only the rows `log_writes` says she wrote, and only if they still hold what she wrote:
    each row is compared with its hash, cleared, and read back empty. A row the owner changed since is left, counted,
    and its expense stays logged. A receipt whose row sits elsewhere in her tab, moved or put lower by Sheets, stops the
    undo for the owner to look. It works after a crash halfway, and running it twice changes nothing more. An undone
    receipt is never logged again.
+6. **A day's logging** can be undone from `/changes` for any of the last 7 Manila days with rows still hers: after a
+   confirm page, the worker finishes what a crash left of that day's writes and undoes each, newest first, as in 5.
 
 Each row in `changes` and `log_writes` moves `planned` → `sent` → `done`, or `undone`. A write also ends
 `not_written` when a crash left nothing in the sheet.
@@ -833,7 +861,10 @@ values, changed only in a PR that says so.
 | The 8 AM note (`fleur.py`, `brief.py`, `push.py`) | Once a Manila day, 300 characters, 3 costs coming named and 5 questions, 4,000 characters of fixed fields in `briefs`; 5 phones, Apple's push service only, a push kept 4 hours and signed for 12, and a sign-up of at most 4,096 bytes |
 | Her look-ahead in the daily run | One task a run, within the day's spend |
 | One read of the owner's sheets (`mail.py`, `reach_out.py`) | 60 tabs a spreadsheet, 20 in one call; two calls a sheet a day when it has 20 tabs or fewer |
-| Cells in one proposal | 50 |
+| Cells in one proposal | 50, each one cell of the plan tab, at most 80 characters before and 11 after; 20,000 characters of JSON |
+| A yes (`proposal.py`, `services/apply.py`) | 24 hours and once; one proposal waiting at a time; 20 cells read back in one call |
+| The worker (`services/worker.py`) | A look every 5 seconds, 5 jobs a look, one job at a time; one job waiting or running for one change or one day; a keep-awake lease of 10 minutes while a job runs |
+| A day's undo from her site | The last 7 Manila days, and only a day with rows still hers |
 | Her map of the sheet (`sheetmap.py`) | Shown: 20 tabs, 500 rows and columns A to Z a tab, 8,000 cells in all, 80 characters a cell; a tab cut says so. Handed in: 100 lines, 4 cells added up for a line's month or for the pay, ₱10,000,000 a month for a line. One task, counted in the day's spend |
 | One look-ahead (`lookahead.py`) | 60 entries, 400 past expenses, 30 named for one entry, 200 characters of an entry and 60 of a shop or what was bought |
 | One open question (`ask.py`) | 300 characters of the question; 20 rows in a result, 62 days in a range, a year back; 12 results and 8 facts in one answer |

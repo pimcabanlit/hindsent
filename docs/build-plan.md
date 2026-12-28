@@ -891,8 +891,10 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    yes, the same amount moved to another line, a stored proposal changed after the yes, a yes used twice or over a day
    old, and a formula were each refused with nothing written. An applied change, a change stopped halfway and a day of
    her logging can each be undone: every tab, shown and as typed, was as before, and a second undo changed nothing
-   more. The daily run, given a yes waiting, left it for the worker. Still to come: the worker and migration 0018 on
-   the main Sprite (Pim's yes first), her `keep` task making proposals in the daily run (until then, `python -m
+   more. The daily run, given a yes waiting, left it for the worker. **Live on the main Sprite since Dec 28** (main at `7a495f1`, with Pim's
+   yes, `fleur-worker.service`): on Andi's demo sheet a yes was applied in 5 s, undone in 6 s, and a cell edited after
+   the yes was refused with nothing written; the sheet ended as before (safety.md, rows 7, 9 and 17). Still to come: a
+   day's undo on the live sheet, her `keep` task making proposals in the daily run (until then, `python -m
    hindsent.services.apply propose FILE` keeps a hand-in waiting), and a line in the 8 AM note when a change waits.
 4. **Limits that stop her.** Spend caps on Claude per hour and per day, caps on Composio and Pinecone calls, and one switch
    that pauses the automation. Done when: each cap is hit on purpose and the site explains why.

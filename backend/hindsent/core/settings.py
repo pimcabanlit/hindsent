@@ -63,6 +63,22 @@ class ModelSettings(BaseSettings):
     seconds_max: int = Field(1_200, ge=10)  # one attempt
 
 
+class LimitSettings(BaseSettings):
+    """What her own work may spend on Claude in a Manila day and in any hour, and how many calls it may make to
+    Composio (Gmail and Sheets) and to Pinecone in a Manila day (architecture.md, Limits; build plan, Phase 8, task 4).
+    Read from the environment only, never from a run's settings file, so her site, her daily run and the commands
+    that spend all work under the same numbers. First values, changed only in a PR that says so. None is a secret."""
+
+    model_config = SettingsConfigDict(env_prefix="HINDSENT_LIMITS_", extra="ignore")
+
+    dollars_a_day: float = Field(5.0, gt=0, le=20)  # on Claude, counted from the diary's task lines
+    dollars_an_hour: float = Field(
+        4.0, gt=0, le=20
+    )  # the same, in the last 60 minutes: two whole tasks at most
+    composio_a_day: int = Field(300, ge=10, le=10_000)  # Composio's free plan has 10,000 a month
+    pinecone_a_day: int = Field(300, ge=10, le=10_000)
+
+
 @lru_cache
 def settings() -> Settings:
     return Settings()

@@ -62,6 +62,8 @@ and the owner's corrections into issues, each with one fix for the owner to acce
 (`review.py`, with the step and the answers in `services/review.py`), and the owner's yes to a change in her plan,
 fingerprinted, on her changes page (`/changes`), applied within a minute by the worker on the main Sprite with its
 undo, and a whole day's logging undone from the same page (`proposal.py`, `services/apply.py`, `services/worker.py`),
+and her limits, on Claude by the hour and the day and on Composio and Pinecone by the day, each counted from her diary,
+with the owner's pause on her limits page (`/limits`), which her daily run obeys (`services/limits.py`),
 are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
@@ -288,8 +290,8 @@ python -m hindsent.services.note send               # on the main Sprite only, a
 uvicorn hindsent.services.owner:app --factory      # her own site: the note for the add-on, the iPhone page, its push sign-up,
                                                    # its off switch, the memory page (/memory), the budget page (/budget),
                                                    # her changes waiting for a yes, with undo (/changes),
-                                                   # her questions (/checkins), her diary (/diary, a run at /diary/run)
-                                                   # and what's coming (/coming).
+                                                   # her questions (/checkins), her diary (/diary, a run at /diary/run),
+                                                   # what's coming (/coming) and her limits with the pause (/limits).
                                                    # HINDSENT_OWNER_SITE names its address; on the main Sprite it is fleur-owner
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 python -m hindsent.services.rehearsal look-ahead F  # on the rehearsal Sprite only: her look-ahead on a slice file, through the model module
@@ -327,6 +329,10 @@ python -m hindsent.services.worker --settings F serve  # on the main Sprite only
                                                    # log's lock; once does one look, jobs lists the latest
 python -m hindsent.services.logbook undo-day DAY   # on the main Sprite only: undoes every write of her log on one Manila
                                                    # day, as the worker does for her site
+python -m hindsent.services.limits status         # on the main Sprite only: today's spend on Claude (the day and the last
+                                                   # hour) and calls to Composio and Pinecone, each beside its limit, and the
+                                                   # pause; pause and resume turn the owner's switch, as her site's does.
+                                                   # The limits come from HINDSENT_LIMITS_* in the environment only
 ```
 
 From `frontend/`, after `npm ci`:

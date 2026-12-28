@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
+from hindsent.core.settings import LimitSettings
 from hindsent.domain import fleur, lookahead
 from hindsent.domain.brief import Ask, Brief, Coming
 from hindsent.domain.lookahead import Answer, Judged
@@ -127,10 +128,11 @@ class WithPlanner(Case):
         sheet_settings = SheetSettings(_env_file=None, connector="custom_api/x", account_id="ca_s", user_id="u",
                                        budget_id=BUDGET, planner_id=PLANNER)  # fmt: skip
         self.writer = LogWriter(sheet_settings, self.sheets.send, self.sheets.slept.append)
+        spend = {k: limits.pop(k) for k in list(limits) if k in LimitSettings.model_fields}
         return wake.wake(
             self.path, self.engine, lambda: MailReader(mail_settings, self.gmail.send, self.gmail.slept.append),
             self.writer, reader or self.her, lambda: self.now, "automation", WakeSettings(_env_file=None, **limits),
-            self.lease, self.looker if looker == "her" else looker,
+            self.lease, self.looker if looker == "her" else looker, limits=LimitSettings(_env_file=None, **spend),
         )  # fmt: skip
 
     def brief(self, day=date(2026, 12, 28)) -> Brief:

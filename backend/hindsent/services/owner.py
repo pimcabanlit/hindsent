@@ -28,8 +28,14 @@ Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app
     POST /changes/undo          a job to put an applied change back
     GET  /changes/undo-day      asks once more before a day of her logging is undone (?day=YYYY-MM-DD)
     POST /changes/undo-day      a job to undo every write of hers on that Manila day
+    GET  /limits                her pause, what her work used today against each limit, and the runs a limit or the
+                                pause stopped, each linked to its steps
+    POST /limits/pause          pauses her: her next daily run, and one already going, does nothing more
+    POST /limits/resume         sets her working again, from her next run
 
-A yes, a finish or an undo writes a job in `jobs` and nothing else: the worker on the main Sprite reads the sheet,
+The pause is a row in `pauses` and nothing else: her site can't reach Fly to pause the 7:00 automation, so the run
+reads the switch before it does anything (services/limits.py). A yes, a finish or an undo writes a job in `jobs` and
+nothing else: the worker on the main Sprite reads the sheet,
 checks the fingerprint again and writes (services/worker.py, services/apply.py), so this site still never reaches the
 sheet. A change comes only from her own page (safety promise 17): the site's own `Origin`, `Sec-Fetch-Site: same-origin` when
 the browser sends it, and a one-time form token that the page carried (`FormTokens`). The memory pages send their
@@ -64,7 +70,7 @@ from fastapi.responses import Response
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from hindsent.core.settings import Settings
+from hindsent.core.settings import LimitSettings, Settings
 from hindsent.domain import fleur, lookahead, schedule
 from hindsent.domain import notes as notes_
 from hindsent.domain.brief import Brief, as_now
@@ -86,12 +92,14 @@ from hindsent.infrastructure.db.owner.repository import (
     Looks,
     MemoryPage,
     Notes,
+    Pauses,
     Proposed,
     PushSubscriptions,
     Standings,
 )
 from hindsent.infrastructure.db.owner.tables import PUSH_HOST
 from hindsent.services import corrections as correcting
+from hindsent.services import limits as limiting
 
 FILES = Path(__file__).with_name("owner_files")
 TYPES = {
@@ -147,6 +155,7 @@ PAGES = (
     ("/diary", fleur.DIARY_TITLE),
     ("/memory", fleur.MEMORY_TITLE),
     ("/changes", fleur.CHANGES_TITLE),
+    ("/limits", fleur.LIMITS_TITLE),
 )
 
 
@@ -832,6 +841,79 @@ def undo_day_page(on: date, rows: int, token: str) -> bytes:
     return _shell(fleur.CHANGES_UNDO_DAY, body, fleur.CHANGES_TAG, "/changes")
 
 
+# Her limits and the pause (services/limits.py): the switch, the day's use against each limit, and the runs one stopped.
+# Counts and our own words only
+
+STOPS_SHOWN = 5  # runs a limit or the pause stopped, newest first
+STOPS_LOOKED = 500  # diary lines looked back through for them, a run's steps and calls aside
+
+
+def _stops(diary: Diary) -> list[tuple[DiaryLine, list[str]]]:
+    """The latest runs that a limit or the pause stopped, each with what stopped it, in her words."""
+    found = []
+    for line in diary.recent(STOPS_LOOKED, details=False):
+        if line.event != "wake_up":
+            continue
+        why = [said for count, said in fleur.LIMITS_STOPPED if line.counts.get(count)]
+        if why:
+            found.append((line, why))
+        if len(found) == STOPS_SHOWN:
+            break
+    return found
+
+
+def limits_page(
+    engine, mint: Callable[[], str], now: datetime, said: str | None, limits: LimitSettings
+) -> bytes:
+    """`mint` makes the page's one-time token for its one form."""
+    switch, used = Pauses(engine).now(), limiting.use(engine, now)
+    out = []
+    if said in fleur.LIMITS_SAID:
+        out.append(f'<p class="said" role="status">{html.escape(fleur.LIMITS_SAID[said])}</p>')
+    if switch.paused and switch.at is not None:
+        at = _manila(switch.at)
+        line = fleur.limits_paused(at.date(), at.hour, at.minute, switch.by == "site")
+        button = _form("/limits/resume", {"token": mint()}, fleur.LIMITS_RESUME, True, "p-does")
+    else:
+        line = fleur.LIMITS_WORKING
+        button = _form("/limits/pause", {"token": mint()}, fleur.LIMITS_PAUSE, True, "p-does")
+    out.append(
+        f'<section aria-labelledby="sw"><h2 id="sw">{html.escape(fleur.LIMITS_SWITCH)}</h2>'
+        f'<p>{html.escape(line)}</p><p class="meta" id="p-does">{html.escape(fleur.LIMITS_PAUSE_DOES)}</p>'
+        f'<p class="meta">{html.escape(fleur.LIMITS_PAUSE_KEEPS)}</p>{button}</section>'
+    )
+    today = [
+        fleur.limits_spent(used.spent_today, limits.dollars_a_day),
+        fleur.limits_spent_hour(used.spent_this_hour, limits.dollars_an_hour),
+        fleur.limits_calls(used.composio_today, limits.composio_a_day, "your email and sheets"),
+        fleur.limits_calls(used.pinecone_today, limits.pinecone_a_day, "my memory"),
+    ]
+    items = "".join(f'<li><p class="text">{html.escape(t)}</p></li>' for t in today)
+    out.append(
+        f'<section aria-labelledby="today"><h2 id="today">{html.escape(fleur.LIMITS_TODAY)}</h2>'
+        f'<ul class="notes">{items}</ul><p class="meta">{html.escape(fleur.LIMITS_ROOM)}</p>'
+        f'<p class="meta">{html.escape(fleur.LIMITS_DAY)}</p></section>'
+    )
+    stops = []
+    for run, why in _stops(Diary(engine)):
+        at = _manila(run.at)
+        follow = ""
+        if run.job_id:
+            link = f"/diary/run?{urlencode({'job': run.job_id})}"
+            follow = (
+                f'<p class="meta"><a href="{html.escape(link)}">{html.escape(fleur.LIMITS_FOLLOW)}</a></p>'
+            )
+        stops.append(
+            f'<li><p class="text">{html.escape(fleur.limits_stopped(at.date(), at.hour, at.minute, why))}</p>'
+            f"{follow}</li>"
+        )
+    body = f'<ul class="notes">{"".join(stops)}</ul>' if stops else f"<p>{html.escape(fleur.LIMITS_NONE)}</p>"
+    out.append(
+        f'<section aria-labelledby="stops"><h2 id="stops">{html.escape(fleur.LIMITS_STOPS)}</h2>{body}</section>'
+    )
+    return _shell(fleur.LIMITS_TITLE, "".join(out), fleur.LIMITS_TAG, "/limits")
+
+
 def memory_form(raw: bytes, names: tuple[str, ...]) -> dict[str, str]:
     """A memory form's fields, each exactly once and nothing else. Raises ValueError."""
     fields = parse_qs(
@@ -850,6 +932,9 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     notes, phones = Briefs(engine), PushSubscriptions(engine)
     tokens, memory, book = FormTokens(engine), MemoryPage(engine), Notes(engine)
     standings, diary, looks = Standings(engine), Diary(engine), Looks(engine)
+    limits = (
+        LimitSettings()
+    )  # the numbers her daily run works under: both read them from the environment only
     api = FastAPI(title="Fleur", docs_url=None, redoc_url=None, openapi_url=None)
 
     def answer(
@@ -1177,6 +1262,33 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
             return to_changes("changed")
         asked = Approvals(engine).ask("undo_day", fields["day"], datetime.now(UTC))
         return to_changes("undoing_day" if asked else "changed")
+
+    limited_back = ("/limits", fleur.LIMITS_TITLE)
+
+    def to_limits(said: str) -> Response:
+        return answer(b"", "text/plain", status=303, location=f"/limits?{urlencode({'said': said})}")
+
+    @api.get("/limits")
+    def limits_list(request: Request, said: str = "") -> Response:
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *limited_back), 403)
+        mint = lambda: tokens.make("memory", datetime.now(UTC))
+        return memory_answer(limits_page(engine, mint, datetime.now(UTC), said or None, limits))
+
+    async def turn(request: Request, paused: bool) -> Response:
+        fields = await form(request, ("token",), FORM_MAX, limited_back)
+        if isinstance(fields, Response):
+            return fields
+        turned = Pauses(engine).turn(paused, "site", datetime.now(UTC))
+        return to_limits(("paused" if paused else "working") if turned else "changed")
+
+    @api.post("/limits/pause")
+    async def pause(request: Request) -> Response:
+        return await turn(request, True)
+
+    @api.post("/limits/resume")
+    async def resume(request: Request) -> Response:
+        return await turn(request, False)
 
     @api.get("/memory/forget")
     def memory_ask(request: Request, note: str = "") -> Response:

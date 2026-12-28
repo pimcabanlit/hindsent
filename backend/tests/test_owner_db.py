@@ -43,6 +43,7 @@ from hindsent.infrastructure.db.owner.tables import (
     MonthStandingRow,
     NoteMarkRow,
     NoteRow,
+    PauseRow,
     PlannerEventRow,
     PlanSeenRow,
     ProposalRow,
@@ -129,6 +130,7 @@ GOOD = {
     JobRow: {"id": "jb_0123456789abcdef0123", "kind": "apply", "about": "ap_0123456789abcdef0123", "asked_at": NOW,
              "started_at": None, "ended_at": None, "state": "waiting", "outcome": None, "total": 0, "done": 0,
              "kept": 0},
+    PauseRow: {"at": NOW, "paused": 1, "by": "site"},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -196,6 +198,7 @@ class OwnerDb(unittest.TestCase):
                 "review_issues",
                 "review_links",
                 "shop_rules",
+                "pauses",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing
@@ -481,6 +484,9 @@ class OwnerDb(unittest.TestCase):
         self.add(SheetMapRow, id="map_3", state="confirmed", decided_at=NOW)
         self.refused(SheetMapRow, id="map_4", state="confirmed", decided_at=NOW)  # one is confirmed at a time
         self.add(SheetMapRow, id="map_5", state="replaced", decided_at=NOW)
+        self.refused(PauseRow, paused=2)  # paused or not, nothing between
+        self.refused(PauseRow, paused="yes")
+        self.refused(PauseRow, by="email")  # her site or a command on the Sprite, never anything she read
 
     def test_a_nul_hides_nothing(self):
         """SQLite's length() and GLOB stop at the first NUL, so each rule on text refuses one."""
@@ -643,3 +649,20 @@ class TheNotesMemoryLine(unittest.TestCase):
         self.assertEqual([t[1] for t in self.troubles()], ["spend", "memory"])
         self.to("0016", down=True)
         self.assertEqual([t[1] for t in self.troubles()], ["spend", "other"])
+
+    def test_up_keeps_each_note_and_down_says_her_limits_as_the_nearest_line(self):
+        self.to("0018")
+        self.brief(date(2026, 12, 26), "spend")
+        for trouble in ("paused", "spend_hour", "calls"):
+            with self.assertRaises(IntegrityError):
+                self.brief(date(2026, 12, 27), trouble)
+        self.to("head")
+        for day, trouble in ((27, "paused"), (28, "spend_hour"), (29, "calls")):
+            self.brief(date(2026, 12, day), trouble)
+        self.assertEqual([t[1] for t in self.troubles()], ["spend", "paused", "spend_hour", "calls"])
+        self.to("0018", down=True)
+        self.assertEqual([t[1] for t in self.troubles()], ["spend", "other", "spend", "other"])
+        self.to("head")  # and up again, with the pauses table made afresh
+        engine = open_db(self.path)
+        self.addCleanup(engine.dispose)
+        self.assertIn("pauses", inspect(engine).get_table_names())

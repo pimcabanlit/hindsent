@@ -13,6 +13,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
+from hindsent.core.settings import LimitSettings
 from hindsent.domain.receipts import Read, Readings
 from hindsent.domain.standing import Change, Changes
 from hindsent.infrastructure.db.engine import open_db
@@ -126,10 +127,11 @@ class Case(unittest.TestCase):
             _env_file=None, connector="custom_api/x", account_id="ca_s", user_id="u", budget_id=BUDGET
         )
         self.writer = LogWriter(sheet_settings, self.sheets.send, self.sheets.slept.append)
+        spend = {k: limits.pop(k) for k in list(limits) if k in LimitSettings.model_fields}
         return wake.wake(
             self.path, self.engine, lambda: MailReader(mail_settings, self.gmail.send, self.gmail.slept.append),
             self.writer, reader or self.her, lambda: self.now, "automation", WakeSettings(_env_file=None, **limits),
-            self.lease, mapper=mapper,
+            self.lease, mapper=mapper, limits=LimitSettings(_env_file=None, **spend),
         )  # fmt: skip
 
     def start(self, since=START):

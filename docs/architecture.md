@@ -89,7 +89,7 @@ waiting question by its check-in ID, `#c_...`, answered there: a reason for a co
 `services/corrections.answer`, or "Nothing to add" for a nudge or a follow-up) and her diary (`/diary`, every line of
 the diary table by Manila day, newest first, 100 a page by `?page=N`: what started each, its outcome, a summary of
 its counts, its cost and tokens, and every count folded away; never content. A run's steps and calls are on its own
-page, `/diary/run?job=ID`, linked from the run's line: every line of its job in the order written). Her pages share one row of links
+page, `/diary/run?job=ID`, linked from the run's line: every line of its job in the order written), and her limits (`/limits`: what she spent on Claude today and in the last hour and her calls to Composio and Pinecone today, each beside its limit, the runs a limit or the pause stopped, each linked to its run, and the pause switch, `POST /limits/pause` and `POST /limits/resume`, behind the same form token and cross-site check as her other forms; Limits, below). Her pages share one row of links
 (`PAGES` in `owner.py`). This morning's note is shown as things stand (`brief.as_now`, build plan, Phase 6, task 5):
 her questions and her nudge are counted again from `checkins` each time her page, the panel or `/note.json` draws it,
 and by the 8:00 sender before it pushes, so a question answered anywhere leaves every surface at once; nothing else in
@@ -276,7 +276,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links`, `reviews`, `review_issues`, `review_links`, `shop_rules` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links`, `reviews`, `review_issues`, `review_links`, `shop_rules`, `pauses` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -324,6 +324,9 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   fix, its fingerprint and the owner's answer (`waiting`, `accepted`, `declined`, or `undone` for a rule taken back);
   `review_links`, what each rests on by ID: a correction, its expense, or a trace line as `dl_` and its number; and
   `shop_rules`, each shop fix the owner accepted, by the shop squashed, with its line.
+  Her limits added `pauses`, each turn of the owner's pause switch: when, paused or not (0 or 1), and from where
+  (`site` or `command`); the latest row is the switch. Her limits themselves need no table, as each is counted from the
+  diary.
   `public` opens
   `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
@@ -549,7 +552,10 @@ also holds a keep-awake lease of 30 minutes, renewed at half.
 
 1. The automation starts the job. If another job holds the lock, it writes one diary line (`refused`, `busy`) and ends.
    With no cursor yet it refuses too: the first start is the owner's, `wake start --from`, which is refused once any
-   mail has been handled. The owner's pause is still to come.
+   mail has been handled. With the owner's pause on (Limits, below), it writes one diary line (`refused`, `paused`)
+   inside the lock and before any lease, calls nothing, and the 8 AM note says she is paused. A pause turned on while she
+   runs is read again before each step and each of her tasks, so she stops there as `couldnt_finish`, keeping what
+   she logged and read back.
 2. It settles any write left open (step 4), and reads the plan's lines from the budget sheet, by the map the owner
    confirmed (`services/sheet_map.py`; Where the AI thinks, Her map of the owner's sheet): the tab names, then the mapped
    tab as shown and as typed. With no map confirmed, or one the layout no longer fits, she maps the sheet on a fork of
@@ -847,7 +853,9 @@ values, changed only in a PR that says so.
 | Money for one task | $2. An answer is made shorter to fit what is left. The daily run gives each fork this limit, and counts a task whose spend didn't come back at $2 against the day's $5 |
 | Time for one task | 10 minutes, Fly's longest exec in a fork (`sprites.py`), and 9 for Claude inside it, even in the middle of an answer. 20 minutes for a practice task run by hand |
 | Length of one conversation, and of one answer | 200,000 and 32,000 tokens |
-| Spend on Claude | $5 a day, and $8 for one practice run, then it stops as "couldn't finish" |
+| Spend on Claude (`services/limits.py`) | $5 a Manila day and $4 in any 60 minutes, counted from the diary's `task` lines across runs and commands; a task starts only while both leave room for its $2. $8 for one practice run. Then she stops as "couldn't finish", her site's `/limits` page says which, and the 8 AM note says so. The values come from `HINDSENT_LIMITS_*` in the environment only, never a run's settings file, so the run and her site read the same ones. Pim's own limit in the Claude Console holds above them all: $40 a month (Pim, Dec 28) |
+| Calls to Composio and to Pinecone in a Manila day (`services/limits.py`) | 300 each, counted from her trace's `tool_call` lines, each try included. Her daily run's next call at the cap is refused before it is sent: for Composio the run stops as "couldn't finish" with nothing more read or written; for Pinecone she works on without her memory. The worker's calls count in the day too, but it isn't stopped by them, as it only does what the owner asked, an undo included |
+| The pause (`pauses` in owner.db) | One switch, on her site's `/limits` page or `python -m hindsent.services.limits pause`. Her daily run reads it before anything else and again before each step and each task: paused, it takes no lease, reads no mail, calls no service and spends nothing, and the 8 AM note still goes, saying she is paused. The worker still does what the owner asks |
 | Tries for a failed outside call | 3, with a growing wait, and never after a refusal. For Claude, only when it was too busy to start, because anything later may have been paid for |
 | Calls to Composio in one job | 500. The one-off load of a practice set into the demo Gmail names its own in its settings file: 600 for set A, whose load and read-back took 504 |
 | Calls to Pinecone in one job | 200 |

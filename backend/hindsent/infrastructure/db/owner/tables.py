@@ -401,7 +401,11 @@ class SheetCopyRow(Base):
 # The 8 AM note (build plan, Phase 4, task 5; docs/architecture.md, Overnight, then the 8 AM note)
 COMING_MAX = 3  # coming costs with no line that one note names; the rest are counted
 ASKS_MAX = 5  # her questions that one note names; the rest are counted
-TROUBLE = ("mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run", "memory")
+TROUBLE = (
+    "mail", "sheets", "planner", "thinking", "spend", "log", "other", "no_start", "no_run", "memory",
+    # her limits and the pause (build plan, Phase 8, task 4)
+    "paused", "spend_hour", "calls",
+)  # fmt: skip
 
 
 class BriefRow(Base):
@@ -1158,3 +1162,25 @@ class JobRow(Base):
     total: Mapped[int]  # cells, or rows for a day
     done: Mapped[int]  # written, put back or cleared
     kept: Mapped[int]  # left as the owner made them
+
+
+# Her limits and the pause (build plan, Phase 8, task 4; services/limits.py). Her site can't reach Fly to pause the
+# 7:00 automation, so the owner's switch is a row here, which her daily run reads before it does anything
+PAUSED_BY = ("site", "command")
+
+
+class PauseRow(Base):
+    """Each turn of the owner's switch, from her site or a command on the main Sprite: paused, or working again. The
+    latest row is how it stands; with none, she works. Each turn also has its diary line."""
+
+    __tablename__ = "pauses"
+    __table_args__ = (
+        CheckConstraint("typeof(paused) = 'integer' AND paused IN (0, 1)", name="paused_a_flag"),
+        one_of("by", *PAUSED_BY),
+        a_time("at"),
+    )  # fmt: skip
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(UtcTime)
+    paused: Mapped[int]  # 1 paused, 0 working again
+    by: Mapped[str]  # site or command

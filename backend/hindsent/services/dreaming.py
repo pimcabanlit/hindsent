@@ -31,7 +31,7 @@ import uuid
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -39,9 +39,8 @@ from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
-from hindsent.core.settings import Settings
+from hindsent.core.settings import LimitSettings, Settings
 from hindsent.domain import dreaming
-from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, Dreams, Notes
@@ -55,6 +54,7 @@ from hindsent.infrastructure.sprites import (
     what_it_spent,
 )
 from hindsent.services import logbook, memory
+from hindsent.services.limits import room
 from hindsent.services.logbook import Busy
 
 MILLION = 1_000_000
@@ -70,8 +70,8 @@ class DreamSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="HINDSENT_DREAM_", extra="ignore")
 
-    task_dollars: float = Field(0.5, gt=0, le=2)  # one task of at most 80 notes
-    dollars_a_day: float = Field(5.0, gt=0, le=20)  # the daily run's, counted from the diary's task lines
+    # one task of at most 80 notes; what her tasks may spend in a day and an hour is LimitSettings'
+    task_dollars: float = Field(0.5, gt=0, le=2)
 
 
 @dataclass(frozen=True)
@@ -147,13 +147,6 @@ class Dreamt:
     counts: Counter = field(default_factory=Counter)
 
 
-def room(engine: Engine, now: datetime, settings: DreamSettings) -> bool:
-    """Whether the day's spend, in Manila, leaves room for one task."""
-    day_start = datetime.combine(now.astimezone(MANILA).date(), time(0), MANILA)
-    spent = Diary(engine).cost_since("task", day_start)
-    return spent + settings.task_dollars * MILLION <= settings.dollars_a_day * MILLION
-
-
 def step(
     engine: Engine,
     dreamer: Dreamer | None,
@@ -162,9 +155,10 @@ def step(
     started_by: str,
     has_room: bool,
     task_dollars: float,
+    cap: str = "spend_cap",
 ) -> Dreamt:
     """One dream (above). Call it holding her log's lock. `dreamer` None, or no `has_room`, does plain code's part only,
-    and the notes wait for the next dream."""
+    and the notes wait for the next dream; `cap` names the limit in the way, as services/limits.room does."""
     if now.tzinfo is None:
         raise ValueError("a time without a time zone")
     book, dreams = Notes(engine), Dreams(engine)
@@ -181,7 +175,7 @@ def step(
     elif dreamer is None:
         counts["no_dreamer"] = 1
     elif not has_room:
-        counts["spend_cap"] = 1
+        counts[cap] = 1
     else:
         marks = _dream(engine, dreamer, the_slice, dreamt, now, job_id, started_by, task_dollars)
         if marks is not None:
@@ -297,8 +291,9 @@ def main(argv: list[str] | None = None, now: Callable[[], datetime] = lambda: da
                 rehearsals = Rehearsals(
                     from_file(RehearsalSettings, "rehearsal"), ledger=path.parent / "forks"
                 )
+                blocked = room(engine, started, settings.task_dollars, LimitSettings())
                 dreamt = step(engine, fork_dreamer(rehearsals, settings.task_dollars), started, job_id, "owner",
-                              room(engine, started, settings), settings.task_dollars)  # fmt: skip
+                              blocked is None, settings.task_dollars, cap=blocked or "spend_cap")  # fmt: skip
                 counts |= dreamt.counts
                 outcome = dreamt.outcome
             if remember is not None:

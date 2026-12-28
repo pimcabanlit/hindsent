@@ -16,7 +16,7 @@ from pathlib import Path
 
 from sqlalchemy import insert
 
-from hindsent.domain import receipts
+from hindsent.domain import chat, receipts
 from hindsent.domain.receipts import Read, Readings
 from hindsent.infrastructure import model
 from hindsent.infrastructure.db.engine import open_db
@@ -343,7 +343,7 @@ class TheWrappers(Case):
         )
 
     def test_her_tools_are_the_rehearsals(self):
-        names = set(rehearsal.TAKES) | {"hand_in"}
+        names = set(rehearsal.TAKES) | set(chat.TOOLS) | {"hand_in"}
         self.assertEqual(names, set(trace.HER_TOOLS))
 
 

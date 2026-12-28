@@ -78,7 +78,10 @@ fingerprinted, on her changes page (`/changes`), applied within a minute by the 
 undo, and a whole day's logging undone from the same page (`proposal.py`, `services/apply.py`, `services/worker.py`),
 and her limits, on Claude by the hour and the day and on Composio and Pinecone by the day, each counted from her diary,
 with the owner's pause on her limits page (`/limits`), which her daily run obeys (`services/limits.py`),
-are new, written for Fleur.
+and her chat (`/chat`, Pim, Dec 28), where the owner asks anything in their own words and she reads whichever tabs of
+both files it needs, any layout, and answers in her own words, every number in them put there by plain code with
+where it came from (`chat.py`, with her step on a fork in `rehearsal chat` and each turn run, checked again and kept
+by `services/chat.py`), are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -147,14 +150,23 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
 - **The Chrome add-on is only a window.** It asks for the side panel, notifications, alarms, its own storage and Fleur's
   own address, never for access to Gmail or Sheets. It holds no key and no data, and an approval in it goes through the
   same check as on her website.
-- **Fleur's words are templates in code,** filled with counted numbers. No jokes on approval, undo, error or safety screens.
+- **Fleur's words are templates in code,** filled with counted numbers, everywhere but her chat. No jokes on approval,
+  undo, error or safety screens. The 8 AM note, her questions and every approval, undo, error and safety screen keep
+  their fixed sentences, because they reach the owner unasked or decide something.
+- **In her chat she writes her own words, and plain code writes every number (Pim, Dec 28).** Each number, amount or
+  count in her reply is a marker that names its source: a cell she read, a cell she found, or plain code's sum or count
+  of a range. Plain code copies the value into place and shows where it came from; it refuses a reply with any other
+  digit (a date with its month's name aside), a number word past ten, a link, an email address, or a source that isn't
+  a result she was given or that names a cell held back. The main Sprite replays her tool calls on its own copy of the
+  tabs and checks the reply again before it is kept. Her chat has no tool that writes, sends or approves.
 - **Sensitive numbers stay out.** One-time codes, password-reset mail and full card or account numbers never go to a
   rehearsal, to Claude, to Pinecone or to a log.
 - **Email and sheets can't write to memory (S16).** Notes come only from the owner's answers and corrections, counted
   outcomes and the planner, stored as fixed fields. Text from an email is never saved as a note or followed as an
   instruction.
 - **Email and sheet text is untrusted (S15, S16).** It goes to the model as quoted, length-capped data. The model's only
-  output is a proposal in a fixed format, limited to the items it was given (S20). The site shows it as plain text.
+  output is a proposal in a fixed format, limited to the items it was given (S20), or in her chat a reply whose every
+  number is a checked marker (above). The site shows it as plain text.
 - **One mail module, one model module, one memory module.** Nothing else calls Composio, Claude or Pinecone. Every call
   has a limit on size, steps and spend (S13, S17).
 - **When a check can't finish, change nothing (S23).** Show the reason. Never report a half-run check as passed.
@@ -164,7 +176,8 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
 - **No keys in the repo, chat, logs or prompts (S1).** Composio, Claude and Pinecone keys live only in Fly's connectors.
   The web push signing key for iPhone notes lives only on the main Sprite, in a file only root can read. A Fly token
   that can create or delete Sprites never goes inside a rehearsal Sprite.
-- **No financial advice.** She explains numbers that plain code worked out, and gives no investing advice.
+- **No financial advice.** She explains numbers that plain code worked out, and gives no investing advice. In her chat
+  that rests on her instructions, with no number of her own possible; its proof counts it (build plan, Phase 9, task 4).
 - **Honest numbers.** Show counts ("3 missed in 412 expenses"), never a score. Every number comes from a real run and
   names its data set. The final test uses a period she hasn't seen, with her notes frozen first. If learning doesn't
   help, publish that.
@@ -306,7 +319,8 @@ uvicorn hindsent.services.owner:app --factory      # her own site: the note for 
                                                    # her changes waiting for a yes, with undo (/changes),
                                                    # her questions (/checkins), her diary (/diary, a run at /diary/run,
                                                    # what was approved and refused at /diary/proof),
-                                                   # what's coming (/coming) and her limits with the pause (/limits).
+                                                   # what's coming (/coming), her limits with the pause (/limits)
+                                                   # and her chat (/chat), whose turns services.chat answers.
                                                    # HINDSENT_OWNER_SITE names its address; on the main Sprite it is fleur-owner
 uvicorn hindsent.services.public:app --factory     # the public API and the built page, port 8000. HINDSENT_DATA_DIR moves the data folder
 python -m hindsent.services.rehearsal look-ahead F  # on the rehearsal Sprite only: her look-ahead on a slice file, through the model module
@@ -317,6 +331,11 @@ python -m hindsent.services.rehearsal read F        # on the rehearsal Sprite on
 python -m hindsent.services.rehearsal map F         # on the rehearsal Sprite only: her map of a budget sheet, from the tabs she is shown
 python -m hindsent.services.rehearsal planner-map F  # on the rehearsal Sprite only: her map of a planner, from the tabs she is shown
 python -m hindsent.services.rehearsal dream F       # on the rehearsal Sprite only: which of the notes she is shown repeat, clash or look old
+python -m hindsent.services.rehearsal chat F        # on the rehearsal Sprite only: her reply to one chat turn, from a turn file
+python -m hindsent.services.chat --settings F serve  # on the main Sprite only: answers each chat turn her site keeps, one at a
+                                                   # time, on a fork of its own, never in the minutes around 7:00 or while
+                                                   # her log is held; once does one look, ask TEXT asks as her site does,
+                                                   # show [N] prints the last turns
 python -m hindsent.services.trace scan              # on the main Sprite only: every diary line against its shape and the
                                                    # owner's words in owner.db, a long number by its digits too, as counts
                                                    # and line IDs; --look-for FILE adds values planted for a test;

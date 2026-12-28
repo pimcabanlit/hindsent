@@ -1,0 +1,390 @@
+"""The chat's turns, on the main Sprite (Pim, Dec 28). What she may read, her tools and the check of her reply are in
+`domain/chat.py`; her step on a fork is `rehearsal chat`.
+
+The owner writes on her site (`/chat`), which only keeps the message in owner.db (`Chats.ask`): her site can't reach
+the sheets or Fly. This service looks for a waiting turn every second (`serve`), and for each:
+
+1. **Waits for her morning run.** While the daily run or a worker's job holds her log's lock, or in the minutes before
+   7:00 Manila, a turn waits, so a chat's fork never takes the one the 7:00 run needs (Fly allows three Sprites).
+2. **Checks her limits and the pause** (`services/limits.py`). A paused Fleur, or one at her day's or hour's cap,
+   answers with our words why, and nothing is spent.
+3. **Reads both files whole**, every tab of the budget sheet and of the planner, as shown and as typed (formulas), and
+   keeps them for a few minutes so a conversation doesn't read them each turn. Every call has its diary line and counts
+   against her day's Composio cap. What she may see of them is `chat.workbook`: secrets held back.
+4. **Runs her turn on a fresh fork** (`Rehearsals.task("chat")`), with the owner's message, the chat so far and the
+   workbook, within the turn's own spend and time.
+5. **Checks her reply again here.** Her tool calls are replayed on the same workbook without Claude (`chat.replay`),
+   so a result she points at is one plain code made here, and `chat.render` checks every marker and every digit again
+   before her words are kept. A reply that fails is never shown; the owner sees our words why.
+6. **Keeps the reply** in `chat_turns` and writes one `task` line in her diary, counts and IDs only, with its cost, so
+   her limits count the chat too. Her calls on the fork have their `model_call` and `tool_call` lines (`trace.py`).
+
+`python -m hindsent.services.chat --settings F serve` runs it, `once` does one look, `ask TEXT` asks as her site does,
+and `show` prints the last turns, the owner's words and hers, on the main Sprite only.
+"""
+
+import argparse
+import json
+import sys
+import time
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from pydantic import Field, ValidationError
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import Engine
+
+from hindsent.core.settings import LimitSettings, Settings
+from hindsent.domain import chat
+from hindsent.domain.receipts import MANILA
+from hindsent.infrastructure.db.engine import open_db
+from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
+from hindsent.infrastructure.db.owner.repository import Chats, ChatTurn, Diary, DiaryLine, job
+from hindsent.infrastructure.mail import MailError, SheetReader, SheetSettings, sprite_gateway, tab_range
+from hindsent.infrastructure.sprites import (
+    NotForked,
+    Rehearsals,
+    RehearsalSettings,
+    SpriteError,
+    TooBig,
+    post_here,
+    run_here,
+)
+from hindsent.services import limits as limiting
+from hindsent.services import logbook
+from hindsent.services.trace import Tracer
+
+LOOK_EVERY = 1.0  # seconds between looks for a turn
+RANGES_A_CALL = 20  # as SheetReader.values takes
+MILLION = 1_000_000
+FAULTS = {
+    "refused", "cut_off", "no_answer", "too_many_steps", "too_long", "too_slow", "too_expensive", "unavailable",
+    "rejected", "tool_failed",
+}  # fmt: skip
+# minutes before and after 7:00 Manila in which no turn starts, so the daily run has its fork and its lock: a turn
+# takes at most ChatSettings.turn_seconds, so one started before stops before 7:00
+QUIET_AROUND_SEVEN = 5
+
+
+class ChatSettings(BaseSettings):
+    """The chat's own limits. None is a secret."""
+
+    model_config = SettingsConfigDict(env_prefix="HINDSENT_CHAT_", extra="ignore")
+
+    turn_dollars: float = Field(0.5, gt=0, le=2)  # what one turn may spend on Claude
+    turn_seconds: int = Field(
+        150, ge=120, le=300
+    )  # how long one turn's fork may take, the model a minute less
+    keep_minutes: int = Field(10, ge=0, le=60)  # how long both files, once read, serve the next turns
+    tries_max: int = Field(30, ge=1, le=100)  # looks a turn waits for a fork before it fails as busy
+
+
+class ChatFault(Exception):
+    """Her turn ended without a reply. `reason` is a word of ours, never her words."""
+
+    def __init__(self, reason: str, used: tuple[int, int, int] = (0, 0, 0), known: bool = False):
+        super().__init__(reason)
+        self.reason, self.used, self.known = reason, used, known
+
+
+@dataclass(frozen=True)
+class Thought:
+    """What came back from her fork, untrusted until it is checked here."""
+
+    reply: chat.Reply
+    calls: list
+    tokens_in: int
+    tokens_out: int
+    cost: int  # millionths of a dollar
+    steps: int
+
+
+Thinker = Callable[[chat.Turn], Thought]
+Files = dict[str, list[tuple[str, list[list], list[list]]]]
+
+
+def read_files(sheets: SheetReader) -> Files:
+    """Every tab of each file the settings name, as shown and as typed, in its order: one call for its tabs and two for
+    every 20 of them."""
+    out: Files = {}
+    for file in chat.FILES:
+        if not sheets.has(file):
+            continue
+        names = sheets.tabs(file)[: chat.TABS_MAX]
+        tabs = []
+        for start in range(0, len(names), RANGES_A_CALL):
+            part = names[start : start + RANGES_A_CALL]
+            ranges = [tab_range(n) for n in part]
+            shown = sheets.values(file, ranges)
+            typed = sheets.values(file, ranges, formulas=True)
+            tabs += [(n, s, t) for n, s, t in zip(part, shown, typed, strict=True)]
+        out[file] = tabs
+    return out
+
+
+class Kept:
+    """Both files as last read, for `keep_minutes`, so the turns of one conversation read them once."""
+
+    def __init__(self, read: Callable[[], Files], minutes: int, clock: Callable[[], datetime]):
+        self._read, self._minutes, self._clock = read, minutes, clock
+        self._files: Files | None = None
+        self._at: datetime | None = None
+
+    def __call__(self) -> Files:
+        now = self._clock()
+        if self._files is None or self._at is None or now - self._at > timedelta(minutes=self._minutes):
+            self._files, self._at = self._read(), now
+        return self._files
+
+
+def _used(used: object) -> tuple[int, int, int, int]:
+    """Tokens in, tokens out, millionths of a dollar and steps, from the model module's `Used`."""
+    if not isinstance(used, dict):
+        return 0, 0, 0, 0
+
+    def whole(name: str) -> int:
+        value = used.get(name)
+        return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+    dollars = used.get("dollars")
+    cost = round(dollars * MILLION) if isinstance(dollars, int | float) and 0 <= dollars < 1_000 else 0
+    tokens_in = whole("tokens_new") + whole("tokens_saved") + whole("tokens_cached")
+    return tokens_in, whole("tokens_out"), cost, whole("steps")
+
+
+def fork_thinker(rehearsals: Rehearsals, settings: ChatSettings) -> Thinker:
+    """Her turn on a fresh fork. What the fork printed is checked for its shape only: the reply is checked against the
+    workbook by the caller (`run_turn`)."""
+
+    def think(turn: chat.Turn) -> Thought:
+        code, printed = rehearsals.task(
+            "chat", chat.to_json(turn), settings.turn_dollars, settings.turn_seconds
+        )
+        try:
+            answer = json.loads(printed)
+        except ValueError:
+            answer = None
+        if not isinstance(answer, dict):
+            raise ChatFault("no_answer")
+        tokens_in, tokens_out, cost, steps = _used(answer.get("used"))
+        known = isinstance(answer.get("used"), dict)
+        used = (tokens_in, tokens_out, cost)
+        if code != 0 or "reply" not in answer:
+            fault = answer.get("fault")
+            raise ChatFault(fault if fault in FAULTS else "no_answer", used, known)
+        calls = answer.get("calls")
+        try:
+            reply = chat.Reply.model_validate(answer["reply"])
+        except ValidationError:
+            raise ChatFault("rejected", used, known) from None
+        if not isinstance(calls, list) or not all(
+            isinstance(c, list) and len(c) == 2 and isinstance(c[1], dict) for c in calls
+        ):
+            raise ChatFault("rejected", used, known)
+        return Thought(reply, calls, tokens_in, tokens_out, cost, steps)
+
+    return think
+
+
+def busy(path: Path, now: datetime) -> bool:
+    """Whether a turn should wait: her log's lock is held (the daily run, or a job of the worker's), or it is the
+    minutes around 7:00 Manila, when the daily run is about to need its fork and its lock."""
+    here = now.astimezone(MANILA)
+    seven = here.replace(hour=7, minute=0, second=0, microsecond=0)
+    if abs(seven - here) <= timedelta(minutes=QUIET_AROUND_SEVEN):
+        return True
+    try:
+        with logbook.held(path):
+            return False
+    except logbook.Busy:
+        return True
+
+
+def history(engine: Engine, before: ChatTurn) -> tuple[tuple[str, str], ...]:
+    """The answered turns before this one, the owner's words and hers as the site showed them, oldest first."""
+    out = []
+    for t in Chats(engine).latest(chat.HISTORY_MAX + 1):
+        shown = t.shown()
+        if t.id == before.id or t.asked_at > before.asked_at or shown is None:
+            continue
+        out.append((t.text, chat.plain_text(shown["parts"], shown["sources"])))
+    return tuple(out[-chat.HISTORY_MAX :])
+
+
+def run_turn(
+    engine: Engine,
+    turn: ChatTurn,
+    files: Callable[[], Files],
+    think: Thinker,
+    now: Callable[[], datetime],
+    limits: LimitSettings,
+    settings: ChatSettings,
+) -> str:
+    """One turn, already started (`Chats.start`): our word for how it ended. A fork Fly refused leaves it waiting."""
+    chats, diary = Chats(engine), Diary(engine)
+    counts: dict[str, int] = {"chat_turn": 1}
+
+    def line(outcome: str, used=(0, 0, 0), more: Mapping[str, int] | None = None) -> None:
+        tokens_in, tokens_out, cost = used
+        diary.write(
+            DiaryLine(at=now(), event="task", started_by="owner", job_id=turn.id, counts=counts | dict(more or {}),
+                      ids=[turn.id], tokens_in=tokens_in, tokens_out=tokens_out, cost=cost, outcome=outcome)
+        )  # fmt: skip
+
+    def failed(why: str, used=(0, 0, 0), steps: int = 0, known: bool = True) -> str:
+        line("couldnt_finish" if why not in ("paused", "spend_cap", "hour_cap") else "refused", used,
+             {f"why_{why}": 1, **({} if known else {"cost_unknown": 1})})  # fmt: skip
+        chats.fail(turn.id, why, now(), steps, used[2])
+        return why
+
+    with job(turn.id, "owner"):
+        if limiting.paused(engine):
+            return failed("paused")
+        cap = limiting.room(engine, now(), settings.turn_dollars, limits)
+        if cap is not None:
+            return failed(cap)
+        try:
+            book = chat.workbook(files())
+        except limiting.ComposioDayCap:
+            return failed("composio_cap")
+        except MailError:
+            return failed("sheets_unreadable")
+        counts |= {"chat_tabs": len(book.tabs), "chat_cells": sum(len(t.cells) for t in book.tabs)}
+        if not book.tabs:
+            return failed("no_sheets")
+        the_turn = chat.Turn(now().astimezone(MANILA).date(), turn.text, history(engine, turn), book)
+        try:
+            thought = think(the_turn)
+        except NotForked:
+            if turn.tries + 1 >= settings.tries_max:
+                return failed("busy")
+            chats.again(turn.id)
+            return "waiting"
+        except TooBig:
+            return failed("too_big")
+        except SpriteError:
+            return failed("sprite_error", (0, 0, round(settings.turn_dollars * MILLION)), known=False)
+        except ChatFault as fault:
+            spent = fault.used if fault.known else (0, 0, round(settings.turn_dollars * MILLION))
+            return failed(f"fault_{fault.reason}", spent, known=fault.known)
+        used = (thought.tokens_in, thought.tokens_out, thought.cost)
+        try:
+            session = chat.replay(the_turn, thought.calls)
+            parts, sources = chat.render(thought.reply, session)
+        except (chat.Refused, ValueError, ValidationError):
+            return failed("refused_here", used, thought.steps)
+        shown = {"parts": parts, "sources": [asdict(s) for s in sources]}
+        line("done", used, {"chat_results": len(session.results), "chat_sources": len(sources)})
+        chats.answer(turn.id, shown, thought.steps, thought.cost, now())
+        return "answered"
+
+
+def settle(engine: Engine, now: datetime) -> int:
+    """Turns a crash left working: they end as `crashed`, as what they spent can't be known here."""
+    chats, n = Chats(engine), 0
+    for t in chats.working():
+        chats.fail(t.id, "crashed", now)
+        n += 1
+    return n
+
+
+def once(
+    path: Path,
+    engine: Engine,
+    files: Callable[[], Files],
+    think: Thinker,
+    limits: LimitSettings,
+    settings: ChatSettings,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    lease: Rehearsals | None = None,
+) -> str | None:
+    """One look: the turn waiting, if any and if nothing is in the way, and how it ended."""
+    chats = Chats(engine)
+    turn = chats.next_waiting()
+    if turn is None or busy(path, clock()):
+        return None
+    if not chats.start(turn.id, clock()):
+        return None
+    turn = chats.get(turn.id)
+    if lease is not None:
+        lease.keep_awake(5)
+    try:
+        return run_turn(engine, turn, files, think, clock, limits, settings)
+    except Exception:
+        chats.fail(turn.id, "crashed", clock())
+        raise
+    finally:
+        if lease is not None:
+            lease.release()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m hindsent.services.chat", description="The chat's turns.")
+    parser.add_argument("--settings", type=Path, help='a JSON file: {"sheets": {...}, "rehearsal": {...}}')
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("serve", help="looks for a turn every second, and answers it")
+    commands.add_parser("once", help="one look")
+    asking = commands.add_parser("ask", help="asks as her site does: a turn waiting")
+    asking.add_argument("text")
+    showing = commands.add_parser("show", help="the last turns, the owner's words and hers")
+    showing.add_argument("count", type=int, nargs="?", default=5)
+    args = parser.parse_args(argv)
+    path = owner_db(Settings().data_dir)
+    upgrade_owner(path)
+    engine = open_db(path)
+    if args.command == "ask":
+        text = chat.message(args.text)
+        if text is None:
+            print("refused: empty, or it holds a code or a password")
+            return 1
+        t = Chats(engine).ask(text, datetime.now(UTC))
+        print("refused: another turn is open" if t is None else t.id)
+        return 0 if t else 1
+    if args.command == "show":
+        for t in Chats(engine).latest(args.count):
+            shown = t.shown()
+            print(t.id, t.state, t.why or "-", t.steps, t.cost)
+            print("  owner:", t.text)
+            if shown is not None:
+                print("  fleur:", chat.plain_text(shown["parts"], shown["sources"]))
+                for n, s in enumerate(shown["sources"], 1):
+                    print(f"    [{n}] {s['kind']} {s['file']} / {s['tab']} / {s['place']} ({s['count']})")
+        return 0
+    given = json.loads(args.settings.read_text()) if args.settings else {}
+
+    def from_file(kind, name):
+        return kind(_env_file=None, **given[name]) if name in given else kind()
+
+    trace, limits = Tracer(engine), LimitSettings()
+    allowance = limiting.Allowance(engine, limits)
+    sheets = from_file(SheetSettings, "sheets")
+    settings = from_file(ChatSettings, "chat")
+    run, post = trace.sprites(run_here, post_here)
+    # A ledger of its own: the daily run's sweep deletes the forks its ledger names, and never a turn's
+    rehearsals = Rehearsals(
+        from_file(RehearsalSettings, "rehearsal"), run, post, ledger=path.parent / "forks-chat"
+    )
+    kept = Kept(
+        lambda: read_files(SheetReader(sheets, allowance.composio(trace.composio(sprite_gateway(sheets))))),
+        settings.keep_minutes,
+        lambda: datetime.now(UTC),
+    )
+    think = fork_thinker(rehearsals, settings)
+    settle(engine, datetime.now(UTC))
+    while True:
+        ended = once(path, engine, kept, think, limits, settings, lease=rehearsals)
+        if ended is not None:
+            print(ended, flush=True)
+        if args.command == "once":
+            return 0
+        time.sleep(LOOK_EVERY)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as fault:  # noqa: BLE001 - only its kind is printed: a traceback can hold what a call carried
+        print(f"stopped: {type(fault).__name__}", file=sys.stderr)
+        sys.exit(1)

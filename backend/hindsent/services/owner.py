@@ -30,6 +30,9 @@ Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app
     POST /changes/undo          a job to put an applied change back
     GET  /changes/undo-day      asks once more before a day of her logging is undone (?day=YYYY-MM-DD)
     POST /changes/undo-day      a job to undo every write of hers on that Manila day
+    GET  /chat                  our chat: each message and her reply, every number in it with where it came from; while
+                                she works, the page looks again every few seconds
+    POST /chat/send             the owner's message: kept as a turn waiting, for the chat's service (services/chat.py)
     GET  /limits                her pause, what her work used today against each limit, and the runs a limit or the
                                 pause stopped, each linked to its steps
     POST /limits/pause          pauses her: her next daily run, and one already going, does nothing more
@@ -73,7 +76,7 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from hindsent.core.settings import LimitSettings, Settings
-from hindsent.domain import fleur, lookahead, schedule
+from hindsent.domain import chat, fleur, lookahead, schedule
 from hindsent.domain import notes as notes_
 from hindsent.domain.brief import Brief, as_now
 from hindsent.domain.checkins import NUDGE
@@ -85,6 +88,7 @@ from hindsent.infrastructure.db.owner.repository import (
     DETAIL,
     Approvals,
     Briefs,
+    Chats,
     Checkins,
     Clash,
     Diary,
@@ -156,6 +160,7 @@ FORM_NAME = re.compile(r"[a-z_]{1,35}")
 # Her pages, in the order of the row of links on each: the address and its name
 PAGES = (
     ("/", "This morning's note"),
+    ("/chat", fleur.CHAT_TITLE),
     ("/budget", fleur.BUDGET_TITLE),
     ("/coming", fleur.COMING_TITLE),
     ("/checkins", fleur.CHECKINS_TITLE),
@@ -374,9 +379,10 @@ def _nav(here: str) -> str:
     return f'<nav class="site" aria-label="Fleur\'s pages"><ul>{"".join(items)}</ul></nav>'
 
 
-def _shell(title: str, body: str, tag: str = "Fleur's notes", here: str = "/memory") -> bytes:
+def _shell(title: str, body: str, tag: str = "Fleur's notes", here: str = "/memory", head: str = "") -> bytes:
     return (
         '<!doctype html><html lang="en"><meta charset="utf-8">'
+        f"{head}"
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         f"<title>{html.escape(title)} · Fleur</title>"
         '<meta name="theme-color" content="#f4efe6"><link rel="apple-touch-icon" href="/icon-180.png">'
@@ -615,6 +621,72 @@ def checkins_page(engine, notes: Briefs, now: datetime, mint: Callable[[], str],
             f'<section aria-label="{html.escape(fleur.CHECKINS_TITLE)}"><ul class="notes asks">{"".join(items)}</ul></section>'
         )
     return _shell(fleur.CHECKINS_TITLE, "".join(out), fleur.CHECKINS_TAG, "/checkins")
+
+
+# Our chat. The owner's words and hers are shown as text; each number of hers is the value plain code read, and its
+# source says where, in Fleur's words (fleur.chat_source).
+
+CHAT_SHOWN = 20  # turns on the page, the latest last
+CHAT_FORM_MAX = 6_000  # a token and a message of chat.MESSAGE_MAX characters, each sent as up to 9 bytes
+CHAT_LOOK_AGAIN = 4  # seconds before a page with a turn still open looks again
+
+
+def _reply(shown: dict) -> str:
+    sources = shown["sources"]
+    words = []
+    for part in shown["parts"]:
+        if "text" in part:
+            words.append(html.escape(part["text"]))
+            continue
+        n = part["source"]
+        s = sources[n - 1]
+        kind = "num quote" if s.get("quote") else "num"
+        words.append(f'<b class="{kind}">{html.escape(s["value"])}</b><sup>{n}</sup>')
+    out = f'<p class="text">{"".join(words)}</p>'
+    if sources:
+        items = "".join(
+            f'<li><span class="value">{html.escape(s["value"])}</span> '
+            f"{html.escape(fleur.chat_source(s['kind'], s['file'], s['tab'], s['place'], s['count']))}</li>"
+            for s in sources
+        )
+        out += f'<details><summary>{html.escape(fleur.CHAT_SOURCES)}</summary><ol class="sources">{items}</ol></details>'
+    return out
+
+
+def chat_page(chats: Chats, mint: Callable[[], str]) -> tuple[bytes, bool]:
+    """The chat, oldest turn first, and the form for the next message. Gives whether a turn is still open, as the page
+    then looks again by itself."""
+    turns = chats.latest(CHAT_SHOWN)
+    items = []
+    for i, t in enumerate(turns):
+        last = ' id="latest"' if i == len(turns) - 1 else ""
+        items.append(
+            f'<li class="you"{last}><p class="who">{html.escape(fleur.CHAT_YOU)}</p>'
+            f'<p class="text">{html.escape(t.text)}</p></li>'
+        )
+        if t.state in ("waiting", "working"):
+            body = f'<p class="text" role="status">{html.escape(fleur.CHAT_WORKING)}</p>'
+        elif t.state == "answered":
+            body = _reply(t.shown())
+        else:
+            body = f'<p class="text">{html.escape(fleur.CHAT_FAILED.get(t.why or "", fleur.CHAT_FAILED_OTHER))}</p>'
+        items.append(f'<li class="her"><p class="who">{html.escape(fleur.CHAT_ME)}</p>{body}</li>')
+    open_ = bool(turns) and turns[-1].state in ("waiting", "working")
+    out = [f"<section><p>{html.escape(fleur.CHAT_INTRO)}</p></section>"]
+    if items:
+        out.append(
+            f'<section aria-label="{html.escape(fleur.CHAT_TITLE)}"><ol class="chat">{"".join(items)}</ol></section>'
+        )
+    if not open_:
+        out.append(
+            f'<section><form method="post" action="/chat/send" class="asks">{_hidden({"token": mint()})}'
+            f'<label for="message">{html.escape(fleur.CHAT_LABEL)}</label>'
+            f'<textarea id="message" name="text" rows="3" maxlength="{chat.MESSAGE_MAX}" required></textarea>'
+            f'<div class="row"><button type="submit" class="pill">{html.escape(fleur.CHAT_SEND)}</button></div>'
+            "</form></section>"
+        )
+    head = f'<meta http-equiv="refresh" content="{CHAT_LOOK_AGAIN};url=/chat#latest">' if open_ else ""
+    return _shell(fleur.CHAT_TITLE, "".join(out), fleur.CHAT_TAG, "/chat", head), open_
 
 
 # What's coming: her last look-ahead's costs with no budget line, worded as on the note's page.
@@ -1338,6 +1410,31 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         return to_changes("undoing_day" if asked else "changed")
 
     limited_back = ("/limits", fleur.LIMITS_TITLE)
+
+    chats = Chats(engine)
+    chat_back = ("/chat", fleur.CHAT_BACK)
+
+    @api.get("/chat")
+    def chat_list(request: Request) -> Response:
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 403)
+        body, _ = chat_page(chats, lambda: tokens.make("memory", datetime.now(UTC)))
+        return memory_answer(body)
+
+    @api.post("/chat/send")
+    async def chat_send(request: Request) -> Response:
+        fields = await form(request, ("token", "text"), CHAT_FORM_MAX, chat_back)
+        if isinstance(fields, Response):
+            return fields
+        text = chat.message(fields["text"])
+        if text is None:
+            empty = not notes_.plain(fields["text"], chat.MESSAGE_MAX)
+            return memory_answer(
+                refused_page(fleur.CHAT_EMPTY if empty else fleur.CHAT_HELD, *chat_back), 400
+            )
+        if chats.ask(text, datetime.now(UTC)) is None:
+            return memory_answer(refused_page(fleur.CHAT_OPEN, *chat_back), 409)
+        return answer(b"", "text/plain", status=303, location="/chat#latest")
 
     def to_limits(said: str) -> Response:
         return answer(b"", "text/plain", status=303, location=f"/limits?{urlencode({'said': said})}")

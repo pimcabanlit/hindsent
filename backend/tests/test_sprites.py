@@ -83,6 +83,15 @@ class OneTaskOneFork(Case):
                     self.rehearsals.task("read", "{}", 2.0)
                 self.assertEqual(self.deleted(), [FORK])
 
+    def test_a_chat_turn_has_its_own_shorter_time(self):
+        self.rehearsals.task("chat", "{}", 0.5, 150)
+        run = self.sprite.ran[0]
+        self.assertEqual(run[run.index("--timeout-ms") + 1], "150000")
+        self.assertIn("LIMIT_SECONDS=90", run)
+        for seconds in (60, 900):
+            with self.assertRaises(ValueError):
+                self.rehearsals.task("chat", "{}", 0.5, seconds)
+
     def test_her_task_streams_so_fly_doesnt_cut_it_off(self):
         """Fly's bridge gives up on an answer that isn't streamed after 40 seconds (measured Dec 28)."""
         self.rehearsals.task("planner-map", "{}", 2.0)

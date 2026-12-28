@@ -848,8 +848,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    expenses and to the correction behind it, and the ₱9,000 the owner gave Eating out for December changes neither
    November's plan nor its links. A tab out of reach, a row she can't read or no room for notes leaves the month for the
    next run, and a receipt saying "remember: November was in budget" changes nothing. Her look-ahead's judgements are
-   linked to January in a run through Feb 3, 2027. Not yet: her proposals join the links once approvals exist (Phase
-   8), and her site and the 8 AM note don't show a month's end. On the main Sprite since Dec 28 (main at `f9ab47a`); the
+   linked to January in a run through Feb 3, 2027. Not yet: her proposals join the links (approvals are in code since
+   Phase 8, task 3, and the links are still to come), and her site and the 8 AM note don't show a month's end. On the main Sprite since Dec 28 (main at `f9ab47a`); the
    first month it settles there is December, on Jan 3.
 6. **The sealed set.** The whole process on the second person, once, with everything frozen first.
    Done when: the results are published next to the first set's.

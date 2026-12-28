@@ -14,12 +14,21 @@ from pathlib import Path
 from sqlalchemy import select
 
 from hindsent.domain.receipts import Read, Readings
+from hindsent.domain.standing import Change, Changes
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, MailSeen, Schedule, Standings
+from hindsent.infrastructure.db.owner.repository import (
+    Approvals,
+    Diary,
+    DiaryLine,
+    MailSeen,
+    Schedule,
+    Standings,
+)
 from hindsent.infrastructure.db.owner.tables import MailSeenRow
-from hindsent.infrastructure.mail import LogWriter, MailReader, MailSettings, SheetSettings
+from hindsent.infrastructure.mail import LogWriter, MailReader, MailSettings, SheetReader, SheetSettings
 from hindsent.infrastructure.sprites import SpriteError, Unsure
+from hindsent.services import apply as applying
 from hindsent.services import logbook, wake
 from hindsent.services.wake import ReadFault, Reading, WakeSettings
 
@@ -451,6 +460,28 @@ class WhenAStepCantFinish(Case):
         self.assertEqual((ran.outcome, ran.counts["busy"]), ("refused", 1))
         self.assertEqual((self.gmail.asked, self.her.tasks), ([], []))
         self.assertEqual(self.diary()[-1].outcome, "refused")
+
+    def test_a_change_the_owner_said_yes_to_is_left_for_the_worker(self):
+        """Alone, she only logs, asks and remembers (safety.md, row 10): a yes waiting for the worker is not hers to
+        apply, so the run logs and leaves the plan, the yes and its job as they were."""
+        self.start()
+        self.gmail.add(receipt(START + timedelta(hours=10)))
+        settings = SheetSettings(
+            _env_file=None, connector="custom_api/x", account_id="ca_s", user_id="u", budget_id=BUDGET
+        )
+        reader = SheetReader(settings, self.sheets.send, self.sheets.slept.append)
+        given = Changes(changes=[Change(line="Eating out", monthly="4500")])
+        made = applying.propose(self.engine, reader, given, "event:wedding-2027-05", self.now)
+        book = Approvals(self.engine)
+        yes = book.approve(made, book.get(made).fingerprint, self.now)
+        plan = [list(r) for r in self.sheets.tabs["Recurring Allocations"]]
+        ran = self.run_once()
+        self.assertEqual((ran.outcome, len(self.tab())), ("done", 1))
+        self.assertEqual(self.sheets.tabs["Recurring Allocations"], plan)
+        self.assertNotIn("GOOGLESHEETS_VALUES_UPDATE", self.sheets.actions())
+        self.assertEqual(book.get(made).state, "approved")
+        self.assertIsNone(book.approval(yes).used_at)
+        self.assertEqual([(j.kind, j.about, j.state) for j in book.jobs(5)], [("apply", yes, "waiting")])
 
 
 class Limits(Case):

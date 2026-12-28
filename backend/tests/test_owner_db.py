@@ -18,8 +18,10 @@ from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Diary, DiaryLine, NotADiaryLine
 from hindsent.infrastructure.db.owner.tables import (
+    ApprovalRow,
     Base,
     BudgetLineRow,
+    ChangeRow,
     CheckinRow,
     ComingCostRow,
     ComingLookRow,
@@ -30,6 +32,7 @@ from hindsent.infrastructure.db.owner.tables import (
     ExpenseRow,
     FormTokenRow,
     GoalRow,
+    JobRow,
     LogWriteRow,
     MailSeenRow,
     MemoryChoiceRow,
@@ -42,6 +45,7 @@ from hindsent.infrastructure.db.owner.tables import (
     NoteRow,
     PlannerEventRow,
     PlanSeenRow,
+    ProposalRow,
     ReviewIssueRow,
     ReviewLinkRow,
     ReviewRow,
@@ -113,6 +117,18 @@ GOOD = {
                      "state": "waiting", "answered_at": None, "job_id": "j_1"},
     ReviewLinkRow: {"issue_id": "ri_1", "kind": "correction", "ref": "k_1"},
     ShopRuleRow: {"key": "grabmart", "shop": "GrabMart", "line": "Groceries", "issue_id": "ri_1", "made_at": NOW},
+    ProposalRow: {"id": "pr_0123456789abcdef0123", "made_at": NOW, "kind": "budget_change",
+                  "body": '{"items":[],"kind":"budget_change"}', "fingerprint": "a" * 64, "cells": 1,
+                  "state": "waiting", "job_id": None, "decided_at": None},
+    ApprovalRow: {"id": "ap_0123456789abcdef0123", "proposal_id": "pr_0123456789abcdef0123", "fingerprint": "a" * 64,
+                  "approved_at": NOW, "used_at": None, "outcome": None},
+    ChangeRow: {"approval_id": "ap_0123456789abcdef0123", "position": 1, "proposal_id": "pr_0123456789abcdef0123",
+                "tab": "Recurring Allocations", "cell": "B7", "line": "Gifts", "before": "3,000", "was": 3000,
+                "after": "4500", "state": "planned", "kept": 0, "planned_at": NOW, "sent_at": None, "done_at": None,
+                "undone_at": None},
+    JobRow: {"id": "jb_0123456789abcdef0123", "kind": "apply", "about": "ap_0123456789abcdef0123", "asked_at": NOW,
+             "started_at": None, "ended_at": None, "state": "waiting", "outcome": None, "total": 0, "done": 0,
+             "kept": 0},
     DiaryRow: {"at": NOW, "event": "wake_up", "started_by": "automation", "job_id": None, "counts": {"receipts": 2},
                "ids": ["19b2c3d4e5f60718"], "tokens_in": 0, "tokens_out": 0, "cost": 0, "outcome": "done"},
 }  # fmt: skip
@@ -173,6 +189,10 @@ class OwnerDb(unittest.TestCase):
                 "month_end_lines",
                 "month_end_links",
                 "reviews",
+                "proposals",
+                "approvals",
+                "changes",
+                "jobs",
                 "review_issues",
                 "review_links",
                 "shop_rules",
@@ -255,6 +275,30 @@ class OwnerDb(unittest.TestCase):
         self.refused(MemoryChoiceRow, note_id="the wedding note")  # the owner's choices hold IDs, never words
         self.refused(MemoryChoiceRow, now="gone")
         # her site's copy of the month: counts in centavos and the plan's line names, nothing else
+        # what she may do: a change to the plan is one cell's amount, saved before it is touched, and IDs
+        self.refused(ProposalRow, body="not json")
+        self.refused(ProposalRow, body="[]")
+        self.refused(ProposalRow, fingerprint="the one I saw")
+        self.refused(ProposalRow, cells=51)
+        self.refused(ProposalRow, state="maybe")
+        self.refused(ProposalRow, state="approved")  # decided, with no time
+        self.refused(ApprovalRow, fingerprint="A" * 64)
+        self.refused(ApprovalRow, outcome="applied")  # applied, but never used
+        self.refused(ApprovalRow, outcome="sent")
+        for cell in ("B0", "b7", "B7:B9", "7B", "AAA7", "B7 ", "B07"):
+            self.refused(ChangeRow, cell=cell)
+        self.refused(ChangeRow, after="4,500")
+        self.refused(ChangeRow, after="=1+1")
+        self.refused(ChangeRow, was=[1])  # a number or a text, never a list
+        self.refused(ChangeRow, kept=1)  # kept only by an undo
+        self.refused(ChangeRow, line="L" * 81)
+        self.refused(ChangeRow, position=0)
+        self.refused(JobRow, kind="pay")
+        self.refused(JobRow, kind="undo_day", about="ap_0123456789abcdef0123")
+        self.refused(JobRow, state="done")  # over, with no end time
+        self.refused(JobRow, outcome="Applied it")
+        self.refused(JobRow, about="the wedding")
+        self.add(JobRow, id="jb_2", kind="undo_day", about="2026-12-27")
         self.refused(MonthStandingRow, month=date(2026, 12, 2))  # a month is its first day
         self.refused(MonthStandingRow, verdict="maybe")
         self.refused(MonthStandingRow, no_line=353.5)

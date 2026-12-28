@@ -191,6 +191,32 @@ class FakeSheets:
             }
         )  # fmt: skip
 
+    def GOOGLESHEETS_VALUES_UPDATE(self, a):
+        # Composio's own names for it, snake case (its Google Sheets page, read Dec 28)
+        if a.get("spreadsheet_id") != BUDGET or a.get("value_input_option") != "RAW":
+            return failed(400, "Bad request")
+        got = self.place(a["range"])
+        if (
+            got is None
+        ):  # Composio may fall back to the first tab for a name it doesn't match; the code reads back
+            return failed(400, "Unable to parse range")
+        tab, c1, r1, _, _ = got
+        rows = a["values"]
+        for n, row in enumerate(rows):
+            for c, value in enumerate(row):
+                self.set(tab, r1 + n, c1 + c, value)
+                # the cell keeps its format, such as 3,000 with a comma
+                if (tab, r1 + n, c1 + c) in self.shows:
+                    shown = f"{value:,}" if isinstance(value, int | float) else value
+                    self.shows[(tab, r1 + n, c1 + c)] = shown
+        name = f"'{tab.replace(chr(39), chr(39) * 2)}'" if re.search(r"[^A-Za-z0-9_]", tab) else tab
+        cells = sum(len(r) for r in rows)
+        last = f":{letters(c1 + len(rows[0]) - 1)}{r1 + len(rows) - 1}" if cells > 1 else ""
+        return self._answer(
+            {"spreadsheetId": BUDGET, "updatedRange": f"{name}!{letters(c1)}{r1}{last}", "updatedRows": len(rows),
+             "updatedColumns": len(rows[0]), "updatedCells": cells}
+        )  # fmt: skip
+
     def GOOGLESHEETS_CLEAR_VALUES(self, a):
         if a.get("spreadsheet_id") != BUDGET:
             return failed(404, "Spreadsheet not found")

@@ -20,8 +20,18 @@ Signing in). So far: the 8 AM note, for the Chrome add-on and the iPhone web app
     GET  /diary                 every line of her diary, newest first, by Manila day, in counts (?page=N), a run's
                                 steps and calls aside
     GET  /diary/run             one run, step by step: every line of its job in the order written (?job=ID)
+    GET  /changes               the change to her plan waiting for the owner's yes, what became of each yes, and her
+                                log by day
+    POST /changes/approve       the owner's yes on the proposal's fingerprint as the page showed it: a job for the worker
+    POST /changes/decline       not now: the proposal is left, and nothing changes
+    POST /changes/finish        a job to write the rest of a change that stopped halfway
+    POST /changes/undo          a job to put an applied change back
+    GET  /changes/undo-day      asks once more before a day of her logging is undone (?day=YYYY-MM-DD)
+    POST /changes/undo-day      a job to undo every write of hers on that Manila day
 
-A change comes only from her own page (safety promise 17): the site's own `Origin`, `Sec-Fetch-Site: same-origin` when
+A yes, a finish or an undo writes a job in `jobs` and nothing else: the worker on the main Sprite reads the sheet,
+checks the fingerprint again and writes (services/worker.py, services/apply.py), so this site still never reaches the
+sheet. A change comes only from her own page (safety promise 17): the site's own `Origin`, `Sec-Fetch-Site: same-origin` when
 the browser sends it, and a one-time form token that the page carried (`FormTokens`). The memory pages send their
 referrer to this site only, because a browser sends `Origin: null` for a form on a page that sends none. Forgetting
 and settling change notes in owner.db and nothing else: the next sync of her memory, in her daily run, deletes the
@@ -44,7 +54,7 @@ import html
 import json
 import re
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode
@@ -65,15 +75,18 @@ from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import (
     DETAIL,
+    Approvals,
     Briefs,
     Checkins,
     Clash,
     Diary,
     DiaryLine,
     FormTokens,
+    LogWrites,
     Looks,
     MemoryPage,
     Notes,
+    Proposed,
     PushSubscriptions,
     Standings,
 )
@@ -119,6 +132,12 @@ CHECKIN_ID = re.compile(r"c_[0-9a-f]{20}")
 ANSWER_MAX = 1024  # a token, a question's ID and a reason of WHY_MAX characters, each sent as up to 9 bytes
 TITLES_FROM = 14  # days of notes looked back through for a follow-up's planner entry
 MONTH = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])")
+PROPOSAL_ID = re.compile(r"pr_[0-9a-f]{20}")
+APPROVAL_ID = re.compile(r"ap_[0-9a-f]{20}")
+FINGERPRINT = re.compile(r"[0-9a-f]{64}")
+DAY = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
+LOG_DAYS = 7  # days of her log her site offers to undo
+DECIDED_SHOWN = 10  # changes answered, shown under the one waiting
 # Her pages, in the order of the row of links on each: the address and its name
 PAGES = (
     ("/", "This morning's note"),
@@ -127,6 +146,7 @@ PAGES = (
     ("/checkins", fleur.CHECKINS_TITLE),
     ("/diary", fleur.DIARY_TITLE),
     ("/memory", fleur.MEMORY_TITLE),
+    ("/changes", fleur.CHANGES_TITLE),
 )
 
 
@@ -682,6 +702,127 @@ def diary_run(diary: Diary, job_id: str) -> bytes | None:
     return _shell(fleur.DIARY_RUN_TITLE, body, fleur.DIARY_RUN_TAG, "/diary")
 
 
+# Changes to the sheet: what waits for the owner's yes, what became of each, and her log by day. A line's name and a
+# cell's text are the sheet's own, escaped and quoted beside her sentence.
+
+
+def _form(action: str, fields: dict[str, str], label: str, solid: bool = False, about: str = "") -> str:
+    described = f' aria-describedby="{about}"' if about else ""
+    return (
+        f'<form method="post" action="{action}">{_hidden(fields)}'
+        f'<button type="submit" class="{"solid" if solid else "pill"}"{described}>{html.escape(label)}</button></form>'
+    )
+
+
+def _items(p: Proposed) -> str:
+    out = []
+    for item in p.proposal.items:
+        said = fleur.change_item(item.before, Decimal(item.after))
+        out.append(f"<li>{_said(fleur.Said(said.text, item.line))}</li>")
+    return f'<ul class="notes asks" id="i-{p.id}">{"".join(out)}</ul>'
+
+
+def changes_page(engine, mint: Callable[[], str], now: datetime, said: str | None) -> bytes:
+    """`mint` makes the page's one-time token, called only when the page holds a form."""
+    book, writes = Approvals(engine), LogWrites(engine)
+    waiting, decided = book.waiting(), book.decided(DECIDED_SHOWN)
+    on_its_way = book.waiting_about()
+    days = writes.days(LOG_DAYS, now - timedelta(days=LOG_DAYS))
+    token = ""
+
+    def get_token() -> str:
+        nonlocal token
+        token = token or mint()
+        return token
+
+    out = []
+    if said in fleur.CHANGES_SAID:
+        out.append(f'<p class="said" role="status">{html.escape(fleur.CHANGES_SAID[said])}</p>')
+    if not waiting:
+        out.append(f"<section><p>{html.escape(fleur.CHANGES_NONE)}</p></section>")
+    for p in waiting:
+        fields = {"token": get_token(), "proposal": p.id, "fingerprint": p.fingerprint}
+        last = book.approval_of(p.id)
+        again = (
+            f'<p class="meta">{html.escape(fleur.CHANGES_AGAIN)}</p>'
+            if last is not None and last.outcome == "unavailable"
+            else ""
+        )
+        out.append(
+            f'<section aria-labelledby="w-{p.id}"><h2 id="w-{p.id}">{html.escape(fleur.CHANGES_WAITING)}</h2>'
+            f"{again}{_items(p)}"
+            f'<div class="row">{_form("/changes/approve", fields, fleur.change_button(p.cells), True, f"i-{p.id}")}'
+            f"{_form('/changes/decline', fields, fleur.CHANGES_NOT_NOW, about=f'i-{p.id}')}</div>"
+            f'<p class="meta">{html.escape(fleur.CHANGES_UNDO_LATER)}</p></section>'
+        )
+    if decided:
+        items = []
+        for p in decided:
+            yes = book.approval_of(p.id)
+            rows = [] if yes is None else book.changes(yes.id)
+            busy = yes is not None and yes.id in on_its_way
+            buttons = ""
+            if p.state == "approved":
+                line = fleur.CHANGES_ON_ITS_WAY
+            elif busy:  # a finish or an undo the worker hasn't done yet
+                line = fleur.CHANGES_WORKING
+            elif p.state == "applied":
+                line = fleur.change_applied(p.cells, _manila(p.decided_at).date())
+                buttons = _form("/changes/undo", {"token": get_token(), "approval": yes.id}, fleur.CHANGES_UNDO,
+                                about=f"i-{p.id}")  # fmt: skip
+            elif p.state == "stopped":
+                line = fleur.change_stopped(sum(r.state == "done" for r in rows), p.cells)
+                fields = {"token": get_token(), "approval": yes.id}
+                buttons = (
+                    f'<div class="row">{_form("/changes/finish", fields, fleur.CHANGES_FINISH, about=f"i-{p.id}")}'
+                    f"{_form('/changes/undo', fields, fleur.CHANGES_UNDO, about=f'i-{p.id}')}</div>"
+                )
+            elif p.state == "undone":
+                line = fleur.change_undone(len(rows), sum(r.kept for r in rows))
+            elif p.state == "declined":
+                line = fleur.change_declined(_manila(p.decided_at).date())
+            else:  # refused: the worker's word for why is on its job
+                why = next((j.outcome for j in book.jobs(50) if j.about == (yes.id if yes else "")), None)
+                line = fleur.CHANGES_REFUSED.get(why or "", fleur.CHANGES_REFUSED_OTHER)
+            items.append(f'<li><p class="text">{html.escape(line)}</p>{_items(p)}{buttons}</li>')
+        out.append(
+            f'<section aria-labelledby="decided"><h2 id="decided">{html.escape(fleur.CHANGES_DECIDED)}</h2>'
+            f'<ul class="notes">{"".join(items)}</ul></section>'
+        )
+    log = [f"<p>{html.escape(fleur.CHANGES_LOG_INTRO)}</p>"]
+    if not days:
+        log.append(f'<p class="meta">{html.escape(fleur.CHANGES_LOG_NONE)}</p>')
+    else:
+        items = []
+        for d, _, rows in days:
+            if d.isoformat() in on_its_way:
+                act = f'<p class="meta">{html.escape(fleur.CHANGES_UNDOING_DAY)}</p>'
+            else:
+                act = (
+                    f'<p><a class="pill" href="/changes/undo-day?{urlencode({"day": d.isoformat()})}"'
+                    f' aria-describedby="d-{d.isoformat()}">{html.escape(fleur.CHANGES_UNDO_DAY)}</a></p>'
+                )
+            items.append(
+                f'<li><p class="text" id="d-{d.isoformat()}">{html.escape(fleur.log_day(d, rows))}</p>{act}</li>'
+            )
+        log.append(f'<ul class="notes">{"".join(items)}</ul>')
+    out.append(
+        f'<section aria-labelledby="log"><h2 id="log">{html.escape(fleur.CHANGES_LOG)}</h2>{"".join(log)}</section>'
+    )
+    return _shell(fleur.CHANGES_TITLE, "".join(out), fleur.CHANGES_TAG, "/changes")
+
+
+def undo_day_page(on: date, rows: int, token: str) -> bytes:
+    form = (
+        '<form method="post" action="/changes/undo-day">'
+        f"{_hidden({'token': token, 'day': on.isoformat()})}"
+        f'<div class="row"><button type="submit" class="solid">{html.escape(fleur.CHANGES_UNDO_DAY)}</button>'
+        f'<a class="pill" href="/changes">{html.escape(fleur.CHANGES_KEEP_DAY)}</a></div></form>'
+    )
+    body = f"<section><p>{html.escape(fleur.undo_day_ask(on, rows))}</p>{form}</section>"
+    return _shell(fleur.CHANGES_UNDO_DAY, body, fleur.CHANGES_TAG, "/changes")
+
+
 def memory_form(raw: bytes, names: tuple[str, ...]) -> dict[str, str]:
     """A memory form's fields, each exactly once and nothing else. Raises ValueError."""
     fields = parse_qs(
@@ -944,6 +1085,89 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         if body is None:
             return answer(b"not found", "text/plain", status=404)
         return memory_answer(body)
+
+    changed_back = ("/changes", fleur.CHANGES_BACK)
+
+    def to_changes(said: str) -> Response:
+        return answer(b"", "text/plain", status=303, location=f"/changes?{urlencode({'said': said})}")
+
+    def log_day(day: str) -> tuple[date, int] | None:
+        """A day of her log her site offers to undo: one of the last LOG_DAYS with rows of hers, and how many."""
+        found = DAY.fullmatch(day)
+        if found is None:
+            return None
+        now = datetime.now(UTC)
+        days = LogWrites(engine).days(LOG_DAYS, now - timedelta(days=LOG_DAYS))
+        return next(((d, rows) for d, _, rows in days if d.isoformat() == day), None)
+
+    @api.get("/changes")
+    def changes(request: Request, said: str = "") -> Response:
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *changed_back), 403)
+        mint = lambda: tokens.make("memory", datetime.now(UTC))
+        return memory_answer(changes_page(engine, mint, datetime.now(UTC), said or None))
+
+    async def proposal_form(request: Request) -> dict[str, str] | Response:
+        fields = await form(request, ("token", "proposal", "fingerprint"), FORM_MAX, changed_back)
+        if isinstance(fields, Response):
+            return fields
+        if not (PROPOSAL_ID.fullmatch(fields["proposal"]) and FINGERPRINT.fullmatch(fields["fingerprint"])):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *changed_back), 400)
+        return fields
+
+    @api.post("/changes/approve")
+    async def approve(request: Request) -> Response:
+        fields = await proposal_form(request)
+        if isinstance(fields, Response):
+            return fields
+        yes = Approvals(engine).approve(fields["proposal"], fields["fingerprint"], datetime.now(UTC))
+        return to_changes("approved" if yes else "changed")
+
+    @api.post("/changes/decline")
+    async def decline(request: Request) -> Response:
+        fields = await proposal_form(request)
+        if isinstance(fields, Response):
+            return fields
+        done = Approvals(engine).decline(fields["proposal"], fields["fingerprint"], datetime.now(UTC))
+        return to_changes("declined" if done else "changed")
+
+    async def change_job(request: Request, kind: str, said: str) -> Response:
+        fields = await form(request, ("token", "approval"), FORM_MAX, changed_back)
+        if isinstance(fields, Response):
+            return fields
+        if not APPROVAL_ID.fullmatch(fields["approval"]):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *changed_back), 400)
+        asked = Approvals(engine).ask(kind, fields["approval"], datetime.now(UTC))
+        return to_changes(said if asked else "changed")
+
+    @api.post("/changes/finish")
+    async def finish(request: Request) -> Response:
+        return await change_job(request, "finish", "finishing")
+
+    @api.post("/changes/undo")
+    async def undo_change(request: Request) -> Response:
+        return await change_job(request, "undo_change", "undoing")
+
+    @api.get("/changes/undo-day")
+    def undo_day_ask(request: Request, day: str = "") -> Response:
+        if not a_page(request):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *changed_back), 403)
+        found = log_day(day)
+        if found is None:
+            return to_changes("changed")
+        return memory_answer(undo_day_page(*found, tokens.make("memory", datetime.now(UTC))))
+
+    @api.post("/changes/undo-day")
+    async def undo_day(request: Request) -> Response:
+        fields = await form(request, ("token", "day"), FORM_MAX, changed_back)
+        if isinstance(fields, Response):
+            return fields
+        if not DAY.fullmatch(fields["day"]):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *changed_back), 400)
+        if log_day(fields["day"]) is None:
+            return to_changes("changed")
+        asked = Approvals(engine).ask("undo_day", fields["day"], datetime.now(UTC))
+        return to_changes("undoing_day" if asked else "changed")
 
     @api.get("/memory/forget")
     def memory_ask(request: Request, note: str = "") -> Response:

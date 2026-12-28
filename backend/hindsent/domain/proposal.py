@@ -3,8 +3,10 @@ proposal).
 
 What the owner approves is this, not an idea. It holds only monthly amounts of the plan's lines, each with the cell's
 text as it was read, so a cell the owner changed since makes the proposal no longer fit. Nothing here writes: applying a
-proposal after the owner's yes is the worker's job (Phase 8), which works the fingerprint out again first. Until then a
-proposal changes no count: plain code goes on counting the plan as the sheet holds it (`standing.py`).
+proposal after the owner's yes is the worker's job (`services/apply.py`), which works the fingerprint out again from
+the sheet as it is right before it writes (`as_now`), so a yes covers exactly the cells, lines and amounts it was
+given. Until then a proposal changes no count: plain code goes on counting the plan as the sheet holds it
+(`standing.py`).
 """
 
 import hashlib
@@ -12,13 +14,18 @@ import json
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from decimal import Decimal
+from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
 
 from .budget import Plan, amount_cell, read_plan
 
 CELLS_MAX = 50  # cells in one proposal (architecture.md, Limits)
 AMOUNT_MAX = Decimal(10_000_000)  # a monthly amount above this is a slip, not a plan
 KINDS = ("budget_change",)
+APPROVAL_LASTS = timedelta(hours=24)  # a yes works once, within a day (architecture.md, The proposal)
+TEXT_MAX = 80  # a line's name or a cell's text kept in a proposal, as a title (budget.MAX_TEXT)
+_ID = re.compile(r"pr_[0-9a-f]{20}")
+_CELL = re.compile(r"[A-Z]{1,2}[1-9][0-9]{0,4}")
 _AMOUNT = re.compile(r"\d{1,8}(\.\d{1,2})?")
 _WHY = re.compile(r"[a-z_]{1,20}:[a-z0-9_-]{1,40}")  # a reference, such as over:2026-11, never words to show
 # How the plan is read from the plan tab's values: by the fixed layout (budget.read_plan), or by the owner's confirmed
@@ -55,6 +62,104 @@ class Proposal:
 
     def fingerprint(self) -> str:
         return hashlib.sha256(self.as_json().encode()).hexdigest()
+
+
+def from_json(text: str) -> Proposal:
+    """A proposal as stored, read back in its fixed fields, or NotAProposal. Its fingerprint is worked out from this
+    text, so reading it back changes nothing in it: anything that isn't the shape `as_json` writes is refused."""
+    try:
+        body = json.loads(text)
+    except (ValueError, TypeError):
+        raise NotAProposal("a stored proposal isn't JSON") from None
+    if not isinstance(body, dict) or set(body) != {"proposal_id", "made_at", "kind", "items"}:
+        raise NotAProposal("a stored proposal has other fields")
+    items = body["items"]
+    if not isinstance(items, list) or not 1 <= len(items) <= CELLS_MAX:
+        raise NotAProposal(f"a proposal holds 1 to {CELLS_MAX} cells")
+    fields = {"sheet", "range", "line", "before", "after", "why"}
+    if not all(
+        isinstance(i, dict) and set(i) == fields and all(isinstance(v, str) for v in i.values())
+        for i in items
+    ):
+        raise NotAProposal("a stored proposal's items have other fields")
+    if not all(isinstance(body[k], str) for k in ("proposal_id", "made_at", "kind")):
+        raise NotAProposal("a stored proposal's fields aren't text")
+    p = Proposal(body["proposal_id"], body["made_at"], body["kind"], tuple(Item(**i) for i in items))
+    if p.as_json() != text:
+        raise NotAProposal("a stored proposal isn't written the way its fingerprint is worked out")
+    return shaped(p)
+
+
+def shaped(p: Proposal) -> Proposal:
+    """Refuses a proposal whose fields are out of shape, whatever the sheet holds: its ID, its time, each cell named as
+    one cell, each line's name and cell's text capped, and each amount a plain one."""
+    if not _ID.fullmatch(p.proposal_id):
+        raise NotAProposal("a proposal's ID is out of shape")
+    try:
+        made = datetime.fromisoformat(p.made_at)
+    except ValueError:
+        raise NotAProposal("a proposal's time is out of shape") from None
+    if made.tzinfo is None:
+        raise NotAProposal("a proposal's time has no zone")
+    if p.kind not in KINDS:
+        raise NotAProposal("that kind of proposal is not one plain code applies")
+    for n, item in enumerate(p.items, 1):
+        if not _CELL.fullmatch(item.range):
+            raise NotAProposal(f"item {n}: a cell is named as one cell, such as B7")
+        if not (
+            1 <= len(item.sheet) <= TEXT_MAX
+            and 1 <= len(item.line) <= TEXT_MAX
+            and len(item.before) <= TEXT_MAX
+        ):
+            raise NotAProposal(f"item {n}: a tab, a line or a cell's text is too long to keep")
+        if "\x00" in item.sheet + item.line + item.before:
+            raise NotAProposal(f"item {n}: a text holds a NUL")
+        amount(item.after)
+        if _plain(Decimal(item.after)) != item.after:
+            raise NotAProposal(f"item {n}: an amount is written one way only, such as 4500 for 4500.00")
+        if not _WHY.fullmatch(item.why):
+            raise NotAProposal(f"item {n}: why must be a reference, such as over:2026-11")
+    return p
+
+
+def as_now(proposal: Proposal, values: Sequence[Sequence[object]], plan_of: PlanOf = read_plan) -> Proposal:
+    """The same proposal, with each cell's text and line as the plan tab holds them now. Its fingerprint is the
+    approved one only if nothing it covers changed since: a cell's text, or which line the cell is the amount of."""
+    plan = plan_of(values)
+    if plan.problems:
+        raise NotAProposal("the plan tab has problems, so no change to it can be checked")
+    cells = {amount_cell(values, line): line.name for line in plan.lines}
+    cells.pop(None, None)
+    items = []
+    for n, item in enumerate(proposal.items, 1):
+        if item.range not in cells or item.sheet != plan.tab:
+            raise NotAProposal(f"item {n}: that cell is no line's amount now")
+        items.append(
+            Item(item.sheet, item.range, cells[item.range], _text(values, item.range), item.after, item.why)
+        )
+    return Proposal(proposal.proposal_id, proposal.made_at, proposal.kind, tuple(items))
+
+
+def number(text: str) -> int | float:
+    """A plain amount as the number written to the cell: 4500 as a whole number, 4500.5 as one with a point, so the
+    sheet holds a number its sums count, never a text."""
+    value = amount(text)
+    return int(value) if value == value.to_integral_value() else float(value)
+
+
+def same(typed: object, text: str) -> bool:
+    """Whether a cell as typed holds this plain amount, as a number: 4500 and 4500.0 both do, the text "4500" doesn't."""
+    if isinstance(typed, bool) or not isinstance(typed, int | float):
+        return False
+    try:
+        return Decimal(str(typed)) == amount(text)
+    except (InvalidOperation, NotAProposal):
+        return False
+
+
+def worked_out(typed: object) -> bool:
+    """A cell as typed that Sheets works out from others: a formula. An approved change never writes over one."""
+    return isinstance(typed, str) and typed.startswith("=")
 
 
 def amount(text: str) -> Decimal:
@@ -135,12 +240,23 @@ def fits(proposal: Proposal, values: Sequence[Sequence[object]]) -> bool:
     return all(_text(values, item.range) == item.before for item in proposal.items)
 
 
-def _text(values: Sequence[Sequence[object]], cell: str) -> str:
+def place(cell: str) -> tuple[int, int]:
+    """A cell such as B7 as (column, row), each from 0."""
     m = re.fullmatch(r"([A-Z]+)(\d+)", cell)
     col = 0
     for ch in m.group(1):
         col = col * 26 + ord(ch) - 64
-    row = int(m.group(2)) - 1
+    return col - 1, int(m.group(2)) - 1
+
+
+def text(values: Sequence[Sequence[object]], cell: str) -> str:
+    """A cell's text in a read, "" when Sheets left it out."""
+    return _text(values, cell)
+
+
+def _text(values: Sequence[Sequence[object]], cell: str) -> str:
+    col, row = place(cell)
+    col += 1
     try:
         v = values[row][col - 1]
     except IndexError:

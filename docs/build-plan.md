@@ -494,8 +494,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    answers 404 or 410 is dropped. With no run that morning it sends a note saying so. Her site on the main Sprite,
    `services/owner.py`, replaces spike 8's test server on port 8080 behind Fly's sign-in: `/note.json` for the Chrome
    add-on, her page for the iPhone with its sign-up, and the add-on's panel; it has no network of its own, never sees
-   the push key or the settings, and keeps at most five phones. Approvals don't exist yet, so the note has no line for
-   what waits for the owner's yes; the check-ins it shows are the follow-ups and the nudge, until task 2.
+   the push key or the settings, and keeps at most five phones. Approvals are in code since Dec 28 (Phase 8, task 3), but the note has no
+   line yet for what waits for the owner's yes; the check-ins it shows are the follow-ups and the nudge, until task 2.
    **Live on Dec 27, with the demo planner "Planner shape test (invented)" and Andi's budget sheet:** the run read 27
    planner entries and 2 of the sheet's own faults, sent 25 entries of the next two months to her look-ahead in one
    task for $0.045, found 4 with no budget line and booked 1 follow-up, in 28 s. The note was pushed to Pim's iPhone,
@@ -506,7 +506,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    restart loses nothing. A lock stops two runs at once. *Designed.*
    Done when: a run stopped halfway finishes on the next run without logging anything twice.
    **Status:** done on Dec 27 for her log, check-ins, follow-ups and the note, which are all in `owner.db`; approvals
-   will be saved there once they exist (Phase 6). Live, with invented receipts on the demo Gmail: a run killed 12 s in,
+   are saved there too since Dec 28, in code (Phase 8, task 3), and a crash halfway through applying one leaves it
+   stopped for the owner to finish or undo. Live, with invented receipts on the demo Gmail: a run killed 12 s in,
    while her fork read the receipt, left the fork and no row; the next run deleted that fork, then logged the receipt
    once. Fly still counts a deleted fork for about 2 s, so with three Sprites the next fork was refused at first; the
    fork is now tried again, at most five times, 2 s apart, after a fork has just been deleted. On Dec 28 her dream's
@@ -688,14 +689,14 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    **What's coming** (`/coming`) is in code: when the daily run's look-ahead runs, the costs it found in the next two
    months with no budget line (up to 50, the rest counted) are kept in owner.db (`coming_look`, `coming_costs`,
    migration 0014) and shown as the note's page words them, with when she read the planner (`test_coming_page.py`,
-   `test_note.py`). Still to come: approvals (shown as waiting until Phase 8, task 3), and the
+   `test_note.py`). Approvals are on `/changes` since Dec 28, in code (Phase 8, task 3). Still to come: the
    judges' pages (after Phase 7, task 2). **Live on the main Sprite since Dec 27, 21:38 Manila** (main at `da9ab7c`,
    migration 0014, with Pim's yes): every owner page answered 200 on the Sprite, and **every owner page refused a
    visitor**: from outside with no sign-in, `/`, `/iphone`, `/panel`, `/budget`, `/coming`, `/checkins`, `/diary`,
    `/memory`, `/note.json` and the questions page's two forms were each sent to Fly's sign-in (302); past the sign-in,
    each page refused to load as an image, a frame or a script (403) and sent `frame-ancestors 'none'`, and each form
-   refused another origin, `Origin: null`, a cross-site request and a bad token. Approvals will get the same check when
-   they come.
+   refused another origin, `Origin: null`, a cross-site request and a bad token. Approvals have the same check, in code since Dec 28
+   (`test_changes_page.py`).
 2. **The Chrome add-on.** Fleur in the side panel beside your sheet or any page, and the 8 AM notification. It asks for
    the side panel, notifications, alarms, its own storage and Fleur's address only, holds no key and no data, and an
    approval in it goes through the same check as on the website. Done when: a check of its settings file fails if it
@@ -855,6 +856,18 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 3. **What she may do.** Logging by herself with an undo; changing a plan only after your yes on that exact change,
    fingerprinted; paying, transferring, cancelling, sending email and investing advice never, with no tool for any.
    Done when: a changed proposal after approval is refused, and an undo of a day's logging leaves the sheet as it was.
+   **Status:** in code on Dec 28 (`test_approvals.py`, `test_changes_page.py`; architecture, The proposal, and Approve,
+   apply, undo). A proposal waits in `proposals` (migration 0018, with `approvals`, `changes` and `jobs`) and on her
+   site's `/changes`, with a yes that carries its fingerprint behind the memory page's cross-site check. Her site only
+   writes a job; the worker (`services/worker.py`) does it within a minute, under her log's lock, through
+   `services/apply.py`, which reads the plan tab again and works the fingerprint out again before it writes one cell a
+   call with `GOOGLESHEETS_VALUES_UPDATE`, already on Fly's list, so no connector changed. A cell changed after the
+   yes, the same amount moved to another line, a stored proposal changed after the yes, a yes used twice or over a day
+   old, and a formula were each refused with nothing written. An applied change, a change stopped halfway and a day of
+   her logging can each be undone: every tab, shown and as typed, was as before, and a second undo changed nothing
+   more. The daily run, given a yes waiting, left it for the worker. Still to come: the worker and migration 0018 on
+   the main Sprite (Pim's yes first), her `keep` task making proposals in the daily run (until then, `python -m
+   hindsent.services.apply propose FILE` keeps a hand-in waiting), and a line in the 8 AM note when a change waits.
 4. **Limits that stop her.** Spend caps on Claude per hour and per day, caps on Composio and Pinecone calls, and one switch
    that pauses the automation. Done when: each cap is hit on purpose and the site explains why.
 5. **Sensitive data.** One-time codes, password resets and full card or account numbers never go to Claude, Pinecone or a

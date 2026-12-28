@@ -716,3 +716,94 @@ def review_answered(state: str, fix: str) -> str:
 
 def review_undone(done: bool) -> str:
     return "Taken back. That shop is read as before." if done else "Nothing to take back with that ID."
+
+
+# Changes to the sheet (services/owner.py, /changes): a change to the plan waiting for the owner's yes, what became of
+# each yes, and her log by day, each to undo. In plain words, with no joke and no mood: approval and undo are serious
+# screens (build plan, Who Fleur is). A line's name is the owner's own, quoted beside the sentence.
+
+CHANGES_TITLE = "Changes to your sheet"
+CHANGES_TAG = "Nothing changes until you say yes"
+CHANGES_NONE = "No change to your plan is waiting for you."
+CHANGES_WAITING = "One change to your budget. Nothing moves until you say so."
+CHANGES_UNDO_LATER = "You can undo it here afterwards."
+CHANGES_NOT_NOW = "Not now"
+CHANGES_AGAIN = (
+    "I couldn't read your sheet when you said yes, so nothing changed. Say yes again when you like."
+)
+CHANGES_ON_ITS_WAY = "I'm making this change now. This page shows it once it's done."
+CHANGES_WORKING = "I'm working on this change now. This page shows it once it's done."
+CHANGES_DECIDED = "Changes you answered"
+CHANGES_LOG = "What I logged, by day"
+CHANGES_LOG_INTRO = (
+    "Each day's rows in my tab of your sheet. Undoing a day clears only the rows I wrote that day."
+)
+CHANGES_LOG_NONE = "I haven't logged anything in the last 7 days."
+CHANGES_UNDO = "Undo"
+CHANGES_FINISH = "Finish it"
+CHANGES_UNDO_DAY = "Undo this day's logging"
+CHANGES_KEEP_DAY = "Keep it"
+CHANGES_UNDOING_DAY = "I'm clearing this day's rows now. This page shows it once it's done."
+CHANGES_BACK = "Back to changes"
+CHANGES_SAID = {
+    "approved": "Thank you. I'm making the change now, and this page shows it once it's done.",
+    "declined": "I left your plan as it is.",
+    "finishing": "I'm finishing the change now.",
+    "undoing": "I'm putting the change back now.",
+    "undoing_day": "I'm clearing that day's rows now.",
+    "changed": "That change had already moved on, so nothing changed. Here is how it stands now.",
+}
+CHANGES_REFUSED = {
+    "changed": "This change no longer fits your sheet, so nothing was changed. A cell or a line changed after I "
+    "proposed it.",
+    "formula": "One of these cells is worked out by a formula now, so nothing was changed.",
+    "expired": "This approval is more than 24 hours old, so nothing was changed.",
+    "used": "This approval was already used, so nothing more was changed.",
+    "plan": "I couldn't find your plan in your sheet, so nothing was changed.",
+}
+CHANGES_REFUSED_OTHER = "This change was refused, so nothing was changed."
+
+
+def change_button(n: int) -> str:
+    """The button names the act and the count (look-and-feel.md, The button)."""
+    return "Yes, change 1 line" if n == 1 else f"Yes, change {n} lines"
+
+
+def change_item(before: str, after: Decimal) -> Said:
+    """One cell of a change: what the line gets a month as the sheet shows it, and what it would get."""
+    return Said(f"From {before} to {pesos(after)} a month:")
+
+
+def change_applied(n: int, on: date) -> str:
+    cells = "1 line" if n == 1 else f"{n} lines"
+    return f"Changed {cells} on {day(on)}. You can undo it here."
+
+
+def change_stopped(done: int, total: int) -> str:
+    return f"This stopped after {done} of {total} lines. You can finish it or undo it."
+
+
+def change_undone(total: int, kept: int) -> str:
+    out = f"Put back as it was: {total - kept} of {total} lines."
+    if kept == 1:
+        out += " 1 you changed since, so I left it as you made it."
+    elif kept:
+        out += f" {kept} you changed since, so I left them as you made them."
+    return out
+
+
+def change_declined(on: date) -> str:
+    return f"You said not now on {day(on)}, so nothing changed."
+
+
+def log_day(on: date, rows: int) -> str:
+    many = "1 row" if rows == 1 else f"{rows} rows"
+    return f"{day(on)}: {many} I logged."
+
+
+def undo_day_ask(on: date, rows: int) -> str:
+    many = "the row" if rows == 1 else f"the {rows} rows"
+    return (
+        f"This clears {many} I logged on {day(on)} from my tab of your sheet, and nothing else. A row you changed "
+        "since stays as you made it. I won't log those receipts again."
+    )

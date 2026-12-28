@@ -128,8 +128,28 @@ def read_files(sheets: SheetReader) -> Files:
     return out
 
 
+Links = dict[str, tuple[str, dict[str, int]]]  # file -> (its spreadsheet's ID, each tab's gid)
+
+
+def read_links(sheets: SheetReader) -> Links:
+    """Each file's spreadsheet ID and its tabs' numbers, for links to the cells behind a number: one call a file."""
+    return {file: sheets.tab_ids(file) for file in chat.FILES if sheets.has(file)}
+
+
+def with_links(shown: dict, links: Links) -> dict:
+    """Her reply as kept, with what her site needs to link each source to its cells in Google Sheets: the IDs of the
+    spreadsheets and the numbers of the tabs its sources name, and nothing else. They stay in the owner's own database
+    and never reach a fork, Claude or her diary."""
+    used: dict[str, dict] = {}
+    for s in shown["sources"]:
+        for file, tab in [(p[0], p[1]) for p in s.get("places", ())] or [(s["file"], s["tab"])]:
+            if file in links and tab in links[file][1]:
+                used.setdefault(file, {"id": links[file][0], "tabs": {}})["tabs"][tab] = links[file][1][tab]
+    return shown | ({"sheets": used} if used else {})
+
+
 class Kept:
-    """Both files as last read, for `keep_minutes`, so the turns of one conversation read them once."""
+    """Both files as last read (or their links), for `keep_minutes`, so the turns of one conversation read them once."""
 
     def __init__(self, read: Callable[[], Files], minutes: int, clock: Callable[[], datetime]):
         self._read, self._minutes, self._clock = read, minutes, clock
@@ -230,8 +250,11 @@ def run_turn(
     now: Callable[[], datetime],
     limits: LimitSettings,
     settings: ChatSettings,
+    links: Callable[[], Links] | None = None,
 ) -> str:
-    """One turn, already started (`Chats.start`): our word for how it ended. A fork Fly refused leaves it waiting."""
+    """One turn, already started (`Chats.start`): our word for how it ended. A fork Fly refused leaves it waiting.
+    `links` gives what her site needs to link each number to its cells; a turn whose links can't be read is still
+    answered, without them."""
     chats, diary = Chats(engine), Diary(engine)
     counts: dict[str, int] = {"chat_turn": 1}
 
@@ -284,8 +307,20 @@ def run_turn(
             parts, sources = chat.render(thought.reply, session)
         except (chat.Refused, ValueError, ValidationError):
             return failed("refused_here", used, thought.steps)
-        shown = kept_code({"parts": parts, "sources": [chat.kept(s) for s in sources]}, session)
-        line("done", used, {"chat_results": len(session.results), "chat_sources": len(sources)})
+        shown = {"parts": parts, "sources": [chat.kept(s) for s in sources]}
+        linked = 0
+        if links is not None and sources:
+            try:
+                shown = with_links(shown, links())
+                linked = sum(len(f["tabs"]) for f in shown.get("sheets", {}).values())
+            except (limiting.ComposioDayCap, MailError):
+                pass  # a link is a help beside the answer, never the answer
+        shown = kept_code(shown, session)
+        line(
+            "done",
+            used,
+            {"chat_results": len(session.results), "chat_sources": len(sources), "chat_linked_tabs": linked},
+        )
         chats.answer(turn.id, shown, thought.steps, thought.cost, now())
         return "answered"
 
@@ -326,6 +361,7 @@ def once(
     settings: ChatSettings,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     lease: Rehearsals | None = None,
+    links: Callable[[], Links] | None = None,
 ) -> str | None:
     """One look: the turn waiting, if any and if nothing is in the way, and how it ended."""
     chats = Chats(engine)
@@ -338,7 +374,7 @@ def once(
     if lease is not None:
         lease.keep_awake(5)
     try:
-        return run_turn(engine, turn, files, think, clock, limits, settings)
+        return run_turn(engine, turn, files, think, clock, limits, settings, links)
     except Exception:
         chats.fail(turn.id, "crashed", clock())
         raise
@@ -393,15 +429,16 @@ def main(argv: list[str] | None = None) -> int:
     rehearsals = Rehearsals(
         from_file(RehearsalSettings, "rehearsal"), run, post, ledger=path.parent / "forks-chat"
     )
-    kept = Kept(
-        lambda: read_files(SheetReader(sheets, allowance.composio(trace.composio(sprite_gateway(sheets))))),
-        settings.keep_minutes,
-        lambda: datetime.now(UTC),
-    )
+
+    def reader() -> SheetReader:
+        return SheetReader(sheets, allowance.composio(trace.composio(sprite_gateway(sheets))))
+
+    kept = Kept(lambda: read_files(reader()), settings.keep_minutes, lambda: datetime.now(UTC))
+    linking = Kept(lambda: read_links(reader()), settings.keep_minutes, lambda: datetime.now(UTC))
     think = fork_thinker(rehearsals, settings)
     settle(engine, datetime.now(UTC))
     while True:
-        ended = once(path, engine, kept, think, limits, settings, lease=rehearsals)
+        ended = once(path, engine, kept, think, limits, settings, lease=rehearsals, links=linking)
         if ended is not None:
             print(ended, flush=True)
         if args.command == "once":

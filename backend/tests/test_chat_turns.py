@@ -101,6 +101,32 @@ class OneTurn(Case):
         )
         self.assertEqual(sent.book, chat.workbook(FILES))
 
+    def test_each_source_is_kept_with_what_its_link_needs_and_the_diary_holds_no_id(self):
+        sid = "1" * 20 + "abc_DEF-ghi"
+        links = {"planner": (sid, {"Baguio trip": 5, "Other": 9}), "budget": ("2" * 30, {"Plan": 0})}
+        self.chats.ask("How much is the Baguio trip?", NOON)
+        ended = chatting.once(self.path, self.engine, lambda: FILES, self.thinker(thought()), LIMITS, SETTINGS,
+                              clock=lambda: NOON + timedelta(seconds=2), links=lambda: links)  # fmt: skip
+        self.assertEqual(ended, "answered")
+        self.assertEqual(
+            self.chats.latest(1)[0].shown()["sheets"], {"planner": {"id": sid, "tabs": {"Baguio trip": 5}}}
+        )
+        (line,) = self.lines()
+        self.assertEqual(line.counts["chat_linked_tabs"], 1)
+        self.assertNotIn(sid, json.dumps(line.model_dump(mode="json")))
+
+    def test_links_that_cant_be_read_leave_the_answer_without_them(self):
+        def broken():
+            raise MailError("down")
+
+        for i, fails in enumerate((broken, lambda: (_ for _ in ()).throw(limiting.ComposioDayCap()))):
+            with self.subTest(i=i):
+                self.chats.ask("How much is the Baguio trip?", NOON + timedelta(minutes=i))
+                ended = chatting.once(self.path, self.engine, lambda: FILES, self.thinker(thought()), LIMITS,
+                                      SETTINGS, clock=lambda i=i: NOON + timedelta(minutes=i, seconds=2), links=fails)  # fmt: skip
+                self.assertEqual(ended, "answered")
+                self.assertNotIn("sheets", self.chats.latest(1)[0].shown())
+
     def test_code_too_long_to_keep_is_left_out_and_says_so(self):
         session = chat.Session(TURN)
         long = "x = 1\n" + "# " + "a" * 3_900 + "\n"
@@ -310,6 +336,33 @@ class ThePage(Case):
         self.assertIn(f'<b class="num quote">{html.escape(HIDDEN)}</b>', page)
         self.assertNotIn('href="https://evil', page)
         self.assertIn('action="/chat/send"', page)
+
+    def test_each_source_links_to_its_cells_and_a_bad_id_links_nowhere(self):
+        sid = "1" * 20 + "abc_DEF-ghi"
+        self.send("How much is the trip?")
+        chatting.once(self.path, self.engine, lambda: FILES, self.thinker(thought(
+            text="It comes to [[1]], and your note says [[2]].",
+            sources=({"result": 1, "value": "sum"}, {"result": 2, "cell": "B8"}), calls=(ADD, READ),
+        )), LIMITS, SETTINGS, clock=lambda: datetime.now(UTC), links=lambda: {"planner": (sid, {"Baguio trip": 5})})  # fmt: skip
+        page = self.page()
+        url = f"https://docs.google.com/spreadsheets/d/{sid}/edit#gid=5"
+        self.assertIn(f'<a class="open" href="{html.escape(url)}&amp;range=B3:B5" target="_blank" '
+                      f'rel="noopener noreferrer">{fleur.CHAT_LINK}</a>', page)  # fmt: skip
+        self.assertIn(f'href="{html.escape(url)}&amp;range=B8"', page)
+        for bad in ({"planner": {"id": 'x" onclick="y', "tabs": {"Baguio trip": 5}}},
+                    {"planner": {"id": sid, "tabs": {"Baguio trip": "5"}}}, {"planner": {"id": sid}}, "x", None):  # fmt: skip
+            with self.subTest(bad=bad):
+                self.assertNotIn(
+                    "<a", owner._links({"file": "planner", "tab": "Baguio trip", "place": "B8"}, bad)
+                )
+        self.assertEqual(
+            owner._sheet_url({"planner": {"id": sid, "tabs": {"T": 1}}}, "planner", "T", "B2&x=1"),
+            url[:-1] + "1",
+        )
+        two = owner._links({"places": [["planner", "A", ["B2:B3"]], ["planner", "B", []]]},
+                           {"planner": {"id": sid, "tabs": {"A": 1, "B": 2}}})  # fmt: skip
+        self.assertEqual(two.count("<a "), 2)
+        self.assertIn(fleur.CHAT_LINK_TAB.format(tab="A"), two)
 
     def test_her_code_its_values_and_the_code_on_her_diarys_run_page(self):
         code = f'trip = cells("planner", "Baguio trip")\n# {HOSTILE}\nshow(trip[6][1] - trip[2][1], money=True)\n'

@@ -75,6 +75,8 @@ details dl { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .chat .sources { margin: 4px 0 0; padding-left: 22px; font-size: 16px; }
 .chat .sources li { margin: 4px 0; overflow-wrap: anywhere; }
 .chat .sources .value { font-weight: 600; }
+.chat .sources a.open { display: inline-flex; align-items: center; min-height: 44px; margin-right: 10px; color: var(--focus); }
+.chat .sources a.open:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 pre.code {
   margin: 4px 0 0;
   padding: 10px 12px;

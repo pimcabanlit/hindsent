@@ -918,7 +918,12 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
    so her limits count the chat. The page shows each value in bold with a number, and under the reply where each came
    from in plain words (`fleur.chat_source`): a cell of a tab, the numbers added up in a range, or the cells her code
    worked a value out from, tab by tab, with the numbers she typed into it. The code she ran is kept with the turn and
-   shown on her diary's run page for that turn.
+   shown on her diary's run page for that turn. Each source links to its cells in Google Sheets (part 2, Dec 28): the
+   chat service reads each file's tab numbers once in 10 minutes (`SheetReader.tab_ids`, one call a file, asking for
+   nothing but each tab's title and number) and keeps with the reply the spreadsheet's ID and the numbers of the tabs
+   its sources name (`with_links`). The site builds each link itself from those checked parts and the source's range,
+   never from text in a cell or from her; they stay in `owner.db`, never in a fork, a prompt or her diary. A turn whose
+   tab numbers can't be read is answered without links.
 
 Her code (`run_code`, `domain/workings.py`, part 2) is a small Python that plain code reads with `ast` and walks itself,
 the same in her fork and here: no import, file, network, class, def or attribute but a few methods of text, lists and

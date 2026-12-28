@@ -490,6 +490,30 @@ class SheetReader(_Composio):
             raise PartialCopy(f"the layout of {len(out)} of {len(tabs)} tabs came back")
         return out
 
+    def tab_ids(self, sheet: Literal["budget", "planner"]) -> tuple[str, dict[str, int]]:
+        """The spreadsheet's ID and each tab's own number (Sheets' sheetId, the gid of a link to it), for links on her
+        site to the cells behind a number. One call, asking for nothing but those two things."""
+        spreadsheet = self._spreadsheet(sheet)
+        data = self._call(
+            "GOOGLESHEETS_GET_SPREADSHEET_INFO",
+            {"spreadsheet_id": spreadsheet, "fields": "sheets(properties(sheetId,title))"},
+        )
+        ids: dict[str, int] = {}
+        for part in _list(data, "sheets"):
+            props = part.get("properties") if isinstance(part, dict) else None
+            title, gid = (
+                (props.get("title"), props.get("sheetId")) if isinstance(props, dict) else (None, None)
+            )
+            if (
+                not (isinstance(title, str) and 1 <= len(title) <= TAB_NAME_MAX and _count(gid, 0))
+                or title in ids
+            ):
+                raise Unavailable("the tabs' numbers came back in a form we don't know")
+            ids[title] = gid
+        if len(ids) > TABS_MAX:
+            raise TooMuch(f"more than {TABS_MAX} tabs")
+        return spreadsheet, ids
+
     def _spreadsheet(self, sheet: str) -> str:
         spreadsheet = {"budget": self._settings.budget_id, "planner": self._settings.planner_id}.get(sheet)
         if not spreadsheet:

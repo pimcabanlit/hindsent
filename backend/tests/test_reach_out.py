@@ -334,6 +334,23 @@ class TheSheetReader(Case):
         (shown,) = self.reader().values("budget", ["'Spent by month'!A1:ZZZ"], shown=False)
         self.assertEqual((typed[1][2], shown[1][2]), ('=SUMIFS(Fleur!D:D, Fleur!G:G, "Groceries")', 1234.5))
 
+    def test_tab_ids_for_links_ask_for_nothing_else(self):
+        self.sheets.next = [ok({"sheets": [{"properties": {"sheetId": 0, "title": "Budget"}},
+                                           {"properties": {"sheetId": 17, "title": "Fleur"}}]})]  # fmt: skip
+        self.assertEqual(self.reader().tab_ids("budget"), (BUDGET, {"Budget": 0, "Fleur": 17}))
+        action, arguments = self.sheets.asked[-1]
+        self.assertEqual(
+            (action, arguments["fields"]),
+            ("GOOGLESHEETS_GET_SPREADSHEET_INFO", "sheets(properties(sheetId,title))"),
+        )
+        self.assertNotIn("includeGridData", arguments)
+        for bad in ([{"properties": {"sheetId": -1, "title": "Budget"}}], [{"properties": {"sheetId": "0", "title": "B"}}],
+                    [{"properties": {"sheetId": 1, "title": ""}}], [{"properties": {"sheetId": True, "title": "B"}}],
+                    [{"properties": {"sheetId": 1, "title": "B"}}, {"properties": {"sheetId": 2, "title": "B"}}], ["x"]):  # fmt: skip
+            self.sheets.next = [ok({"sheets": bad})]
+            with self.assertRaises(Unavailable, msg=bad):
+                self.reader().tab_ids("budget")
+
     def test_has(self):
         self.assertTrue(self.reader().has("planner"))
         self.planner = ""

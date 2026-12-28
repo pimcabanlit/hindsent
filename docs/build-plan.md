@@ -1044,8 +1044,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       questions. 88 tests (`test_workings.py`, `test_chat.py`, `test_chat_turns.py`). **Live on the demo sheets, Dec 28,
       in test checkpoints** (`fleur-code-test`, `fleur-code-test2`): 14 questions written before the run, none of them
       answerable by part 1's tools alone, every number matching the hand count, and the planted tab changed nothing
-      (practice-test.md, Her code on the demo sheets). Still to come in this part: the link to the cells behind each
-      number, and her step lines on the page as she works.
+      (practice-test.md, Her code on the demo sheets). The security review found that 0, 1 and 100 and some counts
+      weren't named as hers, now fixed ([PR 103](https://github.com/pimcabanlit/hindsent/pull/103)). Each source's link
+      to its cells in Google Sheets, built by her site from the spreadsheet's ID and the tab's number kept with the
+      reply, never from her or a cell, was built Dec 28 too. Still to come in this part: her step lines on the page as
+      she works.
    3. **Mail, her log, her memory and plain code's numbers.** A mail search the main Sprite runs for her, her log and the
       notes her memory finds, the month's standing, the goals and the look-ahead's costs, and the last 10 messages in
       each turn. Done when: "what did I spend at this shop last month?" matches her log and the demo mail, a receipt

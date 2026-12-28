@@ -517,6 +517,7 @@ CHAT_INTRO = (
 )
 CHAT_LABEL = "Your message"
 CHAT_SEND = "Send"
+CHAT_PLACEHOLDER = "Message Fleur"  # in the empty message box, as Claude Duet's says "Message Claude Duet"
 CHAT_WORKING = "I'm reading your sheets for this. The page looks again every few seconds."
 CHAT_SOURCES = "Where these come from"
 CHAT_LINK = "Open in your sheet"  # a source's link to its cells, when it names one tab

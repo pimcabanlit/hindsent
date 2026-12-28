@@ -73,19 +73,22 @@ dresses her own site (every page in `services/owner.py`, the iPhone page and the
 screens. The Santa's list book above stays the plan for a main screen; the rules on this page still hold unless this
 section says otherwise.
 
-![Her chat on a wide screen: Fleur, her pages and her latest daily runs in a column at the left with My records at its foot; yesterday's and this morning's notes among the messages, each under its day and time; your messages on the right in ink, hers on the left in warm grey](design/site-e/chat-1280.png)
+![Her chat on a wide screen: her name, her pages and her latest daily runs in a shaded column at the left with My records at its foot; her drawing at the top middle; yesterday's and this morning's notes among the messages, each under its day and time; the slim message box at the foot](design/site-e/chat-1280.png)
 
-<img src="design/site-e/chat-375.png" width="300" alt="The same chat on a phone: Fleur, her name and the My records button across the top, her pages in a row of pills under them, then the chat with the notes in it"> <img src="design/site-e/menu-375.png" width="300" alt="On a phone, My records open: her five records, then her latest daily runs as sessions">
+<img src="design/site-e/chat-375.png" width="300" alt="The same chat on a phone: her name and the My records button across the top, her pages in a row of pills under them, her drawing, then the chat with the notes in it and the message box at the foot"> <img src="design/site-e/menu-375.png" width="300" alt="On a phone, My records open: her five records, then her latest daily runs as sessions">
 
 ![On a wide screen, My records open upward from the foot of the column, over her sessions](design/site-e/menu-1280.png)
 
 | Part | How it looks |
 |---|---|
-| **Fleur and her pages** | On a wide screen (60rem and up), a column at the left that stays in view: her drawing on a round ring, her name in Grandstander, then Ask me, What's coming and My questions, each with its icon, the open one on warm grey. On a phone, her drawing and name across the top and those three in one row of pills to slide along |
+| **Fleur and her pages** | On a wide screen (60rem and up), a column at the left that stays in view, on its own shade (`#F3F0EA`) with a line (`#D9D3C9`) between it and the page, as Claude Duet's and Grok's columns are (Pim, Dec 28): her name in Grandstander, then Ask me, What's coming and My questions, each with its icon, the open one a shade darker (`#E6E1D8`). On a phone, her name across the top on the same shade, and those three in one row of pills to slide along |
+| **Her drawing** | At the top of the page, in the middle, on a white ring with a thin edge, no longer in the column (Pim, Dec 28). In her chat it stays there as the chat scrolls under it, as Claude Duet's does, on a band of the page's colour |
 | **Sessions** | Her latest five daily runs under her pages, as Claude Duet lists its sessions (Pim, Dec 28): "My daily run", then when and how it ended ("Today, 7:00 AM · done"), each a whole row to that run's steps on her diary. On a wide screen the list scrolls in its own space; on a phone it is in the records menu, under her records |
 | **My records** | Your budget, My limits, What I remember, Changes to your sheet and My diary, in a menu that opens from a button, as Grok's account menu does (Pim, Dec 28): at the foot of the column on a wide screen, opening upward, and at the top right on a phone, opening downward. It is a plain disclosure (`details`), so it works with no script, by keyboard and by a screen reader, and the button is on warm grey while one of those pages is open |
-| **The page** | Its title and the line under it, then its parts on white cards with a thin edge, in a column at most 680 pixels wide |
-| **The chat** | Your messages on the right in ink, hers on the left in warm grey, each with a small tail corner. Who said it is named for a screen reader. A change to approve, a payment to log or a note to keep is a card of its own under her message, with a 2 pixel ink outline, never words in her message. A change waiting on her changes page has the same card |
+| **The page** | Its title and the line under it, then its parts on white cards with a thin edge, in a column at most 680 pixels wide. Her chat is wider, at most 960, which brings it nearer the column, as Claude Duet's is (Pim, Dec 28), and its title is for a screen reader only, since the column names the page |
+| **The chat** | Your messages on the right in ink, hers on the left in warm grey, each with a small tail corner. Who said it is named for a screen reader. A change to approve, a payment to log or a note to keep is a card of its own under her message, with a 2 pixel ink outline, never words in her message. A change waiting on her changes page has the same card. What she can do, the old card at the top, is her first message in an empty chat and gone once you write (Pim, Dec 28) |
+| **The message box** | One slim white field, fully round, "Message Fleur" in it and an ink arrow to send, always at the foot of the window as the chat scrolls, as Claude Duet's is (Pim, Dec 28). It grows with what you write where the browser can. Its name, "Your message", and the button's, "Send", are for a screen reader. Her drawing and the box stay in view only where the window is at least 480 pixels tall; zoomed in or on a phone on its side they scroll with the chat, so the chat keeps its room. A message reached by a link or by Tab stops clear of both |
+| **Scrollbars** | Thin and light (`#D8D3E3`), on the page, her sessions and her records menu (Pim, Dec 28, after ChatGPT's) |
 | **Her note in the chat** | Each morning's note is her message in the chat, at the time it reached your phone (or when she made it, if no phone took it), under a small centred line with the day and time, as Claude Duet puts its morning greeting in the chat (Pim, Dec 28). The notes from the day of the first chat turn shown, at most seven, sit among the turns in time order, and a new day before a turn gets its own line. The note is the same note, with the same fixed sentences, as on the iPhone page |
 | **Her note** | Her message, in warm grey, on the iPhone page and in the panel |
 
@@ -102,7 +105,8 @@ pixels high, white with a thin edge; the one solid button is ink, 48 to 52 high.
 **Fleur.** Her plain drawing (`all-clear.svg`) without its movement, as a picture on a neutral ring
 (`owner_files/fleur.svg`). Her pages' policy refuses inline styles, so her moving drawings can't go in as inline SVG,
 and as a picture Chrome ignores reduced motion; a still picture moves for nobody. The ring stays neutral until her site
-knows her mood from her real state; then it takes the mood's tint.
+knows her mood from her real state; then it takes the mood's tint. Since Dec 28 it sits at the top of each page, not in
+the column (Her drawing, above).
 
 **Rules kept from the canvas.** No glows, gradients, sparkles, emoji icons, coloured side borders, eyebrow pills or live
 dots. Colour only where it means something. One solid button on a screen, named for the action. Every control at least

@@ -411,6 +411,7 @@ RECORD_PAGES = ("/budget", "/limits", "/memory", "/changes", "/diary")
 SIDE_PAGES = MAIN_PAGES + RECORD_PAGES
 SESSIONS_SHOWN = 5  # her latest runs at the side
 CHAT_NOTES = 7  # her morning notes shown among the chat's turns, the latest
+SEND = '<path d="M12 19V5M6 11l6-6 6 6"/>'  # her chat's send button: an arrow up, as in Claude Duet
 SESSIONS_SLOT = "<!--sessions-->"  # where her site puts her runs, as each page is answered (with_sessions)
 GRID = (
     '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/>'
@@ -473,8 +474,11 @@ def with_sessions(page: bytes, runs: str) -> bytes:
 
 
 def _shell(title: str, body: str, tag: str = "Fleur's notes", here: str = "/memory", head: str = "") -> bytes:
-    """Her pages' frame, design E (look-and-feel.md, Her site): Fleur, her pages, her sessions and her records at the
-    side on a wide screen and across the top on a phone, the page's title and what it holds above its parts."""
+    """Her pages' frame, design E (look-and-feel.md, Her site): her name, her pages, her sessions and her records at
+    the side on a wide screen and across the top on a phone, her drawing at the top of the page, then the page's title
+    and what it holds above its parts. In her chat the title is for a screen reader only, her drawing stays in view
+    as the chat scrolls and so does the message box, after Claude Duet (Pim, Dec 28)."""
+    kind = " talk" if here == "/chat" else ""
     return (
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         f"{head}"
@@ -483,10 +487,10 @@ def _shell(title: str, body: str, tag: str = "Fleur's notes", here: str = "/memo
         '<meta name="theme-color" content="#fbfaf7"><link rel="apple-touch-icon" href="/icon-180.png">'
         '<link rel="stylesheet" href="/iphone.css"><link rel="stylesheet" href="/memory.css">'
         '<link rel="stylesheet" href="/site.css">'
-        f'<body class="site"><a class="skip" href="#page">{html.escape(fleur.SKIP_TO_PAGE)}</a><div class="frame">'
-        f'<header class="side"><div class="me">{FACE}<p class="name">{html.escape(fleur.NOTE_TITLE)}</p></div>'
-        f"{_nav(here)}</header>"
-        f'<main class="memory" id="page"><div class="head"><h1>{html.escape(title)}</h1>'
+        f'<body class="site{kind}"><a class="skip" href="#page">{html.escape(fleur.SKIP_TO_PAGE)}</a>'
+        f'<div class="frame"><header class="side"><div class="me"><p class="name">{html.escape(fleur.NOTE_TITLE)}</p>'
+        f"</div>{_nav(here)}</header>"
+        f'<main class="memory" id="page"><div class="mark">{FACE}</div><div class="head"><h1>{html.escape(title)}</h1>'
         f'<p class="tag">{html.escape(tag)}</p></div>{body}</main></div>'
     ).encode()
 
@@ -1003,7 +1007,12 @@ def chat_page(
     items += notes_until(None)
     items = [x for x in items if x]
     open_ = (bool(turns) and turns[-1].state in ("waiting", "working")) or busy
-    out = [f"<section><p>{html.escape(fleur.CHAT_INTRO)}</p></section>"]
+    if not items:  # an empty chat: what she can do, as her first message
+        intro = html.escape(fleur.CHAT_INTRO)
+        items = [
+            f'<li class="her"><p class="who">{html.escape(fleur.CHAT_ME)}</p><p class="text">{intro}</p></li>'
+        ]
+    out = []
     if said in fleur.CHANGES_SAID:
         out.append(f'<p class="said" role="status">{html.escape(fleur.CHANGES_SAID[said])}</p>')
     if items:
@@ -1012,11 +1021,12 @@ def chat_page(
         )
     if not open_:
         out.append(
-            f'<section><form method="post" action="/chat/send" class="asks">{_hidden({"token": get_token()})}'
-            f'<label for="message">{html.escape(fleur.CHAT_LABEL)}</label>'
-            f'<textarea id="message" name="text" rows="3" maxlength="{chat.MESSAGE_MAX}" required></textarea>'
-            f'<div class="row"><button type="submit" class="pill">{html.escape(fleur.CHAT_SEND)}</button></div>'
-            "</form></section>"
+            f'<section class="compose"><form method="post" action="/chat/send" class="asks">'
+            f'{_hidden({"token": get_token()})}<label for="message">{html.escape(fleur.CHAT_LABEL)}</label>'
+            f'<textarea id="message" name="text" rows="1" maxlength="{chat.MESSAGE_MAX}" required '
+            f'placeholder="{html.escape(fleur.CHAT_PLACEHOLDER)}"></textarea>'
+            f'<button type="submit" class="send">{_SVG.format(SEND)}<span>{html.escape(fleur.CHAT_SEND)}</span>'
+            "</button></form></section>"
         )
     head = f'<meta http-equiv="refresh" content="{CHAT_LOOK_AGAIN};url=/chat#latest">' if open_ else ""
     return _shell(fleur.CHAT_TITLE, "".join(out), fleur.CHAT_TAG, "/chat", head), open_

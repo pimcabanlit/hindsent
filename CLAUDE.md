@@ -91,7 +91,9 @@ for the owner's yes beside her reply (`suggest_change`, with `services/plan_tab.
 paid in that chat, logged to her tab by the worker only when the amount and the shop are the owner's own words in
 that message and the owner presses "Log it" under her reply, with an undo there (`log_expense`, the worker's `chat_log` and `undo_log`), and what the owner tells her to
 remember in that chat, a note of their own words from that message, kept only when they press "Remember it" under her
-reply (`remember`, an `owner_said` note, `/chat/remember`), are new, written for Fleur.
+reply (`remember`, an `owner_said` note, `/chat/remember`), and her chat's proof on practice set A, questions with
+plain code's answers, planted tabs and questions asking for advice, each turn on a fork (`practice/fleur/chat_proof.py`),
+are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -317,6 +319,10 @@ python -m practice.fleur.run DIR --out F --her rules  # the practice test on tha
 python -m practice.fleur.recall --count tests/recall_set_a.json  # her memory's three ways of searching on set A's planner,
                                                    # counted from a recorded run; --settings F --out R runs it live (main
                                                    # Sprite only, with a test prefix), deleting every record after
+python -m practice.fleur.chat_proof DIR --key F     # her chat's proof on set A: 35 questions at Jul 1, Sep 1 and Oct 1 with
+                                                   # plain code's answers, written to F; --her live --record R (main
+                                                   # Sprite only, with HINDSENT_REHEARSAL_CHECKPOINT) asks each on a fork,
+                                                   # --her replay --answers R counts them again. Paste the table in the PR
 python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
 python -m hindsent.services.logbook writes         # on the main Sprite only: her latest writes to her tab; finish settles one a crash
                                                    # left open; undo ID clears the rows of one that still hold what she wrote;

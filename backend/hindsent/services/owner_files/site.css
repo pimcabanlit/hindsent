@@ -78,6 +78,9 @@ details dl { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .chat .steps { margin: 4px 0 0; padding-left: 22px; font-size: 16px; color: var(--small); }
 .chat .sources a.open { display: inline-flex; align-items: center; min-height: 44px; margin-right: 10px; color: var(--focus); }
 .chat .sources a.open:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.chat .card { margin-top: 12px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.chat .card h3 { margin: 0 0 4px; font-size: 17px; }
+.chat .card .notes { margin-top: 6px; }
 pre.code {
   margin: 4px 0 0;
   padding: 10px 12px;

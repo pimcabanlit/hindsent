@@ -17,7 +17,13 @@ the sheets or Fly. This service looks for a waiting turn every second (`serve`),
    so a result she points at is one plain code made here, and `chat.render` checks every marker and every digit again
    before her words are kept. Her code runs again here too, in plain code's own small Python (`workings`), which
    can only read the workbook. A reply that fails is never shown; the owner sees our words why.
-6. **Keeps the reply** in `chat_turns`, with the code she ran for it, which her diary's run page shows, and writes one
+6. **Makes her card**, when she suggested a change (`suggest_change`): the plan tab is read again, and plain code makes
+   a proposal of exactly those lines and amounts against it as it is now (`proposal.budget_change`), which waits for
+   the owner's yes like any other (`Approvals.propose`, one waiting at a time). Her site shows it as a card beside her
+   reply, with Approve and Not now, and only the worker applies it, after that yes. This service never loads the code
+   that writes a change (`services/apply.py`); a card that no longer fits the plan tab is never made, and the page
+   says so.
+7. **Keeps the reply** in `chat_turns`, with the code she ran for it, which her diary's run page shows, and writes one
    `task` line in her diary, counts and IDs only, with its cost, so her limits count the chat too. Her calls on the
    fork have their `model_call` and `tool_call` lines (`trace.py`).
 
@@ -29,6 +35,7 @@ import argparse
 import json
 import sys
 import time
+import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -39,11 +46,20 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
 from hindsent.core.settings import LimitSettings, Settings
-from hindsent.domain import chat, chat_mail
+from hindsent.domain import chat, chat_mail, proposal, sheetmap
+from hindsent.domain.budget import PLAN_TAB, amount_cell, read_plan
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Chats, ChatTurn, Diary, DiaryLine, job
+from hindsent.infrastructure.db.owner.repository import (
+    Approvals,
+    Chats,
+    ChatTurn,
+    Diary,
+    DiaryLine,
+    SheetMaps,
+    job,
+)
 from hindsent.infrastructure.db.owner.tables import CHAT_REPLY
 from hindsent.infrastructure.mail import (
     MailError,
@@ -67,7 +83,7 @@ from hindsent.infrastructure.sprites import (
     stream_here,
 )
 from hindsent.services import limits as limiting
-from hindsent.services import logbook
+from hindsent.services import logbook, plan_tab
 from hindsent.services.trace import Tracer
 
 LOOK_EVERY = 1.0  # seconds between looks for a turn
@@ -172,6 +188,53 @@ def with_links(shown: dict, links: Links) -> dict:
             if file in links and tab in links[file][1]:
                 used.setdefault(file, {"id": links[file][0], "tabs": {}})["tabs"][tab] = links[file][1][tab]
     return shown | ({"sheets": used} if used else {})
+
+
+def plan_lines(engine: Engine, files: Files) -> chat.PlanLines | None:
+    """The plan's lines a card may change, read from the budget sheet's tabs as just read, the way the daily run reads
+    its plan: by the owner's confirmed map, or the fixed layout before any map. None when there is no plan tab, or
+    when plain code can't read it whole, as no change to it could then be checked."""
+    budget = {name: (shown, typed) for name, shown, typed in files.get("budget", ())}
+    confirmed = SheetMaps(engine).confirmed()
+    if confirmed is not None:
+        m = sheetmap.Map.from_json(confirmed.body)
+        if m.tab not in budget:
+            return None
+        shown, typed = budget[m.tab]
+        plan = sheetmap.read(m, shown, typed, confirmed.layout)
+    elif PLAN_TAB in budget:
+        shown = budget[PLAN_TAB][0]
+        plan = read_plan(shown)
+    else:
+        return None
+    if plan.problems:
+        return None
+    lines = tuple(chat.PlanLine(x.name, x.monthly, c) for x in plan.lines if (c := amount_cell(shown, x)))
+    return chat.PlanLines(plan.tab, lines[: chat.PLAN_LINES_MAX]) if lines else None
+
+
+PlanTabNow = Callable[[], plan_tab.PlanTab]
+
+
+def make_card(
+    engine: Engine, turn_id: str, changes: list[tuple[str, str]], read: PlanTabNow, now: datetime
+) -> dict[str, str]:
+    """Her card as a proposal waiting for the owner's yes, made by plain code from the plan tab as it is now: the
+    lines she named and the amounts she gave, nothing else. What her reply keeps of it: the proposal's ID, or our
+    word for why there is no card."""
+    try:
+        tab = read()
+        made = proposal.budget_change(
+            tab.shown, changes, f"chat:{turn_id}", f"pr_{uuid.uuid4().hex[:20]}", now.isoformat(timespec="seconds"),
+            tab.plan_of,
+        )  # fmt: skip
+    except (proposal.NotAProposal, plan_tab.NoPlanTab):
+        return {"card_refused": "changed"}
+    except limiting.ComposioDayCap:
+        return {"card_refused": "composio_cap"}
+    except MailError:
+        return {"card_refused": "sheets_unreadable"}
+    return {"card": Approvals(engine).propose(made, turn_id, now).id}
 
 
 class Kept:
@@ -284,11 +347,13 @@ def run_turn(
     settings: ChatSettings,
     desk: Desk | None = None,
     links: Callable[[], Links] | None = None,
+    plan_now: PlanTabNow | None = None,
 ) -> str:
     """One turn, already started (`Chats.start`): our word for how it ended. A fork Fly refused leaves it waiting.
     `desk` adds her own records to the workbook and says whether she may search the mailbox
     (`services/chat_records.py`). `links` gives what her site needs to link each number to its cells; a turn whose
-    links can't be read is still answered, without them."""
+    links can't be read is still answered, without them. `plan_now` reads the plan tab as it is now, for her card; without it
+    she is given no plan, so she can't suggest a change."""
     chats, diary = Chats(engine), Diary(engine)
     counts: dict[str, int] = {"chat_turn": 1}
 
@@ -325,7 +390,10 @@ def run_turn(
             extra, mail, more = desk(turn.text, now())
             book = chat.Workbook(book.tabs + tuple(extra))
             counts |= dict(more)
-        the_turn = chat.Turn(now().astimezone(MANILA).date(), turn.text, history(engine, turn), book, mail)
+        plan = plan_lines(engine, files(), book) if plan_now is not None else None
+        the_turn = chat.Turn(
+            now().astimezone(MANILA).date(), turn.text, history(engine, turn), book, mail, plan
+        )
         try:
             thought = think(the_turn, step=stepper(chats, turn.id, book, now))
         except NotForked:
@@ -354,6 +422,9 @@ def run_turn(
                 linked = sum(len(f["tabs"]) for f in shown.get("sheets", {}).values())
             except (limiting.ComposioDayCap, MailError):
                 pass  # a link is a help beside the answer, never the answer
+        changes = chat.card(session)
+        if changes is not None and plan_now is not None:
+            shown |= make_card(engine, turn.id, changes, plan_now, now())
         shown = kept_code(shown, session)
         line(
             "done",
@@ -363,7 +434,9 @@ def run_turn(
                 "chat_sources": len(sources),
                 "chat_linked_tabs": linked,
                 **thought.counts,
-            },
+            }
+            | ({"chat_card": 1} if "card" in shown else {})
+            | ({f"chat_card_{shown['card_refused']}": 1} if "card_refused" in shown else {}),
         )
         chats.answer(turn.id, shown, thought.steps, thought.cost, now())
         return "answered"
@@ -428,6 +501,7 @@ def once(
     lease: Rehearsals | None = None,
     desk: Desk | None = None,
     links: Callable[[], Links] | None = None,
+    plan_now: PlanTabNow | None = None,
 ) -> str | None:
     """One look: the turn waiting, if any and if nothing is in the way, and how it ended."""
     chats = Chats(engine)
@@ -440,7 +514,7 @@ def once(
     if lease is not None:
         lease.keep_awake(5)
     try:
-        return run_turn(engine, turn, files, think, clock, limits, settings, desk, links)
+        return run_turn(engine, turn, files, think, clock, limits, settings, desk, links, plan_now)
     except Exception:
         chats.fail(turn.id, "crashed", clock())
         raise
@@ -525,7 +599,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     settle(engine, datetime.now(UTC))
     while True:
-        ended = once(path, engine, kept, think, limits, settings, lease=rehearsals, desk=desk, links=linking)
+        ended = once(path, engine, kept, think, limits, settings, lease=rehearsals, desk=desk, links=linking,
+                     plan_now=lambda: plan_tab.read(engine, reader()))  # fmt: skip
         if ended is not None:
             print(ended, flush=True)
         if args.command == "once":

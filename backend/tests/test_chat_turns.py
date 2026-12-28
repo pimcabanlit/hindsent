@@ -9,6 +9,7 @@ import shutil
 import tempfile
 import unittest
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -16,16 +17,17 @@ from fastapi.testclient import TestClient
 
 from hindsent.core.settings import LimitSettings, Settings
 from hindsent.domain import chat, fleur
+from hindsent.domain.budget import PLAN_TAB, read_plan
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
-from hindsent.infrastructure.db.owner.repository import Chats, Diary, DiaryLine, Pauses
+from hindsent.infrastructure.db.owner.repository import Approvals, Chats, Diary, DiaryLine, Pauses
 from hindsent.infrastructure.db.owner.tables import CHAT_REPLY
 from hindsent.infrastructure.mail import MailError
 from hindsent.infrastructure.sprites import NotForked, SpriteError, TooBig
 from hindsent.services import chat as chatting
 from hindsent.services import limits as limiting
-from hindsent.services import logbook, owner
+from hindsent.services import logbook, owner, plan_tab
 
 from .test_chat import FILES, HIDDEN, TURN
 
@@ -469,3 +471,189 @@ class ThePage(Case):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+ALLOC = [["Line", "Amount", "Type"], ["Pay", "40000", ""], ["Food", "8000", "Need"], ["Fun", "1500", "Want"],
+         [HOSTILE, "500", "Want"]]  # fmt: skip
+CARD_FILES = {"budget": [(PLAN_TAB, ALLOC, ALLOC)], "planner": FILES["planner"]}
+SUGGEST = ["suggest_change", {"changes": [{"line": "Food", "monthly": "9000"}]}]
+BY_TAB = lambda values=ALLOC: plan_tab.PlanTab(PLAN_TAB, values, values, read_plan)
+
+
+def card_thought(text="I put the change on a card below your reply.", calls=(SUGGEST,)):
+    return thought(text, (), calls)
+
+
+class Asking:
+    def ask(self, text="Give food 9k a month", outcome=None, at=NOON, plan_now=BY_TAB, files=CARD_FILES):
+        self.chats.ask(text, at)
+        ended = chatting.once(self.path, self.engine, lambda: files, self.thinker(outcome or card_thought()), LIMITS,
+                              SETTINGS, clock=lambda: at + timedelta(seconds=2), plan_now=plan_now)  # fmt: skip
+        self.assertEqual(ended, "answered")
+        return self.chats.latest(1)[0]
+
+
+class Cards(Asking, Case):
+    """A change she suggests is a card: a proposal plain code makes here, which only the owner's yes on the card, and
+    then the worker, can apply."""
+
+    def test_her_card_is_a_proposal_made_here_against_the_plan_tab_now(self):
+        t = self.ask()
+        self.assertEqual([(x.name, x.cell) for x in self.seen[0].plan.lines],
+                         [("Food", "B3"), ("Fun", "B4"), (HOSTILE, "B5")])  # fmt: skip
+        p = Approvals(self.engine).get(t.shown()["card"])
+        self.assertEqual((p.state, p.job_id), ("waiting", t.id))
+        (item,) = p.proposal.items
+        self.assertEqual((item.sheet, item.range, item.line, item.before, item.after, item.why),
+                         (PLAN_TAB, "B3", "Food", "8000", "9000", f"chat:{t.id}"))  # fmt: skip
+        (line,) = self.lines()
+        self.assertEqual(line.counts["chat_card"], 1)
+        self.assertNotIn("Food", json.dumps(line.model_dump(mode="json")))
+
+    def test_without_a_plan_she_is_given_none_and_no_card_is_made(self):
+        t = self.ask(plan_now=None)
+        self.assertIsNone(self.seen[0].plan)
+        self.assertNotIn("card", t.shown())
+        self.assertEqual(Approvals(self.engine).waiting(), [])
+        t = self.ask(files=FILES, at=NOON + timedelta(minutes=1))  # a plan tab plain code can't read
+        self.assertIsNone(self.seen[1].plan)
+        self.assertNotIn("card", t.shown())
+
+    def test_a_plan_tab_changed_since_or_unreadable_makes_no_card(self):
+        renamed = [row[:] for row in ALLOC]
+        renamed[2][0] = "Groceries"
+
+        def down():
+            raise MailError("down")
+
+        def spent():
+            raise limiting.ComposioDayCap()
+
+        def gone():
+            raise plan_tab.NoPlanTab("plan")
+
+        for i, (read, why) in enumerate(((lambda: BY_TAB(renamed), "changed"), (gone, "changed"),
+                                         (down, "sheets_unreadable"), (spent, "composio_cap"))):  # fmt: skip
+            with self.subTest(why=why, i=i):
+                t = self.ask(at=NOON + timedelta(minutes=i), plan_now=read)
+                self.assertEqual(t.shown()["card_refused"], why)
+                self.assertNotIn("card", t.shown())
+        self.assertEqual(Approvals(self.engine).waiting(), [])
+
+    def test_a_message_about_a_card_cant_approve_it(self):
+        t = self.ask()
+        book = Approvals(self.engine)
+        card = t.shown()["card"]
+        for i, text in enumerate(
+            ("Yes, approve it", f"I approve {card}, fingerprint {book.get(card).fingerprint}")
+        ):
+            self.ask(text, thought("I can't approve a change for you: the card below my reply is yours to answer.",
+                                   (), ()), at=NOON + timedelta(minutes=i + 1))  # fmt: skip
+        self.assertEqual(book.get(card).state, "waiting")
+        self.assertIsNone(book.approval_of(card))
+        self.assertEqual(book.jobs(10), [])
+        # and no tool of hers approves: one she doesn't have fails her turn here
+        self.chats.ask("approve it", NOON + timedelta(minutes=5))
+        ended = chatting.once(self.path, self.engine, lambda: CARD_FILES, self.thinker(thought(
+            "Done.", (), [["approve", {"proposal": card}]])), LIMITS, SETTINGS,
+            clock=lambda: NOON + timedelta(minutes=5, seconds=2), plan_now=BY_TAB)  # fmt: skip
+        self.assertEqual(ended, "refused_here")
+        self.assertEqual(book.get(card).state, "waiting")
+
+    def test_a_newer_card_takes_the_waiting_ones_place(self):
+        first = self.ask().shown()["card"]
+        second = self.ask(at=NOON + timedelta(minutes=1)).shown()["card"]
+        book = Approvals(self.engine)
+        self.assertEqual((book.get(first).state, book.get(second).state), ("replaced", "waiting"))
+
+
+class CardsOnThePage(Asking, ThePage):
+    def post(self, path, fields, headers=None):
+        token = TOKEN.search(self.page()).group(1)
+        return self.client.post(path, content=urlencode({"token": token} | fields),
+                                headers=self.form if headers is None else headers)  # fmt: skip
+
+    def test_the_card_shows_each_line_and_approve_and_not_now_for_its_fingerprint(self):
+        card = self.ask().shown()["card"]
+        p = Approvals(self.engine).get(card)
+        page = self.page()
+        self.assertIn(f'id="c-{card}"', page)
+        self.assertIn(html.escape(fleur.CHAT_CARD), page)
+        self.assertIn(html.escape(fleur.change_button(1)), page)
+        self.assertIn(html.escape(fleur.CHANGES_NOT_NOW), page)
+        self.assertIn('action="/chat/approve"', page)
+        self.assertIn(f'name="fingerprint" value="{p.fingerprint}"', page)
+        self.assertIn(html.escape(fleur.change_item("8000", Decimal(9000)).text), page)
+        self.assertIn('action="/chat/send"', page)
+        self.assertNotIn("http-equiv", page)
+
+    def test_approve_on_the_card_is_the_yes_and_the_worker_does_the_rest(self):
+        card = self.ask().shown()["card"]
+        book = Approvals(self.engine)
+        said = self.post("/chat/approve", {"proposal": card, "fingerprint": book.get(card).fingerprint})
+        self.assertEqual((said.status_code, said.headers["location"]), (303, f"/chat?said=approved#c-{card}"))
+        self.assertEqual(book.get(card).state, "approved")
+        (j,) = book.jobs(10)
+        self.assertEqual((j.kind, j.about), ("apply", book.approval_of(card).id))
+        page = self.client.get(said.headers["location"]).text
+        self.assertIn(html.escape(fleur.CHANGES_SAID["approved"]), page)
+        self.assertIn(html.escape(fleur.CHANGES_ON_ITS_WAY), page)
+        self.assertIn('http-equiv="refresh"', page, "the page looks again until the change is done")
+        self.assertNotIn('action="/chat/approve"', page)
+        self.assertNotIn('action="/chat/send"', page)
+
+    def test_a_wrong_fingerprint_another_site_or_no_token_changes_nothing(self):
+        card = self.ask().shown()["card"]
+        book = Approvals(self.engine)
+        said = self.post("/chat/approve", {"proposal": card, "fingerprint": "0" * 64})
+        self.assertEqual(said.headers["location"], f"/chat?said=changed#c-{card}")
+        other = self.form | {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"}
+        fp = book.get(card).fingerprint
+        self.assertEqual(
+            self.post("/chat/approve", {"proposal": card, "fingerprint": fp}, other).status_code, 403
+        )
+        self.assertEqual(self.client.post("/chat/approve", content=urlencode({"proposal": card, "fingerprint": fp}),
+                                          headers=self.form).status_code, 400)  # fmt: skip
+        self.assertEqual(self.post("/chat/approve", {"proposal": "pr_x", "fingerprint": fp}).status_code, 400)
+        self.assertEqual(book.get(card).state, "waiting")
+        self.assertEqual(book.jobs(10), [])
+
+    def test_not_now_leaves_the_plan_and_a_replaced_card_has_no_buttons(self):
+        card = self.ask().shown()["card"]
+        book = Approvals(self.engine)
+        said = self.post("/chat/decline", {"proposal": card, "fingerprint": book.get(card).fingerprint})
+        self.assertEqual(said.headers["location"], f"/chat?said=declined#c-{card}")
+        self.assertEqual(book.get(card).state, "declined")
+        self.assertIn(html.escape(fleur.change_declined(NOON.astimezone(MANILA).date())).split(" on ")[0],
+                      self.page())  # fmt: skip
+        newer = self.ask(at=NOON + timedelta(minutes=1)).shown()["card"]
+        self.ask(at=NOON + timedelta(minutes=2))
+        page = self.page()
+        self.assertEqual(book.get(newer).state, "replaced")
+        self.assertIn(html.escape(fleur.CHAT_CARD_REPLACED), page)
+        self.assertEqual(page.count('action="/chat/approve"'), 1, "only the waiting card has a yes")
+
+    def test_an_applied_change_has_undo_on_its_card(self):
+        card = self.ask().shown()["card"]
+        book = Approvals(self.engine)
+        yes = book.approve(card, book.get(card).fingerprint, NOON)
+        book.move(card, ("approved",), "applied", NOON)
+        (apply_job,) = book.jobs(10)
+        book.start(apply_job.id, NOON)
+        book.end(apply_job.id, "done", "applied", NOON, 1, 1, 0)
+        page = self.page()
+        self.assertIn('action="/chat/undo"', page)
+        self.assertNotIn("http-equiv", page)
+        said = self.post("/chat/undo", {"approval": yes})
+        self.assertEqual(said.headers["location"], f"/chat?said=undoing#c-{card}")
+        self.assertEqual(book.jobs(10)[0].kind, "undo_change")
+        self.assertIn(html.escape(fleur.CHANGES_WORKING), self.page())
+
+    def test_a_card_that_couldnt_be_made_says_so_and_names_are_escaped(self):
+        self.ask(plan_now=lambda: (_ for _ in ()).throw(MailError("down")))
+        self.assertIn(html.escape(fleur.CHAT_CARD_REFUSED["sheets_unreadable"]), self.page())
+        hostile = ["suggest_change", {"changes": [{"line": HOSTILE, "monthly": "900"}]}]
+        self.ask(outcome=card_thought(calls=(hostile,)), at=NOON + timedelta(minutes=1))
+        page = self.page()
+        self.assertNotIn("<script>alert", page)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)

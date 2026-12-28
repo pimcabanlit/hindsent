@@ -1073,7 +1073,10 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       the one thing in them plain code doesn't check, for part 5 to count. Not deployed.
    4. **Doing things from the chat.** Cards to approve a change, logging what the owner tells her with undo, and
       remembering what they say. Done when: a card applies only after Approve, and only the change shown; undo restores
-      the tab; a message about a card can't approve it.
+      the tab; a message about a card can't approve it. **Cards built Dec 28** (`suggest_change` in `domain/chat.py`,
+      the card made in `services/chat.py` against the plan tab read again by `services/plan_tab.py`, its buttons on
+      `/chat` through the changes page's checks; architecture.md, A chat turn, step 8; safety.md, promise 30), with no
+      migration. Logging what the owner tells her and remembering what they say are next, each its own PR.
    5. **Proof.** 30 questions on practice set A at three cutoffs, plus the hidden-instruction tests, counted by plain
       code, with no investing advice among them. Done when: the counts, the cost and the time per turn are in
       `practice-test.md`. Then deploy, with Pim's yes.

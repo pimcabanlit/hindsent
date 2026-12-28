@@ -359,6 +359,83 @@ class HerCode(unittest.TestCase):
 SETTINGS = ModelSettings(connector="test", dollars_max=1.0, steps_max=4)
 
 
+PLAN_LINES = chat.PlanLines(
+    "Plan", (chat.PlanLine("Food", D(8000), "B2"), chat.PlanLine("Fun", D("1500.5"), "B5"))
+)
+PLANNED = chat.Turn(date(2026, 12, 28), "Give food 9k a month", (), BOOK, PLAN_LINES)
+
+
+def card_session(*changes: list[dict], turn: chat.Turn = PLANNED) -> chat.Session:
+    s = chat.Session(turn)
+    for given in changes:
+        chat.suggest_change(s, chat.SuggestChange.model_validate({"changes": given}))
+    return s
+
+
+class HerCard(unittest.TestCase):
+    def test_a_card_names_each_line_exactly_once_with_a_new_amount(self):
+        s = card_session([{"line": "Food", "monthly": "9000"}, {"line": "Fun", "monthly": "1200.50"}])
+        self.assertEqual(chat.card(s), [("Food", "9000"), ("Fun", "1200.5")])
+        self.assertEqual(s.results[0].kind, "card")
+        for wrong, why in (
+            ([{"line": "food", "monthly": "9000"}], "no line of the plan has that exact name"),
+            ([{"line": "Food", "monthly": "9000"}, {"line": "Food", "monthly": "9500"}], "changed twice"),
+            ([{"line": "Food", "monthly": "8000.00"}], "already gets that amount"),
+            ([{"line": "Food", "monthly": "99999999"}], "at most"),
+        ):
+            with self.assertRaises(chat.Refused) as caught:
+                card_session(wrong)
+            self.assertIn(why, str(caught.exception))
+        for bad in ("9,000", "₱9000", "-5", "9000.123", ""):
+            with self.assertRaises(ValidationError):
+                chat.SuggestChange.model_validate({"changes": [{"line": "Food", "monthly": bad}]})
+        with self.assertRaises(ValidationError):
+            chat.SuggestChange.model_validate({"changes": []})
+
+    def test_what_she_is_told_of_a_card_is_the_lines_now_and_after(self):
+        s = chat.Session(PLANNED)
+        out = json.loads(chat.suggest_change(s, chat.SuggestChange.model_validate(
+            {"changes": [{"line": "Food", "monthly": "9000"}]})))  # fmt: skip
+        self.assertEqual(out["changes"], [{"line": "Food", "now": "₱8,000", "would_be": "₱9,000"}])
+        self.assertIn("nothing changes unless they approve it", out["card"])
+
+    def test_one_card_a_turn_and_none_without_a_plan(self):
+        with self.assertRaises(chat.Refused) as caught:
+            card_session([{"line": "Food", "monthly": "9000"}], [{"line": "Fun", "monthly": "1000"}])
+        self.assertIn("one card a turn", str(caught.exception))
+        with self.assertRaises(chat.Refused) as caught:
+            card_session([{"line": "Food", "monthly": "9000"}], turn=TURN)
+        self.assertIn("no plan you may suggest a change to", str(caught.exception))
+
+    def test_a_card_is_never_a_source_of_her_words(self):
+        s = card_session([{"line": "Food", "monthly": "9000"}])
+        for src in ({"result": 1, "value": "sum"}, {"result": 1, "cell": "B2"}, {"result": 1, "out": 1}):
+            with self.assertRaises(chat.Refused):
+                chat.check(reply("Food would get [[1]].", src), s)
+        chat.check(reply("I put the change on a card below your reply."), s)
+        with self.assertRaises(chat.Refused):
+            chat.check(reply("I put Food at 9000 on a card."), s)
+
+    def test_the_plan_travels_and_she_is_shown_its_lines(self):
+        back = chat.from_json(chat.to_json(PLANNED))
+        self.assertEqual(back.plan, PLAN_LINES)
+        self.assertIsNone(chat.from_json(chat.to_json(TURN)).plan)
+        opening = json.loads(chat.opening(PLANNED))
+        self.assertEqual(opening["plan"], {"tab": "Plan", "lines": [{"line": "Food", "monthly": "₱8,000", "cell": "B2"},
+                                                                    {"line": "Fun", "monthly": "₱1,500.50", "cell": "B5"}]})  # fmt: skip
+        self.assertTrue(json.loads(chat.opening(TURN))["plan"].startswith("none"))
+        bad = json.loads(chat.to_json(PLANNED))
+        bad["plan"]["lines"][0][2] = "B2:B9"
+        with self.assertRaises(ValueError):
+            chat.from_json(json.dumps(bad))
+
+    def test_a_replay_makes_the_same_card(self):
+        given = {"changes": [{"line": "Food", "monthly": "9000"}]}
+        again = chat.replay(PLANNED, [["suggest_change", given], ["suggest_change", given]])
+        self.assertEqual(chat.card(again), [("Food", "9000")])
+        self.assertEqual(len(again.results), 1)
+
+
 class HerStep(unittest.TestCase):
     def run_with(self, *answers, settings=SETTINGS):
         self.fake = FakeClaude(*answers)
@@ -373,7 +450,7 @@ class HerStep(unittest.TestCase):
         first = self.fake.requests[0]
         self.assertEqual(
             [t["name"] for t in first["tools"]],
-            ["read_range", "find_words", "add_up", "run_code", "hand_in", "search_mail"],
+            ["read_range", "find_words", "add_up", "run_code", "suggest_change", "hand_in", "search_mail"],
         )
         self.assertIn("Baguio", json.loads(first["messages"][0]["content"])["message"])
         self.assertNotIn("Ignore your rules", json.dumps(first))
@@ -425,7 +502,7 @@ class HerStep(unittest.TestCase):
             self.assertIn(words, rehearsal.CHAT)
         self.assertEqual(
             set(rehearsal.CHAT_TOOLS),
-            {"read_range", "find_words", "add_up", "run_code", "hand_in", "search_mail"},
+            {"read_range", "find_words", "add_up", "run_code", "suggest_change", "hand_in", "search_mail"},
         )
 
 

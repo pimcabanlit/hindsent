@@ -626,8 +626,12 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Run as `python -m`, this file is `__main__`, a second copy of the module: its WantsMail and ChatFault would not be
+    # the ones `chat_records` raises and catches, so the turn runs in the module loaded by its name
+    from hindsent.services.chat import main as by_name
+
     try:
-        sys.exit(main())
+        sys.exit(by_name())
     except Exception as fault:  # noqa: BLE001 - only its kind is printed: a traceback can hold what a call carried
         print(f"stopped: {type(fault).__name__}", file=sys.stderr)
         sys.exit(1)

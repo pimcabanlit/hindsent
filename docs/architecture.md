@@ -899,8 +899,8 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
 1. **The owner writes** on `/chat`, behind the site's cross-site check. `chat.message` masks every number of 9 digits
    or more and refuses a message that holds a code or a password; `Chats.ask` keeps it as a turn waiting, and refuses
    while another is open. The page looks again every few seconds while the turn is open, with no script.
-2. **The chat service takes it within a second**, unless her log's lock is held or it is 5 minutes either side of 7:00
-   Manila, so a turn never takes the fork or the lock the daily run needs (Fly allows three Sprites). Its forks have a
+2. **The chat service takes it within a second**, unless her log's lock is held or it is 8 minutes either side of 7:00
+   Manila (a turn in two parts can take that long), so a turn never takes the fork or the lock the daily run needs (Fly allows three Sprites). Its forks have a
    ledger of their own, `forks-chat`, as the daily run's sweep deletes every fork its own ledger names.
 3. **It checks the pause and her limits** (`limits.paused`, `limits.room` with the turn's $0.50). Stopped, the turn
    fails with our word why and spends nothing.
@@ -941,6 +941,33 @@ can't prove is that her sums mean what she says: a cell cancelled out, as in `c 
 why her code is kept with the turn and shown on her diary's run page, and why every number she typed is named under the
 reply.
 
+**Her records and her mail** (part 3, Dec 28, `domain/chat_records.py`, `domain/chat_mail.py`,
+`services/chat_records.py`). Beside the owner's two files she reads a third, `fleur`: her own records as read-only tabs
+the chat service builds from `owner.db` before each turn, so `read_range`, `find_words`, `add_up` and her code work on
+them unchanged and every source is still a cell. Memory holds her kept notes, 300 at most: first the five her memory
+finds for the owner's message, ranked in its last column, then the newest (`recall`, through the memory module and her
+Pinecone cap; a search that can't be made leaves the column empty and is counted). Months and Lines hold the last three
+months' standing as her daily run counted it (`Standings`), Coming her last look-ahead (`Looks`). Her log is already
+the Fleur tab of the budget sheet. Goals stay in the owner's own tabs, read like any other. A tab with nothing in it is
+left out, and the file is capped at 8,000 cells. Every cell passes `notes.shown`, so a code or a long number in a note
+never reaches her.
+
+Her mail takes the turn in two parts. When the message needs email, she calls `search_mail` on its own as her first call,
+with up to five searches of a few words and the days to look between; it ends her part on the fork, and nothing she
+read before it is replayed (a search after any reading is refused, because the second part reads it all again). The
+main Sprite writes each Gmail query itself (`chat_mail.gmail_query`): never a draft, spam or trash, her days as Manila's
+midnights, and only her words' letters and digits, at most six, never an operator. `MailReader.search` makes one call a
+search for at most 10 whole emails, each counted against her day's Composio cap. Plain code screens them as it screens
+receipts (`receipts.screen`): an email holding a one-time code, a password reset or a full card or account number is
+held back whole and only counted, and the rest are masked, their links cut out and their text cut to 700 characters.
+They become the Mail found tab, one email a row: the search, the day, the sender's name (never the address), the
+subject, the quote, the order's total and up to eight amounts written beside a currency mark, each found by plain code.
+The second part runs on a fresh fork with the same message, the tab added and `search_mail` refused, within what the
+first part left of the turn's $0.50. The main Sprite replays her second part's calls on that same workbook, so a
+number from an email is a cell of Mail found like any other. Email text is the sender's words: it reaches her only as
+quoted cells, and her chat has no tool that writes, sends, approves or keeps a note. The last 10 messages, five turns
+of the owner's and hers, go with each turn.
+
 ### A practice run
 
 1. The worker cuts the practice set at the cutoff in plain code and hashes the cut copy.
@@ -965,7 +992,7 @@ values, changed only in a PR that says so.
 | Memory results in one task | 10 |
 | Money for one task | $2. An answer is made shorter to fit what is left. The daily run gives each fork this limit, and counts a task whose spend didn't come back at $2 against the day's $5 |
 | Time for one task | 10 minutes, Fly's longest exec in a fork (`sprites.py`), and 9 for Claude inside it, even in the middle of an answer. 20 minutes for a practice task run by hand |
-| One chat turn (`services/chat.py`, `domain/chat.py`) | $0.50 and 150 seconds on its fork (`HINDSENT_CHAT_*`), counted against her day's and hour's spend; 30 looks for a fork before it ends as busy. She reads at most 400 cells a range, finds at most 50 cells a search, adds up at most 2,000 cells a range, and has 24 results a turn. Her code: 4,000 characters and 150 lines a piece, 300,000 steps, 20,000 items a list,
+| One chat turn (`services/chat.py`, `domain/chat.py`) | $0.50 and 150 seconds on its fork (`HINDSENT_CHAT_*`), counted against her day's and hour's spend; 30 looks for a fork before it ends as busy. She reads at most 400 cells a range, finds at most 50 cells a search, adds up at most 2,000 cells a range, and has 24 results a turn. Her mail: 5 searches a turn, once, 10 emails a search; her records: 8,000 cells. Her code: 4,000 characters and 150 lines a piece, 300,000 steps, 20,000 items a list,
 2,000 characters a text, 40,000 cells read, 20,000 a `cells()` call, powers up to 100 and numbers below 10^15, 20 values
 shown. She is shown at most 60 tabs a file, 2,000 rows by 52 columns a tab, 40,000 cells in all, 200 characters a cell. The owner writes at most 500 characters; her words are at most 1,500 with 20 sources. The files read serve the next turns for 10 minutes |
 | Length of one conversation, and of one answer | 200,000 and 32,000 tokens |

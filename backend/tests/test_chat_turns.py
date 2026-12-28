@@ -137,6 +137,7 @@ class OneTurn(Case):
             {"step": "add_up", "file": "planner", "tab": HOSTILE},  # a tab the workbook doesn't hold
             {"step": "send_money", "file": "planner", "tab": "Baguio trip"},  # not a tool of hers
             {"step": "run_code", "file": "budget", "tab": "Baguio trip"},  # a file with no such tab
+            {"step": "search_mail"},
             {"step": "hand_in"},
         ]
         asked = self.chats.ask("How much is the Baguio trip?", NOON)
@@ -144,7 +145,8 @@ class OneTurn(Case):
                       clock=lambda: NOON + timedelta(seconds=2))  # fmt: skip
         self.assertEqual(self.chats.steps(asked.id), [("read_range", "planner", "Baguio trip"),
                                                       ("find_words", "planner", None), ("add_up", "planner", None),
-                                                      ("run_code", "budget", None), ("hand_in", None, None)])  # fmt: skip
+                                                      ("run_code", "budget", None), ("search_mail", None, None),
+                                                      ("hand_in", None, None)])  # fmt: skip
 
     def test_code_too_long_to_keep_is_left_out_and_says_so(self):
         session = chat.Session(TURN)
@@ -177,6 +179,18 @@ class OneTurn(Case):
         self.turn("And the hotel?", later, thought(), clock=lambda: later + timedelta(seconds=2))
         self.assertEqual(
             self.seen[1].history, (("How much is the Baguio trip?", "The trip comes to ₱7,700.50."),)
+        )
+
+    def test_only_the_last_ten_messages_go_with_a_turn(self):
+        for i in range(8):
+            at = NOON + timedelta(minutes=i)
+            self.turn(
+                f"Question {'abcdefgh'[i]}", at, thought(), clock=lambda at=at: at + timedelta(seconds=2)
+            )
+        history = self.seen[-1].history
+        self.assertEqual(sum(len(h) for h in history), 10, "five turns of hers and the owner's")
+        self.assertEqual(
+            [h[0] for h in history], [f"Question {c}" for c in "cdefg"], "the latest, oldest first"
         )
 
 
@@ -252,8 +266,8 @@ class WhatStopsATurn(Case):
 
     def test_no_turn_starts_near_seven_or_while_her_log_is_held(self):
         seven = datetime(2026, 12, 27, 23, 0, tzinfo=UTC)
-        for at, busy in ((seven - timedelta(minutes=6), False), (seven - timedelta(minutes=4), True),
-                         (seven + timedelta(minutes=5), True), (seven + timedelta(minutes=6), False)):  # fmt: skip
+        for at, busy in ((seven - timedelta(minutes=9), False), (seven - timedelta(minutes=7), True),
+                         (seven + timedelta(minutes=8), True), (seven + timedelta(minutes=9), False)):  # fmt: skip
             self.assertEqual(chatting.busy(self.path, at), busy, at)
         with logbook.held(self.path):
             self.assertTrue(chatting.busy(self.path, NOON))
@@ -389,7 +403,7 @@ class ThePage(Case):
         self.assertNotIn(fleur.CHAT_STEPS, self.page())
         self.chats.start(t.id, datetime.now(UTC))
         for tool, file, tab in [("read_range", "planner", HOSTILE), ("find_words", "planner", None),
-                                ("run_code", None, None), ("search_mail", None, None)]:  # fmt: skip
+                                ("run_code", None, None), ("search_mail", None, None), ("other", None, None)]:  # fmt: skip
             self.assertTrue(self.chats.step(t.id, tool, file, tab, datetime.now(UTC)))
         page = self.page()
         self.assertIn(html.escape(fleur.CHAT_STEPS), page)
@@ -398,10 +412,11 @@ class ThePage(Case):
         for said in (
             "I looked for words in your planner.",
             "I ran my code on your tabs.",
+            "I searched your email.",
             fleur.CHAT_STEP_OTHER,
         ):
             self.assertIn(html.escape(said), page)
-        for n in range(36):
+        for n in range(35):
             self.chats.step(t.id, "add_up", None, None, datetime.now(UTC))
         self.assertEqual(len(self.chats.steps(t.id)), 40)  # at most 40 a turn
         self.chats.fail(t.id, "crashed", datetime.now(UTC))

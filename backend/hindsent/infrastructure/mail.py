@@ -255,6 +255,21 @@ class MailReader(_Composio):
             raise PartialCopy(f"{len(copy.unreadable)} of {len(got)} messages can't be read")
         return copy
 
+    def search(self, query: str, most: int) -> MailCopy:
+        """The newest messages for one Gmail search, at most `most` of them and one page only, read whole, never a
+        draft, spam or trash (the chat's search, `domain/chat_mail.py`, which writes the query). A message the page
+        left without its body is left out rather than read again, so a search costs one call."""
+        if not 1 <= most <= 20:
+            raise ValueError("a search gives 1 to 20 messages")
+        page = self._call(
+            "GMAIL_FETCH_EMAILS", {"query": query, "include_payload": True, "max_results": most}
+        )
+        messages = _list(page, "messages")[:most]
+        if not all(isinstance(m, dict) and isinstance(m.get("messageId"), str) for m in messages):
+            raise Unavailable("a page of mail came back in a form we don't know")
+        whole = [m for m in messages if "payload" in m and isinstance(m.get("labelIds"), list)]
+        return read(m for m in whole if not {"DRAFT", "TRASH", "SPAM"} & set(m["labelIds"]))
+
     def _full_messages(self, search: dict[str, Any], wanted: set[str]) -> dict[str, dict]:
         got: dict[str, dict] = {}
         size = self._settings.messages_per_page

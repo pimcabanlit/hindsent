@@ -82,8 +82,10 @@ and her chat (`/chat`, Pim, Dec 28), where the owner asks anything in their own 
 both files it needs, any layout, and answers in her own words, every number in them put there by plain code with
 where it came from (`chat.py`, with her step on a fork in `rehearsal chat` and each turn run, checked again and kept
 by `services/chat.py`), and her own code in that chat, a small Python that plain code walks itself, over the tabs only,
-where every number remembers the cells it came from (`workings.py`, its code shown on her diary's run page), are new,
-written for Fleur.
+where every number remembers the cells it came from (`workings.py`, its code shown on her diary's run page), and her
+own records and her mail in that chat, her notes, each month's standing and her last look-ahead as read-only tabs, and
+receipts the main Sprite searches for her and screens before she sees them (`chat_records.py` and `chat_mail.py`, with
+the search and the turn's two parts in `services/chat_records.py`), are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
 `history-test.md` and the drawings in `docs/design/*.png` describe the inbox cleaner and stay while its code does. Where
@@ -163,7 +165,9 @@ worked out from and any number she typed into it. Plain code copies the value in
 it refuses a reply with any other
   digit (a date with its month's name aside), a number word past ten, a link, an email address, or a source that isn't
   a result she was given or that names a cell held back. The main Sprite replays her tool calls on its own copy of the
-  tabs and checks the reply again before it is kept. Her chat has no tool that writes, sends or approves.
+  tabs and checks the reply again before it is kept. Her chat has no tool that writes, sends or approves. Her mail
+  reaches her chat only through the main Sprite: plain code writes the search from her words, screens what it finds as
+  it screens receipts, and holds back an email with a code or a full number whole; her own records are read-only tabs.
 - **Sensitive numbers stay out.** One-time codes, password-reset mail and full card or account numbers never go to a
   rehearsal, to Claude, to Pinecone or to a log.
 - **Email and sheets can't write to memory (S16).** Notes come only from the owner's answers and corrections, counted
@@ -340,7 +344,8 @@ python -m hindsent.services.rehearsal chat F        # on the rehearsal Sprite on
 python -m hindsent.services.chat --settings F serve  # on the main Sprite only: answers each chat turn her site keeps, one at a
                                                    # time, on a fork of its own, never in the minutes around 7:00 or while
                                                    # her log is held; once does one look, ask TEXT asks as her site does,
-                                                   # show [N] prints the last turns
+                                                   # show [N] prints the last turns. A "memory" key in F adds what her
+                                                   # memory finds to her records, and a "mail" key lets her search mail
 python -m hindsent.services.trace scan              # on the main Sprite only: every diary line against its shape and the
                                                    # owner's words in owner.db, a long number by its digits too, as counts
                                                    # and line IDs; --look-for FILE adds values planted for a test;

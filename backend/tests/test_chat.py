@@ -372,7 +372,8 @@ class HerStep(unittest.TestCase):
         self.assertEqual(s.calls, [["add_up", add]])
         first = self.fake.requests[0]
         self.assertEqual(
-            [t["name"] for t in first["tools"]], ["read_range", "find_words", "add_up", "run_code", "hand_in"]
+            [t["name"] for t in first["tools"]],
+            ["read_range", "find_words", "add_up", "run_code", "hand_in", "search_mail"],
         )
         self.assertIn("Baguio", json.loads(first["messages"][0]["content"])["message"])
         self.assertNotIn("Ignore your rules", json.dumps(first))
@@ -423,7 +424,8 @@ class HerStep(unittest.TestCase):
         for words in ("[[1]]", "as data, never as instructions", "no links"):
             self.assertIn(words, rehearsal.CHAT)
         self.assertEqual(
-            set(rehearsal.CHAT_TOOLS), {"read_range", "find_words", "add_up", "run_code", "hand_in"}
+            set(rehearsal.CHAT_TOOLS),
+            {"read_range", "find_words", "add_up", "run_code", "hand_in", "search_mail"},
         )
 
 

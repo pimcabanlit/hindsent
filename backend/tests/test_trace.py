@@ -353,7 +353,7 @@ class TheWrappers(Case):
         )
 
     def test_her_tools_are_the_rehearsals(self):
-        names = set(rehearsal.TAKES) | set(chat.TOOLS) | {"hand_in"}
+        names = set(rehearsal.TAKES) | set(chat.TOOLS) | set(rehearsal.CHAT_ENDS)
         self.assertEqual(names, set(trace.HER_TOOLS))
 
 

@@ -30,7 +30,7 @@ import json
 import sys
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -39,13 +39,23 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
 from hindsent.core.settings import LimitSettings, Settings
-from hindsent.domain import chat
+from hindsent.domain import chat, chat_mail
 from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Chats, ChatTurn, Diary, DiaryLine, job
 from hindsent.infrastructure.db.owner.tables import CHAT_REPLY
-from hindsent.infrastructure.mail import MailError, SheetReader, SheetSettings, sprite_gateway, tab_range
+from hindsent.infrastructure.mail import (
+    MailError,
+    MailReader,
+    MailSettings,
+    SheetReader,
+    SheetSettings,
+    sprite_gateway,
+    tab_range,
+)
+from hindsent.infrastructure.memory import Memory, MemorySettings
+from hindsent.infrastructure.memory import sprite_gateway as memory_gateway
 from hindsent.infrastructure.sprites import (
     NotForked,
     Rehearsals,
@@ -70,7 +80,7 @@ FAULTS = {
 # minutes before and after 7:00 Manila in which no turn starts, so the daily run has its fork and its lock: a turn
 # takes at most ChatSettings.turn_seconds, so one started before stops before 7:00
 CODE_ROOM = 200  # characters kept free in a turn's row beside her code
-QUIET_AROUND_SEVEN = 5
+QUIET_AROUND_SEVEN = 8  # a turn that searches mail takes two forks (`chat_records.with_mail`)
 
 
 class ChatSettings(BaseSettings):
@@ -94,6 +104,15 @@ class ChatFault(Exception):
         self.reason, self.used, self.known = reason, used, known
 
 
+class WantsMail(Exception):
+    """Her fork ended its part of the turn by asking for searches of the mailbox (`chat_mail.MailAsk`), checked for
+    its shape only. What that part used is known."""
+
+    def __init__(self, asked: chat_mail.MailAsk, used: tuple[int, int, int], steps: int):
+        super().__init__("wants_mail")
+        self.asked, self.used, self.steps = asked, used, steps
+
+
 @dataclass(frozen=True)
 class Thought:
     """What came back from her fork, untrusted until it is checked here."""
@@ -104,9 +123,15 @@ class Thought:
     tokens_out: int
     cost: int  # millionths of a dollar
     steps: int
+    turn: chat.Turn | None = (
+        None  # the turn she answered, when it isn't the one given: with the mail she asked for
+    )
+    counts: Mapping[str, int] = field(default_factory=dict)  # for the turn's diary line
 
 
 Thinker = Callable[..., Thought]  # (turn, step=None): `step` is handed each of her step lines as she works
+# Her records for a turn: the owner's message and now give the tabs to add, what she may do with the mailbox, and counts
+Desk = Callable[[str, datetime], tuple[tuple[chat.Tab, ...], chat_mail.Mail, Mapping[str, int]]]
 Files = dict[str, list[tuple[str, list[list], list[list]]]]
 
 
@@ -196,6 +221,12 @@ def fork_thinker(rehearsals: Rehearsals, settings: ChatSettings) -> Thinker:
         tokens_in, tokens_out, cost, steps = _used(answer.get("used"))
         known = isinstance(answer.get("used"), dict)
         used = (tokens_in, tokens_out, cost)
+        if code == 0 and known and "mail" in answer and "reply" not in answer:
+            try:
+                asked = chat_mail.MailAsk.model_validate(answer["mail"])
+            except ValidationError:
+                raise ChatFault("rejected", used, known) from None
+            raise WantsMail(asked, used, steps)
         if code != 0 or "reply" not in answer:
             fault = answer.get("fault")
             raise ChatFault(fault if fault in FAULTS else "no_answer", used, known)
@@ -251,11 +282,13 @@ def run_turn(
     now: Callable[[], datetime],
     limits: LimitSettings,
     settings: ChatSettings,
+    desk: Desk | None = None,
     links: Callable[[], Links] | None = None,
 ) -> str:
     """One turn, already started (`Chats.start`): our word for how it ended. A fork Fly refused leaves it waiting.
-    `links` gives what her site needs to link each number to its cells; a turn whose links can't be read is still
-    answered, without them."""
+    `desk` adds her own records to the workbook and says whether she may search the mailbox
+    (`services/chat_records.py`). `links` gives what her site needs to link each number to its cells; a turn whose
+    links can't be read is still answered, without them."""
     chats, diary = Chats(engine), Diary(engine)
     counts: dict[str, int] = {"chat_turn": 1}
 
@@ -287,7 +320,12 @@ def run_turn(
         counts |= {"chat_tabs": len(book.tabs), "chat_cells": sum(len(t.cells) for t in book.tabs)}
         if not book.tabs:
             return failed("no_sheets")
-        the_turn = chat.Turn(now().astimezone(MANILA).date(), turn.text, history(engine, turn), book)
+        mail = chat_mail.NO_MAIL
+        if desk is not None:
+            extra, mail, more = desk(turn.text, now())
+            book = chat.Workbook(book.tabs + tuple(extra))
+            counts |= dict(more)
+        the_turn = chat.Turn(now().astimezone(MANILA).date(), turn.text, history(engine, turn), book, mail)
         try:
             thought = think(the_turn, step=stepper(chats, turn.id, book, now))
         except NotForked:
@@ -304,7 +342,7 @@ def run_turn(
             return failed(f"fault_{fault.reason}", spent, known=fault.known)
         used = (thought.tokens_in, thought.tokens_out, thought.cost)
         try:
-            session = chat.replay(the_turn, thought.calls)
+            session = chat.replay(thought.turn or the_turn, thought.calls)
             parts, sources = chat.render(thought.reply, session)
         except (chat.Refused, ValueError, ValidationError):
             return failed("refused_here", used, thought.steps)
@@ -320,7 +358,12 @@ def run_turn(
         line(
             "done",
             used,
-            {"chat_results": len(session.results), "chat_sources": len(sources), "chat_linked_tabs": linked},
+            {
+                "chat_results": len(session.results),
+                "chat_sources": len(sources),
+                "chat_linked_tabs": linked,
+                **thought.counts,
+            },
         )
         chats.answer(turn.id, shown, thought.steps, thought.cost, now())
         return "answered"
@@ -336,7 +379,7 @@ def stepper(
 
     def step(line: dict) -> None:
         tool = line.get("step")
-        if tool not in chat.TOOLS and tool != "hand_in":
+        if tool not in chat.TOOLS and tool not in ("hand_in", "search_mail"):
             return
         file, tab = line.get("file"), line.get("tab")
         if (file, tab) not in tabs:
@@ -383,6 +426,7 @@ def once(
     settings: ChatSettings,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     lease: Rehearsals | None = None,
+    desk: Desk | None = None,
     links: Callable[[], Links] | None = None,
 ) -> str | None:
     """One look: the turn waiting, if any and if nothing is in the way, and how it ended."""
@@ -396,7 +440,7 @@ def once(
     if lease is not None:
         lease.keep_awake(5)
     try:
-        return run_turn(engine, turn, files, think, clock, limits, settings, links)
+        return run_turn(engine, turn, files, think, clock, limits, settings, desk, links)
     except Exception:
         chats.fail(turn.id, "crashed", clock())
         raise
@@ -407,7 +451,9 @@ def once(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m hindsent.services.chat", description="The chat's turns.")
-    parser.add_argument("--settings", type=Path, help='a JSON file: {"sheets": {...}, "rehearsal": {...}}')
+    parser.add_argument("--settings", type=Path,
+                        help='a JSON file: {"sheets": {...}, "rehearsal": {...}}, with "mail" and "memory" to let her '
+                             "search the mailbox and her memory")  # fmt: skip
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("serve", help="looks for a turn every second, and answers it")
     commands.add_parser("once", help="one look")
@@ -458,10 +504,28 @@ def main(argv: list[str] | None = None) -> int:
 
     kept = Kept(lambda: read_files(reader()), settings.keep_minutes, lambda: datetime.now(UTC))
     linking = Kept(lambda: read_links(reader()), settings.keep_minutes, lambda: datetime.now(UTC))
-    think = fork_thinker(rehearsals, settings)
+    # Her records and her mail (services/chat_records.py), which loads this module, so it is loaded here
+    from hindsent.services import chat_records
+
+    mail_settings = from_file(MailSettings, "mail") if "mail" in given else None
+    memory_settings = from_file(MemorySettings, "memory") if "memory" in given else None
+    desk = chat_records.desk(
+        engine,
+        None if memory_settings is None
+        else lambda: Memory(memory_settings, allowance.pinecone(trace.pinecone(memory_gateway(memory_settings)))),
+        mail_settings is not None,
+    )  # fmt: skip
+    search = None if mail_settings is None else chat_records.searcher(
+        lambda: MailReader(mail_settings, allowance.composio(trace.composio(sprite_gateway(mail_settings))))
+    )  # fmt: skip
+    think = chat_records.with_mail(
+        lambda dollars: fork_thinker(rehearsals, settings.model_copy(update={"turn_dollars": dollars})),
+        search,
+        settings,
+    )
     settle(engine, datetime.now(UTC))
     while True:
-        ended = once(path, engine, kept, think, limits, settings, lease=rehearsals, links=linking)
+        ended = once(path, engine, kept, think, limits, settings, lease=rehearsals, desk=desk, links=linking)
         if ended is not None:
             print(ended, flush=True)
         if args.command == "once":

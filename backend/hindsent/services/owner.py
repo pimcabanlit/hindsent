@@ -120,6 +120,10 @@ TYPES = {
     "/site.css": "text/css; charset=utf-8",
     "/panel.css": "text/css; charset=utf-8",
     "/manifest.webmanifest": "application/manifest+json",
+    "/fleur.svg": "image/svg+xml",
+    "/fonts/nunito-sans-latin.woff2": "font/woff2",
+    "/fonts/nunito-sans-latin-ext.woff2": "font/woff2",
+    "/fonts/grandstander-800-latin.woff2": "font/woff2",
     "/icon-180.png": "image/png",
     "/icon-192.png": "image/png",
     "/icon-512.png": "image/png",
@@ -127,18 +131,18 @@ TYPES = {
 B64URL = re.compile(r"^[A-Za-z0-9_-]+={0,2}$")
 NONE = "default-src 'none'; frame-ancestors 'none'"
 PAGE = (
-    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; "
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; "
     "connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors {frame}"
 )
 # The add-on's panel: no script and no form; only the add-on may frame it. Its links open her pages in a tab, which
 # refuse every frame, so a yes is only ever given on her own page, with its own check
 PANEL = (
-    "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; "
+    "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
     "frame-ancestors {frame}"
 )
 # The memory pages: no script at all, and forms that post only to this site
 MEMORY = (
-    "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; "
+    "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; "
     "frame-ancestors 'none'"
 )
 BODY_MAX = 4096
@@ -279,6 +283,11 @@ def _with_quote(s: fleur.Said, most: int = 80) -> str:
     return f'{text}<span class="quote">{html.escape(s.quote[:most])}</span>'
 
 
+# Fleur's drawing on its ring, still: a picture, so it never moves (her moving drawings need inline SVG, which her
+# pages' policy refuses). Beside her name, so it says nothing itself.
+FACE = '<span class="face"><img src="/fleur.svg" alt="" width="48" height="46"></span>'
+
+
 def page(brief: Brief | None, key: str, phone: bool) -> bytes:
     day = "" if brief is None else f" for {fleur.day(brief.day)}"
     setup = (
@@ -307,10 +316,10 @@ def page(brief: Brief | None, key: str, phone: bool) -> bytes:
         "<title>Fleur</title>"
         '<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">'
         '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
-        '<meta name="apple-mobile-web-app-title" content="Fleur"><meta name="theme-color" content="#f4efe6">'
+        '<meta name="apple-mobile-web-app-title" content="Fleur"><meta name="theme-color" content="#fbfaf7">'
         '<link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/iphone.css">'
         f"{script}"
-        '<header><img src="/icon-180.png" alt=""><div><h1>Fleur</h1>'
+        f"<header>{FACE}<div><h1>Fleur</h1>"
         f'<p class="tag">This morning\'s note{html.escape(day)}</p></div></header>'
         f'<main><section class="note" aria-label="This morning\'s note">{_lines(brief)}</section>{setup}{memory}</main>'
     ).encode()
@@ -329,7 +338,7 @@ def panel_page(brief: Brief | None, links: tuple[tuple[str, str], ...] | None = 
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>Fleur</title><link rel="stylesheet" href="/iphone.css"><link rel="stylesheet" href="/panel.css">'
-        '<header><img src="/icon-180.png" alt=""><div><h1>Fleur</h1>'
+        f"<header>{FACE}<div><h1>Fleur</h1>"
         f'<p class="tag">This morning\'s note{html.escape(day)}</p></div></header>'
         f'<main class="panel"><section class="note" aria-label="This morning\'s note">{_lines(brief)}</section>'
         f'<nav aria-labelledby="pages"><h2 id="pages">My pages</h2><ul>{items}</ul>'
@@ -377,29 +386,108 @@ def _settle_form(token: str, clash: Clash, use_it: bool, label: str, about: str)
     )
 
 
-def _nav(here: str) -> str:
-    """The row of links to her pages; the page open now is named, not linked."""
-    items = [
-        f'<li><span aria-current="page">{html.escape(name)}</span></li>'
+# Each of her pages' icon in the row of links: one line weight, drawn as SVG, never an emoji (look-and-feel.md)
+ICONS = {
+    "/": '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
+    "/chat": '<path d="M4 5h16v11H9l-5 4z"/>',
+    "/budget": '<path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5c-3-.5-6 0-8 1.5zM12 6v14.5"/>',
+    "/coming": '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    "/checkins": '<circle cx="12" cy="12" r="8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 16.5v.5"/>',
+    "/diary": '<path d="M4 12h4l2-6 4 12 2-6h4"/>',
+    "/memory": '<rect x="5" y="5" width="14" height="14" rx="3" stroke-dasharray="3 2"/><path d="M9 12h6"/>',
+    "/changes": '<path d="M5 12l4 4 10-10"/>',
+    "/limits": '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',
+}
+_SVG = (
+    '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{}</svg>'
+)
+
+
+# Her side column (Pim, Dec 28, after Claude Duet and Grok): the pages she works in at the top, her latest runs as
+# sessions under them, and her records in a menu at the foot, in the order Pim gave
+MAIN_PAGES = ("/chat", "/coming", "/checkins")
+RECORD_PAGES = ("/budget", "/limits", "/memory", "/changes", "/diary")
+SIDE_PAGES = MAIN_PAGES + RECORD_PAGES
+SESSIONS_SHOWN = 5  # her latest runs at the side
+CHAT_NOTES = 7  # her morning notes shown among the chat's turns, the latest
+SESSIONS_SLOT = "<!--sessions-->"  # where her site puts her runs, as each page is answered (with_sessions)
+GRID = (
+    '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/>'
+    '<rect x="4" y="14" width="6" height="6" rx="1"/><path d="M17 14v6M14 17h6"/>'
+)  # her records' menu: four squares, one of them a plus
+
+
+def _page_links(hrefs: tuple[str, ...], here: str) -> str:
+    """Links to her pages, each with its icon; the page open now is named, not linked."""
+    names = dict(PAGES)
+    return "".join(
+        f'<li>{_SVG.format(ICONS[href])}<span aria-current="page">{html.escape(names[href])}</span></li>'
         if href == here
-        else f'<li><a href="{href}">{html.escape(name)}</a></li>'
-        for href, name in PAGES
-    ]
-    return f'<nav class="site" aria-label="Fleur\'s pages"><ul>{"".join(items)}</ul></nav>'
+        else f'<li>{_SVG.format(ICONS[href])}<a href="{href}">{html.escape(names[href])}</a></li>'
+        for href in hrefs
+    )
+
+
+def _nav(here: str) -> str:
+    """Her pages at the top of the side column, then her sessions, then the menu of her records at its foot. A phone
+    shows her sessions in that menu."""
+    records = (
+        f'<details class="more{" here" if here in RECORD_PAGES else ""}">'
+        f"<summary>{_SVG.format(GRID)}<span>{html.escape(fleur.RECORDS)}</span></summary>"
+        f'<div class="menu"><nav class="records" aria-label="{html.escape(fleur.RECORDS)}">'
+        f"<ul>{_page_links(RECORD_PAGES, here)}</ul></nav>"
+        f'<div class="sessions narrow">{SESSIONS_SLOT}</div></div></details>'
+    )
+    return (
+        f'<nav class="site" aria-label="Fleur\'s pages"><ul>{_page_links(MAIN_PAGES, here)}</ul></nav>'
+        f'<div class="sessions wide">{SESSIONS_SLOT}</div>{records}'
+    )
+
+
+def sessions(diary: Diary, now: datetime) -> str:
+    """Her latest daily runs, newest first, each linked to its steps when it has some to follow, or to her diary."""
+    runs = diary.runs(SESSIONS_SHOWN)
+    today = _manila(now).date()
+    followed = diary.jobs_with_details([r.job_id for r in runs if r.job_id])
+    items = []
+    for r in runs:
+        at = _manila(r.at)
+        link = f"/diary/run?{urlencode({'job': r.job_id})}" if r.job_id in followed else "/diary"
+        items.append(
+            f'<li class="run"><a href="{html.escape(link)}">'
+            f'<span class="what">{html.escape(fleur.DIARY_EVENTS["wake_up"])}</span>'
+            f'<span class="when">{html.escape(fleur.run_line(at.date(), today, at.hour, at.minute, r.outcome))}'
+            "</span></a></li>"
+        )
+    body = (
+        f"<ul>{''.join(items)}</ul>" if items else f'<p class="none">{html.escape(fleur.SESSIONS_EMPTY)}</p>'
+    )
+    return f'<section aria-label="{html.escape(fleur.SESSIONS)}"><p class="group">{html.escape(fleur.SESSIONS)}</p>{body}</section>'
+
+
+def with_sessions(page: bytes, runs: str) -> bytes:
+    """Her runs put in their places in a page's side column, which comes before the page's own parts."""
+    head, sep, rest = page.partition(b'<main class="memory" id="page">')
+    return head.replace(SESSIONS_SLOT.encode(), runs.encode()) + sep + rest
 
 
 def _shell(title: str, body: str, tag: str = "Fleur's notes", here: str = "/memory", head: str = "") -> bytes:
+    """Her pages' frame, design E (look-and-feel.md, Her site): Fleur, her pages, her sessions and her records at the
+    side on a wide screen and across the top on a phone, the page's title and what it holds above its parts."""
     return (
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         f"{head}"
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         f"<title>{html.escape(title)} · Fleur</title>"
-        '<meta name="theme-color" content="#f4efe6"><link rel="apple-touch-icon" href="/icon-180.png">'
+        '<meta name="theme-color" content="#fbfaf7"><link rel="apple-touch-icon" href="/icon-180.png">'
         '<link rel="stylesheet" href="/iphone.css"><link rel="stylesheet" href="/memory.css">'
         '<link rel="stylesheet" href="/site.css">'
-        f'<header><img src="/icon-180.png" alt=""><div><h1>{html.escape(title)}</h1>'
-        f'<p class="tag">{html.escape(tag)}</p></div></header>'
-        f'<main class="memory">{body}{_nav(here)}</main>'
+        f'<body class="site"><a class="skip" href="#page">{html.escape(fleur.SKIP_TO_PAGE)}</a><div class="frame">'
+        f'<header class="side"><div class="me">{FACE}<p class="name">{html.escape(fleur.NOTE_TITLE)}</p></div>'
+        f"{_nav(here)}</header>"
+        f'<main class="memory" id="page"><div class="head"><h1>{html.escape(title)}</h1>'
+        f'<p class="tag">{html.escape(tag)}</p></div>{body}</main></div>'
     ).encode()
 
 
@@ -829,13 +917,54 @@ def _remember(book: Notes, t: ChatTurn, shown: dict, get_token: Callable[[], str
     )
 
 
+def _notes_among(notes: Briefs, turns: list[ChatTurn], now: datetime) -> list[tuple[datetime, str]]:
+    """Her morning notes from the day of the first turn shown, or today, to today, at most CHAT_NOTES of the latest,
+    each at the time it was sent (or made, before it was): the 8 AM note as her message in the chat (Pim, Dec 28).
+    Today's is as things stand, as on her note's page."""
+    today = _manila(now).date()
+    first = min([_manila(t.asked_at).date() for t in turns] + [today])
+    out = []
+    for row in notes.between(first, today)[-CHAT_NOTES:]:
+        brief = Brief.from_row(row)
+        if row["day"] == today:
+            brief = brief_now(brief, Checkins(notes.engine), now)
+        out.append((row["sent_at"] or row["made_at"], _lines(brief)))
+    return out
+
+
 def chat_page(
-    chats: Chats, mint: Callable[[], str], book: Approvals | None = None, said: str | None = None
-) -> tuple[bytes, bool]:
-    """The chat, oldest turn first, her cards with their buttons, and the form for the next message. Gives whether a
-    turn is still open or a card's change is on its way, as the page then looks again by itself. `mint` is called
-    once, for the page's one-time token."""
+    chats: Chats, mint: Callable[[], str], book: Approvals | None = None, said: str | None = None,
+    notes: Briefs | None = None, now: datetime | None = None,
+) -> tuple[bytes, bool]:  # fmt: skip
+    """The chat, oldest first, with each morning's note among the turns by its time and each day named, her cards
+    with their buttons, and the form for the next message. Gives whether a turn is still open or a card's change is on
+    its way, as the page then looks again by itself. `mint` is called once, for the page's one-time token."""
+    now = now or datetime.now(UTC)
     turns = chats.latest(CHAT_SHOWN)
+    morning = _notes_among(notes, turns, now) if notes is not None else []
+    today = _manila(now).date()
+    last_day: list[date] = []
+
+    def day_of(moment: datetime, with_time: bool) -> str:
+        """The day's name above its first message, and above each note with its time."""
+        at = _manila(moment)
+        if not with_time and last_day and last_day[-1] == at.date():
+            return ""
+        last_day.append(at.date())
+        name = fleur.when(at.date(), today, *((at.hour, at.minute) if with_time else ()))
+        return f'<li class="day"><p>{html.escape(name)}</p></li>'
+
+    def notes_until(moment: datetime | None) -> list[str]:
+        out = []
+        while morning and (moment is None or _manila(morning[0][0]) <= _manila(moment)):
+            at, lines = morning.pop(0)
+            out.append(day_of(at, True))
+            out.append(
+                f'<li class="her note"><p class="who">{html.escape(fleur.CHAT_ME)}</p>'
+                f'<div class="text note">{lines}</div></li>'
+            )
+        return out
+
     on_its_way = book.waiting_about() if book is not None else set()
     token, busy = "", False
 
@@ -847,6 +976,8 @@ def chat_page(
     items = []
     for i, t in enumerate(turns):
         last = ' id="latest"' if i == len(turns) - 1 else ""
+        items += notes_until(t.asked_at)
+        items.append(day_of(t.asked_at, False))
         items.append(
             f'<li class="you"{last}><p class="who">{html.escape(fleur.CHAT_YOU)}</p>'
             f'<p class="text">{html.escape(t.text)}</p></li>'
@@ -869,6 +1000,8 @@ def chat_page(
         else:
             body = f'<p class="text">{html.escape(fleur.CHAT_FAILED.get(t.why or "", fleur.CHAT_FAILED_OTHER))}</p>'
         items.append(f'<li class="her"><p class="who">{html.escape(fleur.CHAT_ME)}</p>{body}</li>')
+    items += notes_until(None)
+    items = [x for x in items if x]
     open_ = (bool(turns) and turns[-1].state in ("waiting", "working")) or busy
     out = [f"<section><p>{html.escape(fleur.CHAT_INTRO)}</p></section>"]
     if said in fleur.CHANGES_SAID:
@@ -1323,6 +1456,7 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
 
     def memory_answer(body: bytes, status: int = 200) -> Response:
         # A form sends the site's own Origin only from a page whose referrer policy lets it (Fetch, Origin header)
+        body = with_sessions(body, sessions(diary, datetime.now(UTC)))
         return answer(body, "text/html; charset=utf-8", MEMORY, status, referrer="same-origin")
 
     def from_her_page(request: Request) -> bool:
@@ -1672,7 +1806,7 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         if not a_page(request):
             return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 403)
         body, _ = chat_page(
-            chats, lambda: tokens.make("memory", datetime.now(UTC)), Approvals(engine), said or None
+            chats, lambda: tokens.make("memory", datetime.now(UTC)), Approvals(engine), said or None, notes
         )
         return memory_answer(body)
 

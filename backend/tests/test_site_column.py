@@ -1,0 +1,165 @@
+"""Her site's side column and her notes in the chat (Pim, Dec 28, after Claude Duet and Grok): the pages she works in
+at the top, her latest daily runs as sessions, her records in a menu at the foot, and each morning's note among the
+chat's turns by its time, each day named. Every planner title in a note is escaped. No network."""
+
+import html
+import re
+import shutil
+import tempfile
+import unittest
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from hindsent.core.settings import Settings
+from hindsent.domain import fleur
+from hindsent.domain.brief import Brief, Coming
+from hindsent.infrastructure.db.engine import open_db
+from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
+from hindsent.infrastructure.db.owner.repository import Briefs, Chats, Diary, DiaryLine
+from hindsent.services import owner
+
+SITE = "https://fleur-test.sprites.app"
+HOSTILE = "<script>alert(1)</script> & 'Grab'"
+NOON = datetime(2026, 12, 28, 4, 0, tzinfo=UTC)  # Dec 28, noon in Manila
+TODAY, YESTERDAY = date(2026, 12, 28), date(2026, 12, 27)
+SEVEN = datetime(2026, 12, 27, 23, 0, tzinfo=UTC)  # Dec 28, 7:00 Manila
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        path = owner_db(Settings(data_dir=folder).data_dir)
+        upgrade_owner(path)
+        self.engine = open_db(path)
+        self.addCleanup(self.engine.dispose)
+        self.diary = Diary(self.engine)
+        config = owner.OwnerSettings(_env_file=None, site=SITE, public_key=folder / "none.txt")
+        self.client = TestClient(owner.app(config, folder), follow_redirects=False)
+
+    def run_on(self, at, job_id=None, outcome="done", steps=False):
+        self.diary.write(
+            DiaryLine(at=at, event="wake_up", started_by="automation", job_id=job_id, outcome=outcome)
+        )
+        if steps:
+            self.diary.write(
+                DiaryLine(at=at, event="step", started_by="automation", job_id=job_id, outcome="done")
+            )
+
+
+class TheSideColumn(Case):
+    def test_her_pages_at_the_top_and_her_records_in_a_menu_in_pims_order(self):
+        page = self.client.get("/coming").text
+        top = re.search(r'<nav class="site" aria-label="Fleur.s pages">(.*?)</nav>', page).group(1)
+        self.assertEqual(re.findall(r'href="(/[a-z]+)"', top), ["/chat", "/checkins"])
+        self.assertIn('<span aria-current="page">What&#x27;s coming</span>', top)
+        menu = re.search(r'<details class="more">(.*?)</details>', page).group(1)
+        self.assertIn(f"<span>{fleur.RECORDS}</span></summary>", menu)
+        self.assertEqual(
+            re.findall(r'<a href="(/[a-z]+)">', menu), ["/budget", "/limits", "/memory", "/changes", "/diary"]
+        )
+        self.assertNotIn("<script", page)
+
+    def test_a_record_open_now_is_named_in_the_menu_and_marks_its_button(self):
+        page = self.client.get("/budget").text
+        self.assertIn('<details class="more here">', page)
+        self.assertIn('<span aria-current="page">Your budget</span>', page)
+        self.assertEqual(len(re.findall(r"<h1>", page)), 1)
+
+    def test_her_latest_runs_as_sessions_each_to_its_steps(self):
+        for n in range(6):
+            self.run_on(SEVEN - timedelta(days=n), job_id=f"j_{n}", steps=n == 0)
+        self.run_on(SEVEN - timedelta(days=9), outcome="couldnt_finish")
+        page = self.client.get("/memory").text
+        self.assertNotIn(owner.SESSIONS_SLOT, page)
+        wide = re.search(r'<div class="sessions wide">(.*?)</div>', page).group(1)
+        narrow = re.search(r'<div class="sessions narrow">(.*?)</div>', page).group(1)
+        self.assertEqual(wide, narrow)  # a phone shows the same runs, in the menu
+        self.assertEqual(wide.count('<li class="run">'), owner.SESSIONS_SHOWN)
+        self.assertIn(f'aria-label="{fleur.SESSIONS}"', wide)
+        self.assertIn('<a href="/diary/run?job=j_0">', wide)  # a run with steps to follow
+        self.assertEqual(wide.count('<a href="/diary">'), owner.SESSIONS_SHOWN - 1)  # the rest, to her diary
+        self.assertIn(f'<span class="what">{fleur.DIARY_EVENTS["wake_up"]}</span>', wide)
+        self.assertIn(" · done</span>", wide)
+        self.assertNotIn("couldn", wide)  # the oldest is past the five
+
+    def test_before_any_run_her_sessions_say_so(self):
+        page = self.client.get("/limits").text
+        self.assertIn(html.escape(fleur.SESSIONS_EMPTY), page)
+        self.assertNotIn('class="run"', page)
+
+    def test_a_refused_page_has_the_column_too(self):
+        answer = self.client.get("/chat", headers={"Sec-Fetch-Dest": "image"})
+        self.assertEqual(answer.status_code, 403)
+        self.assertNotIn(owner.SESSIONS_SLOT, answer.text)
+        self.assertIn(fleur.SESSIONS_EMPTY, answer.text)
+
+
+class RunWords(unittest.TestCase):
+    def test_today_yesterday_and_a_date(self):
+        self.assertEqual(fleur.when(TODAY, TODAY, 7, 0), "Today, 7:00 AM")
+        self.assertEqual(fleur.when(YESTERDAY, TODAY), "Yesterday")
+        self.assertEqual(fleur.run_line(date(2026, 12, 24), TODAY, 19, 5, "couldnt_finish"),
+                         "Thu, Dec 24, 7:05 PM · couldn't finish")  # fmt: skip
+
+
+class NotesInTheChat(Case):
+    def setUp(self):
+        super().setUp()
+        self.notes, self.chats = Briefs(self.engine), Chats(self.engine)
+
+    def note(self, day, made, sent=None, **fields):
+        self.notes.keep(day, made, **Brief(day, **fields).fields())
+        if sent is not None:
+            self.assertTrue(self.notes.claim(day))
+            self.notes.sent(day, 1, 0, sent)
+
+    def page(self):
+        body, _ = owner.chat_page(self.chats, lambda: "t" * 43, None, None, self.notes, NOON)
+        return body.decode()
+
+    def test_each_note_among_the_turns_by_its_time_with_each_day_named(self):
+        self.note(
+            YESTERDAY, SEVEN - timedelta(days=1, minutes=-5), SEVEN - timedelta(days=1, hours=-1), logged=2
+        )
+        self.chats.ask("Did the taxi get logged?", SEVEN - timedelta(hours=10))  # Dec 27, 9 PM Manila
+        coming = (Coming(HOSTILE, date(2027, 1, 9), date(2027, 1, 9), None, "none"),)
+        self.note(TODAY, SEVEN + timedelta(minutes=5), looked_ahead=True, coming=1, coming_named=coming)
+        page = self.page()
+        chat_ = re.search(r'<ol class="chat">(.*)</ol>', page).group(1)
+        order = [
+            '<li class="day"><p>Yesterday, 8:00 AM</p></li>',
+            '<li class="her note">',
+            "Did the taxi get logged?",
+            '<li class="day"><p>Today, 7:05 AM</p></li>',  # made, not sent yet
+            '<li class="her note">',
+        ]
+        at = 0
+        for part in order:
+            found = chat_.find(part, at)
+            self.assertGreaterEqual(found, 0, part)
+            at = found + len(part)
+        self.assertEqual(chat_.count('<li class="day">'), 2)  # the turn's day is named by its note's line
+        self.assertIn(html.escape(HOSTILE), chat_)
+        self.assertNotIn(HOSTILE, chat_)
+        self.assertEqual(chat_.count(f'<p class="who">{fleur.CHAT_ME}</p>'), 3)
+
+    def test_a_day_with_no_note_is_named_once(self):
+        self.chats.ask("first", SEVEN - timedelta(hours=10))
+        page = self.page()
+        self.assertIn('<li class="day"><p>Yesterday</p></li>', page)
+        self.assertNotIn('class="her note"', page)
+
+    def test_an_empty_chat_shows_this_mornings_note(self):
+        self.note(TODAY, SEVEN, logged=1)
+        page = self.page()
+        self.assertIn('<li class="day"><p>Today, 7:00 AM</p></li>', page)
+        self.assertIn('<div class="text note"><p>', page)
+
+    def test_only_the_latest_notes(self):
+        for n in range(owner.CHAT_NOTES + 3):
+            self.note(TODAY - timedelta(days=n), SEVEN - timedelta(days=n))
+        self.chats.ask("long ago", SEVEN - timedelta(days=30))
+        self.assertEqual(self.page().count('class="her note"'), owner.CHAT_NOTES)

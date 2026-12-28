@@ -1,19 +1,20 @@
-/* The memory pages, on top of iphone.css. Colours from docs/look-and-feel.md: pills with a 3px ink outline, one
-   solid button on a screen at most, nothing under 16px. */
+/* Her pages' parts, on top of iphone.css: design E (docs/look-and-feel.md, Her site). Pills outlined in a thin line,
+   one solid button on a screen at most, nothing under 16px. */
 .memory .meta, .memory .said, .memory .label, .memory .back, .memory .pages { font-size: 16px; }
 .memory .meta { color: var(--small); margin: 2px 0 0; }
+/* What she says after a press: her message, as in the chat */
 .memory .said {
-  background: var(--paper);
-  border: 3px solid var(--ink);
-  border-radius: 12px;
-  padding: 10px 14px;
+  background: var(--her);
+  border-radius: 18px 18px 18px 4px;
+  padding: 10px 16px;
   margin: 12px 0;
+  max-width: 92%;
 }
-.memory h2 { font-size: 19px; margin: 0 0 4px; }
+.memory h2 { font-size: 20px; margin: 0 0 4px; }
 .memory h3 { font-size: 17px; margin: 14px 0 0; }
 .memory section > p { margin: 0 0 6px; }
 .notes { list-style: none; margin: 0; padding: 0; }
-.notes > li { border-top: 1px solid var(--line); padding: 12px 0; }
+.notes > li { border-top: 1px solid var(--rule); padding: 12px 0; }
 .notes > li:first-child { border-top: 0; }
 .notes .text { margin: 0; overflow-wrap: anywhere; }
 .notes p { margin: 0; }
@@ -22,10 +23,10 @@
 .notes .id { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .notes .why { font-size: 16px; margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--ink); overflow-wrap: anywhere; }
 .clash > p { margin: 0 0 8px; }
-.pick { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0 0; background: var(--oatmeal); }
+.pick { border: 1px solid var(--rule); border-radius: 14px; padding: 10px 14px; margin: 8px 0 0; background: var(--page); }
 .pick .text { overflow-wrap: anywhere; margin: 0; }
-.label { font-weight: 600; margin: 0 0 4px; }
-.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.label { font-weight: 700; margin: 0 0 4px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
 .memory form { margin: 0; }
 .pill, .memory button.pill {
   display: inline-flex;
@@ -35,13 +36,13 @@
   min-height: 44px;
   min-width: 44px;
   margin-top: 8px;
-  padding: 8px 18px;
+  padding: 8px 16px;
   font: inherit;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink);
-  background: var(--paper);
-  border: 3px solid var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
   border-radius: 999px;
   text-decoration: none;
   cursor: pointer;
@@ -50,19 +51,21 @@
 .memory button.solid {
   width: auto;
   min-height: 52px;
-  padding: 10px 22px;
+  padding: 10px 24px;
   border-radius: 999px;
-  border: 3px solid var(--ink);
+  border: 0;
+  color: var(--card);
+  background: var(--ink);
   cursor: pointer;
 }
-.pill:hover { background: var(--oatmeal); }
+.pill:hover { background: var(--her); color: var(--ink); }
+.memory button.solid:hover { background: #3a3550; }
 .pill:active, .memory button.solid:active { transform: translateY(1px); }
 .pill:focus-visible, .memory button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pages { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin: 12px 0; }
-.pages a { display: inline-flex; align-items: center; min-height: 44px; }
+.pages a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 .back a { display: inline-flex; align-items: center; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) {
   .pill:active, .memory button.solid:active { transform: none; }
 }
-header .tag { font-size: 16px; }  /* only on the pages that load this file */
 .pill, .memory button { touch-action: manipulation; }

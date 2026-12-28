@@ -1049,7 +1049,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       to its cells in Google Sheets, built by her site from the spreadsheet's ID and the tab's number kept with the
       reply, never from her or a cell, was built Dec 28 too, and so were her steps on the chat page as she works,
       streamed from her fork as each tool starts and kept as our tool names and tabs the workbook holds
-      (`chat_steps`, owner.db at 0022).
+      (`chat_steps`, owner.db at 0022). Both live in a test checkpoint (practice-test.md, Her code on the demo sheets).
+      **Her code is live on the main Sprite since Dec 28, 16:12 Manila**, with Pim's yes (`main` at `dcd4c00`,
+      checkpoint `fleur-dcd4c00`; setup.md); the links and step lines follow once merged.
    3. **Mail, her log, her memory and plain code's numbers.** A mail search the main Sprite runs for her, her log and the
       notes her memory finds, the month's standing, the goals and the look-ahead's costs, and the last 10 messages in
       each turn. Done when: "what did I spend at this shop last month?" matches her log and the demo mail, a receipt

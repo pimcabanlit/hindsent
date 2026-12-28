@@ -775,6 +775,17 @@ The security review that followed (Dec 28) made every number she types named, 0,
 would now also say she put in 100, and the growth the 1 of 1.005. The values are unchanged; that was checked in code
 (`test_workings.py`), not in a second live run.
 
+Her links and step lines (Dec 28), on the same demo sheets in the test checkpoint `fleur-steps-test`, with a watcher
+reading her steps from `owner.db` every 0.3 seconds while each turn ran:
+
+| Question | Her reply's numbers | Steps seen while she worked | Links | Steps, cost, seconds |
+|---|---|---|---|---|
+| Is my Baguio trip under or over the 15k in my calendar? | ₱1,300 under, ₱13,700 against ₱15,000, the tab's 10,200 explained | 7, the first three at 14 s and the last at 26 s, as "I read the Baguio trip tab, in your planner." and the like | 12, each tab's number the one Sheets gives | 5, $0.07, 26 |
+| How many days until my Baguio trip, and how much more do I need to save for the Japan trip? | 46 days, ₱68,000 | 11, from 16 s to 27 s | 5, each tab's number the one Sheets gives | 5, $0.08, 27 |
+
+The first steps come together after about 15 seconds: the fork starting and her first call to Claude, whose tools
+start at once.
+
 ## Set B
 
 A different owner, with different shops, plans, traps and ways of writing receipts, in the same files as set A: the

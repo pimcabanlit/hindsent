@@ -57,7 +57,7 @@ delete (spike 6, Dec 26), which is fine for a job that runs in the background.
 
 | Service | Address | Does | Can't |
 |---|---|---|---|
-| `public` | Public, once Pim allows it | The story, practice-test results, the live demo on practice data, Fleur's current mood | Open `owner.db`, load the mail, memory or sprites module, accept an owner action |
+| `public` | Public, once Pim allows it | The judges' page (since Dec 29: her chat's recorded turns on practice set A, one real daily run and the practice-test counts, all from `frontend/lib/judges.json`), later the live demo on practice data and Fleur's current mood | Open `owner.db`, load the mail, memory or sprites module, accept an owner action |
 | `owner` | Private: Fly's sign-in lets in only the organization's admin | The budget, what's coming, check-ins, approvals, undo, the diary, the memory page, the pause switch, the narrow view for the side panel, the note the add-on shows at 8 AM, and the iPhone web app's manifest, service worker and push sign-up | Call Composio, Pinecone or Claude. It writes a job, and the worker does the work |
 | `worker` | None | Runs jobs one at a time (The main flows, below) | Take a request from outside |
 | `chat` | None: `fleur-chat.service` on the main Sprite | Answers each chat turn her site keeps, one at a time, on a fork of its own (`services/chat.py`; The main flows, A chat turn) | Take a request from outside, write to the sheets, or start a turn around 7:00 or while her log is held |

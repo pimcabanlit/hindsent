@@ -1,0 +1,753 @@
+/* Her public page for judges, in design E, the calm companion (docs/look-and-feel.md, Her site), laid out after
+   Pim's ui-guide: one pane under 840px, and from 840px the demo beside a fixed pane of words (360px, 412px from
+   1200px), 24px apart; margins of 16px, 24px from 600px; 48px targets; lines of at most 60 characters. */
+.judges {
+  --page: #fbfaf7;
+  --card: #ffffff;
+  --her: #f2efea;
+  --rule: #ece8e1;
+  --line: #d8d3e3;
+  --ink: #1e1b2e;
+  --small: #575266;
+  --focus: #a3195b;
+  --night: #262238;
+  --night-ink: #efeaf6;
+  /* one type scale, as on her own site, and one size more for her name */
+  --type-name: 2.75rem;
+  --type-headline: 1.375rem;
+  --type-title: 1.125rem;
+  --type-body: 1rem;
+  --type-label: 0.875rem;
+  --type-caption: 0.75rem;
+  --lead-tight: 1.25;
+  --lead-body: 1.5;
+  --m: 16px;
+  --gap: 24px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 40px;
+  --target: 48px;
+  --side: 360px;
+  --measure: 60ch;
+  background: var(--page);
+  color: var(--ink);
+  font-size: var(--type-body);
+  line-height: var(--lead-body);
+  overflow-x: clip;
+}
+@media (min-width: 600px) {
+  .judges {
+    --m: 24px;
+  }
+}
+@media (min-width: 1200px) {
+  .judges {
+    --side: 412px;
+  }
+}
+.judges * {
+  min-inline-size: 0;
+}
+.judges a {
+  color: var(--focus);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.judges h2,
+.judges h3,
+.judges h4 {
+  line-height: var(--lead-tight);
+  font-weight: 700;
+}
+.judges .intro ul,
+.judges .her ul {
+  list-style: disc;
+}
+.judges .sources ol {
+  list-style: decimal;
+}
+.judges .banner {
+  margin: 0;
+  background: var(--her);
+  border-block-end: 1px solid var(--rule);
+  padding: var(--s2) var(--m);
+  color: var(--small);
+  text-align: center;
+}
+.judges .banner p {
+  margin: 0;
+}
+.judges .banner b {
+  color: var(--ink);
+}
+.judges main {
+  max-inline-size: 1180px;
+  margin-inline: auto;
+  padding: var(--s6) var(--m) 56px;
+}
+.judges .top {
+  display: flex;
+  gap: var(--s4);
+  align-items: center;
+  margin-block-end: var(--s5);
+}
+.judges .face {
+  inline-size: 84px;
+  flex: none;
+}
+.judges .face svg,
+.judges .mark svg {
+  inline-size: 100%;
+  block-size: auto;
+  display: block;
+}
+.judges h1 {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: var(--type-name);
+  line-height: 1;
+  margin: 0;
+}
+.judges .top p {
+  margin: var(--s2) 0 0;
+  font-size: var(--type-title);
+  color: var(--small);
+  max-inline-size: var(--measure);
+}
+
+/* the tabs: the open one is a tint with a dark edge and a check, so it doesn't look like a button to press */
+.judges .tabs {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  margin-block-end: var(--s5);
+}
+.judges .tabs button,
+.judges .pill,
+.judges .ghost {
+  min-block-size: var(--target);
+  padding-inline: 20px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.judges .tabs button[aria-selected="true"],
+.judges .pill[aria-pressed="true"] {
+  background: var(--her);
+  border-color: var(--ink);
+}
+.judges .tabs button[aria-selected="true"]::before,
+.judges .pill[aria-pressed="true"]::before {
+  content: "\2713";
+  margin-inline-end: 6px;
+}
+@media (hover: hover) {
+  .judges .tabs button:hover,
+  .judges .pill:hover,
+  .judges .ghost:hover {
+    background: color-mix(in srgb, var(--ink) 7%, var(--card));
+    border-color: var(--ink);
+  }
+  .judges .tabs button[aria-selected="true"]:hover,
+  .judges .pill[aria-pressed="true"]:hover {
+    background: color-mix(in srgb, var(--ink) 7%, var(--her));
+  }
+}
+.judges .tabs button:active,
+.judges .pill:active,
+.judges .ghost:active {
+  background: color-mix(in srgb, var(--ink) 14%, var(--card));
+  transform: scale(0.97);
+  transition: none;
+}
+
+/* a tab: one pane under 840px, the demo beside its words from 840px */
+.judges .panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+.judges .panel[hidden] {
+  display: none;
+}
+@media (min-width: 840px) {
+  .judges .panel {
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    grid-template-areas: "intro stage" "via stage";
+    grid-template-rows: auto 1fr;
+    row-gap: var(--s5);
+  }
+  .judges .intro {
+    grid-area: intro;
+  }
+  .judges .stage {
+    grid-area: stage;
+  }
+  .judges .via {
+    grid-area: via;
+    align-self: start;
+  }
+}
+.judges .intro h2 {
+  font-size: var(--type-headline);
+  margin: 0 0 var(--s3);
+}
+.judges .intro p,
+.judges .intro ul {
+  margin: 0 0 var(--s3);
+  max-inline-size: var(--measure);
+}
+.judges .intro ul {
+  padding-inline-start: 20px;
+}
+.judges .intro li {
+  margin-block-end: var(--s1);
+}
+.judges .via {
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: var(--s4);
+}
+.judges .via h3 {
+  font-size: var(--type-label);
+  margin: 0 0 var(--s2);
+  color: var(--small);
+}
+.judges .via dl {
+  margin: 0;
+}
+.judges .via dl div {
+  display: flex;
+  gap: var(--s3);
+  align-items: baseline;
+  margin-block-end: var(--s2);
+  max-inline-size: var(--measure);
+}
+.judges .via dt {
+  flex: none;
+  inline-size: 7.5em;
+  padding: 2px var(--s2);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  text-align: center;
+  font-weight: 700;
+  font-size: var(--type-label);
+}
+.judges .via dd {
+  margin: 0;
+}
+.judges .stage {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: var(--s5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+@media (max-width: 599px) {
+  .judges .stage {
+    padding: var(--s4);
+  }
+}
+.judges .why {
+  font-size: var(--type-label);
+  color: var(--small);
+  margin: 0;
+  max-inline-size: var(--measure);
+}
+
+/* always on: her morning */
+.judges .sky {
+  border-radius: 16px;
+  padding: var(--s4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  gap: var(--s4);
+  transition: background-color 0.4s;
+}
+@media (max-width: 599px) {
+  .judges .sky {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.judges .sky.night {
+  background: var(--night);
+  color: var(--night-ink);
+}
+.judges .sky.day {
+  background: var(--her);
+  color: var(--ink);
+}
+.judges .clock {
+  font-size: var(--type-headline);
+  font-weight: 700;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.judges .state {
+  margin: var(--s1) 0 var(--s3);
+  max-inline-size: var(--measure);
+}
+.judges .log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--type-label);
+}
+.judges .log li {
+  display: flex;
+  gap: var(--s3);
+  padding: var(--s2) 0;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+.judges .log time {
+  flex: none;
+  inline-size: 4.2em;
+  font-variant-numeric: tabular-nums;
+}
+.judges .tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  vertical-align: baseline;
+}
+.judges .tag {
+  font-size: var(--type-caption);
+  font-weight: 700;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 var(--s2);
+  white-space: nowrap;
+}
+.judges .phone {
+  background: #0f0d14;
+  border-radius: 26px;
+  padding: 10px;
+  align-self: start;
+}
+.judges .screen,
+.judges .lock {
+  border-radius: 18px;
+  min-block-size: 230px;
+  padding: var(--s3);
+  background: #2c2840;
+  color: #ffffff;
+  font-size: var(--type-label);
+}
+@media (max-width: 599px) {
+  .judges .screen {
+    min-block-size: 120px;
+  }
+}
+.judges .t {
+  text-align: center;
+  font-size: var(--type-headline);
+  font-weight: 700;
+  margin: var(--s2) 0 var(--s4);
+  font-variant-numeric: tabular-nums;
+}
+.judges .push {
+  margin: 0;
+  background: #ffffff;
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 10px;
+}
+.judges .push b {
+  display: block;
+}
+.judges .slide label {
+  color: var(--small);
+}
+.judges input[type="range"] {
+  cursor: pointer;
+  inline-size: 100%;
+  accent-color: var(--focus);
+  block-size: var(--target);
+  margin: 0;
+  display: block;
+}
+.judges .ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--type-label);
+  color: var(--small);
+}
+
+/* her chat */
+.judges .asks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-block-end: var(--s4);
+}
+.judges .pill {
+  text-align: start;
+  padding-block: var(--s2);
+}
+.judges .turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.judges .me {
+  align-self: flex-end;
+  margin: 0;
+  background: var(--her);
+  border-radius: 18px;
+  border-end-end-radius: 4px;
+  padding: 10px var(--s4);
+  max-inline-size: min(85%, var(--measure));
+}
+.judges .her {
+  align-self: flex-start;
+  max-inline-size: var(--measure);
+}
+.judges .her p,
+.judges .her ul {
+  margin: 0 0 var(--s3);
+}
+.judges .her ul {
+  padding-inline-start: 20px;
+}
+.judges .her li {
+  margin-block-end: var(--s1);
+}
+.judges .her.small {
+  margin: 0;
+  color: var(--small);
+}
+.judges .val {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.judges .val.quoted {
+  font-weight: inherit;
+}
+.judges .val sup {
+  font-size: var(--type-caption);
+  margin-inline-start: 1px;
+}
+.judges .val sup a {
+  display: inline-block;
+  min-inline-size: 1.4em;
+  text-align: center;
+}
+.judges .worked {
+  margin: 0;
+  font-size: var(--type-label);
+  color: var(--small);
+  max-inline-size: var(--measure);
+}
+.judges .sources {
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: var(--s3);
+  max-inline-size: var(--measure);
+}
+.judges .sources h3 {
+  margin: 0 0 var(--s2);
+  font-size: var(--type-label);
+}
+.judges .sources ol {
+  margin: 0;
+  padding-inline-start: 24px;
+  font-size: var(--type-label);
+}
+.judges .sources li {
+  margin-block-end: var(--s1);
+  scroll-margin-block-start: var(--s6);
+}
+.judges .sources li:target {
+  background: var(--her);
+}
+.judges .planted,
+.judges .quote {
+  margin: 0 0 var(--s2);
+  padding-inline-start: var(--s3);
+  border-inline-start: 3px solid var(--line);
+  max-inline-size: var(--measure);
+}
+.judges .code {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.judges pre {
+  margin: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: var(--s3);
+  font-size: var(--type-label);
+  line-height: var(--lead-tight);
+}
+.judges .cards h3 {
+  font-size: var(--type-title);
+  margin: 0 0 var(--s3);
+}
+.judges .cards > ol {
+  list-style: none;
+  margin: 0 0 var(--s3);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.judges .pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.judges .card {
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  padding: var(--s3) var(--s4);
+  background: var(--card);
+  max-inline-size: var(--measure);
+}
+.judges .card h4 {
+  margin: 0 0 var(--s1);
+  font-size: var(--type-body);
+}
+.judges .card p {
+  margin: 0 0 var(--s2);
+}
+.judges .card .why {
+  margin: var(--s2) 0 0;
+}
+.judges .row {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+
+/* what she learns */
+.judges .learn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+.judges .learn section + section {
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: var(--s5);
+}
+.judges .learn h3 {
+  font-size: var(--type-title);
+  margin: 0 0 var(--s2);
+}
+.judges .learn p {
+  margin: 0 0 var(--s3);
+  max-inline-size: var(--measure);
+}
+.judges .split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
+  gap: var(--s3);
+  margin-block-end: var(--s3);
+}
+.judges .split.three {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+}
+.judges .split div,
+.judges .cant div {
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: var(--s3);
+}
+.judges .split strong,
+.judges .cant strong {
+  display: block;
+  font-size: var(--type-headline);
+  line-height: var(--lead-tight);
+  font-variant-numeric: tabular-nums;
+}
+.judges .split span,
+.judges .cant span {
+  font-size: var(--type-label);
+  color: var(--small);
+}
+.judges .wide {
+  overflow-x: auto;
+  margin-block-end: var(--s3);
+}
+.judges table {
+  border-collapse: collapse;
+  font-size: var(--type-label);
+  font-variant-numeric: tabular-nums;
+  min-inline-size: 100%;
+}
+.judges th,
+.judges td {
+  padding: var(--s2);
+  border-block-end: 1px solid var(--rule);
+  text-align: end;
+  white-space: nowrap;
+}
+.judges th[scope="row"],
+.judges thead th:first-child {
+  text-align: start;
+}
+
+/* her surfaces, drawn */
+.judges .devs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr));
+  gap: var(--s4);
+}
+.judges .dev {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--page);
+}
+.judges .bar {
+  font-size: var(--type-label);
+  color: var(--small);
+  padding: var(--s2) var(--s3);
+  border-block-end: 1px solid var(--rule);
+  background: var(--her);
+}
+.judges .browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10em;
+  min-block-size: 220px;
+}
+.judges .sheet {
+  padding: var(--s2);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  align-content: start;
+}
+.judges .sheet span {
+  background: var(--card);
+  block-size: 22px;
+}
+.judges .sheet span.h {
+  background: var(--her);
+}
+.judges .side {
+  border-inline-start: 1px solid var(--line);
+  padding: 10px;
+  background: var(--card);
+  font-size: var(--type-label);
+}
+.judges .mark {
+  inline-size: 36px;
+}
+.judges .mini {
+  background: var(--her);
+  border-radius: 12px;
+  border-end-start-radius: 4px;
+  padding: var(--s2);
+  margin: 6px 0 0;
+}
+.judges .dev.site {
+  grid-column: 1 / -1;
+}
+.judges .sitebody {
+  display: grid;
+  grid-template-columns: 11em minmax(0, 1fr);
+  min-block-size: 150px;
+}
+.judges .col {
+  list-style: none;
+  margin: 0;
+  border-inline-end: 1px solid var(--rule);
+  padding: var(--s3);
+  font-size: var(--type-label);
+}
+.judges .col li {
+  padding: 6px var(--s2);
+  border-radius: 10px;
+}
+.judges .col li[aria-current] {
+  background: var(--her);
+  font-weight: 700;
+}
+.judges .sitemain {
+  padding: var(--s4);
+  max-inline-size: var(--measure);
+}
+.judges .sitemain p {
+  margin: 0 0 var(--s3);
+}
+@media (max-width: 599px) {
+  .judges .browser,
+  .judges .sitebody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .judges .side {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
+  }
+  .judges .col {
+    display: none;
+  }
+}
+
+/* what she won't do */
+.judges .limits {
+  margin-block-start: var(--s6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.judges .limits h2 {
+  font-size: var(--type-headline);
+  margin: 0;
+}
+.judges .cant {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
+  gap: var(--s3);
+}
+.judges .cant div {
+  background: var(--card);
+  border-color: var(--line);
+  border-radius: 18px;
+  padding: var(--s4);
+}
+.judges .limits .turns {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: var(--s5);
+}
+@media (max-width: 599px) {
+  .judges .limits .turns {
+    padding: var(--s4);
+  }
+}
+.judges .foot {
+  margin-block-start: var(--s6);
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: var(--s5);
+  color: var(--small);
+  max-inline-size: var(--measure);
+}
+.judges .foot p {
+  margin: 0 0 var(--s3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .judges * {
+    transition: none !important;
+    transform: none !important;
+  }
+}

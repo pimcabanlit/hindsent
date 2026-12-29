@@ -122,6 +122,18 @@ its side, 1280, or 200% and 400% zoom.
 watching in the planner, the month's Nice and Naughty totals), the status line under her name and the message box with a
 microphone. Each needs content or a state her site doesn't have yet.
 
+### Her page for judges (Dec 29)
+
+The public site's front page (`frontend/app/page.tsx`, `app/judges.css`) wears design E too: the same colours, her
+drawing from `owner_files/fleur.svg`, Nunito Sans with Grandstander for her name alone, and the type scale of her site
+(22, 18, 16, 14 and 12 in rem), with one size more for her name in the header. Its layout follows Pim's ui-guide
+(layout, interaction and usability): one pane under 840px, and from 840px each tab's demo beside a fixed pane of words,
+360px wide (412px from 1200px), 24px apart; margins of 16px, 24px from 600px; every control at least 48px high; lines
+of at most 60 characters; logical sides throughout. The open tab and the chosen question are a tint with a dark edge
+and a check mark, not a filled button. Hover is a light tint and a darker edge, faded in; a press is stronger, at once,
+with a slight shrink, and none of it moves for reduced motion. A card's buttons stay pressable for a visitor and say
+what they would do on the owner's own site, instead of sitting greyed out. Her overnight sky is the one dark surface.
+
 ## Her app icon
 
 A lantana cluster on oatmeal: magenta florets at the edge, coral inside them and a yellow middle, the way lantana opens

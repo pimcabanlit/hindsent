@@ -1,16 +1,17 @@
 @import "tailwindcss";
 
-/* Pim's palette for Fleur (docs/build-plan.md, How Fleur looks). There is one theme, and it is light. */
+/* Design E, the calm companion, as on her own site (docs/look-and-feel.md, Her site). There is one theme, and it is
+   light. */
 :root {
   color-scheme: light;
-  --background: #cbeae4;
+  --background: #fbfaf7;
   --foreground: #1e1b2e;
   --card: #ffffff;
   --primary: #1e1b2e;
   --primary-foreground: #ffffff;
-  --accent: #ece8f3;
-  --muted-foreground: #5d586e;
-  --border: #e3dfea;
+  --accent: #f2efea;
+  --muted-foreground: #575266;
+  --border: #d8d3e3;
   --ring: #a3195b;
 }
 

@@ -418,6 +418,9 @@ far as its rule's Tested column says.
 - **Fly, Composio, Google, Anthropic and Pinecone** can each see what passes through them. Pinecone turns the text of each
   memory into numbers on its own servers. We rely on their terms. Composio's free plan has no zero data retention, and
   Opus 5.6 needs 30 days of it at Anthropic. That is why the public demo holds only invented data.
+- **Nothing she keeps expires yet,** and a note the owner forgets stays in the copies of `owner.db` made before each
+  deploy (22 on Dec 29). Composio also keeps each call's request and answer for up to a year. Retention limits, an
+  export and a "delete everything" are planned (build plan, Phase 8, task 8).
 - **Someone who signs in as the owner** can approve a change. The undo is the only thing left after that.
 - **The practice test lowers the risk of a mistake.** It can't promise there won't be one ([practice-test.md](practice-test.md),
   What the test can't see).

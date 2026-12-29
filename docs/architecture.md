@@ -207,8 +207,9 @@ backend/
       fleur.py      Fleur's lines and moods, as templates. So far, the afford answer, open questions, a month's standing,
                     her follow-ups, her nudge, her map of the sheet, and the 8 AM note and its page
     infrastructure/
-      mail.py       the only code that calls Composio, for Gmail and Sheets
-      mail_shape.py turns Gmail's shape of a message into ours. It calls nothing
+      mail.py       the only code that calls Composio, for Gmail and Sheets, and AgentMail, for her own inbox
+      mail_shape.py turns Gmail's shape of a message into ours, and decides which messages in her inbox the owner
+                    forwarded. It calls nothing
       memory.py     the only code that calls Pinecone: save, search, and delete by ID only
       model.py      the only code that calls Claude
       sprites.py    the only code that creates, forks, restores or deletes a Sprite. So far: a fork of the rehearsal
@@ -272,7 +273,9 @@ extension/        the Chrome add-on: a settings file, the side panel (her /panel
 - `mail.py`, `memory.py`, `model.py` and `sprites.py` each have a recorded version for tests. **The whole app runs
   without any account.**
 - **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
-  and nothing else: her email is read-only, Pim, Dec 27), `SheetReader` (reads ranges of the budget and the planner named in the settings), `LogWriter` (appends to her log tab and clears its own rows, gives that tab its look for a phone,
+  and nothing else: her email is read-only, Pim, Dec 27), `InboxReader` (reads her own inbox, where the owner's Gmail
+  forwards receipts, takes only what Google vouches the owner forwarded, and deletes a message from that inbox once
+  handled: only GET and DELETE leave its gateway, never a send), `SheetReader` (reads ranges of the budget and the planner named in the settings), `LogWriter` (appends to her log tab and clears its own rows, gives that tab its look for a phone,
   nothing else: rows 2 and down, columns A to H, only after her tab was read with her heading), `PlanWriter` (writes one cell of the plan tab at a time, raw, as a number, never her log tab, and checks that the
   answer names that cell alone: for `services/apply.py` and the worker only) and `DemoLoader` (adds
   invented data, for the demo account only: text only, and every @ in any header or text followed by a reserved

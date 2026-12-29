@@ -38,7 +38,8 @@ Pim changed the product from an inbox cleaner to a personal finance agent on Dec
 cleaner's code, kept until the finance agent replaces it: practice mailbox A (`backend/practice/`), the history test
 (`backend/hindsent/domain/`), a page that lists the practice inbox (`frontend/`) and the public service behind it
 (`backend/hindsent/`). The mail module (`backend/hindsent/infrastructure/mail.py`) is the one part that reaches the demo
-account through Composio, and it carries over, as does the model module, the one part that calls Claude
+account through Composio, and her own inbox at AgentMail, where an owner's Gmail forwards receipts (`InboxReader`,
+for consumers, not yet in her daily run), and it carries over, as does the model module, the one part that calls Claude
 (`backend/hindsent/infrastructure/model.py`). The planner reader (`backend/hindsent/domain/planner.py`), the budget plan
 reader (`budget.py`), the goal reader (`goals.py`), the look-ahead (`lookahead.py`, with her step in
 `services/rehearsal.py`), her own follow-ups and their cap (`schedule.py`, booked and run by `services/followups.py`),

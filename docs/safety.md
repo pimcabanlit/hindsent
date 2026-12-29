@@ -164,6 +164,22 @@ and nothing that hides or renames. `test_logbook.py` (PhoneLook) checks each cal
 no value changes. Live on Andi's budget sheet: every tab's values, as typed and as shown, and every tab's settings were
 the same before and after she set her look.
 
+### Her own inbox, through AgentMail (not yet live)
+
+For consumers, receipts reach her by forwarding (build plan, open decision 9): the owner's Gmail filter forwards
+them to an inbox of her own at AgentMail, through Fly's AgentMail connector, so she holds no access to the owner's
+mailbox. `InboxReader` (`infrastructure/mail.py`) sends only GET and DELETE through the gateway, and the connector's
+allowed list is to hold only `/v0/inboxes/<her inbox>/messages` and the messages under it, never `send`, `reply`,
+`reply-all`, `forward`, drafts, other inboxes, domains or keys. Fly's list can't tell a GET from a DELETE on one path
+(fly-notes.md), so a delete of her own inbox's mail is possible by design: the owner's own copy stays in their Gmail.
+
+Anyone can write to her address, so plain code takes a message only when Gmail names the owner and her inbox in
+`X-Forwarded-For`, Google's ARC seal vouches for the forward, and the original passed DKIM or DMARC
+(`mail_shape.forwarded`); mail AgentMail marks spam, blocked or unauthenticated is never taken. The rest is set aside
+by its ID and never read further. Gmail's confirmation of the owner's filter holds a one-time code: plain code keeps
+only that code, for the owner's own page, and it never goes to Claude, a note or a log. The headers Gmail writes on a
+forward are *to check live* on the demo account before this is turned on. Tested on fakes in `tests/test_inbox.py`.
+
 ### Pinecone
 
 Fly's own Pinecone connector, added on Dec 26 with Pim's approval, on the free Starter plan in the demo account. Pim

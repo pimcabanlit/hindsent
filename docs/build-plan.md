@@ -1129,7 +1129,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       card of two rows, each at the end of its salary period with a running balance carrying on from the row above
       (24 seconds, 3 steps); after the yes the worker wrote both as shown, and the undo took both out, the ledger empty
       after. Undo of rows moved by other edits of the card first left formulas Sheets had moved, so undo now counts a
-      moved formula as the card's own on such a tab. Deploy to come, with Pim's yes.
+      moved formula as the card's own on such a tab. **Live since Dec 29, 10:00 Manila**, with Pim's yes (setup.md, Her chat).
 
 **Feature freeze when Phase 10 starts.** After it, only fixes and the launch.
 

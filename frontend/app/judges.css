@@ -226,23 +226,30 @@
 .judges .via dl div {
   display: flex;
   gap: var(--s3);
-  align-items: baseline;
+  align-items: flex-start;
   margin-block-end: var(--s2);
   max-inline-size: var(--measure);
 }
 .judges .via dt {
   flex: none;
-  inline-size: 7.5em;
-  padding: 2px var(--s2);
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  text-align: center;
+  inline-size: 8.5em;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   font-weight: 700;
   font-size: var(--type-label);
 }
+.judges .via dt svg {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+}
 .judges .via dd {
   margin: 0;
+  padding-block-start: 2px; /* its first line beside the logo's middle */
+}
+.judges .via dt {
+  min-block-size: 28px;
 }
 .judges .stage {
   background: var(--card);
@@ -749,5 +756,36 @@
   .judges * {
     transition: none !important;
     transform: none !important;
+  }
+}
+
+/* her morning: the slider leads, and the phone shows her in the mood of each moment */
+.judges .morning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.judges .mood {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+  margin-block-end: var(--s3);
+}
+.judges .mood > div {
+  inline-size: 96px;
+}
+.judges .mood svg {
+  inline-size: 100%;
+  block-size: auto;
+  display: block;
+}
+.judges .mood span {
+  font-size: var(--type-caption);
+  font-weight: 700;
+}
+@media (max-width: 599px) {
+  .judges .mood > div {
+    inline-size: 72px;
   }
 }

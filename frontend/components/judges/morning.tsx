@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import type { Judges, Step } from "@/lib/judges";
 
@@ -93,8 +93,11 @@ function Uses({ s }: { s: Shown }) {
   );
 }
 
+/** Fleur in each part of her morning: asleep, at work, and as her note finds her. */
+export type Moods = { asleep: ReactNode; working: ReactNode; note: ReactNode; noteMood: string };
+
 /** Her daily run of one morning, as her trace kept it, step by step, and the note it made. */
-export function Morning({ run }: { run: Run }) {
+export function Morning({ run, moods }: { run: Run; moods: Moods }) {
   const shown = grouped(run);
   const last = shown.length + 2; // asleep before, her steps, back to sleep, then the note
   const [at, setAt] = useState(0);
@@ -109,8 +112,31 @@ export function Morning({ run }: { run: Run }) {
           ? `Done in ${run.seconds} seconds. Back to sleep.`
           : "Her note goes to your phone.";
   const refused = shown.reduce((a, s) => a + s.refused, 0);
+  const [face, mood] = awake ? [moods.working, "Working"] : at === last ? [moods.note, moods.noteMood] : [moods.asleep, "Asleep"];
+  const slide = (
+    <div className="slide" dir="ltr">
+      <label htmlFor="morning">Step through her morning</label>
+      <input
+        id="morning"
+        type="range"
+        min={0}
+        max={last}
+        step={1}
+        value={at}
+        aria-valuetext={`${clock}. ${mood}. ${state}`}
+        onChange={(e) => setAt(Number(e.target.value))}
+      />
+      <div className="ticks" aria-hidden="true">
+        <span>Asleep</span>
+        <span>7:00</span>
+        <span>{hm(run.ended)}</span>
+        <span>8:00</span>
+      </div>
+    </div>
+  );
   return (
     <div className="morning">
+      {slide}
       <div className={`sky ${awake || at === last ? "day" : "night"}`}>
         <div>
           <p className="clock" aria-hidden="true">
@@ -142,11 +168,19 @@ export function Morning({ run }: { run: Run }) {
             )}
           </ol>
         </div>
-        <div className="phone" role="img" aria-label={at === last ? `A phone showing her note: ${run.note.text}` : "A phone, with no note yet"}>
+        <div
+          className="phone"
+          role="img"
+          aria-label={at === last ? `A phone with Fleur ${mood.toLowerCase()}, showing her note: ${run.note.text}` : `A phone with Fleur ${mood.toLowerCase()}, and no note yet`}
+        >
           <div className="screen">
             <p className="t" aria-hidden="true">
               {at === last ? "8:00" : clock}
             </p>
+            <div className="mood" aria-hidden="true">
+              {face}
+              <span>{mood}</span>
+            </div>
             {at === last && (
               <p className="push" aria-hidden="true">
                 <b>{run.note.title}</b>
@@ -154,25 +188,6 @@ export function Morning({ run }: { run: Run }) {
               </p>
             )}
           </div>
-        </div>
-      </div>
-      <div className="slide" dir="ltr">
-        <label htmlFor="morning">Step through her morning</label>
-        <input
-          id="morning"
-          type="range"
-          min={0}
-          max={last}
-          step={1}
-          value={at}
-          aria-valuetext={`${clock}. ${state}`}
-          onChange={(e) => setAt(Number(e.target.value))}
-        />
-        <div className="ticks" aria-hidden="true">
-          <span>Asleep</span>
-          <span>7:00</span>
-          <span>{hm(run.ended)}</span>
-          <span>8:00</span>
         </div>
       </div>
       <p className="why">

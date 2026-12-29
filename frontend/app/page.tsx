@@ -8,9 +8,29 @@ import { Turns } from "@/components/judges/reply";
 import { Surfaces } from "@/components/judges/surfaces";
 import { Tabs } from "@/components/judges/tabs";
 import { judges } from "@/lib/judges";
+import logos from "@/lib/logos.json";
 
 const { chat, run } = judges;
 const REPO = "https://github.com/pimcabanlit/hindsent";
+
+type Logo = { box: string; fill: string; d: string[]; evenodd?: boolean };
+
+/** A service's mark, beside its name, so a judge who doesn't know the mark still reads the name. */
+function Name({ name }: { name: string }) {
+  const logo = (logos as Record<string, Logo>)[name];
+  return (
+    <>
+      {logo && (
+        <svg viewBox={logo.box} aria-hidden="true" focusable="false" fill={logo.fill}>
+          {logo.d.map((d) => (
+            <path key={d.slice(0, 24)} d={d} fillRule={logo.evenodd ? "evenodd" : undefined} />
+          ))}
+        </svg>
+      )}
+      {name}
+    </>
+  );
+}
 
 function Uses({ items, note }: { items: [string, string][]; note?: string }) {
   return (
@@ -19,7 +39,9 @@ function Uses({ items, note }: { items: [string, string][]; note?: string }) {
       <dl>
         {items.map(([name, what]) => (
           <div key={name}>
-            <dt>{name}</dt>
+            <dt>
+              <Name name={name} />
+            </dt>
             <dd>{what}</dd>
           </div>
         ))}
@@ -46,6 +68,7 @@ function Intro({ title, text, points }: { title: string; text: string; points: s
 export default function Page() {
   const plans = chat.shown.filter((t) => t.part === "plans");
   const limits = chat.shown.filter((t) => t.part === "limits");
+  const asks = /waiting for you/.test(run.note.text); // her note's mood: a question waiting, or all clear
   return (
     <div className="judges">
       <aside className="banner" aria-label="About the data">
@@ -58,11 +81,8 @@ export default function Page() {
         <header className="top">
           <Drawing id="top" className="face" />
           <div>
-            <h1>Fleur</h1>
-            <p>
-              Flourish with Fleur: a personal finance agent who reads your planner beside your budget, logs what you spend
-              and tells you each morning what&rsquo;s coming. She lives on a Fly.io Sprite.
-            </p>
+            <h1>Flourish with Fleur</h1>
+            <p>Fleur is your companion to stay on top of your finances and life decisions.</p>
           </div>
         </header>
 
@@ -75,8 +95,8 @@ export default function Page() {
               panel: (
                 <>
                   <Intro
-                    title="She works while you sleep"
-                    text="Her Sprite sleeps all night. A Fly automation wakes her at 7:00, she does her rounds and sleeps again, and at 8:00 you get one short note."
+                    title="Working while you sleep"
+                    text="Fleur works quietly in the background, checking your finances, planning ahead and keeping you on track. She checks in every morning with a short update, so you don't have to."
                     points={[
                       "Logs new receipts from Gmail to her own tab of your budget sheet",
                       "Looks two months ahead in your planner for costs with no budget line",
@@ -84,7 +104,15 @@ export default function Page() {
                     ]}
                   />
                   <div className="stage">
-                    <Morning run={run} />
+                    <Morning
+                      run={run}
+                      moods={{
+                        asleep: <Drawing id="m-asleep" mood="asleep" label={false} />,
+                        working: <Drawing id="m-working" mood="sorting" label={false} />,
+                        note: <Drawing id="m-note" mood={asks ? "needs-your-yes" : "all-clear"} label={false} />,
+                        noteMood: asks ? "Needs your yes" : "All clear",
+                      }}
+                    />
                   </div>
                   <Uses
                     items={[
@@ -104,12 +132,11 @@ export default function Page() {
               panel: (
                 <>
                   <Intro
-                    title="She keeps your plans in view"
-                    text="Ask her anything in your own words. She reads whichever tabs of your budget and planner it needs, in whatever layout you keep them, and answers with your plans in mind."
+                    title="Keeps your plans in view"
+                    text="Ask anything. She understands your budget and planner, gives grounded answers, and helps you stay ahead without taking action without your approval."
                     points={[
-                      "Every number in her reply is put there by plain code, from a cell or a sum, and says which",
-                      "She has no tool that pays, approves or sends",
-                      "A change, a payment to log or a note to keep waits for your press, with an undo",
+                      "Every number is traceable to your sheets",
+                      "Every change waits for your confirmation, with an undo",
                     ]}
                   />
                   <div className="stage">
@@ -131,8 +158,8 @@ export default function Page() {
               panel: (
                 <>
                   <Intro
-                    title="She learns from you, and it's counted"
-                    text="Her notes come from your answers, your corrections, your own words when you press Remember it, how each month ended and your planner. Never from an email."
+                    title="Learns what matters to you"
+                    text="She learns from your corrections, notes and habits, getting better with time."
                     points={[
                       "Correct a line once, and the same payment lands right next time",
                       "Each night she merges repeated notes and flags clashing and old ones",
@@ -157,9 +184,9 @@ export default function Page() {
               panel: (
                 <>
                   <Intro
-                    title="She's where you already are"
-                    text="The same Fleur on your iPhone's Home Screen, in Chrome's side panel beside your sheet, and on her own site. Answer a question in one place and it's gone everywhere."
-                    points={["The 8 AM note on your phone and in Chrome", "A side panel next to your sheet", "Her site, with her chat and her diary"]}
+                    title="She's wherever you are"
+                    text="One Fleur, available across your devices and workflows. Your conversations and updates stay in sync."
+                    points={["Morning updates on your phone and Chrome", "A side panel beside your sheets", "Her own space for chat and diary"]}
                   />
                   <div className="stage">
                     <Surfaces note={run.note.text} at={run.note.at} drawing={<Drawing id="side" label={false} />} />

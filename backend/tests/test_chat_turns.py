@@ -152,6 +152,8 @@ class OneTurn(Case):
             {"step": "search_mail"},
             {"step": "think"},
             {"step": "begin"},  # the main Sprite's own line, never one her fork may write
+            {"step": ["read_range"]},  # not a word: dropped, and the turn goes on
+            {"step": "find_words", "file": ["planner"], "tab": {"x": 1}},
             {"step": "hand_in"},
         ]
         asked = self.chats.ask("How much is the Baguio trip?", NOON)
@@ -160,7 +162,8 @@ class OneTurn(Case):
         self.assertEqual(self.chats.steps(asked.id), [("begin", None, None), ("read_range", "planner", "Baguio trip"),
                                                       ("find_words", "planner", None), ("add_up", "planner", None),
                                                       ("run_code", "budget", None), ("search_mail", None, None),
-                                                      ("think", None, None), ("hand_in", None, None)])  # fmt: skip
+                                                      ("think", None, None), ("find_words", None, None),
+                                                      ("hand_in", None, None)])  # fmt: skip
 
     def test_code_too_long_to_keep_is_left_out_and_says_so(self):
         session = chat.Session(TURN)

@@ -518,9 +518,11 @@ def stepper(
 
     def step(line: dict) -> None:
         tool = line.get("step")
-        if tool not in chat.TOOLS and tool not in ("hand_in", "search_mail", "think"):
+        if not isinstance(tool, str) or (
+            tool not in chat.TOOLS and tool not in ("hand_in", "search_mail", "think")
+        ):
             return
-        file, tab = line.get("file"), line.get("tab")
+        file, tab = (x if isinstance(x, str) else None for x in (line.get("file"), line.get("tab")))
         if (file, tab) not in tabs:
             tab = None
             file = file if file in files else None

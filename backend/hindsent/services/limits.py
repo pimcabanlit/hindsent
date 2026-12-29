@@ -31,6 +31,7 @@ switch from the main Sprite; `set NAME VALUE` and `unset NAME`, run as root, cha
 
 import argparse
 import json
+import math
 import os
 import stat
 import sys
@@ -131,7 +132,7 @@ def parse(raw: bytes) -> dict:
     for name, value in given.items():
         if name not in NAMES:
             raise BadFile(f"unknown name {name[:40]!r}")
-        if isinstance(value, bool) or not isinstance(value, int | float):
+        if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
             raise BadFile(f"{name} isn't a number")
     return given
 

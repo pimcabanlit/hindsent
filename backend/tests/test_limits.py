@@ -200,6 +200,8 @@ class LiveFile(unittest.TestCase):
             "unknown name 'dollars_a_dya'": ('{"dollars_a_dya": 1}', 0o644),
             "dollars_a_day isn't a number": ('{"dollars_a_day": "1"}', 0o644),
             "composio_a_day isn't a number": ('{"composio_a_day": true}', 0o644),
+            "dollars_an_hour isn't a number": ('{"dollars_an_hour": NaN}', 0o644),
+            "pinecone_a_day isn't a number": ('{"pinecone_a_day": Infinity}', 0o644),
             "outside its bounds: dollars_a_day": ('{"dollars_a_day": 50}', 0o644),
             "outside its bounds: composio_a_day": ('{"composio_a_day": 1.5}', 0o644),
             "not JSON": ('{"dollars_a_day": 1', 0o644),

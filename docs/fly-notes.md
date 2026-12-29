@@ -144,6 +144,17 @@ Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
 
 Source: `concepts/lifecycle.mdx`, `sprites-2/automations.mdx`.
 
+## Is a Sprite's disk encrypted at rest?
+
+**Unknown** (checked Dec 29). A Sprite's disk is a read-through cache on local NVMe over a blob in S3-compatible object
+storage, with 100 GB each ([The Design & Implementation of Sprites](https://fly.io/blog/design-and-implementation/);
+the storage under it was replaced in January 2026,
+[SBD: We Have a Filesystem at Home](https://fly.io/blog/sprites-block-device/)). Neither post, nor any page of
+`superfly/sprites-docs`, says whether that storage, a checkpoint or the local cache is encrypted. The only encryption
+the Sprites docs name is the connectors': each credential is "stored encrypted in your organization's database" and
+never returned by the API (`concepts/connectors.mdx`). So Fleur doesn't count on it: her records are to be encrypted by
+her own code, with the key kept off the disk (build plan, Phase 8, task 8, part 6).
+
 ## Tokens and the API
 
 - Base URL `https://api.sprites.dev/v1`, with the header `Sprites-Api-Version: 2026-12-01` on every request.

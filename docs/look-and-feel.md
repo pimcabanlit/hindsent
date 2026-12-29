@@ -142,8 +142,9 @@ mark beside its name: Fly and Claude from Simple Icons (CC0), Pinecone, Composio
 in `frontend/lib/logos.json`. The small print under a demo runs the demo's full width, with no 60-character limit, so
 no empty space sits beside it (Pim, Dec 29).
 
-Goal-oriented is her chat as a simple box of one size (Pim, Dec 29: "live" but seeded): her face and "Ask Fleur" on
-top, three questions she was asked on practice set A, the phone first, and a read-only box to type in. A question
+Goal-oriented is her chat as the tab's one box (Pim, Dec 29: "live" but seeded), as tall as Always on's from 600px
+wide, measured from it, and 600px on a phone: three questions she was asked on practice set A, the phone first, and a
+read-only box to type in. A question
 picked is typed into the box and sent; three dots then name each tool call her recording holds, in its order
 ("Reading Vietnam trip in your planner"); her reply comes a paragraph at a time with "Typing"; "How she worked it out"
 opens the time, steps, cost and every number's source. It is her recorded answer, played faster than she ran, and the

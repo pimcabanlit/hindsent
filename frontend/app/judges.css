@@ -883,44 +883,19 @@
   }
 }
 
-/* goal-oriented: her chat box, played from her recorded turns (Pim, Dec 29) */
+/* goal-oriented: her chat box, played from her recorded turns, the tab's one box, as tall as Always on's (Pim, Dec 29) */
 .judges .chat {
-  display: flex;
-  flex-direction: column;
-  block-size: 560px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  block-size: 541px;
+  padding: 0;
+  gap: 0;
   overflow: hidden;
-  background: var(--card);
-}
-.judges .chat-top {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  padding: var(--s2) var(--s4);
-  border-block-end: 1px solid var(--rule);
-}
-.judges .chat-face {
-  inline-size: 28px;
-  flex: none;
-}
-.judges .chat-face svg,
-.judges .chat-big svg {
-  inline-size: 100%;
-  block-size: auto;
-  display: block;
-}
-.judges .chat-set {
-  margin-inline-start: auto;
-  font-size: var(--type-label);
-  color: var(--small);
 }
 .judges .chat-log {
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--s4);
+  padding: var(--s5) var(--s5) var(--s4);
   display: flex;
   flex-direction: column;
   gap: var(--s5);
@@ -936,6 +911,11 @@
   align-items: center;
   text-align: center;
   gap: var(--s2);
+}
+.judges .chat-big svg {
+  inline-size: 100%;
+  block-size: auto;
+  display: block;
 }
 .judges .chat-big {
   inline-size: 72px;
@@ -1042,7 +1022,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2);
-  padding: var(--s2) var(--s4) 0;
+  padding: var(--s3) var(--s5) 0;
   border-block-start: 1px solid var(--rule);
 }
 .judges .chat-more .pill {
@@ -1056,7 +1036,7 @@
   display: flex;
   gap: var(--s2);
   align-items: center;
-  margin: var(--s2) var(--s4) 0;
+  margin: var(--s2) var(--s5) 0;
   padding-inline-start: var(--s4);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -1099,12 +1079,22 @@
 }
 .judges .chat-hint {
   min-block-size: 1.5em;
-  margin: var(--s1) var(--s4) var(--s2);
+  margin: var(--s1) var(--s5) var(--s3);
   max-inline-size: none;
 }
 @media (max-width: 599px) {
   .judges .chat {
     block-size: 600px;
+  }
+  .judges .chat-log {
+    padding: var(--s4) var(--s4) var(--s3);
+  }
+  .judges .chat-box,
+  .judges .chat-hint {
+    margin-inline: var(--s4);
+  }
+  .judges .chat-more {
+    padding-inline: var(--s4);
   }
 }
 

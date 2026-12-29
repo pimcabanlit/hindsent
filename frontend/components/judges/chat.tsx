@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { blocks, type Call, type Turn } from "@/lib/judges";
 
@@ -44,12 +44,36 @@ function Asked({ turn }: { turn: Turn }) {
 }
 
 /** Her chat box, with the questions she was asked on practice data, each played back as she answered it. */
-export function Chat({ turns, face, big }: { turns: Turn[]; face: ReactNode; big: ReactNode }) {
+export function Chat({ turns, big, like }: { turns: Turn[]; big: ReactNode; like: string }) {
   const [asked, setAsked] = useState<string[]>([]);
   const [live, setLive] = useState<Live | null>(null);
   const [hint, setHint] = useState(false);
   const log = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState<number | null>(null);
   const turn = turns.find((t) => t.id === live?.id);
+
+  // the same size as another tab's box (Pim, Dec 29), measured with no paint between, from 600px wide; under that, its
+  // own size, since the other box stacks taller than a phone's screen
+  useLayoutEffect(() => {
+    const me = box.current;
+    if (!me) return;
+    const measure = () => {
+      if (window.innerWidth < 600) return setTall(null);
+      const other = document.querySelector<HTMLElement>(like);
+      const panel = other?.closest<HTMLElement>("[hidden]") ?? null;
+      if (!other) return;
+      if (panel) panel.hidden = false;
+      const h = other.getBoundingClientRect().height;
+      if (panel) panel.hidden = true;
+      setTall(h > 0 ? Math.round(h) : null);
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    const watch = new ResizeObserver(measure);
+    watch.observe(me.parentElement ?? me);
+    return () => watch.disconnect();
+  }, [like]);
 
   useEffect(() => {
     if (!live || !turn) return;
@@ -96,14 +120,7 @@ export function Chat({ turns, face, big }: { turns: Turn[]; face: ReactNode; big
   const typed = live?.phase === "typing" && turn ? turn.question.slice(0, live.n) : "";
 
   return (
-    <div className="chat">
-      <div className="chat-top">
-        <span className="chat-face" aria-hidden="true">
-          {face}
-        </span>
-        <b>Ask Fleur</b>
-        <span className="chat-set">Practice set A</span>
-      </div>
+    <div className="stage chat" ref={box} style={tall ? { blockSize: tall } : undefined}>
       <div className="chat-log" ref={log} role="log" aria-label="Her chat" tabIndex={0}>
         {asked.length === 0 && !live && (
           <div className="chat-empty">

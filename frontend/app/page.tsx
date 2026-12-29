@@ -142,13 +142,7 @@ export default function Page() {
                       "Every number is traceable to your sheets. Every change waits for your confirmation, with an undo.",
                     ]}
                   />
-                  <div className="stage">
-                    <Chat
-                      turns={plans}
-                      face={<Drawing id="chat-face" label={false} />}
-                      big={<Drawing id="chat-big" label={false} />}
-                    />
-                  </div>
+                  <Chat turns={plans} big={<Drawing id="chat-big" label={false} />} like="#panel-always-on .stage" />
                   <Uses
                     items={[
                       ["Claude", "Her reply, on a fork that holds the tabs she reads for this question and nothing else"],

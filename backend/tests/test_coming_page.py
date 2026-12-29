@@ -87,7 +87,7 @@ class Kept(Case):
         )
         self.assertNotIn("with no budget line.", page)
         self.assertEqual(len(re.findall(r"<h1>", page)), 1)
-        self.assertIn('<span aria-current="page">What&#x27;s coming</span>', page)
+        self.assertIn('<span aria-current="page" title="What&#x27;s coming">What&#x27;s coming</span>', page)
 
     def test_a_new_look_replaces_the_last_and_one_that_found_nothing_says_so(self):
         site_copy.look(

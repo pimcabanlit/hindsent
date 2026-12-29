@@ -94,6 +94,7 @@ nav.site span { background: var(--side-on); border-color: var(--ink); }
 .sessions .what { font-weight: 700; }
 .sessions .when, .sessions .none { font-size: 16px; color: var(--small); }
 .sessions .none { margin: 0; padding: 4px 12px; }
+.sessions li > svg { display: none; }
 /* Her records: a menu that opens from its button, as an account menu does. No script: it is a disclosure */
 .more { position: relative; grid-column: 2; grid-row: 1; align-self: start; }
 .more summary {
@@ -188,11 +189,24 @@ nav.records span { background: var(--her); }
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* Folded: the page alone, and the button where it was, to bring the column back */
-  .folded .frame { grid-template-columns: minmax(0, 1fr); }
-  .folded .frame::before { display: none; }
-  .folded .site header.side { position: fixed; top: 0; left: 0; height: auto; padding: 10px 12px; }
-  .folded .site header.side > :not(.me), .folded .side .name { display: none; }
+  /* Folded: a slim column of icons, as in Gemini and ChatGPT (Pim, Dec 29): the button to bring the column back, her
+     pages and her records' menu, each named on hover and for a screen reader; her name and her sessions wait */
+  .folded .frame { grid-template-columns: 64px minmax(0, 1fr); }
+  .folded .frame::before { width: 64px; }
+  .folded .site header.side { padding: 10px 10px 12px; }
+  .folded .side .me { padding: 0; }
+  .folded .side .name, .folded .sessions.wide { display: none; }
+  .folded nav.site a, .folded nav.site span, .folded .more summary {
+    width: 44px;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-indent: 44px;
+  }
+  .folded .more summary { position: relative; }
+  .folded .more summary svg { position: absolute; left: 12px; top: 12px; }
+  .folded .more summary span { overflow: hidden; }
+  .folded .more .menu { left: calc(100% + 8px); right: auto; bottom: 0; width: 300px; }
   nav.site { margin: 0; }
   nav.site ul { flex-direction: column; gap: 2px; padding: 0; overflow: visible; }
   nav.site svg { display: block; position: absolute; left: 12px; top: 12px; pointer-events: none; }
@@ -212,14 +226,26 @@ nav.records span { background: var(--her); }
   .more summary { border: 0; border-radius: 12px; padding: 0 12px; background: transparent; }
   .more summary:hover, .more.here summary, .more[open] summary { background: var(--side-on); }
   .more .menu { left: 0; right: 0; top: auto; bottom: calc(100% + 8px); width: auto; }
+  /* The column's type and spacing after Claude's own side panel (Pim, Dec 29): her pages and her runs in regular
+     weight, the page open shown by its shade alone, each run's time smaller and grey under its name, and air above
+     the "Sessions" label */
+  nav.site a, nav.site span, .more summary { font-weight: 400; }
+  nav.site ul { gap: 4px; }
+  .sessions.wide { margin-top: 20px; }
+  .sessions .group { margin: 0 0 6px; font-size: 15px; }
+  .sessions li { position: relative; }
+  .sessions li > svg { display: block; position: absolute; left: 12px; top: 13px; color: var(--small); pointer-events: none; }
+  .sessions a { min-height: 52px; padding: 6px 12px 6px 44px; gap: 1px; }
+  .sessions .what { font-weight: 400; }
+  .sessions .when { font-size: 14px; }
   .site main { width: 100%; padding: 24px 32px 48px; }
   .site.talk main { max-width: 50rem; padding-bottom: 0; }  /* her chat: a little narrower than before (Pim, Dec 28) */
 }
-/* Her drawing at the top of each page, on a white ring; in her chat it stays in view as the chat scrolls under it,
-   as Claude Duet's does (Pim, Dec 28) */
+/* Her drawing at the top of each page, on its own with no circle, a little bigger (Pim, Dec 29); in her chat it stays
+   in view as the chat scrolls under it, as Claude Duet's does (Pim, Dec 28) */
 .mark { display: flex; justify-content: center; margin: 0 0 6px; }
-.mark .face { width: 56px; height: 56px; background: var(--card); border: 1px solid var(--line); }
-.mark .face img { width: 44px; height: 42px; }
+.mark .face { width: auto; height: auto; background: none; border: 0; border-radius: 0; }
+.mark .face img { width: 64px; height: 61px; }
 .talk .mark { margin: 0; padding: 10px 0 8px; background: var(--page); }
 /* In her chat the title and its line are for a screen reader: her pages' column already names the page */
 .talk .head {
@@ -244,7 +270,7 @@ nav.records span { background: var(--her); }
 @media (min-height: 30rem) {
   .talk .mark { position: sticky; top: 0; z-index: 2; }  /* the chat passes under her */
   .memory section.compose { position: sticky; bottom: 0; z-index: 2; }
-  html:has(> body.talk) { scroll-padding: 84px 0 104px; }
+  html:has(> body.talk) { scroll-padding: 88px 0 104px; }
 }
 .compose .box {
   display: flex;
@@ -256,7 +282,8 @@ nav.records span { background: var(--her); }
   border-radius: 26px;
 }
 .compose form.box:hover { border-color: var(--small); }
-.compose .box:has(textarea:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* In the box: its edge turns dark with a soft shadow, as in ChatGPT and Gemini, not the pink ring (Pim, Dec 29) */
+.compose .box:has(textarea:focus-visible) { border-color: var(--small); box-shadow: 0 1px 6px rgb(30 27 46 / 0.12); }
 .compose .box label {
   position: absolute;
   width: 1px;
@@ -399,9 +426,48 @@ section:has(> ol.chat) { background: transparent; border: 0; padding: 0; }
 .chat .her .text { font-size: 17px; }
 .chat .num { font-weight: 700; font-variant-numeric: tabular-nums; }
 .chat .num.quote { font-weight: 700; font-style: italic; }
-.chat sup { font-size: 13px; color: var(--small); margin-left: 1px; }
 .chat > li > details { margin: 2px 0 0; }
-.chat .sources { margin: 4px 0 0; padding-left: 22px; font-size: 16px; }
+/* Under her reply, a row of quiet icons, as in Gemini and ChatGPT (Pim, Dec 29): Copy, and where her numbers came from,
+   which opens under the row. Each is named for a screen reader and on hover */
+.chat .acts { position: relative; margin: 2px 0 0 -10px; align-self: stretch; }
+.chat .act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  color: var(--small);
+  background: transparent;
+  font: inherit;
+  list-style: none;
+  cursor: pointer;
+}
+.chat .act:hover { color: var(--ink); background: var(--her); }
+.chat .act:active { background: var(--line); }
+.chat .act:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.chat summary.act::-webkit-details-marker { display: none; }
+.chat .act span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.chat .act svg + svg, .chat .act.done svg:first-child { display: none; }  /* the tick, only once copied */
+.chat .act.done svg + svg { display: block; color: var(--nice); }
+.chat .acts .copy { position: absolute; left: 0; top: 0; }
+.chat .acts .copy:not([hidden]) + details > summary { margin-left: 48px; }  /* beside Copy, when Copy shows */
+.chat .acts details { margin: 0; }
+.chat .acts details[open] > summary { color: var(--ink); background: var(--side-on); }
+.chat .acts .copy[hidden] + details:not([open]), .chat .acts:not(:has(details)) .copy:not([hidden]) { min-height: 44px; }
+.chat .acts:not(:has(details)):has(.copy:not([hidden])) { min-height: 44px; }
+.chat .sources { list-style: none; margin: 4px 0 0 10px; padding: 0; font-size: 16px; }
 .chat .sources li { margin: 4px 0; overflow-wrap: anywhere; }
 .chat .sources .value { font-weight: 700; font-variant-numeric: tabular-nums; }
 .chat .steps { margin: 4px 0 0; padding-left: 22px; font-size: 16px; color: var(--small); }

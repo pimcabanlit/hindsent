@@ -1148,7 +1148,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    her drawing with no circle, a little bigger, the folded column as a slim column of icons, and the message box's
    edge turning dark in place of a pink ring, and the column's type and spacing after Claude's side panel, then Fleur
    moving at the top of her pages, ChatGPT's type sizes and its spacing between your message and her reply, then her
-   replies' **words** in bold and her lists as lists, with no stars and no italics (Pim, Dec 29):
+   replies' **words** in bold and her lists as lists, with no stars and no italics, then one type scale of five named
+   sizes after Pim's typography guide (Pim, Dec 29):
    no overflow at 375, 360, 812 on its side, 1280, 200% and 400% zoom, and axe finds nothing new (two older faults on
    the chat's cards, heading order and same-named cards, are left for their own change).
 

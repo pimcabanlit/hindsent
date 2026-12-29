@@ -43,12 +43,22 @@
   --oatmeal: var(--page);
   --text: "Nunito Sans", system-ui, -apple-system, sans-serif;
   --name: "Grandstander", "Nunito Sans", system-ui, sans-serif;
+  /* One type scale for all her pages (Pim, Dec 29, after Pim's typography guide): five sizes, one step clearly apart
+     from the next, in rem so that a reader's own font size counts. Every size on her pages is one of these */
+  --type-headline: 1.375rem;  /* 22: a page's title, her name */
+  --type-title: 1.125rem;     /* 18: a section's title */
+  --type-body: 1rem;          /* 16: anything read as sentences, buttons, fields, a card's title in bold */
+  --type-label: 0.875rem;     /* 14: the side column, times, counts, sources and small print */
+  --type-caption: 0.75rem;    /* 12: a run's time under its name */
+  --lead-tight: 1.25;         /* titles and one-line labels */
+  --lead-body: 1.5;
+  --lead-reading: 1.625;      /* her replies, as ChatGPT's */
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
   padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
-  font: 17px/1.45 var(--text);
+  font: var(--type-body)/var(--lead-body) var(--text);
   color: var(--ink);
   background: var(--page);
   -webkit-text-size-adjust: 100%;
@@ -67,8 +77,8 @@ header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
   background: var(--ring);
 }
 .face img { width: 48px; height: 46px; }
-header h1, .name { font: 800 22px/1.2 var(--name); margin: 0; }
-.tag { font-size: 16px; line-height: 1.3; color: var(--small); margin: 0; }
+header h1, .name { font: 800 var(--type-headline)/var(--lead-tight) var(--name); margin: 0; }
+.tag { font-size: var(--type-body); line-height: var(--lead-tight); color: var(--small); margin: 0; }
 section {
   background: var(--card);
   border: 1px solid var(--rule);
@@ -76,7 +86,7 @@ section {
   padding: 14px 16px;
   margin: 12px 0;
 }
-h2 { font-size: 20px; line-height: 1.3; margin: 0 0 6px; }
+h2 { font-size: var(--type-title); line-height: var(--lead-tight); margin: 0 0 6px; }
 dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; }
 dt { color: var(--small); }
 dd { margin: 0; overflow-wrap: anywhere; }
@@ -98,7 +108,7 @@ button.quiet:hover { background: var(--her); }
 [hidden] { display: none !important; }
 button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 #said { min-height: 1.45em; margin: 10px 0 0; }
-.small { font-size: 16px; color: var(--small); }
+.small { font-size: var(--type-label); color: var(--small); }
 /* The note: her words as her message, and the planner entry each line is about, quoted as typed */
 section.note {
   background: var(--her);
@@ -119,7 +129,7 @@ section.note {
   padding-left: 10px;
   border-left: 3px solid var(--line);
   color: var(--small);
-  font-size: 16px;
+  font-size: var(--type-body);
   overflow-wrap: anywhere;
 }
 a { color: var(--ink); text-underline-offset: 3px; }
@@ -142,7 +152,6 @@ main:not(.memory):not(.panel) > nav {
   padding: 0 8px;
   margin: 0 -8px;
   border-radius: 12px;
-  font-weight: 700;
   text-decoration: none;
 }
 .back a:hover { background: var(--her); color: var(--ink); }

@@ -822,6 +822,7 @@ LIMITS_STOPPED_WORDS = (
     ("map_hour_cap", "my hourly limit on what I may spend thinking, before mapping your sheet"),
     ("composio_day_cap", "my daily limit on calls to your email and sheets"),
     ("pinecone_day_cap", "my daily limit on calls to my memory, so I went on without it"),
+    ("agentmail_day_cap", "my daily limit on calls to the receipts you forward me"),
 )
 
 DIARY_TITLE = "My diary"
@@ -986,6 +987,10 @@ DIARY_WHY: dict[str, tuple[str, int | None]] = {
     "why_traversal": ("The call's path tried to step around Fly's list, so Fly refused it.", 6),
     "why_service": ("The service itself said no.", None),
     "why_composio_day_cap": ("Today's calls to your email and sheets were used, so I didn't send it.", 20),
+    "why_agentmail_day_cap": (
+        "Today's calls to the receipts you forward me were used, so I didn't send it.",
+        20,
+    ),
     "why_pinecone_day_cap": (
         "Today's calls to my memory were used, so I didn't send it and went on without it.",
         20,

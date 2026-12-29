@@ -371,6 +371,7 @@ class InboxReader:
         self._ask = ask
         self._sleep = sleep
         self.calls = 0
+        self.last: Inbox | None = None  # what the last copy found, for the run's counts and its deletes
 
     @property
     def calls_left(self) -> int:
@@ -413,7 +414,8 @@ class InboxReader:
 
     def copy(self, since: datetime | None = None) -> MailCopy:
         """The owner's forwards, in the shape the daily run reads."""
-        return self.read(since).mail
+        self.last = self.read(since)
+        return self.last.mail
 
     def delete(self, message_id: str) -> None:
         """Takes one message out of her inbox, once it is handled. One already gone counts as done."""

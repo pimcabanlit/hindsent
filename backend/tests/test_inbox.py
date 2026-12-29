@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 from hindsent.infrastructure import mail
 from hindsent.infrastructure.mail import InboxReader, InboxSettings
-from hindsent.infrastructure.mail_shape import forwarded, read_inbox
+from hindsent.infrastructure.mail_shape import forwarded, ours, read_inbox
 
 OWNER = "mika.reyes@example.com"
 INBOX = "fleur-mika@inbox.example"
@@ -149,7 +149,8 @@ class Shape(unittest.TestCase):
     def test_a_forward_reads_as_any_other_message(self):
         inbox = read_inbox([forward(1), forward(0)], OWNER, INBOX)
         self.assertEqual(
-            [m.message.id for m in inbox.mail.messages], ["<m0@kalapati.example>", "<m1@kalapati.example>"]
+            [m.message.id for m in inbox.mail.messages],
+            [ours("<m0@kalapati.example>"), ours("<m1@kalapati.example>")],
         )
         message = inbox.mail.messages[0].message
         self.assertEqual(message.sender.address, "hello@kalapati.example")
@@ -180,7 +181,11 @@ class Shape(unittest.TestCase):
         no_zone = forward(4, timestamp="2026-12-01T09:00:00")
         inbox = read_inbox([broken, no_zone], OWNER, INBOX)
         self.assertEqual(inbox.mail.messages, ())
-        self.assertEqual(inbox.mail.unreadable, ("<m3@kalapati.example>", "<m4@kalapati.example>"))
+        self.assertEqual(
+            inbox.mail.unreadable,
+            tuple(sorted((ours("<m3@kalapati.example>"), ours("<m4@kalapati.example>")))),
+        )
+        self.assertEqual(inbox.ids[ours("<m3@kalapati.example>")], "<m3@kalapati.example>")  # for its delete
 
 
 class FakeAgentMail:

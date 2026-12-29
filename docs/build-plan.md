@@ -1117,7 +1117,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
         terms don't train on API data, and her notes stay with their owner.
       - **Terms of service** beside the privacy policy, with "not financial advice" in them.
 
-   **Status:** not started (Dec 29). The policy's suggestions name what each service keeps, from their own pages:
+   **Status:** started Dec 29. Part 5, receipts by forwarding: `InboxReader` reads her own inbox at AgentMail
+   through Fly's connector, and plain code takes only what Google vouches the owner forwarded (safety.md, Her own
+   inbox), tested on fakes. Her inbox `fleur-demo@agentmail.to` and Fly's AgentMail connector were added with Pim on Dec 29
+   and passed the lock test, and the demo Gmail forwards to it through a receipts filter; a real forward was checked live
+   and taken; not yet in the daily run. The policy's suggestions name what each service keeps, from their own pages:
    Composio keeps every call's request and answer in its logs for up to a year on every plan, unless its zero data
    retention is on, a paid add-on that covers Composio's own sign-in app only on Enterprise
    ([Composio](https://docs.composio.dev/docs/security/data-retention),

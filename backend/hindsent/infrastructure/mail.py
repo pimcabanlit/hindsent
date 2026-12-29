@@ -1,9 +1,14 @@
 """The only code that calls Composio, and so the only code that touches a real mailbox or a real sheet.
 
-Fleur's mail is read-only (Pim, Dec 27): nothing here can send, delete, trash, archive or label a message. There is
-no such function, and Fly's connector refuses those calls anyway (docs/safety.md, What each connector allows).
+The owner's mail is read-only (Pim, Dec 27): nothing here can send, delete, trash, archive or label a message of
+theirs. There is no such function, and Fly's connector refuses those calls anyway (docs/safety.md, What each
+connector allows).
 
     MailReader   reads mail.
+    InboxReader  reads her own inbox at AgentMail, where the owner's Gmail forwards receipts (open decision 9), and
+                 takes only what Google vouches the owner forwarded (`mail_shape.forwarded`). It can delete a message
+                 from her inbox once it is handled, since the owner's own copy stays in their Gmail, and nothing else:
+                 it can't send, reply or forward, and Fly's list for that connector allows only reading and that.
     DemoLoader   can also add invented mail to the demo account, which can't remove or change any message. Only
                  services/load_demo.py may use it.
     SheetReader  reads ranges of the two spreadsheets in the settings, the budget and the planner, and no other.
@@ -28,9 +33,10 @@ import json
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
-from datetime import datetime
+from datetime import UTC, datetime
 from email import policy
 from email.parser import BytesParser
 from typing import Any, Literal
@@ -50,7 +56,7 @@ from hindsent.domain.logbook import (
     Look,
 )
 
-from .mail_shape import MailCopy, invented, read
+from .mail_shape import Inbox, MailCopy, invented, read, read_inbox
 
 AT = re.compile(r"@([\w-]+(?:\.[\w-]+)*)?")  # each @, and the domain written after it, if any
 
@@ -315,6 +321,141 @@ class MailReader(_Composio):
             if token in tokens:
                 raise PartialCopy("the same page of mail came back twice")
             tokens.add(token)
+
+
+class InboxSettings(BaseSettings):
+    """Her own inbox, and whose forwards she takes. None is a secret, but they are set on the main Sprite only."""
+
+    model_config = SettingsConfigDict(env_prefix="HINDSENT_INBOX_", extra="ignore", hide_input_in_errors=True)
+
+    connector: str = Field(pattern=r"^agentmail/[A-Za-z0-9_-]+$")  # it goes into the gateway's address
+    inbox: str = Field(pattern=r"^[^@\s/?#]+@[^@\s/?#]+$")  # her address, which is the inbox's ID
+    owner: str = Field(pattern=r"^[^@\s]+@[^@\s]+$")  # the one Gmail address whose forwards she takes
+    forwarder: str = "google.com"  # whose seal vouches for a forward
+
+    calls_max: int = 500
+    tries: int = 3
+    timeout_seconds: float = 60
+    answer_bytes_max: int = 16_000_000
+    messages_max: int = 2_000
+    per_page: int = 100
+
+
+Ask = Callable[[str, str], Answer]  # a method and a path under the inbox, with its query
+
+
+def inbox_gateway(settings: InboxSettings) -> Ask:
+    """Sends through Fly's gateway, which adds the key. Works only on the main Sprite."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+    base = f"http://sprite.internal/v1/gateway/{settings.connector}/v0/inboxes/{urllib.parse.quote(settings.inbox)}"
+
+    def ask(method: str, path: str) -> Answer:
+        if method not in ("GET", "DELETE"):
+            raise ValueError("her inbox is only read and tidied")
+        request = urllib.request.Request(base + path, method=method)
+        try:
+            with opener.open(request, timeout=settings.timeout_seconds) as answer:
+                return answer.status, answer.headers, answer.read(settings.answer_bytes_max + 1)
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, error.headers, error.read(10_000)
+
+    return ask
+
+
+class InboxReader:
+    """Her own inbox: one call at a time, within the job's calls. Errors hold no part of a message."""
+
+    def __init__(self, settings: InboxSettings, ask: Ask, sleep: Callable[[float], None] = time.sleep):
+        self._settings = settings
+        self._ask = ask
+        self._sleep = sleep
+        self.calls = 0
+
+    @property
+    def calls_left(self) -> int:
+        return self._settings.calls_max - self.calls
+
+    def read(self, since: datetime | None = None) -> Inbox:
+        """Every message since then, sorted into the owner's forwards, Gmail's confirmations and the rest. All of
+        them, or an error."""
+        if since and since.tzinfo is None:
+            raise ValueError("a time without a time zone")
+        listed: list[str] = []
+        token, tokens = "", set()
+        while True:
+            query = {"limit": str(self._settings.per_page), "ascending": "true"}
+            if since:
+                query["after"] = since.astimezone(UTC).isoformat().replace("+00:00", "Z")
+            if token:
+                query["page_token"] = token
+            page = self._get("/messages?" + urllib.parse.urlencode(query))
+            items = _list(page, "messages")
+            if not all(isinstance(m, dict) and isinstance(m.get("message_id"), str) for m in items):
+                raise Unavailable("a page of her inbox came back in a form we don't know")
+            listed += [m["message_id"] for m in items]
+            if len(listed) > self._settings.messages_max:
+                raise TooMuch(f"more than {self._settings.messages_max} messages in her inbox")
+            token = page.get("next_page_token") or ""
+            if not token:
+                break
+            if token in tokens:
+                raise PartialCopy("the same page of her inbox came back twice")
+            tokens.add(token)
+        whole = []
+        for message_id in dict.fromkeys(listed):
+            item = self._get(f"/messages/{urllib.parse.quote(message_id, safe='')}")
+            if item.get("message_id") != message_id:
+                raise Unavailable("a message of her inbox came back in a form we don't know")
+            whole.append(item)
+        s = self._settings
+        return read_inbox(whole, s.owner, s.inbox, s.forwarder)
+
+    def copy(self, since: datetime | None = None) -> MailCopy:
+        """The owner's forwards, in the shape the daily run reads."""
+        return self.read(since).mail
+
+    def delete(self, message_id: str) -> None:
+        """Takes one message out of her inbox, once it is handled. One already gone counts as done."""
+        path = f"/messages/{urllib.parse.quote(message_id, safe='')}"
+        self._call("DELETE", path, repeatable=True, gone_is_done=True)
+
+    def _get(self, path: str) -> dict:
+        return self._call("GET", path)
+
+    def _call(self, method: str, path: str, repeatable: bool = True, gone_is_done: bool = False) -> dict:
+        unclear = False
+        status = 0
+        for attempt in range(1, self._settings.tries + 1):
+            if self.calls >= self._settings.calls_max:
+                raise TooMuch(f"this job used its {self._settings.calls_max} calls to her inbox")
+            self.calls += 1
+            wait = 2.0**attempt
+            try:
+                status, headers, raw = self._ask(method, path)
+            except (OSError, http.client.HTTPException):
+                status, headers, raw = 0, {}, b""
+            if len(raw) > self._settings.answer_bytes_max:
+                raise TooLarge("her inbox's answer was too large")
+            if 200 <= status < 300:
+                return _json(raw) if raw else {}
+            if status == 404 and gone_is_done:
+                return {}
+            if status == 404:
+                raise Missing("a message isn't in her inbox")
+            if status == 429:
+                wait = max(wait, _seconds(headers))
+            elif 400 <= status < 500 and not unclear:
+                raise Refused(f"her inbox refused a {method} ({status})")
+            elif 400 <= status < 500 or not repeatable:
+                raise Unavailable(f"her inbox gave no clear answer to a {method}")
+            else:
+                unclear = True
+            if attempt < self._settings.tries:
+                self._sleep(min(wait, 60))
+        raise Unavailable(
+            f"her inbox didn't answer after {self._settings.tries} tries ({status or 'no answer'})"
+        )
 
 
 class DemoLoader(MailReader):

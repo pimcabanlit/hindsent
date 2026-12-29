@@ -182,7 +182,9 @@ MEMORY = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; "
     "form-action 'self'; frame-ancestors 'none'"
 )
-CHAT_POLICY = MEMORY
+# Her chat's page may also fetch from this site alone: /chat.js sends the message box's own form and looks at /chat
+# again while she answers, without loading the page (Pim, Dec 29: the tab spun every two seconds)
+CHAT_POLICY = MEMORY.replace("base-uri 'none';", "connect-src 'self'; base-uri 'none';")
 BODY_MAX = 4096
 FORM_MAX = 512  # a memory form: a token, one or two note IDs and a choice
 PER_PAGE = 100
@@ -1172,6 +1174,18 @@ def _notes_among(notes: Briefs, turns: list[ChatTurn], now: datetime) -> list[tu
     return out
 
 
+def _sent_words() -> str:
+    """The words /chat.js shows the moment a message is sent, before the page comes back: the message under "You",
+    and her working line under "Fleur", as the page then shows them. Fixed words, as data on the form."""
+    words = {
+        "you": fleur.CHAT_YOU,
+        "me": fleur.CHAT_ME,
+        "working": fleur.CHAT_WORKING,
+        "busy": fleur.CHAT_BUSY,
+    }
+    return "".join(f' data-{k}="{html.escape(v)}"' for k, v in words.items())
+
+
 def chat_page(
     chats: Chats, mint: Callable[[], str], book: Approvals | None = None, said: str | None = None,
     notes: Briefs | None = None, now: datetime | None = None,
@@ -1250,7 +1264,7 @@ def chat_page(
         items = [
             f'<li class="her"><p class="who">{html.escape(fleur.CHAT_ME)}</p><p class="text">{intro}</p></li>'
         ]
-    out = []
+    out = ['<div id="talk">']
     if said in fleur.CHANGES_SAID:
         out.append(f'<p class="said" role="status">{html.escape(fleur.CHANGES_SAID[said])}</p>')
     if items:
@@ -1269,17 +1283,19 @@ def chat_page(
         )
     else:
         out.append(
-            f'<section class="compose"><form method="post" action="/chat/send" class="box asks">'
+            f'<section class="compose"><form method="post" action="/chat/send" class="box asks"{_sent_words()}>'
             f"{_hidden({'token': get_token()})}{label}"
             f'<textarea id="message" name="text" rows="1" maxlength="{chat.MESSAGE_MAX}" required '
             f'enterkeyhint="send" placeholder="{html.escape(fleur.CHAT_PLACEHOLDER)}"></textarea>'
             f'<button type="submit" class="send">{arrow}</button></form></section>'
         )
-    # Each look a new address, so the browser loads the page again rather than only moving to #latest, as it does for
-    # an address that differs from the one shown by its # part alone
+    out.append("</div>")
+    # While she answers, /chat.js looks at /chat again and swaps in what changed, so the page never loads again (Pim,
+    # Dec 29). With no script, the page loads again by itself: each look a new address, so the browser loads it rather
+    # than only moving to #latest, as it does for an address that differs from the one shown by its # part alone
     look = int(now.timestamp())
     head = (
-        f'<meta http-equiv="refresh" content="{CHAT_LOOK_AGAIN};url=/chat?look={look}#latest">'
+        f'<noscript><meta http-equiv="refresh" content="{CHAT_LOOK_AGAIN};url=/chat?look={look}#latest"></noscript>'
         if open_
         else ""
     )
@@ -1550,7 +1566,7 @@ def changes_page(engine, mint: Callable[[], str], now: datetime, said: str | Non
         token = token or mint()
         return token
 
-    out = []
+    out = ['<div id="talk">']
     if said in fleur.CHANGES_SAID:
         out.append(f'<p class="said" role="status">{html.escape(fleur.CHANGES_SAID[said])}</p>')
     if not waiting:
@@ -1737,6 +1753,16 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
         """Opened as a page, not loaded by another site as an image, script or frame, which would only make tokens
         that push the owner's own out (FormTokens.MOST)."""
         return request.headers.get("sec-fetch-dest", "document") == "document"
+
+    def her_script(request: Request) -> bool:
+        """Fetched by her own page's script, as /chat.js looks at her chat again: the browser says so, and no other
+        site can (Sec-Fetch headers are the browser's own)."""
+        h = request.headers
+        return (
+            h.get("sec-fetch-dest") == "empty"
+            and h.get("sec-fetch-site") == "same-origin"
+            and h.get("sec-fetch-mode") in ("cors", "same-origin")
+        )
 
     def refused_form(request: Request, why: str) -> None:
         """A form refused here, as a `refusal` line: which form, by its address, and why, as a word of ours. Never
@@ -2071,7 +2097,7 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
 
     @api.get("/chat")
     def chat_list(request: Request, said: str = "") -> Response:
-        if not a_page(request):
+        if not (a_page(request) or her_script(request)):
             return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 403)
         body, _ = chat_page(
             chats, lambda: tokens.make("memory", datetime.now(UTC)), Approvals(engine), said or None, notes

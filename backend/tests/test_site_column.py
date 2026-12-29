@@ -220,13 +220,53 @@ class WhileSheAnswers(Case):
         self.assertNotIn('name="token"', box)
         # a new address each time: one that differed only by its #part would only move the page, never load it
         look = int(NOON.timestamp())
+        # with no script only: her script looks again without loading the page (Pim, Dec 29)
         self.assertIn(
-            f'<meta http-equiv="refresh" content="{owner.CHAT_LOOK_AGAIN};url=/chat?look={look}#latest">',
+            f'<noscript><meta http-equiv="refresh" content="{owner.CHAT_LOOK_AGAIN};url=/chat?look={look}#latest">'
+            "</noscript>",
             page,
         )
+        self.assertEqual(page.count("http-equiv"), 1)
 
     def test_a_look_again_address_is_served(self):
         self.assertEqual(self.client.get("/chat?look=1798000000").status_code, 200)
+
+    def test_her_script_may_look_again_and_no_other_site_may(self):
+        # Pim, Dec 29: /chat.js looks at /chat again while she answers, as a fetch of her own page's
+        mine = {"sec-fetch-dest": "empty", "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors"}
+        looked = self.client.get("/chat", headers=mine)
+        self.assertEqual(looked.status_code, 200)
+        self.assertEqual(looked.headers["content-security-policy"], owner.CHAT_POLICY)
+        for other in (
+            mine | {"sec-fetch-site": "cross-site"},
+            mine | {"sec-fetch-site": "same-site"},
+            mine | {"sec-fetch-mode": "no-cors"},
+            mine | {"sec-fetch-dest": "image"},
+            {"sec-fetch-dest": "empty"},
+        ):
+            with self.subTest(other):
+                self.assertEqual(self.client.get("/chat", headers=other).status_code, 403)
+
+    def test_the_chat_and_its_box_are_one_part_her_script_swaps(self):
+        Chats(self.engine).ask("How much is the trip?", NOON - timedelta(seconds=5))
+        body, _ = owner.chat_page(Chats(self.engine), lambda: "t" * 43, None, None, Briefs(self.engine), NOON)
+        page = body.decode()
+        talk = re.search(r'<div id="talk">(.*)</div></main>', page, re.DOTALL)
+        self.assertIsNotNone(talk, "the chat and its box, and nothing else of the page")
+        self.assertIn('<ol class="chat">', talk.group(1))
+        self.assertIn('<section class="compose">', talk.group(1))
+        self.assertNotIn('class="mark"', talk.group(1), "her drawing stays, and keeps moving")
+
+    def test_the_form_carries_the_words_shown_the_moment_you_send(self):
+        body, _ = owner.chat_page(Chats(self.engine), lambda: "t" * 43, None, None, Briefs(self.engine), NOON)
+        form = re.search(
+            r'<form method="post" action="/chat/send" class="box asks"([^>]*)>', body.decode()
+        ).group(1)
+        self.assertEqual(
+            form,
+            f' data-you="{fleur.CHAT_YOU}" data-me="{fleur.CHAT_ME}"'
+            f' data-working="{html.escape(fleur.CHAT_WORKING)}" data-busy="{html.escape(fleur.CHAT_BUSY)}"',
+        )
 
 
 class EnterSends(Case):
@@ -237,10 +277,15 @@ class EnterSends(Case):
         for path in ("/chat", "/coming", "/budget", "/memory", "/diary", "/checkins", "/limits", "/changes"):
             with self.subTest(path):
                 policy = self.client.get(path).headers["content-security-policy"]
-                self.assertEqual(policy, owner.MEMORY)
+                self.assertEqual(policy, owner.CHAT_POLICY if path == "/chat" else owner.MEMORY)
                 self.assertIn("default-src 'none'; script-src 'self';", policy)
                 self.assertNotIn("unsafe", policy)
-        self.assertIs(owner.CHAT_POLICY, owner.MEMORY)
+        # her chat alone may also fetch, and from her own site only (Pim, Dec 29: no reloads while she answers)
+        self.assertEqual(
+            owner.CHAT_POLICY,
+            owner.MEMORY.replace("base-uri 'none';", "connect-src 'self'; base-uri 'none';"),
+        )
+        self.assertNotIn("connect-src", owner.MEMORY)
 
     def test_the_script_is_served_and_only_presses_send(self):
         served = self.client.get("/chat.js")
@@ -249,8 +294,28 @@ class EnterSends(Case):
         code = served.text
         self.assertIn("requestSubmit()", code)
         self.assertIn("e.shiftKey", code)
-        for never in ("fetch(", "XMLHttpRequest", "localStorage", "cookie", "innerHTML", "eval(", "import"):
+        for never in (
+            "XMLHttpRequest",
+            "localStorage",
+            "cookie",
+            "innerHTML",
+            "outerHTML",
+            "eval(",
+            "import(",
+            "Function(",
+            "http",
+            "insertAdjacentHTML",
+            "document.write",
+        ):
             self.assertNotIn(never, code)
+        self.assertNotRegex(code, r"(?m)^\s*import\s")  # no module of anyone else's
+        # it fetches two addresses only, both her site's own: the chat, and the form's own action with its own token
+        self.assertEqual(re.findall(r"fetch\(([^,)]*)", code), ['"/chat"', "form.action"])
+        self.assertEqual(code.count('credentials: "same-origin"'), 2)
+        self.assertIn("new URLSearchParams(new FormData(form))", code)
+        # her site's page is read as a document and never run, and your message is shown as text only
+        self.assertIn('new DOMParser().parseFromString(text, "text/html")', code)
+        self.assertIn("text.textContent = words;", code)
 
 
 class TheColumnFolds(Case):
@@ -285,13 +350,26 @@ class TheColumnFolds(Case):
         self.assertNotIn(".folded .frame::before { display: none; }", css)
         self.assertIn(".folded .side .name, .folded .sessions.wide { display: none; }", css)
 
-    def test_the_message_box_has_no_pink_ring(self):
-        # Pim, Dec 29: in the box its edge turns dark with a soft shadow, which still shows where the keyboard is
+    def test_the_message_box_keeps_its_light_edge(self):
+        # Pim, Dec 29: no pink ring, then no dark edge or shadow either: on a hover and in the box its edge stays light
         css = self.client.get("/site.css").text
+        self.assertNotIn(".compose .box:has(textarea:focus", css)
+        self.assertNotIn(".compose form.box:hover", css)
         self.assertIn(
-            ".compose .box:has(textarea:focus-visible) { border-color: var(--small); box-shadow:", css
+            ".compose .box textarea:hover, .compose .box textarea:focus-visible { outline: none; border: 0; }",
+            css,
         )
-        self.assertNotIn(".compose .box:has(textarea:focus-visible) { outline", css)
+        box = re.search(r"\.compose \.box \{(.*?)\}", css, re.DOTALL).group(1)
+        self.assertIn("border: 1px solid var(--line);", box)
+        self.assertNotIn("box-shadow", box)
+
+    def test_her_cards_have_a_light_edge(self):
+        # Pim, Dec 29: the 2 pixel ink outline was too much; a light edge, as Claude's own cards
+        css = self.client.get("/site.css").text
+        card = re.search(r"\.chat \.card \{(.*?)\}", css, re.DOTALL).group(1)
+        self.assertIn("border: 1px solid var(--line);", card)
+        self.assertIn('.memory section[aria-labelledby^="w-"] { border: 1px solid var(--line); }', css)
+        self.assertNotIn("2px solid var(--ink)", css)
 
     def test_the_script_keeps_one_word_and_reaches_nothing(self):
         served = self.client.get("/site.js")
@@ -405,13 +483,12 @@ class UnderHerReply(Case):
         self.assertIn('querySelector(":scope > .text")', code)
         self.assertIn("button.dataset.done", code)
         for never in (
-            "fetch(",
             "XMLHttpRequest",
             "localStorage",
             "cookie",
             "innerHTML",
             "eval(",
-            "import",
+            "import(",
             "readText",
         ):
             self.assertNotIn(never, code)

@@ -918,7 +918,12 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
 
 1. **The owner writes** on `/chat`, behind the site's cross-site check. `chat.message` masks every number of 9 digits
    or more and refuses a message that holds a code or a password; `Chats.ask` keeps it as a turn waiting, and refuses
-   while another is open. The page loads again every two seconds while the turn is open, each time from a new address
+   while another is open. Her chat's script (`owner_files/chat.js`) shows the message and her working line the moment
+   it is sent, sends the form's own fields with its token as the browser would, and while the turn is open looks at
+   `/chat` every two seconds and swaps in only the chat and its box, so the page never loads again (Pim, Dec 29). That
+   look is a fetch of her own page's, which the browser marks `Sec-Fetch-Dest: empty` and `Sec-Fetch-Site:
+   same-origin`, headers no other site can set; any other fetch of `/chat` is refused. With no script, the page loads
+   again every two seconds by itself (a refresh inside `<noscript>`), each time from a new address
    (`/chat?look=…#latest`), since a browser only scrolls for an address that differs by its `#` part alone. The message
    box stays in view, greyed, with no form.
 2. **The chat service takes it within a second**, unless her log's lock is held or it is 8 minutes either side of 7:00
@@ -941,7 +946,7 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
    and its source. The fork checks it (`chat.check`) and sends back her reply and her calls. As each tool starts she
    writes a step line on stderr (`rehearsal.step`: the tool's name, and its file and tab when it names them), which Fly
    streams back as it comes (fly-notes.md); the main Sprite takes each line whole (`sprites.StepLines`), keeps it only
-   as our tool name and a tab its workbook holds (`chat.stepper`), and the page, which looks again every few seconds,
+   as our tool name and a tab its workbook holds (`chat.stepper`), and the page, which looks again every two seconds,
    lists them in fixed words (`fleur.chat_step`) under "What I've done so far:".
 6. **The main Sprite checks it again.** It replays her calls on its own workbook without Claude (`chat.replay`), so a
    result she points at is one plain code made here, and `chat.render` checks every marker, source and digit again and
@@ -1154,8 +1159,11 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   Dec 28: `owner_files/site.js` on every page folds her side column away and keeps the one word "folded" in the
   browser's storage while it is folded, and `owner_files/chat.js` in her chat presses the form's own Send on Enter and
   lets Shift+Enter start a new line, and under each of her replies its Copy (Pim, Dec 29) puts that reply's own words on
-  the clipboard when pressed, and is shown only where the browser can copy. Neither sends or fetches anything, nor
-  reads the clipboard (`test_site_column.py`).
+  the clipboard when pressed, and is shown only where the browser can copy. Since Dec 29 it also sends the message box's
+  own form, with its own token, and looks at `/chat` again while she answers, so the page never reloads: those two
+  addresses on her own site are all it fetches, which her chat's policy alone allows (`connect-src 'self'`); the page
+  it gets back is read as a document and never run, and your message is shown as text. site.js sends and fetches
+  nothing, and neither reads the clipboard (`test_site_column.py`).
   Her site serves only fixed files as scripts, each `nosniff`, and every answer that carries the owner's data is HTML
   or JSON. Her pages load styles, pictures and fonts from her own site only (`font-src 'self'`, added Dec 28 for
   design E's two fonts, served from `owner_files/fonts/`). Jobs and approvals will use the same check.

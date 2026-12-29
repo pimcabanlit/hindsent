@@ -664,6 +664,18 @@ class HerOwnInbox(Case):
             (again.outcome, len(self.tab()), again.counts["rows_written"]), ("nothing_to_do", 2, 0)
         )
 
+    def test_a_task_that_fails_leaves_the_rest_waiting_in_her_inbox(self):
+        for n in range(2):
+            self.inbox.items[f"<m{n}@kalapati.example>"] = self.receipt(n)
+        self.her.fail_on = {1}
+        ran = self.run_inbox()
+        self.assertEqual(
+            (ran.outcome, ran.counts["tasks_failed"], ran.counts["crashed"]), ("couldnt_finish", 1, 0)
+        )
+        self.assertEqual(len(self.inbox.items), 2)  # nothing she didn't finish with is taken out
+        again = self.run_inbox()
+        self.assertEqual((again.outcome, len(self.tab()), self.inbox.items), ("done", 2, {}))
+
     def test_a_delete_that_cant_go_waits_and_nothing_is_logged_twice(self):
         self.inbox.items["<m0@kalapati.example>"] = self.receipt(0)
         self.inbox.status["DELETE"] = [503, 503, 503]

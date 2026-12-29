@@ -594,8 +594,8 @@ def _run(
             reading = reader(batch, lines, clock(), remembered)
         except (ReadFault, SpriteError) as fault:
             # what it spent, or when that didn't come back, the most it could have spent, for the day's cap
-            used, known = what_it_spent(fault, settings.task_dollars)
-            unknown = not known
+            used, cost_known = what_it_spent(fault, settings.task_dollars)
+            unknown = not cost_known
             if unknown:
                 counts["cost_unknown"] = 1
             _task(diary, ran, clock(), started_by, len(batch), *used, "couldnt_finish", _name(fault), unknown)

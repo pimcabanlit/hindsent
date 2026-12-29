@@ -922,8 +922,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    set A look-ahead slices (Jun 30 to Nov 30) that a test of Dec 27 left on the starting rehearsal, so a fork for a July
    cutoff held the months after it. Her tools read no file, so no run used them. With Pim's yes they were copied to the
    main Sprite and deleted, and her forks start from `fleur-0458996` since 8:41 Manila, whose disk holds none of set A's
-   names; a look-ahead ran on it through her own fork code ([safety.md](safety.md), The rehearsal's lock). Still to do:
-   delete the three old checkpoints that hold the slices, once the daily run of Dec 29 finishes on the new one.
+   names; a look-ahead ran on it through her own fork code ([safety.md](safety.md), The rehearsal's lock). The three old
+   checkpoints that held the slices were deleted on Dec 29, after that morning's daily run finished on the checkpoint
+   in use, `fleur-4783754`, whose disk also holds none of set A's names.
 3. **What she may do.** Logging by herself with an undo; changing a plan only after your yes on that exact change,
    fingerprinted; paying, transferring, cancelling, sending email and investing advice never, with no tool for any.
    Done when: a changed proposal after approval is refused, and an undo of a day's logging leaves the sheet as it was.

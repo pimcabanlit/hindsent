@@ -281,8 +281,10 @@ the system log was cleared; `/home/sprite/fleur/hindsent` was replaced by the sa
 system's folders and the packages was read as root, and so was the system log: none of the six names is there, apart
 from the search's own script. One look-ahead on set A's Jun 30 slice ran on a fork of it through the main Sprite's own
 fork code and finished. The main Sprite's `settings.json` names it since 8:41 Manila, kept before as
-`settings.before-0458996-checkpoint.json`. The three older checkpoints that hold the slices stay as a way back until
-the daily run of Dec 29 finishes on the new one, and are then deleted.
+`settings.before-0458996-checkpoint.json`. The three older checkpoints that held the slices were deleted on Dec 29 at
+8:21 Manila, after that morning's daily run finished with its two tasks on the checkpoint then named, `fleur-4783754`,
+which other threads made since. A fork of `fleur-4783754`, read whole as root, holds none of the six names either; the
+only one in its code is "Baguio trip [15k]", an example of a price in the chat's instructions.
 
 **Lesson.** A test on the starting rehearsal leaves its files in every checkpoint made after it. Live tests run on a
 fork, never on the starting rehearsal, and a new checkpoint is made only after a search of its disk.

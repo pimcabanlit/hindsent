@@ -429,7 +429,14 @@ section:has(> ol.chat) { background: transparent; border: 0; padding: 0; }
 }
 .chat .her .text { font-size: 16px; line-height: 1.625; }  /* 26px lines, as ChatGPT's */
 .chat .num { font-weight: 700; font-variant-numeric: tabular-nums; }
-.chat .num.quote { font-weight: 700; font-style: italic; }
+.chat .num.quote { font-weight: 700; }  /* a value as written in a cell, in bold as the rest, never in italics (Pim, Dec 29) */
+/* Her paragraphs and lists, as ChatGPT shows them (Pim, Dec 29) */
+.chat div.text > p, .chat div.text > ul { margin: 0 0 14px; }
+.chat div.text > :last-child { margin-bottom: 0; }
+.chat div.text > ul { padding-left: 24px; list-style: disc; }
+.chat div.text li { margin: 0 0 6px; padding-left: 2px; }
+.chat div.text li:last-child { margin-bottom: 0; }
+.chat .text strong { font-weight: 700; }
 .chat > li > details { margin: 2px 0 0; }
 /* Under her reply, a row of quiet icons, as in Gemini and ChatGPT (Pim, Dec 29): Copy, and where her numbers came from,
    which opens under the row. Each is named for a screen reader and on hover */

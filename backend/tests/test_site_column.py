@@ -449,3 +449,50 @@ class FleurMoves(Case):
         self.assertIn(
             "@media (prefers-reduced-motion: reduce) { .mark .moving * { animation: none !important; } }", css
         )
+
+
+class HerRepliesRead(Case):
+    """Pim, Dec 29: "i dont get the need to italicize. fix also the ** ** parts". Her **words** show in bold with no
+    stars, her lists as lists, her paragraphs apart, and nothing in italics; only escaped text is ever shaped."""
+
+    def shown(self, parts, sources=()):
+        return owner._reply_text({"parts": parts, "sources": list(sources)})
+
+    def test_stars_become_bold_and_dashes_a_list(self):
+        out = self.shown(
+            [{"text": "What I'd look at:\n- **Japan trip:** it takes "}, {"source": 1}, {"text": " a month.\n- **Rent:** fine.\n\nThat's all."}],
+            [{"value": "₱5,666.67"}],
+        )  # fmt: skip
+        self.assertEqual(
+            out,
+            '<div class="text"><p>What I&#x27;d look at:</p><ul><li><strong>Japan trip:</strong> it takes '
+            '<b class="num">₱5,666.67</b> a month.</li><li><strong>Rent:</strong> fine.</li></ul>'
+            "<p>That&#x27;s all.</p></div>",
+        )
+        self.assertNotIn("*", out)
+
+    def test_no_italics_and_no_stray_star(self):
+        out = self.shown([{"text": "Needs take "}, {"source": 1}, {"text": ", *maybe* more, and a stray ** here.\n### Next"}],
+                         [{"value": "66.61%", "quote": True}])  # fmt: skip
+        self.assertIn('<b class="num quote">66.61%</b>', out)
+        self.assertIn(" maybe more", out)
+        self.assertIn("<strong>Next</strong>", out)
+        self.assertNotIn("*", out)
+        self.assertNotIn("<em", out)
+        css = self.client.get("/site.css").text
+        self.assertIn(".chat .num.quote { font-weight: 700; }", css)
+        self.assertNotIn("font-style: italic", css)
+
+    def test_a_reply_or_a_value_can_make_no_other_markup(self):
+        out = self.shown(
+            [{"text": "**<script>x</script>** - <img src=x>\n- <a href=y>z</a>"}, {"source": 1}],
+            [{"value": "**<b>v</b>**\nw", "quote": True}],
+        )
+        self.assertEqual(set(re.findall(r"<(/?[a-z]+)", out)), {"div", "/div", "p", "/p", "ul", "/ul", "li", "/li",
+                                                                 "strong", "/strong", "b", "/b"})  # fmt: skip
+        self.assertIn('<b class="num quote">&#42;&#42;&lt;b&gt;v&lt;/b&gt;&#42;&#42; w</b>', out)
+
+    def test_one_plain_paragraph_stays_as_it_was(self):
+        self.assertEqual(
+            self.shown([{"text": "Yes, it was logged."}]), '<p class="text">Yes, it was logged.</p>'
+        )

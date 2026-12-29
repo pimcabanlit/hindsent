@@ -405,7 +405,7 @@ class HerCard(unittest.TestCase):
         self.assertIn("one card a turn", str(caught.exception))
         with self.assertRaises(chat.Refused) as caught:
             card_session([{"line": "Food", "monthly": "9000"}], turn=TURN)
-        self.assertIn("no plan you may suggest a change to", str(caught.exception))
+        self.assertIn("no plan line you may change by its name", str(caught.exception))
 
     def test_a_card_is_never_a_source_of_her_words(self):
         s = card_session([{"line": "Food", "monthly": "9000"}])
@@ -655,6 +655,7 @@ class HerStep(unittest.TestCase):
                 "add_up",
                 "run_code",
                 "suggest_change",
+                "edit_sheet",
                 "log_expense",
                 "remember",
                 "hand_in",
@@ -717,6 +718,7 @@ class HerStep(unittest.TestCase):
                 "add_up",
                 "run_code",
                 "suggest_change",
+                "edit_sheet",
                 "log_expense",
                 "remember",
                 "hand_in",

@@ -61,7 +61,9 @@ These need Pim's own sign-ins. Never paste a key or a password in chat.
    demo account. Claude added the five Sheets actions to the Fly connector's allowed list through the Connectors API, and later
    a sixth, the layout read `GOOGLESHEETS_GET_SPREADSHEET_INFO`, with Pim's approval (build plan, Spike log 14). On Dec 27, with
    Pim's yes, three more for her own tab's look on a phone: `GOOGLESHEETS_UPDATE_SHEET_PROPERTIES`,
-   `GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES` and `GOOGLESHEETS_FORMAT_CELL` (build plan, Phase 6, task 4).
+   `GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES` and `GOOGLESHEETS_FORMAT_CELL` (build plan, Phase 6, task 4). On Dec 29, with
+   Pim's ask, four more for her edit cards in the chat: `GOOGLESHEETS_INSERT_DIMENSION`, `GOOGLESHEETS_DELETE_DIMENSION`,
+   `GOOGLESHEETS_ADD_SHEET` and `GOOGLESHEETS_DELETE_SHEET` (safety.md, promise 33).
 7. **Pinecone.** Done on Dec 26. Sign up for the free Starter plan with the demo account. Pinecone makes a key named `default`:
    copy it with the copy button, without revealing it, and paste it into Fly's **Pinecone** connector with the label `ct-main`.
    Claude then made the index and limited the connector to it.

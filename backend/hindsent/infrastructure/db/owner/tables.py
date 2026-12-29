@@ -1069,7 +1069,7 @@ PROPOSAL_BODY_MAX = 20_000  # 50 cells, each a line's name and an amount as the 
 CELLS_A_PROPOSAL = 50  # as domain/proposal.CELLS_MAX
 APPROVAL_OUTCOMES = ("applied", "changed", "expired", "used", "stopped", "unavailable")
 CHANGE_STATES = ("planned", "sent", "done", "undone", "not_written")
-JOB_KINDS = ("apply", "finish", "undo_change", "undo_day", "chat_log", "undo_log")
+JOB_KINDS = ("apply", "finish", "undo_change", "undo_day", "chat_log", "undo_log", "edit", "undo_edit")
 JOB_STATES = ("waiting", "running", "done", "refused", "stopped")
 
 
@@ -1195,6 +1195,7 @@ class JobRow(Base):
         CheckConstraint(f"kind != 'undo_day' OR about GLOB '{DAY}'", name="a_day_for_a_day"),
         CheckConstraint("kind != 'chat_log' OR about GLOB 'ct_*'", name="a_turn_for_a_chat_log"),
         CheckConstraint("kind != 'undo_log' OR about GLOB 'w_*'", name="a_write_for_an_undo"),
+        CheckConstraint("kind NOT IN ('edit', 'undo_edit') OR about GLOB 'ed_*'", name="a_card_for_an_edit"),
         a_time("asked_at"), a_time("started_at"), a_time("ended_at"),
         one_of("state", *JOB_STATES), name("outcome"),
         CheckConstraint("(state IN ('waiting', 'running')) = (ended_at IS NULL)", name="ended_when_over"),
@@ -1205,7 +1206,7 @@ class JobRow(Base):
 
     id: Mapped[str] = mapped_column(primary_key=True)  # jb_...
     kind: Mapped[str]
-    about: Mapped[str]  # an approval's ID, or a Manila day for undo_day
+    about: Mapped[str]  # an approval's ID, a Manila day for undo_day, a turn, a write, or an edit card
     asked_at: Mapped[datetime] = mapped_column(UtcTime)
     started_at: Mapped[datetime | None] = mapped_column(UtcTime)
     ended_at: Mapped[datetime | None] = mapped_column(UtcTime)
@@ -1311,3 +1312,78 @@ class ChatStepRow(Base):
     file: Mapped[str | None]
     tab: Mapped[str | None]
     at: Mapped[datetime] = mapped_column(UtcTime)
+
+
+# Her edits to the sheets from the chat (Pim, Dec 29; domain/sheet_edit.py, services/sheet_edit.py). An edit card is
+# made by plain code against the sheet as it was then, waits for the owner's yes on its fingerprint, and is written by
+# the worker only after it, each edit saving first what it changes, so its undo can put it back
+EDIT_STATES = ("waiting", "replaced", "declined", "approved", "refused", "applied", "stopped", "undone")
+EDIT_BODY_MAX = 200_000  # a card of 300 cells, each a formula of 300 characters at most, with what it changes
+EDIT_CELLS_MAX = 800  # cells written and rows taken out (sheet_edit.CELLS_MAX and ROWS_MAX for each edit)
+EDIT_STEP_STATES = ("sent", "done", "undone", "kept")
+EDIT_SAVED_MAX = 1_000_000  # what one edit changes as typed: 50 rows of 52 cells, each a formula, with room
+
+
+class SheetEditRow(Base):
+    """An edit card from the chat: its JSON (`Card.as_json`), its fingerprint, and how the owner's yes on it stands. Its
+    cells' text is the sheet's and hers, kept for the owner to read and for the worker to check against the sheet
+    again, never read as an instruction. One waits at a time; a yes lasts a day and works once."""
+
+    __tablename__ = "sheet_edits"
+    __table_args__ = (
+        an_id("id"), a_time("made_at"), an_id("turn_id"),
+        CheckConstraint(
+            f"json_valid(body) AND json_type(body) = 'object' AND length(body) <= {EDIT_BODY_MAX}"
+            f" AND {no_nul('body')}",
+            name="body_capped",
+        ),
+        a_hash("fingerprint"),
+        CheckConstraint(f"typeof(cells) = 'integer' AND cells BETWEEN 1 AND {EDIT_CELLS_MAX}", name="cells_counted"),
+        one_of("state", *EDIT_STATES), name("outcome"),
+        a_time("decided_at"), a_time("approved_at"), a_time("used_at"),
+        CheckConstraint("(state = 'waiting') = (decided_at IS NULL)", name="decided_unless_waiting"),
+        CheckConstraint("used_at IS NULL OR approved_at IS NOT NULL", name="used_once_approved"),
+        Index("one_edit_waiting", "state", unique=True, sqlite_where=text("state = 'waiting'")),
+        Index("edits_by_turn", "turn_id"),
+    )  # fmt: skip
+
+    id: Mapped[str] = mapped_column(primary_key=True)  # ed_..., as the card's own card_id
+    made_at: Mapped[datetime] = mapped_column(UtcTime)
+    turn_id: Mapped[str]  # the chat turn she made it in
+    body: Mapped[str]
+    fingerprint: Mapped[str]
+    cells: Mapped[int]
+    state: Mapped[str]
+    outcome: Mapped[str | None]  # a word of ours for how the worker ended it
+    decided_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    approved_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    used_at: Mapped[datetime | None] = mapped_column(UtcTime)
+
+
+class EditStepRow(Base):
+    """One edit of an approved card as the worker wrote it, saved before its first write: what it changes as typed
+    then, and once read back, what it left (`saved`, JSON). It moves sent, done, then undone, or kept when its undo
+    left it as the owner had made it since; `kept` counts the cells or rows an undo left."""
+
+    __tablename__ = "edit_steps"
+    __table_args__ = (
+        an_id("edit_id"),
+        CheckConstraint("typeof(position) = 'integer' AND position BETWEEN 1 AND 10", name="position_on_a_card"),
+        one_of("state", *EDIT_STEP_STATES),
+        CheckConstraint(
+            f"json_valid(saved) AND json_type(saved) = 'object' AND length(saved) <= {EDIT_SAVED_MAX}"
+            f" AND {no_nul('saved')}",
+            name="saved_capped",
+        ),
+        count("kept"),
+        a_time("sent_at"), a_time("done_at"), a_time("undone_at"),
+    )  # fmt: skip
+
+    edit_id: Mapped[str] = mapped_column(primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)  # from 1, in the card's order; undone backwards
+    state: Mapped[str]
+    saved: Mapped[str]
+    kept: Mapped[int]
+    sent_at: Mapped[datetime] = mapped_column(UtcTime)
+    done_at: Mapped[datetime | None] = mapped_column(UtcTime)
+    undone_at: Mapped[datetime | None] = mapped_column(UtcTime)

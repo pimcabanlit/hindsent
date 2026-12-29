@@ -77,7 +77,7 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from hindsent.core.settings import LimitSettings, Settings
-from hindsent.domain import chat, fleur, lookahead, schedule
+from hindsent.domain import chat, fleur, lookahead, schedule, sheet_edit
 from hindsent.domain import notes as notes_
 from hindsent.domain.brief import Brief, as_now
 from hindsent.domain.checkins import NUDGE
@@ -88,6 +88,7 @@ from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import (
     DETAIL,
+    EDIT_ID,
     Approvals,
     Briefs,
     Chats,
@@ -96,6 +97,7 @@ from hindsent.infrastructure.db.owner.repository import (
     Clash,
     Diary,
     DiaryLine,
+    Edits,
     FormTokens,
     Full,
     LogWrites,
@@ -873,6 +875,116 @@ def _card(
     ), busy
 
 
+def _cells_table(head: list[str], rows: list[tuple[str, list[str]]]) -> str:
+    """A small table of cells, every one the sheet's text or hers, shown as text."""
+    th = "".join(f'<th scope="col">{html.escape(h)}</th>' for h in head)
+    body = "".join(
+        f'<tr><th scope="row">{html.escape(name)}</th>'
+        + "".join(
+            f'<td data-label="{html.escape(h)}">{html.escape(x)}</td>'
+            for h, x in zip(head[1:], xs, strict=False)
+        )
+        + "</tr>"
+        for name, xs in rows
+    )
+    return f'<div class="table"><table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
+
+
+def _edit_items(card: sheet_edit.Card) -> str:
+    """Each edit of a card, in fixed words with the tab's name, and the cells it changes: for a set, each cell from
+    what it shows now to what it would hold; for new rows or a new tab, their cells; for rows taken out, what they
+    show now. A formula is shown as it would be typed."""
+    empty = fleur.CHAT_EDIT_EMPTY
+    out = []
+    for e, b in zip(card.edits, card.before, strict=True):
+        count = len(e.values) if e.do == "insert_rows" else e.count
+        line = f'<p class="text">{html.escape(fleur.edit_line(e.do, e.file, e.tab, e.row, count, e.range()))}</p>'
+        if e.do == "set":
+            rows = [
+                (sheet_edit.place(e.row + dr, e.col + dc),
+                 [(b.cells[dr][dc] if dr < len(b.cells) and dc < len(b.cells[dr]) else "") or empty, v.text or empty])
+                for dr, r in enumerate(e.values) for dc, v in enumerate(r)
+            ]  # fmt: skip
+            table = _cells_table([fleur.CHAT_EDIT_CELL, fleur.CHAT_EDIT_NOW, fleur.CHAT_EDIT_AFTER], rows)
+        else:
+            grid = (
+                [list(r) for r in b.cells]
+                if e.do == "delete_rows"
+                else [[v.text for v in r] for r in e.values]
+            )
+            first = e.row if e.do != "add_tab" else 1
+            width = max((len(r) for r in grid), default=0)
+            head = [fleur.CHAT_EDIT_ROW] + [sheet_edit.place(1, c)[:-1] for c in range(1, width + 1)]
+            rows = [
+                (str(first + i), [x or "" for x in r] + [""] * (width - len(r))) for i, r in enumerate(grid)
+            ]
+            table = _cells_table(head, rows) if width else ""
+        out.append(f"<li>{line}{table}</li>")
+    return "".join(out)
+
+
+def _edit_card(book: Approvals, shown: dict, get_token: Callable[[], str]) -> tuple[str, bool]:
+    """Her edit card beside her reply: every edit plain code made of what she gave, with what it changes, and Approve
+    and Not now while it waits, each for its fingerprint only; then how it stands, with Undo once written. Gives
+    whether the worker is still on it. Nothing in her words can press a button: they are the site's, outside her
+    reply."""
+    if "edit_refused" in shown:
+        why = fleur.CHAT_EDIT_NOT_MADE.get(str(shown["edit_refused"]), fleur.CHAT_EDIT_NOT_MADE_OTHER)
+        return f'<p class="meta">{html.escape(why)}</p>', False
+    found = shown.get("edit")
+    edits = Edits(book.engine)
+    stored = edits.get(found) if isinstance(found, str) and EDIT_ID.fullmatch(found) else None
+    if stored is None:
+        return "", False
+    try:
+        card = stored.card
+    except sheet_edit.NotAnEdit:
+        return "", False
+    busy, buttons = False, ""
+    undoing = book.latest_about("undo_edit", stored.id)
+    if stored.state == "waiting":
+        line = fleur.CHAT_EDIT_WAITING + (
+            " " + fleur.CHAT_EDIT_ROWS_GONE if any(e.do == "delete_rows" for e in card.edits) else ""
+        )
+        fields = {"token": get_token(), "edit": stored.id, "fingerprint": stored.fingerprint}
+        about = f"ei-{stored.id}"
+        buttons = (
+            f'<div class="row">{_form("/chat/edit/approve", fields, fleur.edit_button(len(card.edits)), True, about)}'
+            f"{_form('/chat/edit/decline', fields, fleur.CHANGES_NOT_NOW, about=about)}</div>"
+        )
+    elif stored.state == "replaced":
+        line = fleur.CHAT_EDIT_REPLACED
+    elif stored.state == "declined":
+        line = fleur.CHAT_EDIT_DECLINED
+    elif stored.state == "approved":
+        busy, line = True, fleur.CHAT_EDIT_WRITING
+    elif stored.state == "refused":
+        line = fleur.CHAT_EDIT_REFUSED.get(stored.outcome or "", fleur.CHAT_EDIT_REFUSED_OTHER)
+    elif undoing is not None and undoing.state in ("waiting", "running"):
+        busy, line = True, fleur.CHAT_EDIT_UNDOING
+    elif stored.state == "undone":
+        kept = undoing.kept if undoing is not None else 0
+        line = fleur.CHAT_EDIT_UNDONE + (" " + fleur.edit_kept(kept) if kept else "")
+    else:  # applied, or stopped partway: either can be undone
+        steps = edits.steps(stored.id)
+        done = sum(1 for x in steps if x.state == "done")
+        line = (
+            fleur.CHAT_EDIT_DONE
+            if stored.state == "applied"
+            else fleur.CHAT_EDIT_STOPPED.format(done=done, total=len(card.edits))
+        )
+        if undoing is not None and undoing.state in ("stopped", "refused"):
+            line = fleur.CHAT_EDIT_UNDO_FAILED
+        buttons = _form("/chat/edit/undo", {"token": get_token(), "edit": stored.id}, fleur.CHAT_EDIT_UNDO,
+                        about=f"ei-{stored.id}")  # fmt: skip
+    return (
+        f'<section class="card edit" id="e-{stored.id}" aria-labelledby="eh-{stored.id}">'
+        f'<h3 id="eh-{stored.id}">{html.escape(fleur.CHAT_EDIT)}</h3>'
+        f'<ol class="notes asks" id="ei-{stored.id}">{_edit_items(card)}</ol>'
+        f'<p class="meta" role="status">{html.escape(line)}</p>{buttons}</section>'
+    ), busy
+
+
 def _log(book: Approvals, writes: LogWrites, turn_id: str, shown: dict,
          get_token: Callable[[], str]) -> tuple[str, bool]:  # fmt: skip
     """What the owner told her they paid, beside her reply: each expense as plain code checked it, and how the worker's
@@ -1048,6 +1160,8 @@ def chat_page(
             body = _reply(shown)
             if book is not None:
                 card, on_it = _card(book, shown, get_token, on_its_way)
+                body, busy = body + card, busy or on_it
+                card, on_it = _edit_card(book, shown, get_token)
                 body, busy = body + card, busy or on_it
                 log, on_it = _log(book, LogWrites(book.engine), t.id, shown, get_token)
                 body, busy = body + log, busy or on_it
@@ -1916,6 +2030,45 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     @api.post("/chat/undo")
     async def chat_undo(request: Request) -> Response:
         return await change_job(request, "undo_change", "undoing", chat_=True)
+
+    # Her edit card: the owner's yes and not now, each for the card's fingerprint only, and Undo, back to the card
+    def to_edit(said: str, edit_id: str) -> Response:
+        at = f"#e-{edit_id}" if EDIT_ID.fullmatch(edit_id) else "#latest"
+        return answer(b"", "text/plain", status=303, location=f"/chat?{urlencode({'said': said})}{at}")
+
+    async def edit_form(request: Request, names: tuple[str, ...]) -> dict[str, str] | Response:
+        fields = await form(request, names, FORM_MAX, chat_back)
+        if isinstance(fields, Response):
+            return fields
+        if not EDIT_ID.fullmatch(fields["edit"]) or (
+            "fingerprint" in names and not FINGERPRINT.fullmatch(fields["fingerprint"])
+        ):
+            return memory_answer(refused_page(fleur.MEMORY_NOT_OURS, *chat_back), 400)
+        return fields
+
+    @api.post("/chat/edit/approve")
+    async def chat_edit_approve(request: Request) -> Response:
+        fields = await edit_form(request, ("token", "edit", "fingerprint"))
+        if isinstance(fields, Response):
+            return fields
+        yes = Edits(engine).approve(fields["edit"], fields["fingerprint"], datetime.now(UTC))
+        return to_edit("approved" if yes else "changed", fields["edit"])
+
+    @api.post("/chat/edit/decline")
+    async def chat_edit_decline(request: Request) -> Response:
+        fields = await edit_form(request, ("token", "edit", "fingerprint"))
+        if isinstance(fields, Response):
+            return fields
+        done = Edits(engine).decline(fields["edit"], fields["fingerprint"], datetime.now(UTC))
+        return to_edit("declined_edit" if done else "changed", fields["edit"])
+
+    @api.post("/chat/edit/undo")
+    async def chat_edit_undo(request: Request) -> Response:
+        fields = await edit_form(request, ("token", "edit"))
+        if isinstance(fields, Response):
+            return fields
+        asked = Approvals(engine).ask("undo_edit", fields["edit"], datetime.now(UTC))
+        return to_edit("undoing_edit" if asked else "changed", fields["edit"])
 
     def to_log(said: str, turn_id: str) -> Response:
         at = f"#l-{turn_id}" if TURN_ID.fullmatch(turn_id) else "#latest"

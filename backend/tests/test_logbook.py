@@ -24,6 +24,7 @@ from hindsent.infrastructure.mail import (
     PartialCopy,
     PlanWriter,
     Refused,
+    SheetEditor,
     SheetReader,
     SheetSettings,
     TooMuch,
@@ -152,6 +153,10 @@ class SheetPowers(Case):
         self.assertEqual(can(LogWriter), reads | {"tab", "rows", "append", "clear", "look", "dress"})
         # applying an approved change is a power of its own, one cell of the plan at a time (Phase 8, task 3)
         self.assertEqual(can(PlanWriter), reads | {"put"})
+        # an edit card the owner approved in her chat, any cell, row or tab but her own (Pim, Dec 29)
+        self.assertEqual(
+            can(SheetEditor), reads | {"typed", "put", "insert_rows", "delete_rows", "add_tab", "delete_tab"}
+        )
         used = set(re.findall(r"GOOGLESHEETS_[A-Z_]+", inspect.getsource(mail)))
         self.assertEqual(
             used,
@@ -166,6 +171,11 @@ class SheetPowers(Case):
                 "GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES",
                 "GOOGLESHEETS_FORMAT_CELL",
                 "GOOGLESHEETS_VALUES_UPDATE",
+                # her edit cards (Pim, Dec 29)
+                "GOOGLESHEETS_INSERT_DIMENSION",
+                "GOOGLESHEETS_DELETE_DIMENSION",
+                "GOOGLESHEETS_ADD_SHEET",
+                "GOOGLESHEETS_DELETE_SHEET",
             },
         )
         self.assertLessEqual(used, FLY_ALLOWS)

@@ -7,6 +7,8 @@ looks for one every few seconds (`serve`), and for each, in the order asked:
 - `apply`: the owner's yes on a proposal, through `services/apply.py`, which checks it against the sheet again first;
 - `finish` and `undo_change`: a change stopped halfway, written to the end; or an applied change, put back;
 - `undo_day`: every write of her log on one Manila day, undone (`services/logbook.py`);
+- `edit` and `undo_edit`: an edit card the owner approved in the chat, through `services/edit_apply.py`, which checks
+  each tab it touches against the card again first; or that card, undone;
 - `chat_log` and `undo_log`: what the owner told her they paid in a turn of the chat, as plain code checked it there
   and kept it with her reply, written to her log like a receipt's row once the owner pressed "Log it" under it, from the turn and the expense's number; or
   that write, undone.
@@ -43,14 +45,15 @@ from hindsent.infrastructure.db.owner.repository import (
     Chats,
     Diary,
     DiaryLine,
+    Edits,
     Job,
     LogWrites,
     job,
 )
-from hindsent.infrastructure.mail import LogWriter, PlanWriter, SheetSettings, sprite_gateway
+from hindsent.infrastructure.mail import LogWriter, PlanWriter, SheetEditor, SheetSettings, sprite_gateway
 from hindsent.infrastructure.sprites import Rehearsals, RehearsalSettings, post_here, run_here
 from hindsent.services import apply as applying
-from hindsent.services import logbook
+from hindsent.services import edit_apply, logbook
 from hindsent.services.trace import Tracer
 
 LOOK_EVERY = 5  # seconds between looks for a job: a yes is taken well within a minute
@@ -64,6 +67,7 @@ class Writers:
 
     plan: Callable[[], PlanWriter]
     log: Callable[[], LogWriter]
+    edit: Callable[[], SheetEditor] | None = None
 
 
 def once(path: Path, engine: Engine, writers: Writers, clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -95,10 +99,18 @@ def _settle(engine: Engine, stale: Job, now: datetime) -> None:
     a change that had begun writing stops where it was, for the owner to finish or undo."""
     book = Approvals(engine)
     yes = book.approval(stale.about) if stale.kind in ("apply", "finish") else None
-    if stale.kind in ("undo_change", "undo_day", "chat_log", "undo_log") or (
-        stale.kind == "apply" and yes is not None and yes.used_at is None
+    card = Edits(engine).get(stale.about) if stale.kind == "edit" else None
+    if (
+        stale.kind in ("undo_change", "undo_day", "chat_log", "undo_log", "undo_edit")
+        or (stale.kind == "apply" and yes is not None and yes.used_at is None)
+        or (card is not None and card.used_at is None)
     ):
         book.again(stale.id)
+        return
+    if stale.kind == "edit":
+        edit_apply.settle(engine, stale.about, now)
+        book.end(stale.id, "stopped", "crashed", now)
+        _line(engine, stale, now, "couldnt_finish", {"crashed": 1})
         return
     applying.settle(engine, stale.about, now)
     book.end(stale.id, "stopped", "crashed", now)
@@ -121,6 +133,13 @@ def _do(engine: Engine, j: Job, writers: Writers, clock: Callable[[], datetime])
                     "rows_empty": undone.empty,
                     "rows_kept": undone.kept,
                 }
+            elif j.kind in ("edit", "undo_edit"):
+                if writers.edit is None:
+                    result, counts = applying.Result("refused", "no_editor"), {}
+                else:
+                    act = edit_apply.apply if j.kind == "edit" else edit_apply.undo
+                    result = act(engine, writers.edit(), j.about, clock())
+                    counts = {"edits": result.total, "edits_done": result.done, "edits_kept": result.kept}
             elif j.kind == "undo_day":
                 writer = writers.log()
                 day = logbook.undo_day(date.fromisoformat(j.about), writer, LogWrites(engine), clock())
@@ -139,6 +158,8 @@ def _do(engine: Engine, j: Job, writers: Writers, clock: Callable[[], datetime])
             result, counts = applying.Result("stopped", applying._kind(fault)), {}
             if j.kind in ("apply", "finish"):
                 applying.settle(engine, j.about, clock())
+            if j.kind == "edit":
+                edit_apply.settle(engine, j.about, clock())
         now = clock()
         book.end(j.id, result.state, result.outcome, now, result.total, result.done, result.kept)
         outcome = {"done": "done", "refused": "refused"}.get(result.state, "couldnt_finish")
@@ -201,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     writers = Writers(
         lambda: PlanWriter(sheets, trace.composio(sprite_gateway(sheets))),
         lambda: LogWriter(sheets, trace.composio(sprite_gateway(sheets))),
+        lambda: SheetEditor(sheets, trace.composio(sprite_gateway(sheets))),
     )
     lease = None
     if "rehearsal" in given:  # its lease only: the worker never forks

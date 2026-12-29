@@ -758,6 +758,152 @@ class PlanWriter(SheetReader):
             raise Unavailable("Sheets didn't say it wrote exactly that cell")
 
 
+EDIT_TEXT_MAX = 302  # characters of one value she types: a formula of 300, or a text of 200 with its '
+EDIT_CELLS_MAX = 200  # cells of one block she types
+EDIT_ROWS_MAX = 50  # rows put in or taken out at once
+
+
+def _a1(tab: str, row: int, col: int, rows: int, cols: int) -> str:
+    def letters(n: int) -> str:
+        out = ""
+        while n:
+            n, rest = divmod(n - 1, 26)
+            out = chr(65 + rest) + out
+        return out
+
+    first = f"{letters(col)}{row}"
+    last = f"{letters(col + cols - 1)}{row + rows - 1}"
+    return "'" + tab.replace("'", "''") + "'!" + (first if first == last else f"{first}:{last}")
+
+
+class SheetEditor(SheetReader):
+    """Any tab of the budget sheet or the planner but her own log, as a person edits it: a block of cells typed, rows
+    put in or taken out, a tab made or taken away. Only the worker uses it, for an edit card the owner approved
+    (`services/sheet_edit.py`), which checks every value first: a text comes here with a ' before it, so Sheets keeps
+    it as text. Every call is sent once: after silence it may or may not have happened, so the caller reads back."""
+
+    def _not_hers(self, file: str, tab: str) -> None:
+        if file not in ("budget", "planner"):
+            raise ValueError("the budget sheet or the planner")
+        if (
+            not isinstance(tab, str)
+            or not 1 <= len(tab) <= TAB_NAME_MAX
+            or (file == "budget" and tab == LOG_TAB)
+        ):
+            raise ValueError("a tab of the owner's, never hers")
+
+    def _gid(self, file: str, tab: str) -> int:
+        """The tab's own number, read now, so a tab renamed since is never the one written."""
+        _, ids = self.tab_ids(file)
+        if tab not in ids:
+            raise Missing("that tab isn't in the spreadsheet")
+        return ids[tab]
+
+    def typed(self, file: str, tab: str) -> list[list]:
+        self._not_hers(file, tab)
+        return self.values(file, [tab_range(tab)], formulas=True)[0]
+
+    def put(self, file: str, tab: str, row: int, col: int, rows: list[list[str]]) -> None:
+        """Types a block of cells from (row, col), each from 1, as a person would. Refused unless Sheets says it
+        wrote exactly that block."""
+        self._not_hers(file, tab)
+        width = max((len(r) for r in rows), default=0)
+        if (
+            not rows
+            or not all(len(r) == width for r in rows)
+            or len(rows) * width > EDIT_CELLS_MAX
+            or not all(isinstance(v, str) and len(v) <= EDIT_TEXT_MAX for r in rows for v in r)
+            or not (_count(row) and _count(col) and width >= 1)
+        ):
+            raise ValueError("a block of at most 200 cells, each a short string")
+        if self.calls_left < 2:
+            raise TooMuch("not enough calls left to read the cells back")
+        place = _a1(tab, row, col, len(rows), width)
+        data = self._call(
+            "GOOGLESHEETS_VALUES_UPDATE",
+            {
+                "spreadsheet_id": self._spreadsheet(file),
+                "range": place,
+                "values": rows,
+                "value_input_option": "USER_ENTERED",
+                "auto_expand_sheet": False,
+            },
+            repeatable=False,  # a late second try could type over what the owner typed meanwhile
+        )
+        answer = data.get("response_data") if isinstance(data.get("response_data"), dict) else data
+        if answer.get("spreadsheetId") not in (None, self._spreadsheet(file)):
+            raise WrongSheet("the answer came from another spreadsheet")
+        got = where(answer.get("updatedRange"))
+        if (
+            got is None
+            or got[:3] != where(place)[:3]
+            or answer.get("updatedCells") not in (None, len(rows) * width)
+        ):
+            raise Unavailable("Sheets didn't say it wrote exactly that block")
+
+    def insert_rows(self, file: str, tab: str, row: int, count: int) -> None:
+        """Puts `count` empty rows in at `row`, from 1, the rows from there moving down, each taking the look of the
+        row above it, as a person's "insert row below" does."""
+        self._not_hers(file, tab)
+        if not (_count(row) and _count(count) and count <= EDIT_ROWS_MAX):
+            raise ValueError("a row from 1, and 1 to 50 rows")
+        gid = self._gid(file, tab)
+        self._call(
+            "GOOGLESHEETS_INSERT_DIMENSION",
+            {
+                "spreadsheet_id": self._spreadsheet(file),
+                "insert_dimension": {
+                    "range": {
+                        "sheetId": gid,
+                        "dimension": "ROWS",
+                        "startIndex": row - 1,
+                        "endIndex": row - 1 + count,
+                    },
+                    "inheritFromBefore": row > 1,
+                },
+            },
+            repeatable=False,  # a second try would put them in twice
+        )
+
+    def delete_rows(self, file: str, tab: str, row: int, count: int) -> None:
+        """Takes out `count` rows from `row`, from 1, the rows under them moving up."""
+        self._not_hers(file, tab)
+        if not (_count(row) and _count(count) and count <= EDIT_ROWS_MAX):
+            raise ValueError("a row from 1, and 1 to 50 rows")
+        gid = self._gid(file, tab)
+        self._call(
+            "GOOGLESHEETS_DELETE_DIMENSION",
+            {
+                "spreadsheet_id": self._spreadsheet(file),
+                "sheet_id": gid,
+                "dimension": "ROWS",
+                "start_index": row - 1,
+                "end_index": row - 1 + count,
+            },
+            repeatable=False,  # a second try would take out the rows under them
+        )
+
+    def add_tab(self, file: str, tab: str) -> None:
+        """Makes an empty tab of that exact name, last, or refuses if one is there."""
+        self._not_hers(file, tab)
+        self._call(
+            "GOOGLESHEETS_ADD_SHEET",
+            {"spreadsheet_id": self._spreadsheet(file), "title": tab, "force_unique": False},
+            repeatable=False,
+        )
+
+    def delete_tab(self, file: str, tab: str) -> None:
+        """Takes away the tab of that exact name: only ever one the caller made and found holding only what it
+        wrote."""
+        self._not_hers(file, tab)
+        gid = self._gid(file, tab)
+        self._call(
+            "GOOGLESHEETS_DELETE_SHEET",
+            {"spreadsheetId": self._spreadsheet(file), "sheetId": gid},
+            repeatable=False,
+        )
+
+
 def _count(value: object, least: int = 1) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= least
 

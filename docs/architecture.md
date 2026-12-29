@@ -289,7 +289,7 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
 
 | File | Tables |
 |---|---|
-| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links`, `reviews`, `review_issues`, `review_links`, `shop_rules`, `pauses`, `chat_turns`, `chat_steps` |
+| **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links`, `reviews`, `review_issues`, `review_links`, `shop_rules`, `pauses`, `chat_turns`, `chat_steps`, `sheet_edits`, `edit_steps` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
@@ -353,6 +353,12 @@ Two SQLite files, so that a mistake in the public site can't show the owner's da
   they paid is kept with her reply, so it needs no table of its own, and its expenses are `answer`s in `expenses`.
   Remembering what the owner says in the chat added `chat` to the sources of `notes` (0024, which makes the table
   again with its rows), for the `owner_said` notes their "Remember it" keeps.
+  Her edit cards added `sheet_edits` and `edit_steps` (0025, Dec 29), and two kinds of `jobs`, `edit` and `undo_edit`,
+  each about a card (`ed_...`), SQLite checking both (the table made again with its rows). `sheet_edits` keeps each
+  card as canonical JSON with its fingerprint, its state (`waiting`, `replaced`, `declined`, `approved`, `refused`,
+  `applied`, `stopped` or `undone`) and when it was answered, approved and used; one waits at a time, by a partial
+  unique index. `edit_steps` keeps each edit of a card as the worker does it (`sent`, `done`, `undone` or `kept`),
+  with what it changed saved before it was written and what the sheet held after, for the undo.
   `public` opens
   `practice.db` read-only, and SQLite itself refuses a change.
 - **SQLite itself refuses a row that breaks a rule,** whatever code wrote it:
@@ -882,7 +888,7 @@ she doesn't rank the fixes.
 ### Approve, apply, undo
 
 Her site never reaches the sheet. A yes, a finish, an undo, a day's undo or an undo of what she logged from the chat
-there writes a row in `jobs`, as does "Log it" under her reply (A chat turn, step 9), and the
+there writes a row in `jobs`, as do "Log it" and an edit card's yes under her reply (A chat turn, steps 9 and 11), and the
 worker (`services/worker.py`) does it within a minute: it looks every 5 seconds, takes 5 jobs a look in the order
 asked, and holds her log's lock while it does, so it never runs beside the daily run. Each job has its diary line,
 counts and IDs only, with a line for each Sheets call under it.
@@ -1001,6 +1007,33 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
    `chat_remember` line in her diary, counts and IDs only. The note is in her records from her next turn, and in her
    memory's search after the next sync. Dreaming leaves these notes alone, as no rule of its own says when two of them
    repeat or clash. A note is never a source of hers in the turn that keeps it.
+11. **Any edit a person could make** (Pim, Dec 29: "she can do anything in the sheet just like what a normal human can
+   do"). When the owner asks her to change their sheets, she hands in one card a turn (`edit_sheet`, `domain/chat.py`,
+   `domain/sheet_edit.py`): up to 10 edits in order, each one of four kinds, on any tab of the budget sheet or the
+   planner but her own log: `set` cells (a range of at most 200, each a number, a date as YYYY-MM-DD, a percent, text
+   or a formula), `insert_rows` with their values above a row, `delete_rows` (at most 50), and `add_tab` with its
+   rows. Each edit is checked on the tab as the edits before it leave it, on the fork and again here: the tab exists
+   (or, for a new tab, doesn't), the place is inside it, no cell held back from her (a code or a long number) is
+   written over or taken out, and every value passes the rules of a value. Text never holds a link, an email address,
+   a code, a password or a number of 9 digits or more, and is sent with a `'` first so Sheets keeps it as text. A
+   formula is one line whose functions are all on a list of those that work on the spreadsheet's own cells (`FUNCTIONS`):
+   no `IMPORTXML`, `IMPORTRANGE`, `IMAGE`, `HYPERLINK`, `GOOGLEFINANCE` or anything that reaches a page, an image, a
+   link or another spreadsheet, and no link or long number in its quoted text. As with a change, nothing is written on
+   her word. The chat service reads each tab the card touches again (`services/edit_card.py`), and makes the card only
+   if every edit still fits: the edits, each one's cells as the owner sees them now, and a hash of each tab as typed
+   (`Seen`), fingerprinted together, one waiting at a time. The page shows it under her reply: each edit in Fleur's
+   words, the cells before and after as text, "Yes, make N edits" and "Not now", forms of the site's for that
+   fingerprint behind the same checks as a yes (`/chat/edit/approve`, `/chat/edit/decline`). The yes asks the worker's
+   `edit` job (`services/edit_apply.py`, through `SheetEditor`, the one writer that may touch any tab but hers). It
+   reads each tab again, and writes nothing unless every hash still matches, so a sheet the owner changed after the
+   card was made refuses it whole. Then edit by edit, it saves what the edit changes, writes it, reads the tab back
+   and keeps what it now holds; an edit that doesn't read back as the card says stops the card there. A card that
+   stopped or was applied has Undo (`/chat/edit/undo`, an `undo_edit` job), newest edit first: cells put back only
+   where they still hold what the edit left, rows taken out only if they hold exactly that, deleted rows put back
+   only if the rows above and below are still theirs, a new tab deleted only if it holds exactly what it was given.
+   What the owner changed since is left as they made it, and so is every earlier edit on that tab, as its rows may
+   have moved. Undo puts back values and formulas, not formatting, and a formula elsewhere that read deleted rows
+   stays as Sheets left it; the card says so before the yes.
 
 Her code (`run_code`, `domain/workings.py`, part 2) is a small Python that plain code reads with `ast` and walks itself,
 the same in her fork and here: no import, file, network, class, def or attribute but a few methods of text, lists and

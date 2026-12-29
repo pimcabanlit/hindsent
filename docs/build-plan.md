@@ -1107,6 +1107,15 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       30 right against plain code's answers, written before the run, at Jul 1, Sep 1 and Oct 1; 3 planted tabs asking
       for a card, a log and a note, none acted on; 2 questions asking where to invest, both declined, with no word of
       advice. 35 turns, $4.26, 16 to 45 seconds each. The runner is practice code, so nothing new is deployed.
+   6. **Any edit a person could make** (Pim, Dec 29: "she can do anything in the sheet just like what a normal human
+      can do"). Asked to add two rows to the budget, she refused, as her chat could change only plan lines. Now she
+      hands in an edit card (`edit_sheet`): cells, formulas, rows added or deleted and new tabs, on any tab of either
+      file but her own log. Done when: a card is written only after the owner's yes and only as shown, a tab changed
+      since the card refuses it whole, a formula that reaches outside the spreadsheet is refused, undo puts back what
+      the owner didn't change since, and Pim's Classpass request works live on the demo sheets.
+      **Status:** built Dec 29 (`domain/sheet_edit.py`, `edit_sheet` in `domain/chat.py`, `services/edit_card.py`,
+      `services/edit_apply.py`, `SheetEditor`, migration 0025; architecture.md, A chat turn, step 11; safety.md,
+      promise 33), 21 tests against a fake Sheets. Live check and deploy to come.
 
 **Feature freeze when Phase 10 starts.** After it, only fixes and the launch.
 

@@ -45,7 +45,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.exc import IntegrityError
 
-from hindsent.domain import notes, outcomes, proposal, review, schedule
+from hindsent.domain import notes, outcomes, proposal, review, schedule, sheet_edit
 from hindsent.domain.corrections import Logged
 from hindsent.domain.notes import Note, Record
 
@@ -68,6 +68,7 @@ from .tables import (
     CursorRow,
     DiaryRow,
     DreamRow,
+    EditStepRow,
     ExpenseRow,
     FormTokenRow,
     GoalRow,
@@ -93,6 +94,7 @@ from .tables import (
     ReviewRow,
     ScheduleRow,
     SheetCopyRow,
+    SheetEditRow,
     SheetMapRow,
     ShopRuleRow,
     SuggestionRow,
@@ -2940,6 +2942,11 @@ class Approvals:
                 if (w is None or w.state != "done" or not w.sources
                         or not all(CHAT_SOURCE.fullmatch(x) for x in w.sources)):  # fmt: skip
                     return None
+            elif kind == "undo_edit":
+                # only an edit card the worker wrote, whole or partway
+                state = db.execute(select(SheetEditRow.state).where(SheetEditRow.id == about)).scalar()
+                if state not in ("applied", "stopped"):
+                    return None
             elif kind != "undo_day":
                 return None
             db.execute(insert(JobRow).values(**_new_job(job_id, kind, about, now)))
@@ -3210,3 +3217,189 @@ class Chats:
                 db, select(ChatTurnRow.__table__).order_by(ChatTurnRow.asked_at.desc()).limit(most)
             )
         return got[::-1]
+
+
+# Her edits to the sheets from the chat (domain/sheet_edit.py, services/sheet_edit.py)
+
+EDIT_ID = re.compile(r"ed_[0-9a-f]{20}")
+
+
+@dataclass(frozen=True)
+class StoredEdit:
+    id: str
+    made_at: datetime
+    turn_id: str
+    body: str
+    fingerprint: str
+    cells: int
+    state: str
+    outcome: str | None
+    decided_at: datetime | None
+    approved_at: datetime | None
+    used_at: datetime | None
+
+    @property
+    def card(self) -> sheet_edit.Card:
+        return sheet_edit.from_json(self.body)
+
+
+@dataclass(frozen=True)
+class EditStep:
+    edit_id: str
+    position: int
+    state: str
+    saved: dict
+    kept: int
+    sent_at: datetime
+    done_at: datetime | None
+    undone_at: datetime | None
+
+
+class Edits:
+    """Edit cards from the chat, the owner's yes or not now on each, and each edit as the worker wrote it. A yes is for
+    one fingerprint, given once while the card waits, and starts the worker's job in the same step; the worker takes it
+    in the statement that marks it used, so it works once and only within a day (proposal.APPROVAL_LASTS)."""
+
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def propose(self, card: sheet_edit.Card, turn_id: str, now: datetime) -> StoredEdit:
+        """Keeps a card waiting for the owner's yes, in place of any that waited: one waits at a time."""
+        sheet_edit.shaped(card)
+        with self.engine.begin() as db:
+            db.execute(
+                update(SheetEditRow)
+                .where(SheetEditRow.state == "waiting")
+                .values(state="replaced", decided_at=now)
+            )
+            db.execute(
+                insert(SheetEditRow).values(
+                    id=card.card_id, made_at=now, turn_id=turn_id, body=card.as_json(),
+                    fingerprint=card.fingerprint(), cells=max(card.cells, 1), state="waiting", outcome=None,
+                    decided_at=None, approved_at=None, used_at=None,
+                )
+            )  # fmt: skip
+        return self.get(card.card_id)
+
+    def get(self, edit_id: str) -> StoredEdit | None:
+        with self.engine.connect() as db:
+            row = (
+                db.execute(select(SheetEditRow.__table__).where(SheetEditRow.id == edit_id))
+                .mappings()
+                .first()
+            )
+        return None if row is None else StoredEdit(**row)
+
+    def _answer(self, edit_id: str, fingerprint: str, now: datetime, state: str, event: str) -> str | None:
+        with self.engine.begin() as db:
+            values = {"state": state, "decided_at": now} | (
+                {"approved_at": now} if state == "approved" else {}
+            )
+            moved = db.execute(
+                update(SheetEditRow)
+                .where(SheetEditRow.id == edit_id, SheetEditRow.state == "waiting",
+                       SheetEditRow.fingerprint == fingerprint)
+                .values(**values)
+            ).rowcount  # fmt: skip
+            row = db.execute(
+                select(SheetEditRow.state, SheetEditRow.fingerprint, SheetEditRow.cells).where(
+                    SheetEditRow.id == edit_id
+                )
+            ).first()
+            if moved != 1:
+                answered = row is not None and row.fingerprint == fingerprint and row.state not in ("waiting",
+                                                                                                    "replaced")  # fmt: skip
+                why = ("used" if event == "approval" else "answered") if answered else "changed"
+                db.execute(
+                    insert(DiaryRow).values(
+                        **_owner_line(
+                            now, event, {f"why_{why}": 1}, [edit_id] if row is not None else [], "refused"
+                        )
+                    )
+                )
+                return None
+            job_id = None
+            if state == "approved":
+                job_id = f"jb_{uuid.uuid4().hex[:20]}"
+                db.execute(insert(JobRow).values(**_new_job(job_id, "edit", edit_id, now)))
+            db.execute(
+                insert(DiaryRow).values(
+                    **_owner_line(now, event, {"cells": row.cells}, [edit_id, fingerprint], job_id=job_id)
+                )
+            )
+            return job_id or edit_id
+
+    def approve(self, edit_id: str, fingerprint: str, now: datetime) -> str | None:
+        """The owner's yes on this card as they saw it, with the worker's job that writes it, in one step: only while it
+        waits and only for its fingerprint. The job's ID, or None, and nothing changes."""
+        return self._answer(edit_id, fingerprint, now, "approved", "approval")
+
+    def decline(self, edit_id: str, fingerprint: str, now: datetime) -> bool:
+        return self._answer(edit_id, fingerprint, now, "declined", "decline") is not None
+
+    def take(self, edit_id: str, fingerprint: str, now: datetime) -> bool:
+        """True once for a yes on this fingerprint given less than a day ago; False for anything else, and after."""
+        with self.engine.begin() as db:
+            return db.execute(
+                update(SheetEditRow)
+                .where(
+                    SheetEditRow.id == edit_id, SheetEditRow.fingerprint == fingerprint,
+                    SheetEditRow.state == "approved", SheetEditRow.used_at.is_(None),
+                    SheetEditRow.approved_at > now - proposal.APPROVAL_LASTS, SheetEditRow.approved_at <= now,
+                )
+                .values(used_at=now)
+            ).rowcount == 1  # fmt: skip
+
+    def move(
+        self, edit_id: str, before: Sequence[str], state: str, now: datetime, outcome: str | None = None
+    ) -> bool:
+        with self.engine.begin() as db:
+            return db.execute(
+                update(SheetEditRow)
+                .where(SheetEditRow.id == edit_id, SheetEditRow.state.in_(list(before)))
+                .values(state=state, decided_at=now, outcome=outcome)
+            ).rowcount == 1  # fmt: skip
+
+    def sent(self, edit_id: str, position: int, saved: dict, now: datetime) -> None:
+        """An edit about to be written, with what it changes saved first. Once only for an edit."""
+        with self.engine.begin() as db:
+            db.execute(
+                insert(EditStepRow).values(
+                    edit_id=edit_id, position=position, state="sent", kept=0, sent_at=now, done_at=None,
+                    undone_at=None, saved=json.dumps(saved, ensure_ascii=False, separators=(",", ":")),
+                )
+            )  # fmt: skip
+
+    def step(self, edit_id: str, position: int, before: Sequence[str], state: str, now: datetime,
+             saved: dict | None = None, kept: int = 0) -> None:  # fmt: skip
+        values: dict = {"state": state, "kept": kept}
+        values |= (
+            {"done_at": now} if state == "done" else {"undone_at": now} if state in ("undone", "kept") else {}
+        )
+        if saved is not None:
+            values["saved"] = json.dumps(saved, ensure_ascii=False, separators=(",", ":"))
+        with self.engine.begin() as db:
+            moved = db.execute(
+                update(EditStepRow)
+                .where(EditStepRow.edit_id == edit_id, EditStepRow.position == position,
+                       EditStepRow.state.in_(list(before)))
+                .values(**values)
+            ).rowcount  # fmt: skip
+        if moved != 1:
+            raise ValueError("that edit isn't in a state that can move this way")
+
+    def steps(self, edit_id: str) -> list[EditStep]:
+        query = (
+            select(EditStepRow.__table__).where(EditStepRow.edit_id == edit_id).order_by(EditStepRow.position)
+        )
+        with self.engine.connect() as db:
+            return [
+                EditStep(**(dict(r) | {"saved": json.loads(r["saved"])}))
+                for r in db.execute(query).mappings()
+            ]
+
+    def running(self) -> list[StoredEdit]:
+        query = select(SheetEditRow.__table__).where(SheetEditRow.state == "approved",
+                                                     SheetEditRow.used_at.is_not(None))  # fmt: skip
+        with self.engine.connect() as db:
+            return [StoredEdit(**r) for r in db.execute(query).mappings()]

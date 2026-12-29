@@ -91,8 +91,8 @@ from hindsent.infrastructure.sprites import (
     run_here,
     stream_here,
 )
+from hindsent.services import edit_card, logbook, plan_tab
 from hindsent.services import limits as limiting
-from hindsent.services import logbook, plan_tab
 from hindsent.services.trace import Tracer
 
 LOOK_EVERY = 1.0  # seconds between looks for a turn
@@ -386,12 +386,14 @@ def run_turn(
     desk: Desk | None = None,
     links: Callable[[], Links] | None = None,
     plan_now: PlanTabNow | None = None,
+    edit_now: Callable[[], SheetReader] | None = None,
 ) -> str:
     """One turn, already started (`Chats.start`): our word for how it ended. A fork Fly refused leaves it waiting.
-    `desk` adds her own records to the workbook and says whether she may search the mailbox
-    (`services/chat_records.py`). `links` gives what her site needs to link each number to its cells; a turn whose
-    links can't be read is still answered, without them. `plan_now` reads the plan tab as it is now, for her card; without it
-    she is given no plan, so she can't suggest a change."""
+        `desk` adds her own records to the workbook and says whether she may search the mailbox
+        (`services/chat_records.py`). `links` gives what her site needs to link each number to its cells; a turn whose
+        links can't be read is still answered, without them. `plan_now` reads the plan tab as it is now, for her card; without it
+        she is given no plan, so she can't suggest a change. `edit_now` gives a reader of the sheets as they are now, for her
+    edit card; without it an edit she gave makes no card, and her site says so."""
     chats, diary = Chats(engine), Diary(engine)
     counts: dict[str, int] = {"chat_turn": 1}
 
@@ -468,6 +470,13 @@ def run_turn(
         changes = chat.card(session)
         if changes is not None and plan_now is not None:
             shown |= make_card(engine, turn.id, changes, plan_now, now())
+        edits = chat.edited(session)
+        if edits:  # a card beside her reply, written by the worker only on the owner's yes there
+            shown |= (
+                edit_card.make_card(engine, turn.id, edits, edit_now, now())
+                if edit_now is not None
+                else {"edit_refused": "off"}
+            )
         told = chat.logged(session)
         if told:  # shown under her reply, and logged by the worker only on the owner's "Log it" there
             shown["log"] = [x.to_json() for x in told]
@@ -487,7 +496,9 @@ def run_turn(
             | ({"chat_card": 1} if "card" in shown else {})
             | ({"chat_log": len(told)} if told else {})
             | ({"chat_remember": len(keep)} if keep else {})
-            | ({f"chat_card_{shown['card_refused']}": 1} if "card_refused" in shown else {}),
+            | ({f"chat_card_{shown['card_refused']}": 1} if "card_refused" in shown else {})
+            | ({"chat_edit": 1} if "edit" in shown else {})
+            | ({f"chat_edit_{shown['edit_refused']}": 1} if "edit_refused" in shown else {}),
         )
         chats.answer(turn.id, shown, thought.steps, thought.cost, now())
         return "answered"
@@ -553,6 +564,7 @@ def once(
     desk: Desk | None = None,
     links: Callable[[], Links] | None = None,
     plan_now: PlanTabNow | None = None,
+    edit_now: Callable[[], SheetReader] | None = None,
 ) -> str | None:
     """One look: the turn waiting, if any and if nothing is in the way, and how it ended."""
     chats = Chats(engine)
@@ -565,7 +577,7 @@ def once(
     if lease is not None:
         lease.keep_awake(5)
     try:
-        return run_turn(engine, turn, files, think, clock, limits, settings, desk, links, plan_now)
+        return run_turn(engine, turn, files, think, clock, limits, settings, desk, links, plan_now, edit_now)
     except Exception:
         chats.fail(turn.id, "crashed", clock())
         raise
@@ -654,7 +666,7 @@ def main(argv: list[str] | None = None) -> int:
     settle(engine, datetime.now(UTC))
     while True:
         ended = once(path, engine, kept, think, limits, settings, lease=rehearsals, desk=desk, links=linking,
-                     plan_now=lambda: plan_tab.read(engine, reader()))  # fmt: skip
+                     plan_now=lambda: plan_tab.read(engine, reader()), edit_now=reader)  # fmt: skip
         if ended is not None:
             print(ended, flush=True)
         if args.command == "once":

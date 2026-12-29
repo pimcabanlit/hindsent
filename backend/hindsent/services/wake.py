@@ -72,7 +72,7 @@ from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
-from hindsent.core.settings import LimitSettings, Settings
+from hindsent.core.settings import Settings
 from hindsent.domain import lookahead, plannermap, receipts, sheetmap
 from hindsent.domain.logbook import LogRow, NotARow, from_outcome
 from hindsent.domain.planner import Planner
@@ -126,6 +126,8 @@ from hindsent.services.limits import (
     TROUBLES,
     Allowance,
     ComposioDayCap,
+    Limits,
+    LiveLimits,
     Paused,
     PineconeDayCap,
     paused,
@@ -150,7 +152,7 @@ class WakeSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="HINDSENT_WAKE_", extra="ignore")
 
     tasks_max: int = Field(10, ge=1, le=50)  # of 20 receipts each: a skipped week fits in one run
-    # what one task may cost on Claude; what the run may spend in a day and an hour is LimitSettings'
+    # what one task may cost on Claude; what the run may spend in a day and an hour is her limits' (limits.py)
     task_dollars: float = Field(
         2.0, gt=0, le=10
     )  # what one task may cost: a task starts only with this much left
@@ -367,16 +369,16 @@ def wake(
     mapper: sheet_map.Mapper | None = None,
     memory: Callable[[], Memory] | None = None,
     dreamer: dreaming.Dreamer | None = None,
-    limits: LimitSettings | None = None,
+    limits: Limits | None = None,
     planner_mapper: planner_map.Mapper | None = None,
 ) -> Ran:
     """One daily run, holding her log. Whatever happens, it ends with one diary line, and, unless another job held the
     log, with the morning's note (`overnight.write_note`). Every line written meanwhile names its job (`trace`).
-    `limits` are what her tasks may spend (LimitSettings' own, when None)."""
+    `limits` are what her tasks may spend (her live limits, read again at each check, when None)."""
     ran = Ran(f"j_{uuid.uuid4().hex[:20]}")
     with job(ran.job_id, started_by):
         return _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper,
-                     memory, dreamer, limits or LimitSettings(), planner_mapper)  # fmt: skip
+                     memory, dreamer, limits or LiveLimits(), planner_mapper)  # fmt: skip
 
 
 def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory,
@@ -464,7 +466,7 @@ def _run(
     ran, engine, mail, writer, reader, clock, started_by, settings, lease, looker, mapper, memory=None,
     dreamer=None, limits=None, planner_mapper=None,
 ) -> None:  # fmt: skip
-    limits = limits or LimitSettings()
+    limits = limits or LiveLimits()
     seen, book, diary, counts = MailSeen(engine), LogWrites(engine), Diary(engine), ran.counts
     ran.memory = None if memory is None else memory()  # one for the whole run, within its calls
     cursor = seen.cursor()
@@ -967,7 +969,7 @@ def main(argv: list[str] | None = None) -> int:
     # Every gateway the run calls through writes a diary line for each call (services/trace.py)
     trace = Tracer(engine)
     # ...and her day's calls to Composio and Pinecone are counted from those lines, against their caps (limits.py)
-    limits = LimitSettings()
+    limits = LiveLimits()  # read again at each check, so a change counts from her next call
     allowance = Allowance(engine, limits)
     mail_settings, sheet_settings = from_file(MailSettings, "mail"), from_file(SheetSettings, "sheets")
     run, post = trace.sprites(run_here, post_here)

@@ -402,7 +402,10 @@ python -m hindsent.services.logbook undo-day DAY   # on the main Sprite only: un
 python -m hindsent.services.limits status         # on the main Sprite only: today's spend on Claude (the day and the last
                                                    # hour) and calls to Composio and Pinecone, each beside its limit, and the
                                                    # pause; pause and resume turn the owner's switch, as her site's does.
-                                                   # The limits come from HINDSENT_LIMITS_* in the environment only
+                                                   # Each limit is read again at each check from /etc/fleur/limits.json,
+                                                   # root's alone, and what it leaves out from HINDSENT_LIMITS_*, then the
+                                                   # code; as root, set NAME VALUE and unset NAME change it, from her next
+                                                   # call, with no restart
 ```
 
 From `frontend/`, after `npm ci`:

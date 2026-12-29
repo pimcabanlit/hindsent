@@ -29,7 +29,7 @@ from typing import Literal
 
 from sqlalchemy import Engine
 
-from hindsent.core.settings import LimitSettings, Settings
+from hindsent.core.settings import Settings
 from hindsent.domain import fleur, sheetmap
 from hindsent.domain.budget import MAX_ROWS, PLAN_TAB, Plan, read_plan
 from hindsent.domain.planner import Problem
@@ -45,7 +45,7 @@ from hindsent.infrastructure.sprites import (
     SpriteError,
     what_it_spent,
 )
-from hindsent.services.limits import room
+from hindsent.services.limits import LiveLimits, room
 from hindsent.services.logbook import held
 
 RANGES_A_CALL = 20  # as SheetReader.values takes
@@ -349,7 +349,7 @@ def main(argv: list[str] | None = None) -> int:
 
     wake_settings = from_file(WakeSettings, "wake")
     rehearsals = Rehearsals(from_file(RehearsalSettings, "rehearsal"), ledger=path.parent / "forks")
-    blocked = room(engine, now, wake_settings.task_dollars, LimitSettings())
+    blocked = room(engine, now, wake_settings.task_dollars, LiveLimits())
     with held(path):
         run = ForRun(Plan(), "none")  # the owner asks: she maps it, unless a map waits for the sheet as it is
         done = step(engine, sheets, fork_mapper(rehearsals, wake_settings.task_dollars), run, now,

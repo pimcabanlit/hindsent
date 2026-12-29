@@ -205,6 +205,23 @@ Source: `sprites-2/scoped-tokens.mdx`, `sprites-2/internal-network.mdx`.
 | Price | $0.0385 per CPU-hour and $0.021875 per GB-hour of memory, while awake |
 | Spend limit | Per Sprite, per month (UTC). At the limit the Sprite **stops**, and its URL answers `503`, so set the main one with room to spare for judging |
 
+**Spend limits, read again on Dec 29** (`sprites-2/spend-limits.mdx` at `73e72ce`, Dec 23):
+
+- In dollars at list price before credits, for the month in UTC: CPU, memory, hot storage and storage requests count;
+  cold storage doesn't, so a sleeping Sprite uses up almost none of it. Fly checks about every 5 minutes, so a Sprite
+  can go a few cents past it.
+- Only an organization admin, or a token with full access to the organization, can set one: on the Sprite's page in
+  the dashboard (the **Spend limit** card), `fly sprites spend-limit set NAME DOLLARS`, or a `PUT` to the Sprite with
+  `{"spend_limit": {"amount_cents": N}}` alone. No Sprite holds such a token, so none of ours can raise its own.
+- At the limit the Sprite cold-stops: its processes end and its disk stays. Exec, start and **fork** answer 403
+  `sprite_spend_limit_reached`, and its URLs 503. It starts again only when an admin raises the limit above the month's
+  spend, removes it, or a new month begins, and then on its next request.
+- `GET /v1/sprites/NAME` shows `spend_limit`, with `month_spend_cents` once a limit is set (none was on Dec 29, so the
+  spend so far wasn't shown).
+- The page says nothing of forks. Each fork is a Sprite of its own, made and deleted within a task, so a limit on the
+  starting rehearsal may not cover them; a stopped starting rehearsal would refuse every fork, and her tasks with it.
+- There is no limit for a whole organization on that page.
+
 Source: `sprites-2/overview.mdx`, `sprites-2/spend-limits.mdx`, https://fly.io/pricing/.
 
 ## Fly's Claude Code plugins

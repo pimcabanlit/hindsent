@@ -8,7 +8,7 @@ guessed at: `read` gives it back as unreadable, and an unreadable message is lef
 import base64
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from email.utils import getaddresses
 from html.parser import HTMLParser
@@ -224,21 +224,28 @@ def _words(html: str) -> str:
 # Anyone can write to that address, so a message is taken only when Google vouches that it was forwarded from the
 # owner's own Gmail: Gmail names the owner in X-Forwarded-For, Google's ARC seal vouches for the original, and the
 # original's sender passed DKIM or DMARC. Anything else is set aside by its ID, never read further. Gmail's
-# confirmation of the filter holds a one-time code, so it is kept apart: only its code, for the owner's own page,
-# never for Claude, a note or a log.
+# confirmation of the filter holds a one-time link that switches the forward on, so it is kept apart: only that link,
+# for the owner's own page, never for Claude, a note or a log. Seen live on Dec 29: its subject names the owner and
+# holds no code ("(Gmail Forwarding Confirmation - Receive Mail from <owner>"; older ones began "(#<code>) "), and its
+# text holds the link to confirm (mail-settings.google.com/mail/vf-...) and one to cancel (/mail/uf-...).
 
 GOOGLE_FORWARDING = "forwarding-noreply@google.com"
-CONFIRMATION = re.compile(r"^\(#(\d{6,12})\) Gmail Forwarding Confirmation - Receive Mail from (\S+@\S+)$")
+CONFIRMATION = re.compile(
+    r"^\((?:#\d{6,12}\) ?)?Gmail Forwarding Confirmation - Receive Mail from (\S+@\S+)$"
+)
+CONFIRM_LINK = re.compile(
+    r"https://mail-settings\.google\.com/mail/vf-[A-Za-z0-9_%.~-]{20,400}(?![A-Za-z0-9_%.~/?#-])"
+)
 NOT_TAKEN = frozenset(("spam", "blocked", "unauthenticated", "trash", "sent", "draft"))
 Verdict = Literal["take", "confirmation", "set_aside"]
 
 
 @dataclass(frozen=True)
 class Confirmation:
-    """Gmail's code for a forwarding filter. It goes to the owner's own page and nowhere else."""
+    """Gmail's link that switches on a forward to her inbox. It goes to the owner's own page and nowhere else."""
 
     message_id: str
-    code: str
+    link: str = field(repr=False)  # one use, and it switches the forward on: never in a log
     owner: str  # the Gmail address that asked to forward here
 
 
@@ -264,8 +271,9 @@ def forwarded(item: dict, owner: str, inbox: str, forwarder: str = "google.com")
     if sender == GOOGLE_FORWARDING:
         sent_by_google = proof.get("dkim") == "pass" and proof.get("dkim_domain") == "google.com"
         found = CONFIRMATION.match(str(item.get("subject") or "").strip())
-        asked_by = found and found.group(2).strip("<>").casefold()
-        return "confirmation" if sent_by_google and asked_by == owner.casefold() else "set_aside"
+        asked_by = found and found.group(1).strip("<>").casefold()
+        one_link = len(set(CONFIRM_LINK.findall(str(item.get("text") or "")))) == 1
+        return "confirmation" if sent_by_google and asked_by == owner.casefold() and one_link else "set_aside"
     # Gmail writes "X-Forwarded-For: <the owner> <where it forwards to>" on each message a filter forwards
     named = headers.get("x-forwarded-for", "").casefold().split()
     from_the_owner = named[:1] == [owner.casefold()] and inbox.casefold() in named[1:]
@@ -281,7 +289,8 @@ def read_inbox(items: Iterable[dict], owner: str, inbox: str, forwarder: str = "
         verdict = forwarded(item, owner, inbox, forwarder)
         if verdict == "confirmation":
             found = CONFIRMATION.match(str(item["subject"]).strip())
-            confirmations.append(Confirmation(message_id, found.group(1), found.group(2).strip("<>")))
+            link = CONFIRM_LINK.search(str(item["text"])).group(0)
+            confirmations.append(Confirmation(message_id, link, found.group(1).strip("<>")))
             continue
         if verdict == "set_aside":
             set_aside.append(message_id)

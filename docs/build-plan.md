@@ -1120,7 +1120,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    **Status:** started Dec 29. Part 5, receipts by forwarding: `InboxReader` reads her own inbox at AgentMail
    through Fly's connector, and plain code takes only what Google vouches the owner forwarded (safety.md, Her own
    inbox), tested on fakes. Her inbox `fleur-demo@agentmail.to` and Fly's AgentMail connector were added with Pim on Dec 29
-   and passed the lock test; not yet in the daily run, and the headers Gmail writes on a forward are to check live. The policy's suggestions name what each service keeps, from their own pages:
+   and passed the lock test, and the demo Gmail forwards to it through a receipts filter; not yet in the daily run, and
+   the headers Gmail writes on a forward are to check live. The policy's suggestions name what each service keeps, from their own pages:
    Composio keeps every call's request and answer in its logs for up to a year on every plan, unless its zero data
    retention is on, a paid add-on that covers Composio's own sign-in app only on Enterprise
    ([Composio](https://docs.composio.dev/docs/security/data-retention),

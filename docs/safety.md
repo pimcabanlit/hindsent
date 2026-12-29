@@ -176,9 +176,12 @@ allowed list is to hold only `/v0/inboxes/<her inbox>/messages` and the messages
 Anyone can write to her address, so plain code takes a message only when Gmail names the owner and her inbox in
 `X-Forwarded-For`, Google's ARC seal vouches for the forward, and the original passed DKIM or DMARC
 (`mail_shape.forwarded`); mail AgentMail marks spam, blocked or unauthenticated is never taken. The rest is set aside
-by its ID and never read further. Gmail's confirmation of the owner's filter holds a one-time code: plain code keeps
-only that code, for the owner's own page, and it never goes to Claude, a note or a log. The headers Gmail writes on a
-forward are *to check live* on the demo account before this is turned on. Tested on fakes in `tests/test_inbox.py`.
+by its ID and never read further. Gmail's confirmation of the owner's forwarding address holds a one-time link that
+switches the forward on (seen live on Dec 29: no code in its subject any more). Plain code takes it only when Google
+signed it, it names the owner, and its text holds exactly one link to confirm on `mail-settings.google.com`; it keeps
+only that link, for the owner's own page, and it never goes to Claude, a note or a log. On the demo account Pim opened
+that link, and the filter forwards mail whose subject has receipt, order, invoice, payment or booking. The headers Gmail writes on a forward are *to check live* on the demo account before this is turned
+on. Tested on fakes in `tests/test_inbox.py`.
 
 Two locks stand outside our code: Fly's list, `/v0/inboxes/fleur-demo@agentmail.to/messages` and that path's `/*`
 with `/messages/send` blocked, and AgentMail's own key, made for that one inbox with only Message · Read and Message ·

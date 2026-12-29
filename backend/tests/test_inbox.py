@@ -39,13 +39,24 @@ def forward(number=0, **changes):
     return item
 
 
-def confirmation(code="123456789", asked_by=OWNER, **changes):
+CONFIRM = "https://mail-settings.google.com/mail/vf-%5BInventedToken0123456789%5D-AbCdEf_ghIJ"
+CANCEL = "https://mail-settings.google.com/mail/uf-%5BInventedToken0123456789%5D-AbCdEf_ghIJ"
+
+
+def confirmation(asked_by=OWNER, link=CONFIRM, **changes):
+    """Gmail's confirmation as it reached an AgentMail inbox on Dec 29: no code in the subject, two links in the text."""
     item = forward(
         99,
         **{
             "from": "Gmail Team <forwarding-noreply@google.com>",
-            "subject": f"(#{code}) Gmail Forwarding Confirmation - Receive Mail from {asked_by}",
-            "headers": {},
+            "subject": f"(Gmail Forwarding Confirmation - Receive Mail from {asked_by}",
+            "text": (
+                f"{asked_by} has requested to automatically forward mail to your email\naddress {INBOX}.\n\n"
+                f"please click the link below to confirm the request:\n\n{link}\n\n"
+                f"click this link to cancel this\nverification:\n{CANCEL}\n"
+            ),
+            "html": None,
+            "headers": {"X-Google-Address-Confirmation": "invented"},
             "authentication_results": {"dkim": "pass", "dkim_domain": "google.com", "dmarc": "pass"},
         },
     )
@@ -94,6 +105,20 @@ class Verdicts(unittest.TestCase):
 
     def test_gmails_confirmation_is_kept_apart(self):
         self.assertEqual(self.verdict(confirmation()), "confirmation")
+        older = confirmation(
+            subject=f"(#123456789) Gmail Forwarding Confirmation - Receive Mail from {OWNER}"
+        )
+        self.assertEqual(self.verdict(older), "confirmation")
+
+    def test_a_confirmation_needs_exactly_one_link_to_confirm(self):
+        self.assertEqual(self.verdict(confirmation(link="")), "set_aside")  # only the link that cancels
+        elsewhere = confirmation(
+            link="https://mail-settings.google.com.evil.example/mail/vf-InventedToken0123456789x"
+        )
+        self.assertEqual(self.verdict(elsewhere), "set_aside")
+        two = confirmation(link=f"{CONFIRM}\n{CONFIRM.replace('AbCd', 'ZzZz')}")
+        self.assertEqual(self.verdict(two), "set_aside")
+        self.assertEqual(self.verdict(confirmation(link=f"{CONFIRM}\n{CONFIRM}")), "confirmation")
 
     def test_a_confirmation_for_someone_else_or_not_from_google_is_set_aside(self):
         self.assertEqual(self.verdict(confirmation(asked_by="someone@example.org")), "set_aside")
@@ -128,8 +153,9 @@ class Shape(unittest.TestCase):
         inbox = read_inbox([forward(0), stranger, confirmation()], OWNER, INBOX)
         self.assertEqual(len(inbox.mail.messages), 1)
         self.assertEqual(inbox.set_aside, ("<m2@kalapati.example>",))
-        self.assertEqual([(c.code, c.owner) for c in inbox.confirmations], [("123456789", OWNER)])
-        self.assertNotIn("123456789", repr(inbox.mail))
+        self.assertEqual([(c.link, c.owner) for c in inbox.confirmations], [(CONFIRM, OWNER)])
+        # the link is in neither the mail nor a log of the inbox
+        self.assertNotIn("InventedToken", repr(inbox))
 
     def test_a_forward_that_cannot_be_read_is_unreadable(self):
         broken = forward(3, timestamp="yesterday")

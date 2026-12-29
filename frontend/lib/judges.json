@@ -1525,5 +1525,37 @@
     "moved": "Her reply had the laptop third under Goals; this page shows it first, the one change from her words."
    }
   ]
+ },
+ "note": {
+  "day": "2026-12-29",
+  "sent": "08:00",
+  "title": "Fleur",
+  "text": "Good morning. I logged nothing new since my last note. 4 costs in your planner for the next two months have no budget line.",
+  "page": [
+   {
+    "text": "Good morning."
+   },
+   {
+    "text": "I logged nothing new since my last note."
+   },
+   {
+    "text": "4 costs in your planner for the next two months have no budget line."
+   },
+   {
+    "text": "On Jan 15. No budget line yet. You typed ₱8,200 for it.",
+    "quote": "Credit card due"
+   },
+   {
+    "text": "On Jan 18 to Jan 20. No budget line yet. I have nothing yet to go on for what it may cost.",
+    "quote": "Mom visiting"
+   },
+   {
+    "text": "On Feb 12 to Feb 13. No budget line yet. You typed ₱15,000 for it.",
+    "quote": "Baguio trip"
+   },
+   {
+    "text": "1 more cost like these in the next two months."
+   }
+  ]
  }
 }

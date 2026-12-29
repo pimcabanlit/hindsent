@@ -98,7 +98,7 @@ sheet as it is then, written by the worker only on the owner's yes and only if n
 leaves what they changed (`edit_sheet`, `domain/sheet_edit.py`, `services/edit_card.py`, `services/edit_apply.py`), and her chat's proof on practice set A, questions with
 plain code's answers, planted tabs and questions asking for advice, each turn on a fork (`practice/fleur/chat_proof.py`),
 and her public page for judges, the public site's front page, made from recorded runs only, her chat's turns on set A,
-two of her chat's turns on the demo account where she remembers a laptop, and one real daily run, with no model call (`frontend/app/page.tsx`, its data by `practice/fleur/judges.py`), are new,
+two of her chat's turns on the demo account where she remembers a laptop, and one real daily run with its 8 AM note, with no model call (`frontend/app/page.tsx`, its data by `practice/fleur/judges.py`), are new,
 written for Fleur. The inbox cleaner's page is at `/inbox` until its code goes.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 

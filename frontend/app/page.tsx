@@ -9,7 +9,7 @@ import { Tabs } from "@/components/judges/tabs";
 import { judges } from "@/lib/judges";
 import logos from "@/lib/logos.json";
 
-const { chat, run, memory } = judges;
+const { chat, run, memory, note } = judges;
 const REPO = "https://github.com/pimcabanlit/hindsent";
 
 type Logo = { box: string; fill: string; d: string[]; evenodd?: boolean };
@@ -193,10 +193,16 @@ export default function Page() {
                     text={["One Fleur, available across your devices and workflows. Your conversations and updates stay in sync."]}
                     points={["Morning updates on your phone and Chrome", "A side panel beside your sheets", "Her own space for chat and diary"]}
                   />
-                  <div className="stage">
-                    <Surfaces note={run.note.text} at={run.note.at} drawing={<Drawing id="side" label={false} />} />
-                    <p className="why">Drawn screens, each with her real note of {run.day === "2026-12-29" ? "December 29" : run.day}.</p>
-                  </div>
+                  <Surfaces
+                    note={note}
+                    ran={`${Number(run.ended.slice(0, 2)) % 12 || 12}:${run.ended.slice(3, 5)} ${Number(run.ended.slice(0, 2)) < 12 ? "AM" : "PM"}`}
+                    faces={{
+                      iphone: <Drawing id="s-iphone" label={false} />,
+                      chrome: <Drawing id="s-chrome" label={false} />,
+                      site: <Drawing id="s-site" label={false} />,
+                    }}
+                    like="#panel-always-on .stage"
+                  />
                   <Uses
                     items={[
                       ["Fly", "Serves her site from her main Sprite, behind Fly's sign-in"],

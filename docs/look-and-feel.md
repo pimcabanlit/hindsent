@@ -155,6 +155,16 @@ reply with its "Remember it" card as her site shows it, which the visitor presse
 year?", whose answer names the laptop. Her words are shown as she gave them but for one move, which the page says
 under "How she worked it out": the laptop line first under Goals, so a judge sees what she remembered.
 
+Multi-surface is the same size of box (Pim, Dec 29), with a switch for where you see her: iPhone, Chrome and Her site.
+Each is drawn as that surface really looks, at its own size and scaled to fit, and each shows the same note, her real
+8 AM note of December 29 on the demo account, as her daily run kept it (`backend/tests/brief_demo_2026-12-29.json`;
+a test fails if it differs from her run's note). iPhone is her lock screen at 8:00 with the note's notification beside
+her web app open on the note, with its "My records" button and its three tabs; on a phone, the app alone, with the
+notification dropping in. Chrome is a sheet with her side panel beside it, its note and "My pages", and Chrome's own
+notification rising at the corner. Her site is her sidebar with her daily run under Sessions, and the note in her
+chat. Both notifications carry her app icon, as hers do. The notification shows once for each switch, and not at all
+with reduced motion. The box says each is drawn.
+
 ## Her app icon
 
 A lantana cluster on oatmeal: magenta florets at the edge, coral inside them and a yellow middle, the way lantana opens

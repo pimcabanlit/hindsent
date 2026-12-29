@@ -1149,7 +1149,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    A with the same grades, every number with where it came from and her own code; her morning is her real daily run
    on the demo account on Dec 29, 7:00:05 to 7:01:45, from her trace (counts and IDs only), with the 8 AM note her own
    words make from its counts. The cards are her live tests on the demo sheets (Dec 28 and 29), and the learning
-   counts are practice-test.md's. No overflow at 320, 375, 840 or 1280, axe finds nothing on any tab at 375 and 1280,
+   counts are practice-test.md's. Multi-surface draws her iPhone, her Chrome side panel and her site as they look, each
+   with her real 8 AM note of Dec 29 on the demo account (look-and-feel.md, Her page for judges). No overflow at 320, 375, 840 or 1280, axe finds nothing on any tab at 375 and 1280,
    and the tabs work by arrow keys, Home and End. Not yet public: making the public service's address public waits
    for Pim's yes, and so does running `public` on the main Sprite as its own user (architecture.md, Services).
 2. **Live demo.** A visitor asks "can I afford this?" or adds a planner event on the practice data and watches Fleur work,

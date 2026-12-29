@@ -10,7 +10,9 @@ Two records go in, both kept in `tests/`:
 - two turns of her chat on the demo account's sheets (all invented) on Dec 29, copied from the main Sprite's owner.db
   with the sheets' IDs left out: the owner asks her to remember a laptop and presses "Remember it", then asks about next
   year. Her second reply is shown as she gave it but for one move, which the page says: its laptop line first under
-  Goals (Pim, Dec 29), so a judge sees what she remembered.
+  Goals (Pim, Dec 29), so a judge sees what she remembered;
+- that morning's 8 AM note, the row her daily run kept for it on the main Sprite (demo account, all invented), in her
+  own words as her site, the iPhone and Chrome show it.
 
 Run it from backend/, on set A as `practice.fleur.make` writes it:
 `python -m practice.fleur.judges DIR --out ../frontend/lib/judges.json`. A test fails if the page's copy differs.
@@ -38,6 +40,9 @@ ANSWERS = (
 GRADED = TESTS / "chat_proof_set_a_graded.json"  # each turn as that run counted it (`--out`)
 RUN = TESTS / "daily_run_2026-12-29.trace"  # `trace show` of that morning's run
 MEMORY = TESTS / "chat_memory_demo_2026-12-29.json"  # her two chat turns about the laptop, from owner.db
+NOTE = (
+    TESTS / "brief_demo_2026-12-29.json"
+)  # that morning's note as her site and the iPhone show it, from owner.db
 
 # The turns the page shows, in its order, and the part of the page each is for
 TURNS = (
@@ -164,6 +169,25 @@ def memory(record: dict) -> dict:
     }
 
 
+# Her 8 AM note, as each of her surfaces shows it
+
+
+def surfaces(record: dict, run: dict) -> dict:
+    """The note of the run's day as her site's page says it (fleur.brief) and as the notification says it
+    (fleur.note), from the row her daily run kept: the same words on her site, the iPhone and Chrome."""
+    b = brief.Brief.from_row({**record["brief"], "day": date.fromisoformat(record["brief"]["day"])})
+    if b.day.isoformat() != run["day"] or b.job_id is None:
+        raise ValueError("the note is not of the run's day")
+    title, text = fleur.note(b)
+    if text != run["note"]["text"]:
+        raise ValueError("the note her site kept differs from the one her run's counts make")
+    sent = datetime.fromisoformat(record["brief"]["sent_at"]).replace(tzinfo=UTC).astimezone(MANILA)
+    return {
+        "day": run["day"], "sent": sent.strftime("%H:%M"), "title": title, "text": text,
+        "page": [{"text": s.text, **({"quote": s.quote} if s.quote else {})} for s in fleur.brief(b)],
+    }  # fmt: skip
+
+
 # Her daily run, from her trace
 
 LINE = re.compile(r"^(\S+) (\S+) (\S+) (\S+) (\{.*\}) (\[.*\]) (\d+) (\d+) (\d+)$")
@@ -244,8 +268,9 @@ def page(folder: Path) -> dict:
     return {
         "made_by": "python -m practice.fleur.judges, from tests/ (practice/fleur/judges.py)",
         "chat": chat_turns(folder, json.loads(ANSWERS.read_text()), json.loads(GRADED.read_text())),
-        "run": daily_run(RUN.read_text()),
+        "run": (run := daily_run(RUN.read_text())),
         "memory": memory(json.loads(MEMORY.read_text())),
+        "note": surfaces(json.loads(NOTE.read_text()), run),
     }
 
 

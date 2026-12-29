@@ -97,6 +97,23 @@ class HerMorning(unittest.TestCase):
         self.assertTrue(all("sheets" not in t["reply"] for t in record["turns"]))
         self.assertIsNone(re.search(r"[A-Za-z0-9_-]{40,}|@|https?:", json.dumps(m)))
 
+    def test_the_note_on_her_surfaces_is_the_one_her_site_kept_in_her_own_words(self):
+        run = J.daily_run(J.RUN.read_text())
+        n = J.surfaces(json.loads(J.NOTE.read_text()), run)
+        self.assertEqual(
+            (n["day"], n["sent"], n["title"], n["text"]),
+            ("2026-12-29", "08:00", "Fleur", run["note"]["text"]),
+        )
+        self.assertEqual(
+            [s.get("quote") for s in n["page"] if s.get("quote")],
+            ["Credit card due", "Mom visiting", "Baguio trip"],
+        )
+        self.assertEqual(n["page"][-1]["text"], "1 more cost like these in the next two months.")
+        other = json.loads(J.NOTE.read_text())
+        other["brief"]["coming"] = 3  # a note that differs from the run's counts is refused
+        with self.assertRaises(ValueError):
+            J.surfaces(other, run)
+
     def test_a_note_kept_after_the_second_question_is_refused(self):
         record = json.loads(J.MEMORY.read_text())
         record["note"]["made_at"] = record["turns"][1]["asked_at"].replace("07:11:45", "07:13:00")

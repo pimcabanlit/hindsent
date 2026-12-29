@@ -88,6 +88,7 @@ export type Judges = {
     note: { at: string; title: string; text: string };
   };
   memory: { where: string; day: string; note: { about: string; said: string; kept: string }; turns: Turn[] };
+  note: { day: string; sent: string; title: string; text: string; page: { text: string; quote?: string }[] };
 };
 
 // The file is checked against these types by its test (backend/tests/test_judges.py) and by the page it builds.

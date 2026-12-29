@@ -106,6 +106,7 @@ ahead on the recommendation until the task in the last column.
 | 6 | The Santa theme for money | **Santa's list for spending:** Nice is planned and funded, Naughty is unplanned or over. A real product with a knitted, jolly skin | Phase 9, task 3 |
 | 7 | Which Claude model? | Build with **Opus 5.6**, compare all three on the practice test, then pick from real quality and cost | Phase 7, task 2 |
 | 8 | License | **MIT** | Phase 10, task 1 |
+| 9 | Before any real person's mail: who holds the Google sign-in, and what Composio keeps | Keep the demo as it is, on invented data. **Before real mail,** use the owner's own Google OAuth app asking for `gmail.readonly` and `spreadsheets` only, with Composio's zero data retention on, which covers calls through your own app on a paid plan. Costs: Composio's paid add-on, and Google's checks for a restricted scope (an app in testing may have to sign in again every 7 days, *to check*) | Before real data (open decision 3); Phase 8, task 8 |
 
 ## What we keep from the inbox cleaner
 
@@ -1015,6 +1016,49 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    said nothing. It now says so (`no_weekdays`). Pim's answer, Dec 28: she reads any layout, as a core principle
    (Decisions, Any layout, any tab), so this is Phase 4, task 8.
 
+8. **Data governance: what she keeps, for how long, and how the owner takes it back** (Pim, Dec 29: "can we defend
+   it if users are skeptical?", thinking as a user and as data and AI governance would). *Governed.* Found on Dec 29
+   from the code, the main Sprite (read only) and each service's own terms. The promises that hold today are in
+   safety.md and [Fleur's privacy policy](https://claude.ai/artifact/7RwoYWYEtps6wsqfAH9hxX) (private Claude Doc, with
+   Dec 29's suggestions waiting for Pim); these are the gaps:
+   1. **Retention limits.** Nothing expires today: chat turns, check-in answers, cards, handled mail and diary lines
+      are kept for good, and on Dec 29 the main Sprite held 22 copies of `owner.db` made before each deploy, each with
+      the notes forgotten since. Plain code in the daily run deletes what passed its limit and counts it in the diary:
+      chat turns after 90 days, the reasons in check-in answers after a year, and handled mail after 400 days (a
+      receipt sent again is looked for over 40, `WORDS_DAYS`), with the diary's counts kept. A deploy keeps the last
+      three copies of `owner.db` and deletes the rest. *The periods are to confirm.*
+      Done when: a test plants rows past each limit and one run deletes only those; forgetting a note clears it from
+      the copies too, or the policy says it doesn't; the policy's "Kept until" column names each period.
+   2. **Export.** `/export` on her site, behind Fly's sign-in and the same origin check as her forms, gives one JSON
+      file of everything in the policy's "What she keeps" table. Done when: a test fills every owner table and the
+      file holds each, and nothing from `settings.json`, `/etc/fleur` or the push signing key.
+   3. **Delete everything.** One button on her limits page, after the owner types a word, run by the worker: it pauses
+      her, empties every owner table, deletes her records in Pinecone by namespace and every copy of `owner.db`, and
+      signs off every phone. Her Fleur tab stays, since it is in the owner's own sheet, and the page says so. It then
+      lists what she can't reach: Google's Third-party connections page, the Composio project (its logs go within 30
+      days of deleting the organization) and the Sprites in Fly. It can't be undone, and the page says that before
+      the word and after. Done when: on fakes, a test leaves the tables empty, one Pinecone delete per namespace and no
+      copy; once live on a test prefix, never on the demo's own notes.
+   4. **The public site's live test** (safety.md, rule 15). As `public`'s own user on the main Sprite, read
+      `owner.db`, its folder, its copies and other processes' command lines in `/proc`. Done when: each is refused
+      and recorded in safety.md.
+   5. **Least privilege at Google** (open decision 9). Gmail's sign-in today is `https://mail.google.com/`, full
+      access with deletes, because Google blocked a narrower one on Composio's shared app (setup.md); only Fly's list
+      of calls stops anything but reads. Sheets' covers every spreadsheet in the account. Done when: setup.md lists
+      both auth configs' scopes as Google's screen shows them, the policy says what they grant, and open decision 9
+      is answered.
+   6. **Encryption at rest.** Fly's docs don't say whether a Sprite's disk is encrypted (Fly's Volumes are; a Sprite
+      is a cache over object storage). Done when: fly-notes.md says yes, no or unknown with its source, and the policy
+      matches.
+
+   **Status:** not started (Dec 29). The policy's suggestions name what each service keeps, from their own pages:
+   Composio keeps every call's request and answer in its logs for up to a year on every plan, unless its zero data
+   retention is on, a paid add-on that covers Composio's own sign-in app only on Enterprise
+   ([Composio](https://docs.composio.dev/docs/security/data-retention),
+   [ZDR](https://docs.composio.dev/docs/security/zero-data-retention)); Anthropic deletes API inputs and outputs
+   within 30 days and trains on none of it without permission
+   ([Anthropic](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention)).
+
 ### Phase 9: The site and judge mode
 
 1. **The story page.** One planned cost told end to end: it was in the planner, Fleur saw it coming, suggested an amount
@@ -1166,6 +1210,8 @@ One step at a time.
 | A card on Fly, with a spend limit | Phase 9. The welcome credit ends during the contest |
 | Load the Chrome add-on in Chrome for testing | Phase 1, task 5 |
 | Add Fleur's website to an iPhone's Home Screen and allow notifications | Phase 1, task 8. Done on Dec 27 |
+| Choose how long she keeps chat, answers and handled mail (recommended: 90 days, a year, 400 days) | Phase 8, task 8 |
+| Accept or reject the Dec 29 suggestions in [Fleur's privacy policy](https://claude.ai/artifact/7RwoYWYEtps6wsqfAH9hxX) | Phase 8, task 8 |
 
 ## Budget
 

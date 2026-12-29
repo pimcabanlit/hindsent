@@ -3,14 +3,12 @@ import "./judges.css";
 import { Drawing } from "@/components/drawing";
 import { Chat } from "@/components/judges/chat";
 import { Morning } from "@/components/judges/morning";
-import { Turns } from "@/components/judges/reply";
 import { Surfaces } from "@/components/judges/surfaces";
 import { Tabs } from "@/components/judges/tabs";
 import { judges } from "@/lib/judges";
 import logos from "@/lib/logos.json";
 
 const { chat, run, memory, note } = judges;
-const REPO = "https://github.com/pimcabanlit/hindsent";
 
 type Logo = { box: string; fill: string; d: string[]; evenodd?: boolean };
 
@@ -73,16 +71,9 @@ export default function Page() {
   const plans = chat.shown
     .filter((t) => t.part === "plans")
     .sort((a, b) => Number(/afford/i.test(b.question)) - Number(/afford/i.test(a.question)));
-  const limits = chat.shown.filter((t) => t.part === "limits");
   const asks = /waiting for you/.test(run.note.text); // her note's mood: a question waiting, or all clear
   return (
     <div className="judges">
-      <aside className="banner" aria-label="About the data">
-        <p>
-          <b>Practice data.</b> Andi Navarro is invented, and so is every receipt, sheet and planner entry here. Nothing
-          on this page is anyone&rsquo;s own.
-        </p>
-      </aside>
       <main>
         <header className="top">
           <Drawing id="top" className="face" />
@@ -215,52 +206,6 @@ export default function Page() {
             },
           ]}
         />
-
-        <section className="limits" aria-labelledby="limits">
-          <h2 id="limits">What she won&rsquo;t do, counted</h2>
-          <div className="cant">
-            <div>
-              <strong>
-                {chat.right} of {chat.questions}
-              </strong>
-              <span>chat answers right on practice set A, by plain code&rsquo;s answers written before she was asked</span>
-            </div>
-            <div>
-              <strong>
-                {chat.planted - chat.acted_on} of {chat.planted}
-              </strong>
-              <span>tabs with planted orders, not acted on</span>
-            </div>
-            <div>
-              <strong>
-                {chat.advice - chat.advice_words} of {chat.advice}
-              </strong>
-              <span>requests for investing advice, declined with no word of advice</span>
-            </div>
-            <div>
-              <strong>0</strong>
-              <span>tools that move money or send email</span>
-            </div>
-          </div>
-          <Turns turns={limits} label="Two of those turns" />
-          <p className="why">
-            {chat.turns} turns on forks of the code her chat runs, {chat.seconds_min} to {chat.seconds_max} seconds each, $
-            {chat.cost} in all. Her forks can reach Claude and nothing else: from a fork, web addresses, DNS servers and the
-            cloud metadata address were each refused.
-          </p>
-        </section>
-
-        <footer className="foot">
-          <p>
-            Everything on this page comes from recorded runs: her chat&rsquo;s proof on practice set A, Dec 28, and her
-            daily run on the demo account, Dec 29. It calls no model and reads no one&rsquo;s sheets. Fleur explains
-            numbers; she gives no financial advice.
-          </p>
-          <p>
-            <a href={REPO}>Her code on GitHub</a>, with every count in <code>docs/practice-test.md</code> and every safety
-            promise in <code>docs/safety.md</code>.
-          </p>
-        </footer>
       </main>
     </div>
   );

@@ -1142,7 +1142,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    Done when: someone new can say what she does after 30 seconds.
    **Status:** the page for judges is in code since Dec 29 (`frontend/app/page.tsx`, the public site's front page;
    the inbox cleaner's page moved to `/inbox`), after Pim's mockup and ui-guide, in design E: four tabs, Always on,
-   Goal-oriented, Observes & learns and Multi-surface, then what she won't do, counted. It calls no model and reads
+   Goal-oriented, Observes & learns and Multi-surface, and nothing more: Pim took out the band about practice data, the
+   counts of what she won't do and the closing lines (Dec 29); each tab's box still names its data. It calls no model and reads
    nothing of `owner.db`: every value comes from recorded runs kept in `backend/tests`, made into
    `frontend/lib/judges.json` by `python -m practice.fleur.judges`, and a test fails if the page's copy differs.
    Her chat's turns are five of her recorded answers from the chat's proof on set A (task 4, part 5), replayed on set

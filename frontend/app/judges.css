@@ -69,20 +69,6 @@
 .judges .sources ol {
   list-style: decimal;
 }
-.judges .banner {
-  margin: 0;
-  background: var(--her);
-  border-block-end: 1px solid var(--rule);
-  padding: var(--s2) var(--m);
-  color: var(--small);
-  text-align: center;
-}
-.judges .banner p {
-  margin: 0;
-}
-.judges .banner b {
-  color: var(--ink);
-}
 .judges main {
   max-inline-size: 1180px;
   margin-inline: auto;
@@ -541,24 +527,6 @@
   display: flex;
   gap: var(--s2);
   flex-wrap: wrap;
-}
-
-/* what she won't do, counted */
-.judges .cant div {
-  background: var(--page);
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  padding: var(--s3);
-}
-.judges .cant strong {
-  display: block;
-  font-size: var(--type-headline);
-  line-height: var(--lead-tight);
-  font-variant-numeric: tabular-nums;
-}
-.judges .cant span {
-  font-size: var(--type-label);
-  color: var(--small);
 }
 
 /* her surfaces, drawn as they look (Pim, Dec 29): one box as tall as Always on's, one surface at a time */
@@ -1079,50 +1047,6 @@
   .judges .surf {
     block-size: 600px;
   }
-}
-
-/* what she won't do */
-.judges .limits {
-  margin-block-start: var(--s6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-}
-.judges .limits h2 {
-  font-size: var(--type-headline);
-  margin: 0;
-}
-.judges .cant {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
-  gap: var(--s3);
-}
-.judges .cant div {
-  background: var(--card);
-  border-color: var(--line);
-  border-radius: 18px;
-  padding: var(--s4);
-}
-.judges .limits .turns {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  padding: var(--s5);
-}
-@media (max-width: 599px) {
-  .judges .limits .turns {
-    padding: var(--s4);
-  }
-}
-.judges .foot {
-  margin-block-start: var(--s6);
-  border-block-start: 1px solid var(--rule);
-  padding-block-start: var(--s5);
-  color: var(--small);
-  max-inline-size: var(--measure);
-}
-.judges .foot p {
-  margin: 0 0 var(--s3);
 }
 
 @media (prefers-reduced-motion: reduce) {

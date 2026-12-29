@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { type Block, blocks, day, type Inline, type Turn, whereFrom } from "@/lib/judges";
+import { type Block, day, type Inline, type Turn, whereFrom } from "@/lib/judges";
 
 export function Line({ items, turn }: { items: Inline[]; turn: Turn }) {
   return items.map((it, i) => {
@@ -112,38 +112,5 @@ export function Proof({ turn }: { turn: Turn }) {
           : `Asked on practice set A as the sheets stood on the morning of ${day(turn.cutoff)}, recorded on Dec 28.`}
       </p>
     </>
-  );
-}
-
-/** One recorded turn of her chat: your question, her reply as her chat page shows it, and where each number came from. */
-export function Reply({ turn }: { turn: Turn }) {
-  return (
-    <div className="turn">
-      <p className="me">{turn.question}</p>
-      <div className="her">
-        {blocks(turn.parts).map((b, i) => (
-          <Paragraph key={i} block={b} turn={turn} />
-        ))}
-      </div>
-      <Proof turn={turn} />
-    </div>
-  );
-}
-
-/** A few recorded turns to pick from, one shown at a time. */
-export function Turns({ turns, label }: { turns: Turn[]; label: string }) {
-  const [shown, setShown] = useState(turns[0]?.id);
-  const turn = turns.find((t) => t.id === shown);
-  return (
-    <div className="turns">
-      <div className="asks" role="group" aria-label={label}>
-        {turns.map((t) => (
-          <button key={t.id} type="button" className="pill" aria-pressed={t.id === shown} onClick={() => setShown(t.id)}>
-            {t.question}
-          </button>
-        ))}
-      </div>
-      <div aria-live="polite">{turn && <Reply key={turn.id} turn={turn} />}</div>
-    </div>
   );
 }

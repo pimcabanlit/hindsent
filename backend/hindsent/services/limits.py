@@ -50,7 +50,7 @@ from hindsent.domain.receipts import MANILA
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Diary, Pauses, refusal
-from hindsent.services.trace import pinecone_name, tool_name
+from hindsent.services.trace import agentmail_name, pinecone_name, tool_name
 
 MILLION = 1_000_000
 HOUR = timedelta(hours=1)
@@ -58,8 +58,10 @@ HOUR = timedelta(hours=1)
 # GMAIL_ or GOOGLESHEETS_, and "other" is Composio's only (tests/test_limits.py checks both)
 COMPOSIO = ("tool_gmail_*", "tool_sheets_*", "tool_other")
 PINECONE = ("tool_pinecone_*",)
+AGENTMAIL = ("tool_agentmail_*",)
 # The limit that stopped her, as a count of the run's diary line, to the word of her 8 AM note (brief.Trouble)
-TROUBLES = {"spend_cap": "spend", "hour_cap": "spend_hour", "composio_day_cap": "calls", "paused": "paused"}
+TROUBLES = {"spend_cap": "spend", "hour_cap": "spend_hour", "composio_day_cap": "calls",
+            "agentmail_day_cap": "calls", "paused": "paused"}  # fmt: skip
 
 
 # The one file that sets her limits while she runs, and the most of it that is read
@@ -188,6 +190,10 @@ class PineconeDayCap(DayCap):
     pass
 
 
+class AgentMailDayCap(DayCap):
+    pass
+
+
 def day_start(now: datetime) -> datetime:
     """Midnight in Manila, on the day `now` falls in."""
     if now.tzinfo is None:
@@ -204,6 +210,7 @@ class Use:
     spent_this_hour: int
     composio_today: int
     pinecone_today: int
+    agentmail_today: int = 0
 
 
 def use(engine: Engine, now: datetime) -> Use:
@@ -214,6 +221,7 @@ def use(engine: Engine, now: datetime) -> Use:
         diary.cost_since("task", now - HOUR),
         diary.tool_calls_since(COMPOSIO, start),
         diary.tool_calls_since(PINECONE, start),
+        diary.tool_calls_since(AGENTMAIL, start),
     )
 
 
@@ -250,10 +258,14 @@ class Allowance:
 
     def cap(self, service: str) -> int:
         limits = current(self.limits)
-        return {"composio": limits.composio_a_day, "pinecone": limits.pinecone_a_day}[service]
+        return {
+            "composio": limits.composio_a_day,
+            "pinecone": limits.pinecone_a_day,
+            "agentmail": limits.agentmail_a_day,
+        }[service]
 
     def left(self, service: str) -> int:
-        tools = {"composio": COMPOSIO, "pinecone": PINECONE}[service]
+        tools = {"composio": COMPOSIO, "pinecone": PINECONE, "agentmail": AGENTMAIL}[service]
         return max(0, self.cap(service) - self.diary.tool_calls_since(tools, day_start(self.clock())))
 
     def composio(self, send: Send) -> Send:
@@ -273,6 +285,18 @@ class Allowance:
                 refusal(self.engine, self.clock(), f"tool_{pinecone_name(path)}", "pinecone_day_cap")
                 raise PineconeDayCap(f"today's {self.cap('pinecone')} calls to her memory are used")
             return send(path, content_type, body)
+
+        return capped
+
+    def agentmail(self, ask: Callable[[str, str], tuple]) -> Callable[[str, str], tuple]:
+        def capped(method: str, path: str):
+            if self.left("agentmail") <= 0:
+                self.refused["agentmail"] += 1
+                refusal(
+                    self.engine, self.clock(), f"tool_{agentmail_name(method, path)}", "agentmail_day_cap"
+                )
+                raise AgentMailDayCap(f"today's {self.cap('agentmail')} calls to her inbox are used")
+            return ask(method, path)
 
         return capped
 
@@ -313,6 +337,7 @@ def main(argv: list[str] | None = None, live: LiveLimits | None = None) -> int:
     print(f"claude last hour {used.spent_this_hour / MILLION:.2f} of {limits.dollars_an_hour:.2f} dollars")
     print(f"composio today {used.composio_today} of {limits.composio_a_day} calls")
     print(f"pinecone today {used.pinecone_today} of {limits.pinecone_a_day} calls")
+    print(f"agentmail today {used.agentmail_today} of {limits.agentmail_a_day} calls")
     print(_source(live, found))
     return 0
 

@@ -6,6 +6,7 @@ guessed at: `read` gives it back as unreadable, and an unreadable message is lef
 """
 
 import base64
+import hashlib
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -254,6 +255,15 @@ class Inbox:
     mail: MailCopy  # what the owner forwarded, read as any other mail
     set_aside: tuple[str, ...]  # IDs only: mail nobody vouched for. Never read, never planned from
     confirmations: tuple[Confirmation, ...]
+    ids: Mapping[str, str] = field(
+        default_factory=dict
+    )  # our ID of each taken or unreadable message, to AgentMail's
+
+
+def ours(message_id: str) -> str:
+    """Our ID for a message of her inbox. AgentMail names each by its Message-ID, which a stranger writes and which
+    holds characters her records don't take, so we name it by a hash of it instead: the same message, the same ID."""
+    return "am" + hashlib.sha256(message_id.encode("utf-8", "replace")).hexdigest()[:32]
 
 
 def forwarded(item: dict, owner: str, inbox: str, forwarder: str = "google.com") -> Verdict:
@@ -290,7 +300,7 @@ def forwarded(item: dict, owner: str, inbox: str, forwarder: str = "google.com")
 
 def read_inbox(items: Iterable[dict], owner: str, inbox: str, forwarder: str = "google.com") -> Inbox:
     """Her inbox, as AgentMail gives each message whole (`Get Message`), sorted into what she may read."""
-    taken, unreadable, set_aside, confirmations = [], [], [], []
+    taken, unreadable, set_aside, confirmations, ids = [], [], [], [], {}
     for item in items:
         message_id = str(item.get("message_id") or "")
         verdict = forwarded(item, owner, inbox, forwarder)
@@ -302,15 +312,16 @@ def read_inbox(items: Iterable[dict], owner: str, inbox: str, forwarder: str = "
         if verdict == "set_aside":
             set_aside.append(message_id)
             continue
+        ids[ours(message_id)] = message_id
         try:
             message = _forwarded_message(item)
             message.model_dump_json().encode()
             taken.append(LiveMessage(message, frozenset({"INBOX"})))
         except Exception:  # noqa: BLE001 - a stranger wrote it, so anything can go wrong
-            unreadable.append(message_id)
+            unreadable.append(ours(message_id))
     taken.sort(key=lambda m: (m.message.received_at, m.message.id))
     return Inbox(
-        MailCopy(tuple(taken), tuple(sorted(unreadable))), tuple(sorted(set_aside)), tuple(confirmations)
+        MailCopy(tuple(taken), tuple(sorted(unreadable))), tuple(sorted(set_aside)), tuple(confirmations), ids
     )
 
 
@@ -322,7 +333,7 @@ def _forwarded_message(item: dict) -> Message:
     )
     received = datetime.fromisoformat(str(item["timestamp"]))
     return Message(
-        id=item["message_id"],
+        id=ours(item["message_id"]),
         thread_id=item["thread_id"],
         direction="received",
         received_at=received,

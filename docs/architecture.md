@@ -275,7 +275,8 @@ extension/        the Chrome add-on: a settings file, the side panel (her /panel
 - **A job gets only the powers it needs,** and a test checks who uses which. `mail.py` offers `MailReader` (reads mail
   and nothing else: her email is read-only, Pim, Dec 27), `InboxReader` (reads her own inbox, where the owner's Gmail
   forwards receipts, takes only what Google vouches the owner forwarded, and deletes a message from that inbox once
-  handled: only GET and DELETE leave its gateway, never a send), `SheetReader` (reads ranges of the budget and the planner named in the settings), `LogWriter` (appends to her log tab and clears its own rows, gives that tab its look for a phone,
+  handled: only GET and DELETE leave its gateway, never a send; the daily run uses it in place of `MailReader` when its
+  settings file has an `inbox` key), `SheetReader` (reads ranges of the budget and the planner named in the settings), `LogWriter` (appends to her log tab and clears its own rows, gives that tab its look for a phone,
   nothing else: rows 2 and down, columns A to H, only after her tab was read with her heading), `PlanWriter` (writes one cell of the plan tab at a time, raw, as a number, never her log tab, and checks that the
   answer names that cell alone: for `services/apply.py` and the worker only) and `DemoLoader` (adds
   invented data, for the demo account only: text only, and every @ in any header or text followed by a reserved

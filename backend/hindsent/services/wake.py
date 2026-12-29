@@ -91,11 +91,14 @@ from hindsent.infrastructure.db.owner.repository import (
     job,
 )
 from hindsent.infrastructure.mail import (
+    InboxReader,
+    InboxSettings,
     LogWriter,
     MailError,
     MailReader,
     MailSettings,
     SheetSettings,
+    inbox_gateway,
     sprite_gateway,
 )
 from hindsent.infrastructure.memory import Memory, MemoryFault, MemorySettings
@@ -124,6 +127,7 @@ from hindsent.services import (
 from hindsent.services import memory as remember
 from hindsent.services.limits import (
     TROUBLES,
+    AgentMailDayCap,
     Allowance,
     ComposioDayCap,
     Limits,
@@ -407,8 +411,8 @@ def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, 
                 started = any(k.startswith("step_") for k in ran.counts)
                 ran.outcome = "couldnt_finish" if started else "refused"
                 ran.counts["paused"], ran.trouble = 1, TROUBLES["paused"]
-            # today's calls to Gmail and Sheets are used: she stops where she is
-            except ComposioDayCap as fault:
+            # today's calls to Gmail and Sheets, or to her own inbox, are used: she stops where she is
+            except (ComposioDayCap, AgentMailDayCap) as fault:
                 ran.outcome = "couldnt_finish"
                 ran.counts[_name(fault)] = 1
                 ran.trouble = TROUBLES["composio_day_cap"]
@@ -435,6 +439,22 @@ def _wake(ran, path, engine, mail, writer, reader, clock, started_by, settings, 
         raise
     _diary(diary, ran, clock(), started_by)
     return ran
+
+
+def _empty(inbox: InboxReader, message_ids: list[str], counts: Counter) -> None:
+    """Takes out of her own inbox the mail this run recorded as handled, and what nobody vouched for: the owner's own
+    copy stays in their mail. Gmail's confirmations stay, for the owner. One that can't be taken out is counted and
+    the rest wait: the next run knows a handled one already, and sets aside the rest again."""
+    calls = inbox.calls
+    try:
+        for message_id in dict.fromkeys(message_ids):
+            inbox.delete(message_id)
+            counts["inbox_deleted"] += 1
+    except (MailError, AgentMailDayCap) as fault:
+        counts["inbox_not_deleted"] = len(dict.fromkeys(message_ids)) - counts["inbox_deleted"]
+        counts[_name(fault)] = 1
+    finally:
+        counts["mail_calls"] += inbox.calls - calls
 
 
 # The step a run had reached, to the word the note says it by
@@ -528,6 +548,9 @@ def _run(
         copy = reader_of_mail.copy(since)
     finally:
         counts["mail_calls"] = reader_of_mail.calls
+    inbox = reader_of_mail.last if isinstance(reader_of_mail, InboxReader) else None
+    if inbox is not None:  # her own inbox: what nobody vouched for, and Gmail's confirmations, by count
+        counts["set_aside"], counts["confirmations"] = len(inbox.set_aside), len(inbox.confirmations)
     listed = [lm.message for lm in copy.messages]
     known = seen.known([m.id for m in listed] + list(copy.unreadable))
     new = sorted((m for m in listed if m.id not in known), key=lambda m: (m.received_at, m.id))
@@ -619,6 +642,11 @@ def _run(
     handled += [Handled(i, None, None, "unreadable") for i in unreadable]
     seen.record(handled, ran.job_id, clock())
     counts.update(Counter(h.outcome for h in handled if h.outcome != "unreadable"))
+    if inbox is not None:
+        # this run's, and any an earlier run handled but couldn't take out
+        done_with = [h.message_id for h in handled] + sorted(known)
+        theirs = [inbox.ids[i] for i in done_with if i in inbox.ids]
+        _empty(reader_of_mail, theirs + list(inbox.set_aside), counts)
 
     # 6. The planner, read whole with its layout, for her follow-ups and the look-ahead: by the owner's confirmed map
     # of it, or by spike 3's reader until there is one, and her map when it needs one (services/planner_map.py). One
@@ -925,7 +953,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--settings",
         type=Path,
-        help='a JSON file: {"mail": {...}, "sheets": {...}, "rehearsal": {...}, "memory": {...}}',
+        help='a JSON file: {"mail": {...}, "sheets": {...}, "rehearsal": {...}, "memory": {...}}, and "inbox": '
+        "{...} to read the receipts the owner forwards to her own inbox instead of their Gmail",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     go = commands.add_parser("run", help="one daily run")
@@ -972,6 +1001,15 @@ def main(argv: list[str] | None = None) -> int:
     limits = LiveLimits()  # read again at each check, so a change counts from her next call
     allowance = Allowance(engine, limits)
     mail_settings, sheet_settings = from_file(MailSettings, "mail"), from_file(SheetSettings, "sheets")
+    # An "inbox" key reads receipts from her own inbox, where the owner forwards them, instead of the owner's Gmail
+    inbox_settings = from_file(InboxSettings, "inbox") if "inbox" in given else None
+
+    def reader_of_mail():
+        if inbox_settings is not None:
+            gateway = trace.agentmail(inbox_gateway(inbox_settings))
+            return InboxReader(inbox_settings, allowance.agentmail(gateway))
+        return MailReader(mail_settings, allowance.composio(trace.composio(sprite_gateway(mail_settings))))
+
     run, post = trace.sprites(run_here, post_here)
     rehearsals = Rehearsals(
         from_file(RehearsalSettings, "rehearsal"), run, post, ledger=path.parent / "forks"
@@ -980,7 +1018,7 @@ def main(argv: list[str] | None = None) -> int:
     memory_settings = from_file(MemorySettings, "memory") if "memory" in given else None
     ran = wake(
         path, engine,
-        lambda: MailReader(mail_settings, allowance.composio(trace.composio(sprite_gateway(mail_settings)))),
+        reader_of_mail,
         LogWriter(sheet_settings, allowance.composio(trace.composio(sprite_gateway(sheet_settings)))),
         fork_reader(rehearsals, wake_settings.task_dollars), lambda: datetime.now(UTC), args.by, wake_settings,
         rehearsals, fork_looker(rehearsals, wake_settings.task_dollars),

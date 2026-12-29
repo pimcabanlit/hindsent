@@ -117,6 +117,27 @@ class Calls(Case):
         self.assertEqual((len(sent), allowance.refused["composio"]), (10, 1))
         self.assertEqual(limits.use(self.engine, SEVEN).composio_today, 10)  # the refused one has no line
 
+    def test_her_own_inbox_has_its_own_cap(self):
+        asked = []
+        allowance = limits.Allowance(
+            self.engine, LimitSettings(_env_file=None, agentmail_a_day=10, composio_a_day=10), lambda: SEVEN
+        )
+        ask = allowance.agentmail(Tracer(self.engine, lambda: SEVEN).agentmail(
+            lambda method, path: asked.append((method, path)) or (200, {}, b"{}")))  # fmt: skip
+        called(self.engine, SEVEN, "tool_gmail_fetch_emails", 20)  # Gmail's calls count for nothing here
+        for n in range(10):
+            ask("GET", "/messages?limit=100" if n == 0 else "/messages/%3Cm%40shop.example%3E")
+        with self.assertRaises(limits.AgentMailDayCap):
+            ask("DELETE", "/messages/%3Cm%40shop.example%3E")
+        self.assertEqual((len(asked), allowance.refused["agentmail"]), (10, 1))
+        used = limits.use(self.engine, SEVEN)
+        self.assertEqual((used.agentmail_today, used.composio_today), (10, 20))
+        lines = Diary(self.engine).recent(50)
+        names = {k for line in lines for k in line.counts if k.startswith(("tool_agentmail", "why_"))}
+        self.assertEqual(names, {"tool_agentmail_list", "tool_agentmail_get", "tool_agentmail_delete",
+                                 "why_agentmail_day_cap"})  # fmt: skip
+        self.assertNotIn("shop.example", repr(lines))  # a message's ID is never on a line
+
 
 def fresh_engine(test):
     folder = Path(tempfile.mkdtemp())

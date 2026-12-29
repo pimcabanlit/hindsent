@@ -39,7 +39,7 @@ cleaner's code, kept until the finance agent replaces it: practice mailbox A (`b
 (`backend/hindsent/domain/`), a page that lists the practice inbox (`frontend/`) and the public service behind it
 (`backend/hindsent/`). The mail module (`backend/hindsent/infrastructure/mail.py`) is the one part that reaches the demo
 account through Composio, and her own inbox at AgentMail, where an owner's Gmail forwards receipts (`InboxReader`,
-for consumers, not yet in her daily run), and it carries over, as does the model module, the one part that calls Claude
+for consumers, read by her daily run when its settings name it), and it carries over, as does the model module, the one part that calls Claude
 (`backend/hindsent/infrastructure/model.py`). The planner reader (`backend/hindsent/domain/planner.py`), the budget plan
 reader (`budget.py`), the goal reader (`goals.py`), the look-ahead (`lookahead.py`, with her step in
 `services/rehearsal.py`), her own follow-ups and their cap (`schedule.py`, booked and run by `services/followups.py`),
@@ -336,7 +336,9 @@ python -m hindsent.services.logbook writes         # on the main Sprite only: he
 python -m hindsent.services.wake --settings F run   # on the main Sprite only: her daily run, as the 7:00 automation starts it
                                                    # (--by automation); start --from TIME sets where her reading of mail
                                                    # starts, before any mail is handled; status prints the cursor and last run.
-                                                   # A "memory" key in F turns on her notes' seed and sync in the run.
+                                                   # A "memory" key in F turns on her notes' seed and sync in the run;
+                                                   # an "inbox" key reads her own inbox, where the owner forwards
+                                                   # receipts, in place of their Gmail.
                                                    # She dreams last, before the note; "wake": {"dream": false} skips it
 python -m hindsent.services.corrections questions  # on the main Sprite only: her questions about the owner's corrections waiting;
                                                    # answer ID [WHY] is the owner's answer, with or without a reason
@@ -401,7 +403,7 @@ python -m hindsent.services.worker --settings F serve  # on the main Sprite only
 python -m hindsent.services.logbook undo-day DAY   # on the main Sprite only: undoes every write of her log on one Manila
                                                    # day, as the worker does for her site
 python -m hindsent.services.limits status         # on the main Sprite only: today's spend on Claude (the day and the last
-                                                   # hour) and calls to Composio and Pinecone, each beside its limit, and the
+                                                   # hour) and calls to Composio, Pinecone and her own inbox, each beside its limit, and the
                                                    # pause; pause and resume turn the owner's switch, as her site's does.
                                                    # Each limit is read again at each check from /etc/fleur/limits.json,
                                                    # root's alone, and what it leaves out from HINDSENT_LIMITS_*, then the

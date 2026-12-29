@@ -176,7 +176,7 @@ class TheChatAsInDuet(Case):
         column = re.search(r'<header class="side" id="side">(.*?)</header>', page).group(1)
         self.assertNotIn("<img", column)
         self.assertIn(f'<p class="name">{fleur.NOTE_TITLE}</p>', column)
-        self.assertIn(f'<main class="memory" id="page"><div class="mark">{owner.FACE}</div>', page)
+        self.assertIn(f'<main class="memory" id="page"><div class="mark">{owner.MOVING}</div>', page)
         self.assertIn('<body class="site">', page)  # her other pages scroll as before
 
     def test_only_her_chat_is_marked_to_hold_still(self):
@@ -316,7 +316,7 @@ class DesignFilesAreKept(Case):
         named = re.findall(r'(?:href|src)="(/[a-z0-9/.-]+\?v=[0-9a-f]{16})"', page)
         self.assertEqual(
             sorted({n.split("?")[0] for n in named}),
-            sorted(["/iphone.css", "/memory.css", "/site.css", "/site.js", "/chat.js", "/fleur.svg",
+            sorted(["/iphone.css", "/memory.css", "/site.css", "/site.js", "/chat.js",
                     "/fonts/nunito-sans-latin.woff2", "/fonts/grandstander-800-latin.woff2"]),
         )  # fmt: skip
         for name in named:
@@ -415,3 +415,37 @@ class UnderHerReply(Case):
             "readText",
         ):
             self.assertNotIn(never, code)
+
+
+class FleurMoves(Case):
+    """Pim, Dec 26 and Dec 29: at the top of her pages Fleur moves, her all-clear loop, drawn in the page so that a
+    computer set to reduce motion keeps her still. Her pages' policy allows no style written into a page, so the motion
+    is in site.css."""
+
+    def test_her_moving_drawing_is_in_the_page_with_no_style_or_script_of_its_own(self):
+        for path in ("/chat", "/budget", "/memory", "/diary"):
+            with self.subTest(path):
+                page = self.client.get(path).text
+                mark = re.search(
+                    r'<div class="mark"><span class="face">(<svg class="moving".*?</svg>)</span></div>', page
+                )
+                self.assertIsNotNone(mark)
+                svg = mark.group(1)
+                self.assertIn('aria-hidden="true"', svg)  # decorative, as her still picture was
+                for never in ("style", "<script", "href", " on", "<image", "<foreignObject"):
+                    self.assertNotIn(never, svg)
+                self.assertIn(
+                    "script-src 'self'; style-src 'self';",
+                    self.client.get(path).headers["content-security-policy"],
+                )
+
+    def test_her_motion_is_in_the_stylesheet_and_stops_for_reduced_motion(self):
+        css = self.client.get("/site.css").text
+        svg = (owner.FILES / "fleur-moving.svg").read_text()
+        for name in ("fHappy", "fSway", "fBlink", "fPetal"):
+            self.assertIn(f"@keyframes {name}{{", css)
+        for cls in set(re.findall(r'class="(fm\d+)"', svg)):
+            self.assertIn(f".mark .moving .{cls} {{", css)
+        self.assertIn(
+            "@media (prefers-reduced-motion: reduce) { .mark .moving * { animation: none !important; } }", css
+        )

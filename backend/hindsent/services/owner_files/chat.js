@@ -38,9 +38,10 @@ function copies(root) {
   }
 }
 
-// While she answers, the page looks at /chat again every two seconds and swaps in only the chat and its box, so the
-// tab never loads again and her drawing keeps moving (Pim, Dec 29: "it's not user friendly at all").
-const LOOK_AGAIN = 2000;  // milliseconds, as the page's own CHAT_LOOK_AGAIN
+// While she answers, the page looks at /chat again every second and swaps in only the chat and its box, so the tab
+// never loads again and her drawing keeps moving (Pim, Dec 29: "it's not user friendly at all"), and each line of
+// hers shows within a second of her step. Without this script the page loads again every two seconds instead.
+const LOOK_AGAIN = 1000;  // milliseconds
 const talk = document.getElementById("talk");
 let shown = talk && blank(talk.cloneNode(true));  // the chat as the site last sent it, before this script touched it
 let looking = 0;
@@ -107,7 +108,7 @@ async function look() {
   lookLater();
 }
 
-// Your message shows the moment you send it, with her pulsing dot under it, as the page then shows them; the form
+// Your message shows the moment you send it, with her first line under it, as the page then shows them; the form
 // goes to the site as the browser would send it, and the page that comes back takes their place.
 function line(kind, who) {
   const li = document.createElement("li");
@@ -128,19 +129,17 @@ function yourLine(who, words) {
   return li;
 }
 
-// Her pulsing dot, as the page shows it until her first step, with her working line for a screen reader.
-function herDot(who, words) {
+// Her first line, as the page shows it until the main Sprite takes your message: words from the start, never a dot
+// alone (Pim, Dec 29: "the dot was showing for more than 5 seconds without saying anything").
+function herNow(who, words) {
   const li = line("her", who);
   const live = document.createElement("div");
   live.className = "live";
   live.setAttribute("role", "status");
-  const dot = document.createElement("span");
-  dot.className = "dot";
-  dot.setAttribute("aria-hidden", "true");
-  const said = document.createElement("span");
-  said.className = "sr";
-  said.textContent = words;
-  live.append(dot, said);
+  const now = document.createElement("p");
+  now.className = "now";
+  now.textContent = words;
+  live.append(now);
   li.append(live);
   return li;
 }
@@ -155,7 +154,7 @@ function sends(form, box) {
     const list = document.querySelector("#talk ol.chat");
     const before = document.getElementById("latest");
     const yours = yourLine(form.dataset.you, said);
-    const hers = herDot(form.dataset.me, form.dataset.working);
+    const hers = herNow(form.dataset.me, form.dataset.working);
     if (list) {
       if (before) before.removeAttribute("id");
       yours.id = "latest";

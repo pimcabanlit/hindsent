@@ -918,15 +918,16 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
 
 1. **The owner writes** on `/chat`, behind the site's cross-site check. `chat.message` masks every number of 9 digits
    or more and refuses a message that holds a code or a password; `Chats.ask` keeps it as a turn waiting, and refuses
-   while another is open. Her chat's script (`owner_files/chat.js`) shows the message and her working line the moment
-   it is sent, sends the form's own fields with its token as the browser would, and while the turn is open looks at
-   `/chat` every two seconds and swaps in only the chat and its box, so the page never loads again (Pim, Dec 29). That
+   while another is open. Her chat's script (`owner_files/chat.js`) shows the message and her first line, "Getting
+   started", the moment it is sent, sends the form's own fields with its token as the browser would, and while the turn
+   is open looks at `/chat` every second and swaps in only the chat and its box, so the page never loads again (Pim,
+   Dec 29). That
    look is a fetch of her own page's, which the browser marks `Sec-Fetch-Dest: empty` and `Sec-Fetch-Site:
    same-origin`, headers no other site can set; any other fetch of `/chat` is refused. With no script, the page loads
    again every two seconds by itself (a refresh inside `<noscript>`), each time from a new address
    (`/chat?look=…#latest`), since a browser only scrolls for an address that differs by its `#` part alone. The message
    box stays in view, greyed, with no form.
-2. **The chat service takes it within a second**, unless her log's lock is held or it is 8 minutes either side of 7:00
+2. **The chat service takes it within half a second**, unless her log's lock is held or it is 8 minutes either side of 7:00
    Manila (a turn in two parts can take that long), so a turn never takes the fork or the lock the daily run needs (Fly allows three Sprites). Its forks have a
    ledger of their own, `forks-chat`, as the daily run's sweep deletes every fork its own ledger names.
 3. **It checks the pause and her limits** (`limits.paused`, `limits.room` with the turn's $0.50). Stopped, the turn
@@ -939,16 +940,22 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
    (`MEMORY_IN_A_TURN`), since its first search after a quiet spell can hang until Fly's gateway gives up at 15 s
    (fly-notes.md); without it she still answers from the files. `chat.workbook` holds back what `sheetmap`
    holds back (a code, a password, a long number, and the cells beside a label naming one), keeps the formulas that
-   read other cells, and caps tabs, rows, columns and cells.
+   read other cells, and caps tabs, rows, columns and cells. While it reads, the page says "Opening your budget sheet
+   and planner".
 5. **Her turn runs on a fresh fork** (`rehearsal chat`) within its own spend and 150 seconds: the owner's message, the
    chat so far, and a sketch of each tab (its size, its first rows, the other tabs its formulas read). She reads with
    `read_range`, `find_words` and `add_up`, each result numbered, and hands in her words with a marker for each number
-   and its source. The fork checks it (`chat.check`) and sends back her reply and her calls. As each tool starts she
+   and its source. The fork checks it (`chat.check`) and sends back her reply and her calls. The main Sprite writes a
+   step of its own, `begin`, as it asks Fly for the fork, and her fork writes `think` once her code is loaded, before
+   her first call to Claude, so the page always has a line in the 5 to 15 seconds before her first tool (measured Dec
+   29: 2 s to read the files, 2 s to fork, 6 s to start and load her code, 3 s for her first call). As each tool starts she
    writes a step line on stderr (`rehearsal.step`: the tool's name, and its file and tab when it names them), which Fly
    streams back as it comes (fly-notes.md); the main Sprite takes each line whole (`sprites.StepLines`), keeps it only
-   as our tool name and a tab its workbook holds (`chat.stepper`), and the page, which looks again every two seconds,
-   shows the latest as one line in fixed words (`fleur.chat_now`), and once she answers folds them all, in fixed
-   words (`fleur.chat_step`), under "Worked for" above her reply (Pim, Dec 29, after ChatGPT).
+   as our tool name and a tab its workbook holds (`chat.stepper`), and the page, which looks again every second, shows
+   the latest as one line in fixed words (`fleur.chat_now`), and once she answers folds them all but `begin` and
+   `think`, in fixed words (`fleur.chat_step`), under "Worked for" above her reply (Pim, Dec 29, after ChatGPT). A turn
+   whose fork Fly turned away waits again with its steps cleared, and the page says "Waiting for my workspace to be
+   free".
 6. **The main Sprite checks it again.** It replays her calls on its own workbook without Claude (`chat.replay`), so a
    result she points at is one plain code made here, and `chat.render` checks every marker, source and digit again and
    copies each value. A reply that fails is never kept: the owner sees our words why.

@@ -150,14 +150,19 @@ class OneTurn(Case):
             {"step": "send_money", "file": "planner", "tab": "Baguio trip"},  # not a tool of hers
             {"step": "run_code", "file": "budget", "tab": "Baguio trip"},  # a file with no such tab
             {"step": "search_mail"},
+            {"step": "think"},
+            {"step": "begin"},  # the main Sprite's own line, never one her fork may write
+            {"step": ["read_range"]},  # not a word: dropped, and the turn goes on
+            {"step": "find_words", "file": ["planner"], "tab": {"x": 1}},
             {"step": "hand_in"},
         ]
         asked = self.chats.ask("How much is the Baguio trip?", NOON)
         chatting.once(self.path, self.engine, lambda: FILES, self.thinker(thought()), LIMITS, SETTINGS,
                       clock=lambda: NOON + timedelta(seconds=2))  # fmt: skip
-        self.assertEqual(self.chats.steps(asked.id), [("read_range", "planner", "Baguio trip"),
+        self.assertEqual(self.chats.steps(asked.id), [("begin", None, None), ("read_range", "planner", "Baguio trip"),
                                                       ("find_words", "planner", None), ("add_up", "planner", None),
                                                       ("run_code", "budget", None), ("search_mail", None, None),
+                                                      ("think", None, None), ("find_words", None, None),
                                                       ("hand_in", None, None)])  # fmt: skip
 
     def test_code_too_long_to_keep_is_left_out_and_says_so(self):
@@ -347,7 +352,7 @@ class ThePage(Case):
         self.assertEqual(self.chats.latest(1)[0].state, "waiting")
         page = self.page()
         self.assertIn('http-equiv="refresh"', page)
-        self.assertIn(html.escape(fleur.CHAT_WORKING), page)
+        self.assertIn(html.escape(fleur.CHAT_NOW_WAITING), page)
         self.assertNotIn('action="/chat/send"', page, "no second message while one is open")
         self.assertNotIn("<script>alert", page)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &#x27;Grab&#x27;", page)
@@ -415,16 +420,27 @@ class ThePage(Case):
         self.assertIn(fleur.CHAT_LINK_TAB.format(tab="A"), two)
 
     def test_while_she_works_the_page_shows_only_the_step_she_is_taking(self):
-        # Pim, Dec 29, after ChatGPT: a pulsing dot, then one line, what she is doing now, not every step so far
+        # Pim, Dec 29, after ChatGPT: one line, what she is doing now, not every step so far; and words from the
+        # moment you send, never a dot alone ("the dot was showing for more than 5 seconds without saying anything")
         self.send("How much is the trip?")
         t = self.chats.open()
-        live = re.search(r'<div class="live" role="status">(.*?)</div>', self.page()).group(1)
-        self.assertEqual(
-            live,
-            f'<span class="dot" aria-hidden="true"></span><span class="sr">{html.escape(fleur.CHAT_WORKING)}</span>',
-        )
+
+        def live() -> str:
+            return re.search(r'<div class="live" role="status">(.*?)</div>', self.page()).group(1)
+
+        self.assertEqual(live(), f'<p class="now">{fleur.CHAT_NOW_WAITING}</p>')
         self.chats.start(t.id, datetime.now(UTC))
+        self.assertEqual(live(), f'<p class="now">{fleur.CHAT_NOW_OPENING}</p>')
+        self.chats.step(t.id, "begin", None, None, datetime.now(UTC))
+        self.assertEqual(live(), '<p class="now">Getting ready to answer</p>')
+        self.chats.again(t.id)  # Fly turned her fork away: she waits, and starts afresh
+        self.assertEqual(live(), f'<p class="now">{fleur.CHAT_NOW_AGAIN}</p>')
+        self.assertEqual(self.chats.steps(t.id), [])
+        self.chats.start(t.id, datetime.now(UTC))
+        self.assertEqual(live(), f'<p class="now">{fleur.CHAT_NOW_OPENING}</p>')
         for tool, file, tab, now in [
+            ("begin", None, None, "Getting ready to answer"),
+            ("think", None, None, "Thinking about your question"),
             ("read_range", "planner", HOSTILE, f"Reading the {HOSTILE} tab, in your planner"),
             ("find_words", "planner", None, "Looking for words in your planner"),
             ("run_code", None, None, "Running my code on your tabs"),
@@ -439,7 +455,7 @@ class ThePage(Case):
                 self.assertEqual(live, f'<p class="now">{html.escape(now)}</p>')
                 self.assertNotIn(HOSTILE, page)
                 self.assertNotIn('<ol class="steps">', page, "only the step she is taking")
-        for n in range(34):
+        for n in range(32):
             self.chats.step(t.id, "add_up", None, None, datetime.now(UTC))
         self.assertEqual(len(self.chats.steps(t.id)), 40)  # at most 40 a turn
         self.chats.fail(t.id, "crashed", datetime.now(UTC))
@@ -454,6 +470,8 @@ class ThePage(Case):
         asked = datetime.now(UTC) - timedelta(seconds=90)
         t = self.chats.ask("How much is the trip?", asked)
         self.chats.start(t.id, asked + timedelta(seconds=1))
+        self.chats.step(t.id, "begin", None, None, asked + timedelta(seconds=3))
+        self.chats.step(t.id, "think", None, None, asked + timedelta(seconds=4))
         self.chats.step(t.id, "read_range", "planner", HOSTILE, asked + timedelta(seconds=5))
         self.chats.step(t.id, "run_code", None, None, asked + timedelta(seconds=20))
         self.chats.answer(t.id, {"parts": [{"text": "It is on its way."}], "sources": []}, 2, 1,
@@ -463,7 +481,7 @@ class ThePage(Case):
             r'<details class="worked">(.*?)</details><p class="text">It is on its way.</p>', page
         )
         self.assertIsNotNone(worked, "folded, just above her reply")
-        self.assertEqual(
+        self.assertEqual(  # what she did, without the lines of her start
             worked.group(1),
             '<summary>Worked for 1m 5s</summary><ol class="steps">'
             f"<li>{html.escape(f'I read the {HOSTILE} tab, in your planner.')}</li>"
@@ -521,7 +539,9 @@ class ThePage(Case):
             *fleur.CHAT_FAILED.values(),
             fleur.CHAT_FAILED_OTHER,
             fleur.CHAT_INTRO,
-            fleur.CHAT_WORKING,
+            fleur.CHAT_NOW_WAITING,
+            fleur.CHAT_NOW_AGAIN,
+            fleur.CHAT_NOW_OPENING,
         ):
             self.assertIsNone(re.search(r"\d", words), words)
 

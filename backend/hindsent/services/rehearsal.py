@@ -591,6 +591,8 @@ def chat_turn(
         tool("hand_in", chat.Reply, hand_in),
         tool("search_mail", chat_mail.MailAsk, search_mail),
     )
+    # Her code is loaded and her first call to Claude starts: the page says she is thinking
+    step("think", None)
     reply, used = model.attempt(claude, settings, CHAT, chat.opening(turn), tools)
     return reply, session, used
 

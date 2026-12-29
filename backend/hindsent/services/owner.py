@@ -1174,21 +1174,24 @@ def _notes_among(notes: Briefs, turns: list[ChatTurn], now: datetime) -> list[tu
     return out
 
 
-def _live(steps: list[tuple[str, str | None, str | None]]) -> str:
-    """While she works, as in ChatGPT (Pim, Dec 29): a pulsing dot until her first step, then one line, the step she
-    is taking now, in place of the one before. Read to a screen reader as it changes; still where motion is reduced."""
-    if not steps:
-        return (
-            '<div class="live" role="status"><span class="dot" aria-hidden="true"></span>'
-            f'<span class="sr">{html.escape(fleur.CHAT_WORKING)}</span></div>'
-        )
-    return (
-        f'<div class="live" role="status"><p class="now">{html.escape(fleur.chat_now(*steps[-1]))}</p></div>'
-    )
+def _live(t: ChatTurn, steps: list[tuple[str, str | None, str | None]]) -> str:
+    """While she works, as in ChatGPT (Pim, Dec 29): one line, what she is doing now, in place of the one before, from
+    the moment you send (Pim, Dec 29: "the dot was showing for more than 5 seconds without saying anything"): waiting
+    for the main Sprite, opening both files, then each line of her steps. Read to a screen reader as it changes; still
+    where motion is reduced."""
+    if t.state == "waiting":
+        now = fleur.CHAT_NOW_AGAIN if t.tries else fleur.CHAT_NOW_WAITING
+    elif not steps:
+        now = fleur.CHAT_NOW_OPENING
+    else:
+        now = fleur.chat_now(*steps[-1])
+    return f'<div class="live" role="status"><p class="now">{html.escape(now)}</p></div>'
 
 
 def _worked(t: ChatTurn, steps: list[tuple[str, str | None, str | None]]) -> str:
-    """Above her reply, how long she worked, folded, opening to each of her steps, as ChatGPT's "Worked for 10s"."""
+    """Above her reply, how long she worked, folded, opening to each of her steps, as ChatGPT's "Worked for 10s". The
+    lines of her start are left out: they say she was getting ready, not what she did."""
+    steps = [x for x in steps if x[0] not in fleur.CHAT_NOW_HIDDEN]
     if not steps or t.ended_at is None:
         return ""
     took = fleur.chat_worked((t.ended_at - t.asked_at).total_seconds())
@@ -1202,7 +1205,7 @@ def _sent_words() -> str:
     words = {
         "you": fleur.CHAT_YOU,
         "me": fleur.CHAT_ME,
-        "working": fleur.CHAT_WORKING,
+        "working": fleur.CHAT_NOW_WAITING,
         "busy": fleur.CHAT_BUSY,
     }
     return "".join(f' data-{k}="{html.escape(v)}"' for k, v in words.items())
@@ -1260,7 +1263,7 @@ def chat_page(
         )
         if t.state in ("waiting", "working"):
             steps = chats.steps(t.id) if t.state == "working" else []
-            body = _live(steps)
+            body = _live(t, steps)
         elif t.state == "answered":
             shown = t.shown()
             body = _worked(t, chats.steps(t.id)) + _reply(shown)

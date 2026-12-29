@@ -95,7 +95,9 @@ from hindsent.services import edit_card, logbook, plan_tab
 from hindsent.services import limits as limiting
 from hindsent.services.trace import Tracer
 
-LOOK_EVERY = 1.0  # seconds between looks for a turn
+LOOK_EVERY = (
+    0.5  # seconds between looks for a turn: a message waits half a second on average before she starts
+)
 RANGES_A_CALL = 20  # as SheetReader.values takes
 MILLION = 1_000_000
 FAULTS = {
@@ -439,6 +441,8 @@ def run_turn(
         the_turn = chat.Turn(
             now().astimezone(MANILA).date(), turn.text, history(engine, turn), book, mail, plan
         )
+        # The page's line while her fork starts and loads her code, the longest wait before her first step
+        chats.step(turn.id, "begin", None, None, now())
         try:
             thought = think(the_turn, step=stepper(chats, turn.id, book, now))
         except NotForked:
@@ -514,9 +518,11 @@ def stepper(
 
     def step(line: dict) -> None:
         tool = line.get("step")
-        if tool not in chat.TOOLS and tool not in ("hand_in", "search_mail"):
+        if not isinstance(tool, str) or (
+            tool not in chat.TOOLS and tool not in ("hand_in", "search_mail", "think")
+        ):
             return
-        file, tab = line.get("file"), line.get("tab")
+        file, tab = (x if isinstance(x, str) else None for x in (line.get("file"), line.get("tab")))
         if (file, tab) not in tabs:
             tab = None
             file = file if file in files else None

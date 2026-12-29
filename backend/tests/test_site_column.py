@@ -265,7 +265,7 @@ class WhileSheAnswers(Case):
         self.assertEqual(
             form,
             f' data-you="{fleur.CHAT_YOU}" data-me="{fleur.CHAT_ME}"'
-            f' data-working="{html.escape(fleur.CHAT_WORKING)}" data-busy="{html.escape(fleur.CHAT_BUSY)}"',
+            f' data-working="{html.escape(fleur.CHAT_NOW_WAITING)}" data-busy="{html.escape(fleur.CHAT_BUSY)}"',
         )
 
 
@@ -362,6 +362,18 @@ class TheColumnFolds(Case):
         box = re.search(r"\.compose \.box \{(.*?)\}", css, re.DOTALL).group(1)
         self.assertIn("border: 1px solid var(--line);", box)
         self.assertNotIn("box-shadow", box)
+
+    def test_typing_in_the_box_never_scrolls_the_chat(self):
+        # Pim, Dec 29: "the scroll down is happening every time i type". Room kept clear of the box at the page's foot
+        # takes in the box itself, and the browser then scrolls to the foot to show the caret at each key; it is kept
+        # on the chat's own lines instead, so a link or a Tab to a message still stops clear of the box
+        css = self.client.get("/site.css").text
+        self.assertNotRegex(
+            css, r"scroll-padding(-block)?\s*:"
+        )  # both sides at once would take the foot again
+        self.assertNotIn("scroll-padding-bottom", css)
+        self.assertIn("html:has(> body.talk) { scroll-padding-top: 88px; }", css)
+        self.assertIn(".talk ol.chat, .talk ol.chat * { scroll-margin-bottom: 104px; }", css)
 
     def test_her_cards_have_a_light_edge(self):
         # Pim, Dec 29: the 2 pixel ink outline was too much; a light edge, as Claude's own cards

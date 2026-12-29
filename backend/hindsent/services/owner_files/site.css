@@ -283,9 +283,8 @@ nav.records span { background: var(--her); }
   border: 1px solid var(--line);
   border-radius: 26px;
 }
-.compose form.box:hover { border-color: var(--small); }
-/* In the box: its edge turns dark with a soft shadow, as in ChatGPT and Gemini, not the pink ring (Pim, Dec 29) */
-.compose .box:has(textarea:focus-visible) { border-color: var(--small); box-shadow: 0 1px 6px rgb(30 27 46 / 0.12); }
+/* Its edge stays light on a hover and in the box, with no ring and no shadow: the caret shows where you write (Pim,
+   Dec 29: first the pink ring, then the dark edge, was too much) */
 .compose .box label {
   position: absolute;
   width: 1px;
@@ -492,7 +491,7 @@ section:has(> ol.chat) { background: transparent; border: 0; padding: 0; }
   margin: 10px 0 0;
   padding: 14px 16px 16px;
   background: var(--card);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);  /* a light edge, as Claude's own cards (Pim, Dec 29: the ink outline was too much) */
   border-radius: 18px;
 }
 .chat .card h3 { margin: 0 0 6px; font-size: 17px; }
@@ -511,7 +510,7 @@ pre.code {
   tab-size: 4;
 }
 /* A change waiting for your yes, on her changes page: the same fixed card as in the chat */
-.memory section[aria-labelledby^="w-"] { border: 2px solid var(--ink); }
+.memory section[aria-labelledby^="w-"] { border: 1px solid var(--line); }
 /* Pressed: the row darkens a step, and nothing moves */
 nav.site a:active, .back a:active, .panel nav a:active, .pill:active { background: var(--line); }
 

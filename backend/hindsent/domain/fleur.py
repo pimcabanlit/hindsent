@@ -521,7 +521,7 @@ CHAT_LABEL = "Your message"
 CHAT_SEND = "Send"
 CHAT_BUSY = "I'm answering your message"  # in the message box while she answers
 CHAT_PLACEHOLDER = "Message Fleur"  # in the empty message box, as Claude Duet's says "Message Claude Duet"
-CHAT_WORKING = "I'm reading your sheets for this. The page looks again every few seconds."
+CHAT_WORKING = "I'm reading your sheets for this. My answer shows here once it's ready."
 CHAT_SOURCES = "Where these come from"
 # Under her reply, as icons named for a screen reader and on hover, as in Gemini and ChatGPT (Pim, Dec 29)
 CHAT_COPY = "Copy"

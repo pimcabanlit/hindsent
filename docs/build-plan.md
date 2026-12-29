@@ -90,6 +90,7 @@ How the article's parts map onto ours (read Dec 26):
 | Money (Dec 26) | She never pays, transfers, cancels or sends email, and gives no investing advice. She has no tool that could do the first four |
 | Checks (Dec 26) | GitHub Actions can't run for now, so every check is run by hand and pasted in the PR |
 | Commits (Dec 26) | Authored as Pim with the Claude co-author trailer. Pim merges |
+| Consumers after the contest (Dec 29) | **Fleur goes to consumers after Hack-mas** (Pim: "this will be deployed to consumers... after the fly io hackathon, so you should think that way, not just a demo"). Every task is planned for real people's data, not only the demo's. Pim then hosts Fleur for others and controls their data, with the duties that brings (Phase 8, task 8). The contest build stays one owner on invented data |
 
 ## Open decisions (Pim)
 
@@ -106,7 +107,8 @@ ahead on the recommendation until the task in the last column.
 | 6 | The Santa theme for money | **Santa's list for spending:** Nice is planned and funded, Naughty is unplanned or over. A real product with a knitted, jolly skin | Phase 9, task 3 |
 | 7 | Which Claude model? | Build with **Opus 5.6**, compare all three on the practice test, then pick from real quality and cost | Phase 7, task 2 |
 | 8 | License | **MIT** | Phase 10, task 1 |
-| 9 | Before any real person's mail: who holds the Google sign-in, and what Composio keeps | **Decided by Pim, Dec 29.** Keep the demo as it is, on invented data. **Before real mail,** the owner's own Google Cloud project in Personal mode, asking for `gmail.readonly` and `spreadsheets` only, used through a Composio auth config with that app, and Composio's zero data retention on, which covers calls through your own app on a paid plan. Personal mode needs no Google verification or security assessment and its sign-in doesn't expire after 7 days (Phase 8, task 8, part 5). Cost: Composio's paid add-on | Before real data (open decision 3); Phase 8, task 8 |
+| 9 | Before any real person's mail: how receipts and sheets reach her, and what Composio keeps | **Reopened Dec 29 for consumers** (Decisions, Consumers after the contest). Keep the demo as it is, on invented data. **For consumers,** receipts reach her by forwarding: each owner gets an address of her own, and a Gmail filter the owner sets sends receipts there, so she holds no access to the mailbox at all and sees only what the owner chose. Sheets through `drive.file` with Google's file picker, which reaches only the files the owner picks, with every tab in them. Reading Gmail directly (`gmail.readonly`) comes later, if at all, after Google's restricted-scope verification and its yearly security assessment. Personal mode, decided earlier on Dec 29, stays the way for anyone running their own copy (Phase 8, task 8, part 5). Costs: a service that receives mail, off the stack; her chat's mail search reaches forwarded mail only | Before the first consumer; Phase 8, task 8 |
+| 10 | How consumers' Fleurs are hosted | **One main Sprite and one rehearsal Sprite for each owner,** made by a plain-code sign-up, so each owner's data, connections and limits stay apart as they are today, and deleting everything deletes their Sprites. A shared service would need every table and call keyed by owner. Cost per owner *to measure* | Before the first consumer |
 
 ## What we keep from the inbox cleaner
 
@@ -1022,11 +1024,12 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    safety.md and [Fleur's privacy policy](https://claude.ai/artifact/7RwoYWYEtps6wsqfAH9hxX) (private Claude Doc, with
    Dec 29's suggestions waiting for Pim); these are the gaps.
 
-   **The rules we build to** (Dec 29). Each owner runs their own Fleur on their own accounts, which the Philippine
-   Data Privacy Act and GDPR both treat as personal use, outside their duties (the Act's
+   **The rules we build to** (Dec 29). Someone running their own copy on their own accounts is outside both the
+   Philippine Data Privacy Act and GDPR, as personal use (the Act's
    [rules](https://privacy.gov.ph/wp-content/uploads/2023/06/IRR_RA-10173-as-amended.pdf), section 3(m); GDPR,
-   Article 2(2)(c)). Anyone who hosts Fleur for others takes on those duties, wherever the users live, so we build to
-   GDPR's, the strictest common set, which also meets the Act's: keep data only as long as its purpose needs and never
+   Article 2(2)(c)). But Fleur goes to consumers after the contest (Decisions), and then Pim hosts it for others and
+   takes on those duties, wherever the users live. So we build to GDPR's, the strictest common set, which also meets
+   the Act's: keep data only as long as its purpose needs and never
    "in perpetuity in contemplation of a possible future use" (the Act's rules, section 19(d)); dispose of it so it
    can't be read again (19(d)(3)); say each period in the privacy policy; let the owner see, export and erase it; and
    report a breach within 72 hours (the Act's rules, section 38; GDPR, Article 33).
@@ -1070,16 +1073,49 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       ([refresh tokens](https://developers.google.com/identity/protocols/oauth2#expiration)). `gmail.readonly` can't
       add mail, so the demo account keeps today's sign-in for loading invented receipts (`load_demo`). Later, and
       narrower still: `drive.file` with Google's file picker would reach only the two files the owner picks.
+      **For consumers** (open decision 9), Personal mode can't serve: only the account that made the app can sign
+      in. Pim's own app would then need Google's verification, and for `gmail.readonly`, a restricted scope, a
+      security assessment every year by a lab Google names, at a level Google sets by user count, paid by Pim,
+      with no price published ([security assessment](https://support.google.com/cloud/answer/13465431)).
+      Forwarding receipts to her needs no Gmail scope at all, and is what expense apps often offer. For Sheets,
+      `spreadsheets` is sensitive (verification, no assessment) and `drive.file` non-sensitive, Google's
+      recommendation, and a grant covers the whole file, so every tab the owner adds later is read too
+      ([Sheets scopes](https://developers.google.com/workspace/sheets/api/scopes)). Whether a Composio connection
+      can carry a grant made through the file picker is *to check*.
       Done when: setup.md lists both auth configs' scopes as Google's screen shows them, the steps for a Personal mode
-      app are in setup.md and tried once on a test account, and the policy says what each grants.
+      app are in setup.md and tried once on a test account, open decision 9 is answered for consumers, and the policy
+      says what each grants.
    6. **Encryption at rest.** Fly's docs don't say whether a Sprite's disk is encrypted (Fly's Volumes are; a Sprite
-      is a cache over object storage). Done when: fly-notes.md says yes, no or unknown with its source, and the policy
-      matches.
+      is a cache over object storage). For consumers it is needed either way: Google requires user data and sign-in
+      tokens encrypted at rest, with the keys in a key management system, for any app with restricted access
+      ([user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy)), and
+      an owner's spending deserves it anyway. So `owner.db` and its copies are encrypted with a key kept off the
+      Sprite's disk. Done when: fly-notes.md says yes, no or unknown with its source; a test shows the file on disk
+      unreadable without the key; and the policy matches.
    7. **If something leaks.** Steps in safety.md's "When something fails": pause her, revoke the Composio key and
       the connectors in Fly, disconnect Google, rotate the push signing key, then say what was exposed, to whom and
       when, within 72 hours (the rules above). For one owner's own Fleur, that is the owner; for anyone hosting
-      Fleur for others, their users and the regulator. Done when: the steps are in safety.md and walked through once
-      on the demo, changing nothing live without Pim's go-ahead.
+      Fleur for others, their users, the National Privacy Commission, and Google at security@google.com for any
+      data from Google, before any public statement (Google's
+      [user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy)).
+      Done when: the steps are in safety.md and walked through once on the demo, changing nothing live without Pim's
+      go-ahead.
+   8. **Before the first consumer.** What hosting Fleur for others asks, beyond the parts above. Each is done, or
+      ruled out with its reason, in a "Before launch" list in safety.md:
+      - **The National Privacy Commission.** Registration is required for a system that processes sensitive
+        personal information of 1,000 people or more, and "in all instances" for one with automated
+        decision-making or profiling ([Circular 2022-04](https://privacy.gov.ph/wp-content/uploads/2023/05/Circular-2022-04.pdf),
+        section 5). Her reading of each owner's spending may count as profiling, *to check with a lawyer*; below
+        both, a sworn declaration instead. Either way, a named data protection officer.
+      - **GDPR for owners in the EU.** A representative in the EU (Article 27) and an impact assessment for
+        financial data at scale (Article 35), *to check*.
+      - **Google's own rules**, for any Google sign-in that isn't Personal mode
+        ([user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy)): a
+        privacy policy linked from the sign-in app; a plain notice in her site, right before the owner connects,
+        of what she reads and why, not only in the policy; the "Limited Use" statement on her site; help on deleting
+        their data; and no use of their data to train any model. Her design already meets the last: Claude's
+        terms don't train on API data, and her notes stay with their owner.
+      - **Terms of service** beside the privacy policy, with "not financial advice" in them.
 
    **Status:** not started (Dec 29). The policy's suggestions name what each service keeps, from their own pages:
    Composio keeps every call's request and answer in its logs for up to a year on every plan, unless its zero data

@@ -277,7 +277,14 @@ def forwarded(item: dict, owner: str, inbox: str, forwarder: str = "google.com")
     # Gmail writes "X-Forwarded-For: <the owner> <where it forwards to>" on each message a filter forwards
     named = headers.get("x-forwarded-for", "").casefold().split()
     from_the_owner = named[:1] == [owner.casefold()] and inbox.casefold() in named[1:]
-    vouched = proof.get("arc_sealer") == forwarder and "pass" in (proof.get("dkim"), proof.get("dmarc"))
+    # The last hop was the owner's own mail service: Google's ARC seal, when AgentMail reports one, or else SPF passing
+    # for the owner's own domain, as a Gmail forward does (its envelope is the owner's address; seen live on Dec 29,
+    # when AgentMail gave SPF, DKIM and DMARC and no ARC result). Then the original passed its own sender's check.
+    owner_domain = owner.rpartition("@")[2].casefold()
+    relayed = proof.get("arc_sealer") == forwarder or (
+        proof.get("spf") == "pass" and str(proof.get("spf_domain") or "").casefold() == owner_domain
+    )
+    vouched = relayed and "pass" in (proof.get("dkim"), proof.get("dmarc"))
     return "take" if from_the_owner and vouched else "set_aside"
 
 

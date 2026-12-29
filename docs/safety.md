@@ -174,14 +174,21 @@ allowed list is to hold only `/v0/inboxes/<her inbox>/messages` and the messages
 (fly-notes.md), so a delete of her own inbox's mail is possible by design: the owner's own copy stays in their Gmail.
 
 Anyone can write to her address, so plain code takes a message only when Gmail names the owner and her inbox in
-`X-Forwarded-For`, Google's ARC seal vouches for the forward, and the original passed DKIM or DMARC
-(`mail_shape.forwarded`); mail AgentMail marks spam, blocked or unauthenticated is never taken. The rest is set aside
+`X-Forwarded-For`, the last hop was the owner's own mail service, and the original passed DKIM or DMARC
+(`mail_shape.forwarded`); mail AgentMail marks spam, blocked or unauthenticated is never taken. The last hop counts as
+the owner's when AgentMail reports Google's ARC seal, or SPF passing for the owner's own domain, as a Gmail forward
+does: its envelope is the owner's own address. **Checked live on Dec 29**: Pim sent an invented receipt to the demo
+Gmail from another account, the filter forwarded it, and AgentMail reported SPF, DKIM and DMARC passing and no ARC
+result; `X-Forwarded-For` named the demo Gmail and her inbox. Plain code took it, and the same message without that
+header was set aside. What this can't stop: someone on the owner's own mail service who learns her address and writes
+`X-Forwarded-For` themselves. Her address isn't published, and the most such a message can do is a receipt she logs
+to her own tab, with an undo, which the owner sees; it never changes the plan and is read as untrusted text. The rest is set aside
 by its ID and never read further. Gmail's confirmation of the owner's forwarding address holds a one-time link that
 switches the forward on (seen live on Dec 29: no code in its subject any more). Plain code takes it only when Google
 signed it, it names the owner, and its text holds exactly one link to confirm on `mail-settings.google.com`; it keeps
 only that link, for the owner's own page, and it never goes to Claude, a note or a log. On the demo account Pim opened
-that link, and the filter forwards mail whose subject has receipt, order, invoice, payment or booking. The headers Gmail writes on a forward are *to check live* on the demo account before this is turned
-on. Tested on fakes in `tests/test_inbox.py`.
+that link, and the filter forwards mail whose subject has receipt, order, invoice, payment or booking. Tested on fakes
+in `tests/test_inbox.py`, with the live shapes of both messages.
 
 Two locks stand outside our code: Fly's list, `/v0/inboxes/fleur-demo@agentmail.to/messages` and that path's `/*`
 with `/messages/send` blocked, and AgentMail's own key, made for that one inbox with only Message · Read and Message ·

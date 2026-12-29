@@ -95,6 +95,24 @@ class Verdicts(unittest.TestCase):
             "take",
         )
 
+    def test_a_forward_as_gmail_really_sent_one_is_taken(self):
+        # Dec 29, live: AgentMail reported SPF for the owner's own domain on the last hop, and no ARC result
+        live = {
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass",
+            "spf_domain": "example.com",
+            "dkim_domain": "shop.example",
+        }
+        self.assertEqual(self.verdict(forward(authentication_results=live)), "take")
+        for changed in (
+            {"spf": "fail"},
+            {"spf_domain": "attacker.example"},
+            {"dkim": "fail", "dmarc": "fail"},
+        ):
+            with self.subTest(changed=changed):
+                self.assertEqual(self.verdict(forward(authentication_results=live | changed)), "set_aside")
+
     def test_spam_and_unauthenticated_mail_is_set_aside(self):
         for label in ("spam", "unauthenticated", "blocked", "Trash"):
             with self.subTest(label=label):

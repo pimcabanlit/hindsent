@@ -71,7 +71,11 @@ _LINK = re.compile(
     re.IGNORECASE,
 )
 _STRING = re.compile(r'"(?:[^"]|"")*"')  # a formula's text in quotes, where "" is a quote
-_TAB_REF = re.compile(r"'(?:[^']|'')+'(?=!)")  # a tab named in quotes before !, as 'My tab'!A1
+# The names of functions that reach outside the spreadsheet, refused anywhere in a formula, in quotes or not
+_REACHES = re.compile(
+    r"(?<![A-Za-z0-9_.])(IMPORT[A-Z]*|IMAGE|HYPERLINK|GOOGLE[A-Z]*|DETECTLANGUAGE|ENCODEURL|SPARKLINE|WEBSERVICE|FILTERXML|AI)\s*\(",
+    re.IGNORECASE,
+)
 _FUNCTION = re.compile(r"([A-Za-z_][A-Za-z0-9_.]*)\s*\(")
 SERIAL_ZERO = date(1899, 12, 30)  # day 0 of a date as Sheets holds it
 
@@ -197,6 +201,43 @@ def value(given: str, where: str) -> Value:
     return Value("text", _plain_text(text, where))
 
 
+def _tokens(text: str, where: str) -> list[tuple[str, str]]:
+    """A formula read left to right as Sheets reads it: ("text", ...) for each string in double quotes, where "" is a
+    quote; ("tab", ...) for each tab named in single quotes, where '' is a quote, which must be followed by !; and
+    ("code", ...) for the rest. A quote of either kind inside the other is part of it, so neither can hide code."""
+    out: list[tuple[str, str]] = []
+    code, i, n = [], 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch not in "\"'":
+            code.append(ch)
+            i += 1
+            continue
+        j, inside = i + 1, []
+        while True:
+            if j >= n:
+                raise NotAnEdit(f"{where}: a quote that isn't closed")
+            if text[j] == ch:
+                if j + 1 < n and text[j + 1] == ch:
+                    inside.append(ch)
+                    j += 2
+                    continue
+                break
+            inside.append(text[j])
+            j += 1
+        if ch == "'" and not text.startswith("!", j + 1):
+            raise NotAnEdit(f"{where}: a ' only around a tab's name, as 'My tab'!A1")
+        out.append(("code", "".join(code)))
+        code = []
+        out.append(("text" if ch == '"' else "tab", "".join(inside)))
+        out.append(
+            ("code", "0" if ch == '"' else "T")
+        )  # a number where the text was, a name where the tab was
+        i = j + 1
+    out.append(("code", "".join(code)))
+    return out
+
+
 def formula(text: str, where: str) -> str:
     """A formula she may write: one line, its quoted text with no link, address or secret, and its functions only those
     in FUNCTIONS. Raises NotAnEdit, naming a function only when it is one of ours or of Sheets' own, never words."""
@@ -204,16 +245,19 @@ def formula(text: str, where: str) -> str:
         raise NotAnEdit(f"{where}: a formula of at most {FORMULA_MAX} characters")
     if any(unicodedata.category(ch).startswith("C") for ch in text):
         raise NotAnEdit(f"{where}: a formula on one line, with no hidden character")
-    for quoted in _STRING.findall(text):
-        _plain_text(quoted[1:-1], f"{where}: the text in quotes", FORMULA_MAX)
-    bare = _STRING.sub("0", text)  # a number where the text was
-    if '"' in bare:
-        raise NotAnEdit(f"{where}: a quote that isn't closed")
-    for tab in _TAB_REF.findall(bare):
-        _plain_text(tab[1:-1], f"{where}: a tab's name", TAB_MAX)
-    bare = _TAB_REF.sub("T", bare)
-    if "'" in bare:
-        raise NotAnEdit(f"{where}: a ' only around a tab's name, as 'My tab'!A1")
+    if _REACHES.search(text):  # anywhere, quotes and all: however it is read, no such name is written
+        raise NotAnEdit(
+            f"{where}: no function that reaches a page, an image, a link or another spreadsheet, even in quotes"
+        )
+    parts = _tokens(text, where)
+    for kind, part in parts:
+        if kind == "text":
+            _plain_text(part, f"{where}: the text in quotes", FORMULA_MAX)
+        elif kind == "tab":
+            _plain_text(part, f"{where}: a tab's name", TAB_MAX)
+            if '"' in part:
+                raise NotAnEdit(f"{where}: a tab's name without a double quote")
+    bare = "".join(part for kind, part in parts if kind == "code")
     if _LINK.search(bare):
         raise NotAnEdit(f"{where}: no link or email address")
     if "[" in bare or "]" in bare:
@@ -374,8 +418,8 @@ class Edit:
                 raise NotAnEdit(f"{where}: values: at most {ROWS_MAX} rows, each from column A to Z")
             if self.do == "add_tab":
                 _plain_text(self.tab, f"{where}: tab", TAB_MAX)
-                if self.row != 1 or "'" in self.tab or any(ch in self.tab for ch in "[]*?/\\:"):
-                    raise NotAnEdit(f"{where}: tab: a name without ' [ ] * ? / \\ or :")
+                if self.row != 1 or any(ch in self.tab for ch in "'\"[]*?/\\:"):
+                    raise NotAnEdit(f"{where}: tab: a name without ' \" [ ] * ? / \\ or :")
             if self.do == "insert_rows" and self.row + len(self.values) - 1 > ROWS_LIMIT:
                 raise NotAnEdit(f"{where}: row: within row {ROWS_LIMIT}")
 

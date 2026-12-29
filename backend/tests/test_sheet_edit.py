@@ -232,6 +232,21 @@ class Values(unittest.TestCase):
             with self.subTest(bad), self.assertRaises(NotAnEdit):
                 value(bad, "x")
 
+    def test_a_formula_is_read_left_to_right_so_no_quote_hides_its_code(self):
+        # security review, Dec 29: a tab named with a " once made the code between two such tabs read as quoted text
+        for bad in (
+            "='x\"'!A1&IMPORTXML(B1,B2)&'x\"'!A1", "='x\"'!A1&MYFN(B1)&'x\"'!A1", "='a\"b'!A1",
+            '=T("IMPORTXML(1)")', "=\"x'\"&MYFN(1)&\"'!\"", "=SUM('x'A1)", "=SUM('open!A1)",
+            "=webservice(A1)", '=Image ("a")',
+        ):  # fmt: skip
+            with self.subTest(bad), self.assertRaises(NotAnEdit):
+                value(bad, "x")
+        for good in ('="a"&\'b\'!A1&"c"', "='It''s mine'!A1+1", '="say ""hi"""', "=MAX(A1:A3)"):
+            with self.subTest(good):
+                self.assertEqual(value(good, "x").kind, "formula")
+        with self.assertRaises(NotAnEdit):
+            Edit("add_tab", "budget", 'x"', 1, 1, 0, ()).check("e")
+
     def test_a_cell_read_back_holds_what_was_typed(self):
         self.assertTrue(value("1000", "x").holds(1000))
         self.assertTrue(value("1000", "x").holds("1000"), "a cell kept as text")

@@ -216,8 +216,10 @@ Source: `sprites-2/scoped-tokens.mdx`, `sprites-2/internal-network.mdx`.
 - At the limit the Sprite cold-stops: its processes end and its disk stays. Exec, start and **fork** answer 403
   `sprite_spend_limit_reached`, and its URLs 503. It starts again only when an admin raises the limit above the month's
   spend, removes it, or a new month begins, and then on its next request.
-- `GET /v1/sprites/NAME` shows `spend_limit`, with `month_spend_cents` once a limit is set (none was on Dec 29, so the
-  spend so far wasn't shown).
+- `GET /v1/sprites/NAME` shows `spend_limit`, with `month_spend_cents` once a limit is set and Fly has estimated it.
+- **Ours, set Dec 29 at 11:05 Manila** (Pim's ask, in Pim's dashboard): `hindsent-main` $20 a month, `hindsent-rehearsal`
+  $5. The main Sprite had used about 0.27 CPU-hours since Dec 26 and held about 2.5 GB, so at most about $1.40 a day
+  if it never slept: about $10 for Jan 1 to 7, half its limit. The starting rehearsal sleeps between forks.
 - The page says nothing of forks. Each fork is a Sprite of its own, made and deleted within a task, so a limit on the
   starting rehearsal may not cover them; a stopped starting rehearsal would refuse every fork, and her tasks with it.
 - There is no limit for a whole organization on that page.

@@ -618,6 +618,11 @@ class OnHerChatPage(Case):
         self.form = {"Origin": SITE, "Sec-Fetch-Site": "same-origin",
                      "Content-Type": "application/x-www-form-urlencoded"}  # fmt: skip
 
+    def look(self):
+        # her site keeps a yes at the real time, so the worker looks at the real time too, after it
+        self.at = datetime.now(UTC)
+        return super().look()
+
     def answered(self, stored):
         Chats(self.engine).answer(self.turn_id, {"parts": [{"text": "It's on a card below."}], "sources": [],
                                                  "edit": stored.id}, 1, 1, NOW)  # fmt: skip

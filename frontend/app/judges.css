@@ -543,72 +543,22 @@
   flex-wrap: wrap;
 }
 
-/* what she learns */
-.judges .learn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s5);
-}
-.judges .learn section + section {
-  border-block-start: 1px solid var(--rule);
-  padding-block-start: var(--s5);
-}
-.judges .learn h3 {
-  font-size: var(--type-title);
-  margin: 0 0 var(--s2);
-}
-.judges .learn p {
-  margin: 0 0 var(--s3);
-  max-inline-size: var(--measure);
-}
-.judges .split {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
-  gap: var(--s3);
-  margin-block-end: var(--s3);
-}
-.judges .split.three {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
-}
-.judges .split div,
+/* what she won't do, counted */
 .judges .cant div {
   background: var(--page);
   border: 1px solid var(--rule);
   border-radius: 14px;
   padding: var(--s3);
 }
-.judges .split strong,
 .judges .cant strong {
   display: block;
   font-size: var(--type-headline);
   line-height: var(--lead-tight);
   font-variant-numeric: tabular-nums;
 }
-.judges .split span,
 .judges .cant span {
   font-size: var(--type-label);
   color: var(--small);
-}
-.judges .wide {
-  overflow-x: auto;
-  margin-block-end: var(--s3);
-}
-.judges table {
-  border-collapse: collapse;
-  font-size: var(--type-label);
-  font-variant-numeric: tabular-nums;
-  min-inline-size: 100%;
-}
-.judges th,
-.judges td {
-  padding: var(--s2);
-  border-block-end: 1px solid var(--rule);
-  text-align: end;
-  white-space: nowrap;
-}
-.judges th[scope="row"],
-.judges thead th:first-child {
-  text-align: start;
 }
 
 /* her surfaces, drawn */
@@ -1098,60 +1048,49 @@
   }
 }
 
-/* observes & learns: one correction, told in three steps */
-.judges .story {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s3);
-}
-@media (max-width: 699px) {
-  .judges .story {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.judges .story li {
-  background: var(--her);
-  border-radius: 14px;
+/* a reply's offer to remember, as her site shows it: nothing is kept until it is pressed */
+.judges .keep {
+  border: 1px solid var(--line);
+  border-radius: 16px;
   padding: var(--s4);
-}
-.judges .story .n {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: #ffffff;
-  font-weight: 700;
-  font-size: var(--type-label);
-}
-.judges .story h3 {
-  font-size: var(--type-body);
-  margin: var(--s2) 0 var(--s1);
-}
-.judges .story p {
-  margin: 0;
-  font-size: var(--type-label);
-}
-.judges .counts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--s2);
+  align-items: flex-start;
 }
-.judges .counts b {
-  font-size: var(--type-title);
-  margin-inline-end: var(--s1);
+.judges .keep h3 {
+  font-size: var(--type-body);
+  margin: 0;
 }
-.judges .learn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s5);
+.judges .keep p {
+  margin: 0;
+}
+.judges .keep blockquote {
+  margin: var(--s1) 0 0;
+  padding-inline-start: var(--s3);
+  border-inline-start: 3px solid var(--line);
+  color: var(--small);
+}
+.judges .do {
+  min-block-size: var(--target);
+  padding-inline: 24px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .judges .do:hover {
+    background: color-mix(in srgb, #ffffff 14%, var(--ink));
+  }
+}
+.judges .do:active {
+  transform: scale(0.97);
+}
+.judges .kept {
+  font-weight: 700;
 }
 
 /* small print inside a demo runs the demo's full width (Pim, Dec 29: the empty space beside it had no purpose) */

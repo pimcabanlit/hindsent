@@ -6,7 +6,11 @@ Two records go in, both kept in `tests/`:
 - her chat's proof on practice set A (Dec 28, `chat_proof.py`): her recorded answers, replayed here on set A as her
   chat page shows them, every value with where it came from, and the counts as the proof graded them;
 - her daily run on the main Sprite on Dec 29 at 7:00 Manila, as `services.trace show` printed it: counts and IDs
-  only, which is all her trace holds.
+  only, which is all her trace holds;
+- two turns of her chat on the demo account's sheets (all invented) on Dec 29, copied from the main Sprite's owner.db
+  with the sheets' IDs left out: the owner asks her to remember a laptop and presses "Remember it", then asks about next
+  year. Her second reply is shown as she gave it but for one move, which the page says: its laptop line first under
+  Goals (Pim, Dec 29), so a judge sees what she remembered.
 
 Run it from backend/, on set A as `practice.fleur.make` writes it:
 `python -m practice.fleur.judges DIR --out ../frontend/lib/judges.json`. A test fails if the page's copy differs.
@@ -33,6 +37,7 @@ ANSWERS = (
 )  # her recorded answers, as `chat_proof --her live --record` kept them
 GRADED = TESTS / "chat_proof_set_a_graded.json"  # each turn as that run counted it (`--out`)
 RUN = TESTS / "daily_run_2026-12-29.trace"  # `trace show` of that morning's run
+MEMORY = TESTS / "chat_memory_demo_2026-12-29.json"  # her two chat turns about the laptop, from owner.db
 
 # The turns the page shows, in its order, and the part of the page each is for
 TURNS = (
@@ -93,6 +98,70 @@ def chat_turns(folder: Path, answers: list[dict], graded: list[dict]) -> dict:
         "seconds_min": round(min(seconds)), "seconds_max": round(max(seconds)),
         "shown": turns,
     }  # fmt: skip
+
+
+# What she remembers, from two turns of her chat on the demo account
+
+LAPTOP = "\n- Laptop: you told me you're saving for one, but I have no price or month for it."
+GOALS = "**Goals**\n"
+MOVED = "Her reply had the laptop third under Goals; this page shows it first, the one change from her words."
+CHAT_TOOLS = ("read_range", "find_words", "add_up", "run_code", "remember")  # the steps a visitor is shown
+
+
+def _laptop_first(parts: list[dict]) -> list[dict]:
+    """Her parts with the laptop line moved to the top of Goals, and nothing else changed."""
+    out = [dict(p) for p in parts]
+    held = [i for i, p in enumerate(out) if LAPTOP in p.get("text", "")]
+    top = [i for i, p in enumerate(out) if GOALS in p.get("text", "")]
+    if len(held) != 1 or len(top) != 1 or top[0] > held[0]:
+        raise ValueError("her reply no longer has one laptop line under one Goals heading")
+    out[held[0]]["text"] = out[held[0]]["text"].replace(LAPTOP, "", 1)
+    out[top[0]]["text"] = out[top[0]]["text"].replace(GOALS, GOALS + LAPTOP[1:] + "\n", 1)
+    return out
+
+
+def _at(text: str) -> datetime:
+    return datetime.fromisoformat(text).replace(tzinfo=UTC)
+
+
+def memory(record: dict) -> dict:
+    """Her two turns as her chat page showed them, the note the owner kept between them, and what changed in her
+    memory: how many notes she had when each turn was asked."""
+    first, second = record["turns"]
+    note = record["note"]
+    if note["source_id"].split(":")[0] != first["id"] or not _at(first["ended_at"]) < _at(note["made_at"]):
+        raise ValueError("the note was not kept from the first turn, after her reply")
+    if not _at(note["made_at"]) < _at(second["asked_at"]):
+        raise ValueError("the note was kept after the second question")
+    if [r["said"] for r in first["reply"]["remember"]] != [note["said"]]:
+        raise ValueError("the note is not the one her reply offered")
+    turns = []
+    for t, part in ((first, "remember"), (second, "recall")):
+        reply = t["reply"]
+        parts = _laptop_first(reply["parts"]) if part == "recall" else reply["parts"]
+        calls = [{"tool": "search_memory"}] * (t["diary"]["pinecone_searches"] > 0) + [
+            {"tool": s["tool"], **{k: s[k] for k in ("file", "tab") if s.get(k)}}
+            for s in t["chat_steps"] if s["tool"] in CHAT_TOOLS
+        ]  # fmt: skip
+        turns.append({
+            "id": t["id"], "part": part, "cutoff": _at(t["asked_at"]).astimezone(MANILA).date().isoformat(), "question": t["text"],
+            "kind": "memory", "grade": "", "answer": [], "planted": [], "parts": parts,
+            "sources": [_source(s) for s in reply["sources"]], "code": [],
+            "steps": t["steps"], "seconds": round((_at(t["ended_at"]) - _at(t["asked_at"])).total_seconds()),
+            "cost": dollars(t["cost"]), "calls": calls,
+            "remember": [{"about": r["about"], "said": r["said"]} for r in reply.get("remember", [])],
+            "notes": t["diary"]["chat_notes"], "moved": MOVED if part == "recall" else "",
+        })  # fmt: skip
+    return {
+        "where": "the demo account's sheets, all invented",
+        "day": _at(first["asked_at"]).astimezone(MANILA).date().isoformat(),
+        "note": {
+            "about": note["subject"],
+            "said": note["said"],
+            "kept": _at(note["made_at"]).astimezone(MANILA).strftime("%H:%M"),
+        },
+        "turns": turns,
+    }
 
 
 # Her daily run, from her trace
@@ -176,6 +245,7 @@ def page(folder: Path) -> dict:
         "made_by": "python -m practice.fleur.judges, from tests/ (practice/fleur/judges.py)",
         "chat": chat_turns(folder, json.loads(ANSWERS.read_text()), json.loads(GRADED.read_text())),
         "run": daily_run(RUN.read_text()),
+        "memory": memory(json.loads(MEMORY.read_text())),
     }
 
 

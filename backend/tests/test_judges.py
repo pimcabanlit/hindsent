@@ -68,6 +68,45 @@ TRACE = J.RUN.read_text()
 
 
 class HerMorning(unittest.TestCase):
+    def test_what_she_remembered_is_her_two_turns_with_the_laptop_line_moved_and_nothing_else(self):
+        record = json.loads(J.MEMORY.read_text())
+        m = J.memory(record)
+        first, second = m["turns"]
+        self.assertEqual((first["question"], second["question"]), tuple(t["text"] for t in record["turns"]))
+        self.assertEqual(
+            first["remember"], [{"about": "laptop", "said": "I'm saving for a laptop next year"}]
+        )
+        self.assertEqual(
+            m["note"], {"about": "laptop", "said": "I'm saving for a laptop next year", "kept": "15:11"}
+        )
+        self.assertEqual((first["notes"], second["notes"]), (27, 28))  # the note she kept is the one more
+        self.assertEqual(first["parts"], record["turns"][0]["reply"]["parts"])
+        # the second reply is hers, word for word, with the laptop line moved to the top of Goals
+        text = lambda parts: "".join(p.get("text", f"[{p.get('source')}]") for p in parts)
+        theirs, ours = text(record["turns"][1]["reply"]["parts"]), text(second["parts"])
+        self.assertEqual(sorted(theirs), sorted(ours))
+        self.assertEqual(ours.replace(J.LAPTOP[1:] + "\n", "", 1), theirs.replace(J.LAPTOP, "", 1))
+        self.assertIn("**Goals**\n- Laptop:", ours)
+        self.assertTrue(second["moved"] and not first["moved"])
+        for t, r in zip(m["turns"], record["turns"], strict=True):
+            self.assertEqual([s["value"] for s in t["sources"]], [s["value"] for s in r["reply"]["sources"]])
+            self.assertEqual(t["calls"][0], {"tool": "search_memory"})
+            self.assertEqual([c["tool"] for c in t["calls"][1:]],
+                             [s["tool"] for s in r["chat_steps"] if s["tool"] in J.CHAT_TOOLS])  # fmt: skip
+        # no sheet's ID, address or key from the Sprite
+        self.assertTrue(all("sheets" not in t["reply"] for t in record["turns"]))
+        self.assertIsNone(re.search(r"[A-Za-z0-9_-]{40,}|@|https?:", json.dumps(m)))
+
+    def test_a_note_kept_after_the_second_question_is_refused(self):
+        record = json.loads(J.MEMORY.read_text())
+        record["note"]["made_at"] = record["turns"][1]["asked_at"].replace("07:11:45", "07:13:00")
+        with self.assertRaises(ValueError):
+            J.memory(record)
+        record = json.loads(J.MEMORY.read_text())
+        record["turns"][1]["reply"]["parts"][-1]["text"] += J.LAPTOP
+        with self.assertRaises(ValueError):
+            J.memory(record)
+
     def test_the_run_of_december_29_by_its_trace(self):
         run = J.daily_run(TRACE)
         self.assertEqual(

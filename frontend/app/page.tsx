@@ -2,7 +2,6 @@ import "./judges.css";
 
 import { Drawing } from "@/components/drawing";
 import { Chat } from "@/components/judges/chat";
-import { Learn } from "@/components/judges/learn";
 import { Morning } from "@/components/judges/morning";
 import { Turns } from "@/components/judges/reply";
 import { Surfaces } from "@/components/judges/surfaces";
@@ -10,7 +9,7 @@ import { Tabs } from "@/components/judges/tabs";
 import { judges } from "@/lib/judges";
 import logos from "@/lib/logos.json";
 
-const { chat, run } = judges;
+const { chat, run, memory } = judges;
 const REPO = "https://github.com/pimcabanlit/hindsent";
 
 type Logo = { box: string; fill: string; d: string[]; evenodd?: boolean };
@@ -142,7 +141,13 @@ export default function Page() {
                       "Every number is traceable to your sheets. Every change waits for your confirmation, with an undo.",
                     ]}
                   />
-                  <Chat turns={plans} big={<Drawing id="chat-big" label={false} />} like="#panel-always-on .stage" />
+                  <Chat
+                    turns={plans}
+                    big={<Drawing id="chat-big" label={false} />}
+                    like="#panel-always-on .stage"
+                    hello="Ask me about Andi’s budget and plans."
+                    about="Each question below was asked on practice data. Pick one and watch her answer it."
+                  />
                   <Uses
                     items={[
                       ["Claude", "Her reply, on a fork that holds the tabs she reads for this question and nothing else"],
@@ -161,13 +166,18 @@ export default function Page() {
                     title="Learns what matters to you"
                     text={["She learns from your corrections, notes and habits, getting better with time."]}
                   />
-                  <div className="stage">
-                    <Learn />
-                  </div>
+                  <Chat
+                    turns={memory.turns}
+                    big={<Drawing id="memory-big" label={false} />}
+                    like="#panel-always-on .stage"
+                    hello="Tell me something to remember."
+                    about="Two turns of her chat on the demo account, with invented sheets. Ask the first, press Remember it, then ask the next."
+                    inOrder
+                  />
                   <Uses
                     items={[
-                      ["Pinecone", "Her notes, searched by meaning and by words, the two lists fused"],
-                      ["Claude", "Reads receipts and dreams over her notes, on forks"],
+                      ["Pinecone", "Her notes, searched by meaning and by words, before each reply"],
+                      ["Claude", "Her reply, on a fork. She can offer to keep a note, never keep one herself"],
                     ]}
                   />
                 </>

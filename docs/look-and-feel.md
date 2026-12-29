@@ -149,9 +149,11 @@ picked is typed into the box and sent; three dots then name each tool call her r
 ("Reading Vietnam trip in your planner"); her reply comes a paragraph at a time with "Typing"; "How she worked it out"
 opens the time, steps, cost and every number's source. It is her recorded answer, played faster than she ran, and the
 box says so when a visitor tries to type. The newest line stays in view until her answer fills the box, then her
-question stays at its top. With reduced motion, the answer shows at once. Observes & learns tells one correction in
-three steps (she logs the rent with no line, the owner moves it once, the next 11 land on Rent), with 0 of 11 and 11 of
-11 beside it and three more of plain code's counts.
+question stays at its top. With reduced motion, the answer shows at once. Observes & learns is the same box (Pim, Dec 29),
+playing two turns of her chat on the demo account in order: "I'm saving for a laptop next year, remember that", her
+reply with its "Remember it" card as her site shows it, which the visitor presses, and then "what are my plans next
+year?", whose answer names the laptop. Her words are shown as she gave them but for one move, which the page says
+under "How she worked it out": the laptop line first under Goals, so a judge sees what she remembered.
 
 ## Her app icon
 

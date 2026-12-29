@@ -7,16 +7,19 @@ import { blocks, type Call, type Turn } from "@/lib/judges";
 import { Paragraph, Proof } from "./reply";
 
 // Her chat, played from her recorded turns: a question is typed and sent, she reads the tabs her recording says she
-// read, in that order, and her reply comes a paragraph at a time. Faster than she ran, and nothing new is asked.
+// read, in that order, and her reply comes a paragraph at a time. Faster than she ran, and nothing new is asked. In
+// order, the turns come one after another, and a reply that offers a note waits for its "Remember it", as on her site.
 
 type Live = { id: string; phase: "typing" | "working" | "answering"; n: number };
 
-const FILE = { budget: "your budget sheet", planner: "your planner" } as const;
+const FILE = { budget: "your budget sheet", planner: "your planner", fleur: "her own records" } as const;
 
 /** What she is doing during one of her recorded tool calls, in words. */
 function doing(c: Call): string {
   if (c.tool === "read_range" && c.tab) return `Reading ${c.tab} in ${c.file ? FILE[c.file] : "your sheets"}`;
-  if (c.tool === "find_words" && c.words) return `Looking for “${c.words}” in ${c.file ? FILE[c.file] : "both files"}`;
+  if (c.tool === "find_words") return c.words ? `Looking for “${c.words}” in ${c.file ? FILE[c.file] : "both files"}` : "Looking for words in both files";
+  if (c.tool === "search_memory") return "Searching her memory";
+  if (c.tool === "remember") return "Noting what you asked her to remember";
   if (c.tool === "add_up" && c.tab) return `Adding up ${c.tab}`;
   if (c.tool === "run_code") return "Working it out with her own code";
   return "Working";
@@ -26,7 +29,7 @@ function still(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function Asked({ turn }: { turn: Turn }) {
+function Asked({ turn, kept, keep }: { turn: Turn; kept: boolean; keep: () => void }) {
   return (
     <div className="said">
       <p className="me">{turn.question}</p>
@@ -39,13 +42,51 @@ function Asked({ turn }: { turn: Turn }) {
         <summary>How she worked it out, in {turn.seconds} seconds</summary>
         <Proof turn={turn} />
       </details>
+      {turn.remember?.length ? (
+        <div className="keep">
+          <h3>What you told me to remember</h3>
+          {turn.remember.map((r) => (
+            <div key={r.about}>
+              <p>About {r.about}:</p>
+              <blockquote>{r.said}</blockquote>
+            </div>
+          ))}
+          {kept ? (
+            <p className="kept" role="status">
+              Remembered. You can forget it on my memory page.
+            </p>
+          ) : (
+            <>
+              <p className="why">Nothing is remembered until you say so. You can forget it on my memory page afterwards.</p>
+              <button type="button" className="do" onClick={keep}>
+                Remember it
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 /** Her chat box, with the questions she was asked on practice data, each played back as she answered it. */
-export function Chat({ turns, big, like }: { turns: Turn[]; big: ReactNode; like: string }) {
+export function Chat({
+  turns,
+  big,
+  like,
+  hello,
+  about,
+  inOrder = false,
+}: {
+  turns: Turn[];
+  big: ReactNode;
+  like: string;
+  hello: string;
+  about: string;
+  inOrder?: boolean;
+}) {
   const [asked, setAsked] = useState<string[]>([]);
+  const [kept, setKept] = useState<string[]>([]);
   const [live, setLive] = useState<Live | null>(null);
   const [hint, setHint] = useState(false);
   const log = useRef<HTMLDivElement>(null);
@@ -107,8 +148,10 @@ export function Chat({ turns, big, like }: { turns: Turn[]; big: ReactNode; like
     const last = said[said.length - 1];
     const bottom = box.scrollHeight - box.clientHeight;
     const question = last ? box.scrollTop + last.getBoundingClientRect().top - box.getBoundingClientRect().top - 16 : bottom;
-    box.scrollTo({ top: Math.max(0, Math.min(bottom, question)) });
-  }, [asked, live]);
+    // a reply that waits for "Remember it" shows the button
+    const offer = !live && last?.querySelector(".keep");
+    box.scrollTo({ top: offer ? bottom : Math.max(0, Math.min(bottom, question)) });
+  }, [asked, live, kept]);
 
   const ask = (id: string) => {
     if (live) return;
@@ -116,7 +159,10 @@ export function Chat({ turns, big, like }: { turns: Turn[]; big: ReactNode; like
     if (still()) setAsked((a) => [...a, id]);
     else setLive({ id, phase: "typing", n: 0 });
   };
-  const left = turns.filter((t) => !asked.includes(t.id) && t.id !== live?.id);
+  const waiting = asked.some((id) => turns.find((t) => t.id === id)?.remember?.length && !kept.includes(id));
+  const unasked = turns.filter((t) => !asked.includes(t.id) && t.id !== live?.id);
+  const left = inOrder ? (waiting ? [] : unasked.slice(0, 1)) : unasked;
+  const picks = inOrder ? turns.slice(0, 1) : turns;
   const typed = live?.phase === "typing" && turn ? turn.question.slice(0, live.n) : "";
 
   return (
@@ -127,10 +173,10 @@ export function Chat({ turns, big, like }: { turns: Turn[]; big: ReactNode; like
             <span className="chat-big" aria-hidden="true">
               {big}
             </span>
-            <p className="chat-hello">Ask me about Andi&rsquo;s budget and plans.</p>
-            <p className="why">Each question below was asked on practice data. Pick one and watch her answer it.</p>
+            <p className="chat-hello">{hello}</p>
+            <p className="why">{about}</p>
             <ul className="chat-picks">
-              {turns.map((t) => (
+              {picks.map((t) => (
                 <li key={t.id}>
                   <button type="button" onClick={() => ask(t.id)}>
                     {t.question}
@@ -142,7 +188,7 @@ export function Chat({ turns, big, like }: { turns: Turn[]; big: ReactNode; like
         )}
         {asked.map((id) => {
           const t = turns.find((x) => x.id === id);
-          return t && <Asked key={id} turn={t} />;
+          return t && <Asked key={id} turn={t} kept={kept.includes(id)} keep={() => setKept((k) => [...k, id])} />;
         })}
         {live && turn && live.phase !== "typing" && (
           <div className="said">
@@ -178,7 +224,7 @@ export function Chat({ turns, big, like }: { turns: Turn[]; big: ReactNode; like
           </div>
         )}
       </div>
-      {!live && asked.length > 0 && (
+      {!live && asked.length > 0 && !waiting && (
         <div className="chat-more" role="group" aria-label="Ask her another">
           {left.length > 0 ? (
             left.map((t) => (
@@ -187,7 +233,14 @@ export function Chat({ turns, big, like }: { turns: Turn[]; big: ReactNode; like
               </button>
             ))
           ) : (
-            <button type="button" className="pill" onClick={() => setAsked([])}>
+            <button
+              type="button"
+              className="pill"
+              onClick={() => {
+                setAsked([]);
+                setKept([]);
+              }}
+            >
               Start over
             </button>
           )}
@@ -197,7 +250,7 @@ export function Chat({ turns, big, like }: { turns: Turn[]; big: ReactNode; like
         <input
           readOnly
           value={typed}
-          placeholder={live ? "" : "Pick a question above"}
+          placeholder={live ? "" : waiting ? "Press Remember it above" : "Pick a question above"}
           aria-label="Your question"
           onClick={() => !live && setHint(true)}
         />

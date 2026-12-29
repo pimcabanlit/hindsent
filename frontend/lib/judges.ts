@@ -19,10 +19,10 @@ export type Source = {
 
 export type Turn = {
   id: string;
-  part: "plans" | "limits";
+  part: "plans" | "limits" | "remember" | "recall";
   cutoff: string;
   question: string;
-  kind: "number" | "planted" | "advice";
+  kind: "number" | "planted" | "advice" | "memory";
   grade: string;
   answer: string[];
   planted: string[];
@@ -33,10 +33,15 @@ export type Turn = {
   seconds: number;
   cost: string;
   calls: Call[];
+  // her chat on the demo account (the memory part): what her reply offered to keep, her notes when asked, and the one
+  // change this page makes to her words, said in its own words
+  remember?: { about: string; said: string }[];
+  notes?: number;
+  moved?: string;
 };
 
 /** One of her tool calls in a recorded turn: which tool, and the file, tab or words it was for. */
-export type Call = { tool: string; file?: "budget" | "planner"; tab?: string; words?: string };
+export type Call = { tool: string; file?: "budget" | "planner" | "fleur"; tab?: string; words?: string };
 
 export type Step = {
   step: string;
@@ -82,12 +87,13 @@ export type Judges = {
     counts: Record<string, number>;
     note: { at: string; title: string; text: string };
   };
+  memory: { where: string; day: string; note: { about: string; said: string; kept: string }; turns: Turn[] };
 };
 
 // The file is checked against these types by its test (backend/tests/test_judges.py) and by the page it builds.
 export const judges = made as unknown as Judges;
 
-const FILES: Record<string, string> = { budget: "budget sheet", planner: "planner" };
+const FILES: Record<string, string> = { budget: "budget sheet", planner: "planner", fleur: "her own records" };
 const file = (name?: string) => (name ? (FILES[name] ?? name) : "");
 const cells = (n: number) => `${n} ${n === 1 ? "cell" : "cells"}`;
 

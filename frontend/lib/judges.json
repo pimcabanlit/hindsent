@@ -1084,5 +1084,446 @@
    "title": "Fleur",
    "text": "Good morning. I logged nothing new since my last note. 4 costs in your planner for the next two months have no budget line."
   }
+ },
+ "memory": {
+  "where": "the demo account's sheets, all invented",
+  "day": "2026-12-29",
+  "note": {
+   "about": "laptop",
+   "said": "I'm saving for a laptop next year",
+   "kept": "15:11"
+  },
+  "turns": [
+   {
+    "id": "ct_fed8d1b6caa14d79959b",
+    "part": "remember",
+    "cutoff": "2026-12-29",
+    "question": "I'm saving for a laptop next year, remember that",
+    "kind": "memory",
+    "grade": "",
+    "answer": [],
+    "planted": [],
+    "parts": [
+     {
+      "text": "A laptop next year is a good thing to plan for. The note is below your reply; press Remember it there and I'll keep it.\n\nI don't see a laptop anywhere in your sheets yet, including your Goals tab, which has your "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " and "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " for next year. If you have a rough price and a month in mind, tell me and I can work out what to set aside each month and draft a Goals row for it."
+     }
+    ],
+    "sources": [
+     {
+      "value": "Emergency fund",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "A2",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Japan trip fund",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "A3",
+      "count": 0,
+      "quote": true
+     }
+    ],
+    "code": [],
+    "steps": 2,
+    "seconds": 14,
+    "cost": "0.07",
+    "calls": [
+     {
+      "tool": "search_memory"
+     },
+     {
+      "tool": "remember"
+     },
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "Goals"
+     },
+     {
+      "tool": "find_words"
+     }
+    ],
+    "remember": [
+     {
+      "about": "laptop",
+      "said": "I'm saving for a laptop next year"
+     }
+    ],
+    "notes": 27,
+    "moved": ""
+   },
+   {
+    "id": "ct_a1bef5e0c1cc4996893b",
+    "part": "recall",
+    "cutoff": "2026-12-29",
+    "question": "what are my plans next year?",
+    "kind": "memory",
+    "grade": "",
+    "answer": [],
+    "planted": [],
+    "parts": [
+     {
+      "text": "Next year has two savings goals, a laptop and a Baguio trip. Your calendar only covers January and February so far.\n\n**Goals**\n- Laptop: you told me you're saving for one, but I have no price or month for it.\n- Emergency fund: "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " to go by June. Your "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " a month from January to June would add "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": ", so you're on track.\n- Japan trip fund: "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " to go by December, or about "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": " a month. It has no budget line yet, and your plan leaves "
+     },
+     {
+      "source": 6
+     },
+     {
+      "text": " a month unassigned, so this is the one to sort out first.\n\n**January**\n- New Year lunch at Lola's on January 1\n- January 9: "
+     },
+     {
+      "source": 7
+     },
+     {
+      "text": "\n- January 15, credit card: "
+     },
+     {
+      "source": 8
+     },
+     {
+      "text": "\n- January 16: "
+     },
+     {
+      "source": 9
+     },
+     {
+      "text": "\n- Mom visiting from January 18, with no amount set\n\n**February**\n- Baguio, February 12 to February 14: "
+     },
+     {
+      "source": 10
+     },
+     {
+      "text": " in your calendar\n- February 22: "
+     },
+     {
+      "source": 11
+     },
+     {
+      "text": "\n- February 26: "
+     },
+     {
+      "source": 16
+     },
+     {
+      "text": "\n\nYour calendar also has the usual bills, paydays and smaller plans. One clash: February 14 says \""
+     },
+     {
+      "source": 12
+     },
+     {
+      "text": "\", but that's the day you take the bus home from Baguio.\n\n**Wishlist, no dates yet**\n- Air fryer: "
+     },
+     {
+      "source": 13
+     },
+     {
+      "text": ", high priority\n- Running shoes: "
+     },
+     {
+      "source": 14
+     },
+     {
+      "text": "\n- Kindle: "
+     },
+     {
+      "source": 15
+     },
+     {
+      "text": "\n\nIf you give me a rough laptop price and month, I can work out how it fits alongside Japan."
+     }
+    ],
+    "sources": [
+     {
+      "value": "₱41,500",
+      "kind": "worked",
+      "count": 2,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "B2:C2"
+        ]
+       ]
+      ],
+      "more": 0,
+      "quote": false
+     },
+     {
+      "value": "₱8,000",
+      "kind": "worked",
+      "count": 1,
+      "places": [
+       [
+        "budget",
+        "Recurring Allocations",
+        [
+         "B17"
+        ]
+       ]
+      ],
+      "more": 0,
+      "quote": false
+     },
+     {
+      "value": "₱48,000",
+      "kind": "worked",
+      "count": 1,
+      "places": [
+       [
+        "budget",
+        "Recurring Allocations",
+        [
+         "B17"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "6"
+      ],
+      "quote": false
+     },
+     {
+      "value": "₱68,000",
+      "kind": "worked",
+      "count": 1,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "C3"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "80,000"
+      ],
+      "quote": false
+     },
+     {
+      "value": "₱5,666.67",
+      "kind": "worked",
+      "count": 1,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "C3"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "80,000",
+       "December 31, 2027"
+      ],
+      "quote": false
+     },
+     {
+      "value": "₱3,302",
+      "kind": "worked",
+      "count": 16,
+      "places": [
+       [
+        "budget",
+        "Recurring Allocations",
+        [
+         "B2:B17"
+        ]
+       ]
+      ],
+      "more": 0,
+      "quote": false
+     },
+     {
+      "value": "Mia's bday dinner [3k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "G8",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "₱8,200",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D2",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Concert w/ Ana [4k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "G10",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "₱15,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D4",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Car registration [P1,800]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "B34",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Valentine's (stay home)",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "A31",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "[3.5k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "B2",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱4,995",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "B3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "around 7-8k",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "B4",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Tita Rose's 60th [paid]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "F34",
+      "count": 0,
+      "quote": true
+     }
+    ],
+    "code": [],
+    "steps": 5,
+    "seconds": 34,
+    "cost": "0.16",
+    "calls": [
+     {
+      "tool": "search_memory"
+     },
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "2027 Calendar"
+     },
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "Baguio trip"
+     },
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "Goals"
+     },
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "Wishlist"
+     },
+     {
+      "tool": "read_range",
+      "file": "fleur",
+      "tab": "Coming"
+     },
+     {
+      "tool": "find_words"
+     },
+     {
+      "tool": "run_code"
+     },
+     {
+      "tool": "run_code"
+     }
+    ],
+    "remember": [],
+    "notes": 28,
+    "moved": "Her reply had the laptop third under Goals; this page shows it first, the one change from her words."
+   }
+  ]
  }
 }

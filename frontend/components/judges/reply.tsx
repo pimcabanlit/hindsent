@@ -56,10 +56,13 @@ export function Proof({ turn }: { turn: Turn }) {
   return (
     <>
       <p className="worked">
-        Worked for {turn.seconds} s, {turn.steps} steps, ${turn.cost}. {COUNTED[turn.grade] ?? turn.grade}
-        {turn.kind === "number" && turn.answer[0]
-          ? `, against plain code's answer, worked out before she was asked: ₱${Number(turn.answer[0]).toLocaleString("en-PH")}.`
-          : "."}
+        Worked for {turn.seconds} s, {turn.steps} steps, ${turn.cost}.
+        {turn.grade && ` ${COUNTED[turn.grade] ?? turn.grade}`}
+        {turn.grade &&
+          (turn.kind === "number" && turn.answer[0]
+            ? `, against plain code's answer, worked out before she was asked: ₱${Number(turn.answer[0]).toLocaleString("en-PH")}.`
+            : ".")}
+        {turn.notes !== undefined && ` Her memory held ${turn.notes} notes when she was asked.`}
       </p>
       {turn.sources.length > 0 && (
         <div className="sources">
@@ -102,8 +105,11 @@ export function Proof({ turn }: { turn: Turn }) {
           )}
         </div>
       )}
+      {turn.moved && <p className="why">{turn.moved}</p>}
       <p className="why">
-        Asked on practice set A as the sheets stood on the morning of {day(turn.cutoff)}, recorded on Dec 28.
+        {turn.kind === "memory"
+          ? `Asked in her chat on the demo account's sheets, all invented, on ${day(turn.cutoff)}, and kept as she answered.`
+          : `Asked on practice set A as the sheets stood on the morning of ${day(turn.cutoff)}, recorded on Dec 28.`}
       </p>
     </>
   );

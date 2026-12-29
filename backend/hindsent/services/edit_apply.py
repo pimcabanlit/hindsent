@@ -183,7 +183,7 @@ def settle(engine: Engine, edit_id: str, now: datetime) -> None:
 # Undo
 
 
-def _undo_set(editor: SheetEditor, e: Edit, step: EditStep, grid: list) -> tuple[int, int]:
+def _undo_set(editor: SheetEditor, e: Edit, step: EditStep, grid: list, moved: bool) -> tuple[int, int]:
     """Puts back each cell that still holds what the edit left. Gives (cells put back, cells kept)."""
     was, got = step.saved.get("was"), step.saved.get("got")
     if not isinstance(was, list):
@@ -192,7 +192,9 @@ def _undo_set(editor: SheetEditor, e: Edit, step: EditStep, grid: list) -> tuple
     for dr, r in enumerate(e.values):
         for dc, v in enumerate(r):
             now_ = sheet_edit.at(grid, e.row + dr, e.col + dc)
-            mine = sheet_edit.holds_typed(now_, got[dr][dc]) if isinstance(got, list) else v.holds(now_)
+            mine = (
+                sheet_edit.holds_typed(now_, got[dr][dc], moved) if isinstance(got, list) else v.holds(now_)
+            )
             ours.append((dr, dc, mine))
     back = [(dr, dc) for dr, dc, mine in ours if mine]
     if len(back) == len(ours):
@@ -203,31 +205,31 @@ def _undo_set(editor: SheetEditor, e: Edit, step: EditStep, grid: list) -> tuple
     if back:
         after = editor.typed(e.file, e.tab)
         if not all(
-            sheet_edit.holds_typed(sheet_edit.at(after, e.row + dr, e.col + dc), was[dr][dc])
+            sheet_edit.holds_typed(sheet_edit.at(after, e.row + dr, e.col + dc), was[dr][dc], moved)
             for dr, dc in back
         ):
             raise Stop("not_put_back")
     return len(back), len(ours) - len(back)
 
 
-def _rows_hold(grid: list, first: int, rows: Sequence[Sequence[object]]) -> bool:
+def _rows_hold(grid: list, first: int, rows: Sequence[Sequence[object]], moved: bool = False) -> bool:
     for i, want in enumerate(rows):
         have = sheet_edit.row_of(grid, first + i)
         if len(have) != len(want) or not all(
-            sheet_edit.holds_typed(h, w) for h, w in zip(have, want, strict=True)
+            sheet_edit.holds_typed(h, w, moved) for h, w in zip(have, want, strict=True)
         ):
             return False
     return True
 
 
-def _undo_insert(editor: SheetEditor, e: Edit, step: EditStep, grid: list) -> bool:
+def _undo_insert(editor: SheetEditor, e: Edit, step: EditStep, grid: list, moved: bool) -> bool:
     """Takes out the rows it put in, if they hold what it left. Rows sent with no answer count as its own when each
     is empty or holds what it typed, and the row they pushed down is right below them, so a row that was never put in
     is never taken out."""
     got, below = step.saved.get("got"), step.saved.get("below")
     n = len(e.values)
     if isinstance(got, list) and len(got) == n:
-        mine = _rows_hold(grid, e.row, got)
+        mine = _rows_hold(grid, e.row, got, moved)
     elif isinstance(below, list) and below:
         mine = all(not sheet_edit.row_of(grid, e.row + i) or sheet_edit.holds_row(grid, e.row + i, r)
                    for i, r in enumerate(e.values))  # fmt: skip
@@ -240,7 +242,7 @@ def _undo_insert(editor: SheetEditor, e: Edit, step: EditStep, grid: list) -> bo
     return True
 
 
-def _undo_delete(editor: SheetEditor, e: Edit, step: EditStep, grid: list) -> bool:
+def _undo_delete(editor: SheetEditor, e: Edit, step: EditStep, grid: list, moved: bool) -> bool:
     rows, above, below = (step.saved.get(k) for k in ("rows", "above", "below"))
     if step.state != "done" or not isinstance(rows, list) or not isinstance(below, list):
         return False
@@ -254,16 +256,16 @@ def _undo_delete(editor: SheetEditor, e: Edit, step: EditStep, grid: list) -> bo
         block = [[sheet_edit.typed_value(x) for x in r] + [""] * (width - len(r)) for r in rows]
         editor.put(e.file, e.tab, e.row, 1, block)
     after = editor.typed(e.file, e.tab)
-    if not _rows_hold(after, e.row, rows):
+    if not _rows_hold(after, e.row, rows, moved):
         raise Stop("not_put_back")
     return True
 
 
-def _undo_tab(editor: SheetEditor, e: Edit, step: EditStep, grid: list | None) -> bool:
+def _undo_tab(editor: SheetEditor, e: Edit, step: EditStep, grid: list | None, moved: bool) -> bool:
     if grid is None:
         return False
     got = step.saved.get("got")
-    mine = (_rows_hold(grid, 1, got) and len(sheet_edit.trimmed(grid)) == len(got) if isinstance(got, list)
+    mine = (_rows_hold(grid, 1, got, moved) and len(sheet_edit.trimmed(grid)) == len(got) if isinstance(got, list)
             else all(sheet_edit.holds_row(grid, i, r) for i, r in enumerate(e.values, 1))
             and len(sheet_edit.trimmed(grid)) <= len(e.values))  # fmt: skip
     if not mine:
@@ -284,6 +286,9 @@ def undo(engine: Engine, editor: SheetEditor, edit_id: str, now: datetime) -> Re
     done = kept = 0
     left: set[tuple[str, str]] = set()  # tabs where an edit was left, so the edits before it are left too
     tabs: Tabs = {}
+    moved = {
+        (e.file, e.tab) for e in card.edits if e.do in ("insert_rows", "delete_rows")
+    }  # its formulas moved
     for step in reversed(steps):
         e = card.edits[step.position - 1]
         key = (e.file, e.tab)
@@ -299,16 +304,16 @@ def undo(engine: Engine, editor: SheetEditor, edit_id: str, now: datetime) -> Re
                 if grid is None:
                     back, cells_kept = 0, e.cells
                 else:
-                    back, cells_kept = _undo_set(editor, e, step, grid)
+                    back, cells_kept = _undo_set(editor, e, step, grid, key in moved)
                 state = "undone" if back else "kept"
                 book.step(edit_id, step.position, ("done", "sent"), state, now, kept=cells_kept)
                 done, kept = done + (1 if back else 0), kept + (0 if back else 1)
                 continue
             if e.do == "add_tab":
-                restored = _undo_tab(editor, e, step, grid)
+                restored = _undo_tab(editor, e, step, grid, key in moved)
             else:
                 undoing = _undo_insert if e.do == "insert_rows" else _undo_delete
-                restored = grid is not None and undoing(editor, e, step, grid)
+                restored = grid is not None and undoing(editor, e, step, grid, key in moved)
             if restored:
                 book.step(edit_id, step.position, ("done", "sent"), "undone", now)
                 done += 1

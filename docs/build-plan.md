@@ -1115,7 +1115,16 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       the owner didn't change since, and Pim's Classpass request works live on the demo sheets.
       **Status:** built Dec 29 (`domain/sheet_edit.py`, `edit_sheet` in `domain/chat.py`, `services/edit_card.py`,
       `services/edit_apply.py`, `SheetEditor`, migration 0025; architecture.md, A chat turn, step 11; safety.md,
-      promise 33), 21 tests against a fake Sheets. Live check and deploy to come.
+      promise 33), 22 tests against a fake Sheets. Fly's Sheets connection allows the row and tab calls since Dec 29,
+      09:19 Manila, with Pim's yes (setup.md, step 6). **Live on the demo sheets on Dec 29** in a test checkpoint
+      (`fleur-edit-test`), from `~/fleur-edit` with its own data folders: a card adding a tab with a date, text that
+      looks like a number, an amount, a percent and two formulas, then putting in a row, setting a formula and taking
+      out a row, was written as shown and undone whole, the tab deleted. Pim's request, "In the budget tab, add rows
+      for 2025-12-15 and 2025-12-31 for an expense called classpass with amount of 1000", asked on a fork, gave one
+      card of two rows, each at the end of its salary period with a running balance carrying on from the row above
+      (24 seconds, 3 steps); after the yes the worker wrote both as shown, and the undo took both out, the ledger empty
+      after. Undo of rows moved by other edits of the card first left formulas Sheets had moved, so undo now counts a
+      moved formula as the card's own on such a tab. Deploy to come, with Pim's yes.
 
 **Feature freeze when Phase 10 starts.** After it, only fixes and the launch.
 

@@ -875,17 +875,19 @@ def _card(
     ), busy
 
 
-def _cells_table(head: list[str], rows: list[tuple[str, list[str]]]) -> str:
-    """A small table of cells, every one the sheet's text or hers, shown as text."""
+def _cells_table(head: list[str], rows: list[tuple[str, list[str]]], context: int = 0) -> str:
+    """A small table of cells, every one the sheet's text or hers, shown as text. The first `context` rows are the
+    sheet's as it is, in muted type, to show where the rest go."""
     th = "".join(f'<th scope="col">{html.escape(h)}</th>' for h in head)
     body = "".join(
-        f'<tr><th scope="row">{html.escape(name)}</th>'
+        ('<tr class="was">' if n < context else "<tr>")
+        + f'<th scope="row">{html.escape(name)}</th>'
         + "".join(
             f'<td data-label="{html.escape(h)}">{html.escape(x)}</td>'
             for h, x in zip(head[1:], xs, strict=False)
         )
         + "</tr>"
-        for name, xs in rows
+        for n, (name, xs) in enumerate(rows)
     )
     return f'<div class="table"><table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
 
@@ -918,7 +920,10 @@ def _edit_items(card: sheet_edit.Card) -> str:
             rows = [
                 (str(first + i), [x or "" for x in r] + [""] * (width - len(r))) for i, r in enumerate(grid)
             ]
-            table = _cells_table(head, rows) if width else ""
+            above = list(b.cells[0])[:width] if e.do == "insert_rows" and e.row > 1 and b.cells else None
+            if above is not None:  # the row they go under, as it shows now
+                rows.insert(0, (str(e.row - 1), [x or "" for x in above] + [""] * (width - len(above))))
+            table = _cells_table(head, rows, 1 if above is not None else 0) if width else ""
         out.append(f"<li>{line}{table}</li>")
     return "".join(out)
 

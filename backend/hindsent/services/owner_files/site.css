@@ -316,6 +316,7 @@ nav.records span { background: var(--her); }
 .table td { white-space: nowrap; }
 .table th:first-child { overflow-wrap: break-word; }
 .table tr.over td:last-child { font-weight: 700; color: var(--naughty); }  /* over: in words too, "over" */
+.table tr.was th, .table tr.was td { color: var(--small); }  /* a row as the sheet holds it, beside new ones */
 .months { margin: 0; padding-left: 20px; }
 .months li a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 700; }
 /* On a phone: each line's name across the top, its three numbers under it, each named by its heading */

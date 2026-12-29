@@ -111,6 +111,24 @@ class EditableSheets(FakeSheets):
                     moved[(t, r + by, c)] = v
         self.shows.update(moved)
 
+    def _move_formulas(self, book, tab, first, by):
+        """Sheets moves what a formula on the tab reads when rows come and go: a row at or below `first` moves by
+        `by`, and a single cell taken out reads #REF!, as Sheets does."""
+        gone = range(first, first - by) if by < 0 else range(0)
+
+        def moved(m):
+            before, col, row, after = m[1], m[2], int(m[3]), m[4]
+            if row in gone:
+                if after:  # a range's first row
+                    return f"{before}{col}{first}"
+                return f"{before}{col}{first - 1}" if before else "#REF!"
+            return f"{before}{col}{row + by}" if row >= first else m[0]
+
+        for row in book[tab]:
+            for c, v in enumerate(row):
+                if isinstance(v, str) and v.startswith("="):
+                    row[c] = re.sub(r"(?<![A-Za-z'!])(:?)([A-Z]{1,2})([0-9]+)(?=(:?))", moved, v)
+
     def GOOGLESHEETS_INSERT_DIMENSION(self, a):
         d = a["insert_dimension"]
         r = d["range"]
@@ -122,6 +140,9 @@ class EditableSheets(FakeSheets):
             rows.append([])
         rows[r["startIndex"] : r["startIndex"]] = [[] for _ in range(r["endIndex"] - r["startIndex"])]
         self._move_shows(tab, r["startIndex"] + 1, r["endIndex"] - r["startIndex"])
+        self._move_formulas(
+            self.book(a["spreadsheet_id"]), tab, r["startIndex"] + 1, r["endIndex"] - r["startIndex"]
+        )
         return self._done()
 
     def GOOGLESHEETS_DELETE_DIMENSION(self, a):
@@ -135,6 +156,7 @@ class EditableSheets(FakeSheets):
             for c in range(30):
                 self.shows.pop((tab, row, c), None)
         self._move_shows(tab, a["end_index"] + 1, -n)
+        self._move_formulas(self.book(a["spreadsheet_id"]), tab, a["start_index"] + 1, -n)
         return self._done()
 
     def GOOGLESHEETS_ADD_SHEET(self, a):
@@ -482,7 +504,7 @@ class Writing(Case):
 
     def test_cells_formulas_rows_and_a_tab_and_undo_keeps_what_the_owner_changed(self):
         stored = self.made(
-            edit("set", range="B3:C3", values=[["Food", "=sum(c2:c2)"]]),
+            edit("set", range="B3:C3", values=[["Food", "=sum(c3:c3)"]]),
             edit("add_tab", tab="Classpass", values=[["Date", "Amount"], ["2025-12-15", "1000"]]),
             edit("delete_rows", row=2, count=1),
             edit("set", tab="Trips", file="planner", range="B2", values=[["16000"]]),
@@ -490,7 +512,7 @@ class Writing(Case):
         self.yes(stored)
         self.assertEqual(self.look(), [("done", "applied")])
         self.assertEqual(self.sheets.tabs["Expenses"], [["Date", "Expense", "Amount"], [46026, "Food", "=SUM(C2:C2)"],
-                                                        ["Total", "", "=SUM(C2:C3)"]])  # fmt: skip
+                                                        ["Total", "", "=SUM(C2:C2)"]])  # fmt: skip
         self.assertEqual(self.sheets.tabs["Classpass"], [["Date", "Amount"], [46006, 1000]])
         self.assertEqual(self.sheets.planner["Trips"][1], ["Baguio", 16000])
         self.sheets.planner["Trips"][1][1] = 17000  # the owner changed it since
@@ -498,9 +520,26 @@ class Writing(Case):
         self.assertEqual(self.look(), [("done", "undone")])
         self.assertEqual(self.sheets.planner["Trips"][1], ["Baguio", 17000], "left as the owner made it")
         self.assertNotIn("Classpass", self.sheets.tabs)
-        self.assertEqual(self.sheets.tabs["Expenses"], EXPENSES)
+        # the row put back, and the formula that read it left as Sheets moved it, as the card says before the yes
+        self.assertEqual(self.sheets.tabs["Expenses"], EXPENSES[:3] + [["Total", "", "=SUM(C3:C3)"]])
         j = self.book.latest_about("undo_edit", stored.id)
         self.assertEqual((j.kind, j.done, j.kept), ("undo_edit", 3, 1))
+
+    def test_a_new_tab_with_rows_put_in_and_taken_out_is_undone_whole_though_its_formulas_moved(self):
+        stored = self.made(
+            edit("add_tab", tab="Test", values=[["Date", "What", "Amount"], ["2025-12-15", "classpass", "1000"],
+                                                ["2025-12-31", "'0012", "1,250.50"], ["Total", "", "=SUM(C2:C3)"]]),
+            edit("insert_rows", tab="Test", row=3, values=[["2025-12-20", "Gym", "500"]]),
+            edit("set", tab="Test", range="C5", values=[["=SUM(C2:C4)"]]),
+            edit("delete_rows", tab="Test", row=2, count=1),
+        )  # fmt: skip
+        self.yes(stored)
+        self.assertEqual(self.look(), [("done", "applied")])
+        self.assertEqual(self.sheets.tabs["Test"], [["Date", "What", "Amount"], [46011, "Gym", 500],
+                                                    [46022, "0012", 1250.5], ["Total", "", "=SUM(C2:C3)"]])  # fmt: skip
+        self.book.ask("undo_edit", stored.id, self.at)
+        self.assertEqual(self.look(), [("done", "undone")])
+        self.assertNotIn("Test", self.sheets.tabs)
 
     def test_rows_the_owner_changed_are_left_and_so_are_the_edits_before_them_on_that_tab(self):
         stored = self.made(

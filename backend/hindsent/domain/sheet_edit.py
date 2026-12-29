@@ -474,14 +474,15 @@ def typed_value(typed: object) -> str:
     return text if text.startswith("=") else "'" + text
 
 
-def holds_typed(typed: object, was: object) -> bool:
-    """Whether a cell as typed now holds what an earlier read of it held."""
+def holds_typed(typed: object, was: object, moved: bool = False) -> bool:
+    """Whether a cell as typed now holds what an earlier read of it held. With `moved`, when rows of its tab came and
+    went since, any formula holds a formula, as Sheets moves what a formula reads and can't move it back."""
     if was in ("", None):
         return typed in ("", None)
     if _is_number(was) and _is_number(typed):
         return _decimal(was) == _decimal(typed)
     if isinstance(was, str) and was.startswith("=") and isinstance(typed, str):
-        return _formula_key(was) == _formula_key(typed)
+        return _formula_key(was) == _formula_key(typed) or (moved and typed.startswith("="))
     return typed == was
 
 

@@ -3,6 +3,7 @@ at the top, her latest daily runs as sessions, her records in a menu at the foot
 chat's turns by its time, each day named. Every planner title in a note is escaped. No network."""
 
 import html
+import itertools
 import re
 import shutil
 import tempfile
@@ -585,3 +586,36 @@ class HerRepliesRead(Case):
         self.assertEqual(
             self.shown([{"text": "Yes, it was logged."}]), '<p class="text">Yes, it was logged.</p>'
         )
+
+
+class OneTypeScale(Case):
+    """Pim, Dec 29, after Pim's typography guide: every size on her pages is one of five named sizes in rem, one step
+    clearly apart from the next; line heights are named too; bold is only 700 (her name, 800)."""
+
+    FILES = ("/iphone.css", "/memory.css", "/site.css", "/panel.css")
+
+    def test_the_scale_is_five_sizes_each_clearly_apart(self):
+        css = self.client.get("/iphone.css").text
+        found = {k: float(v) for k, v in re.findall(r"--type-([a-z]+): ([0-9.]+)rem;", css)}
+        self.assertEqual(
+            found, {"headline": 1.375, "title": 1.125, "body": 1.0, "label": 0.875, "caption": 0.75}
+        )
+        steps = sorted(found.values())
+        for a, b in itertools.pairwise(steps):
+            self.assertGreaterEqual((b - a) * 16, 2)  # 2px or more apart at the default size
+
+    def test_every_size_and_line_height_is_from_the_scale(self):
+        for name in self.FILES:
+            with self.subTest(name):
+                css = re.sub(r"/\*.*?\*/", "", self.client.get(name).text, flags=re.DOTALL)
+                for size in re.findall(r"font-size:\s*([^;}]+)", css):
+                    self.assertRegex(size.strip(), r"^var\(--type-[a-z]+\)$")
+                for font in re.findall(r"(?<![-\w])font:\s*([^;}]+)", css):
+                    self.assertTrue(font.strip() == "inherit" or "var(--type-" in font, font)
+                for lead in re.findall(r"line-height:\s*([^;}]+)", css):
+                    self.assertIn(
+                        lead.strip(), {"var(--lead-tight)", "var(--lead-body)", "var(--lead-reading)", "1"}
+                    )
+                for weight in re.findall(r"font-weight:\s*([^;}]+)", css):
+                    self.assertIn(weight.strip(), {"400", "700", "800", "400 700"})
+                self.assertEqual(re.findall(r"font-size:\s*\d", css), [])

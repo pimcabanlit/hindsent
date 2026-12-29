@@ -1120,7 +1120,9 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
   from her site's own files only (`script-src 'self'`), never one written into a page. There are two, both Pim's asks on
   Dec 28: `owner_files/site.js` on every page folds her side column away and keeps the one word "folded" in the
   browser's storage while it is folded, and `owner_files/chat.js` in her chat presses the form's own Send on Enter and
-  lets Shift+Enter start a new line. Neither reads the page's words, sends or fetches anything (`test_site_column.py`).
+  lets Shift+Enter start a new line, and under each of her replies its Copy (Pim, Dec 29) puts that reply's own words on
+  the clipboard when pressed, and is shown only where the browser can copy. Neither sends or fetches anything, nor
+  reads the clipboard (`test_site_column.py`).
   Her site serves only fixed files as scripts, each `nosniff`, and every answer that carries the owner's data is HTML
   or JSON. Her pages load styles, pictures and fonts from her own site only (`font-src 'self'`, added Dec 28 for
   design E's two fonts, served from `owner_files/fonts/`). Jobs and approvals will use the same check.

@@ -447,9 +447,15 @@ MAIN_PAGES = ("/chat", "/coming", "/checkins")
 RECORD_PAGES = ("/budget", "/limits", "/memory", "/changes", "/diary")
 SIDE_PAGES = MAIN_PAGES + RECORD_PAGES
 SESSIONS_SHOWN = 5  # her latest runs at the side
+RUN = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'  # one of her daily runs, at the side
 CHAT_NOTES = 7  # her morning notes shown among the chat's turns, the latest
 SEND = '<path d="M12 19V5M6 11l6-6 6 6"/>'  # her chat's send button: an arrow up, as in Claude Duet
 SIDE = '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>'  # fold the side column, as in ChatGPT
+COPY = (
+    '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'  # copy her reply
+)
+TICK = '<path d="M5 12l4 4 10-10"/>'  # copied
+FROM = '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>'  # where her numbers came from
 # Her pages' head: their styles, the two fonts every page shows first, and the script that folds her side column, which
 # comes before the page is drawn, so a folded column never shows for a moment
 SITE_HEAD = (
@@ -468,13 +474,15 @@ GRID = (
 )  # her records' menu: four squares, one of them a plus
 
 
-def _page_links(hrefs: tuple[str, ...], here: str) -> str:
-    """Links to her pages, each with its icon; the page open now is named, not linked."""
+def _page_links(hrefs: tuple[str, ...], here: str, named: bool = False) -> str:
+    """Links to her pages, each with its icon; the page open now is named, not linked. `named` puts each page's name on
+    hover too, for the column's row of icons when it is folded (Pim, Dec 29)."""
     names = dict(PAGES)
+    hover = (lambda href: f' title="{html.escape(names[href])}"') if named else (lambda _href: "")
     return "".join(
-        f'<li>{_SVG.format(ICONS[href])}<span aria-current="page">{html.escape(names[href])}</span></li>'
+        f'<li>{_SVG.format(ICONS[href])}<span aria-current="page"{hover(href)}>{html.escape(names[href])}</span></li>'
         if href == here
-        else f'<li>{_SVG.format(ICONS[href])}<a href="{href}">{html.escape(names[href])}</a></li>'
+        else f'<li>{_SVG.format(ICONS[href])}<a href="{href}"{hover(href)}>{html.escape(names[href])}</a></li>'
         for href in hrefs
     )
 
@@ -484,13 +492,13 @@ def _nav(here: str) -> str:
     shows her sessions in that menu."""
     records = (
         f'<details class="more{" here" if here in RECORD_PAGES else ""}">'
-        f"<summary>{_SVG.format(GRID)}<span>{html.escape(fleur.RECORDS)}</span></summary>"
+        f'<summary title="{html.escape(fleur.RECORDS)}">{_SVG.format(GRID)}<span>{html.escape(fleur.RECORDS)}</span></summary>'
         f'<div class="menu"><nav class="records" aria-label="{html.escape(fleur.RECORDS)}">'
         f"<ul>{_page_links(RECORD_PAGES, here)}</ul></nav>"
         f'<div class="sessions narrow">{SESSIONS_SLOT}</div></div></details>'
     )
     return (
-        f'<nav class="site" aria-label="Fleur\'s pages"><ul>{_page_links(MAIN_PAGES, here)}</ul></nav>'
+        f'<nav class="site" aria-label="Fleur\'s pages"><ul>{_page_links(MAIN_PAGES, here, named=True)}</ul></nav>'
         f'<div class="sessions wide">{SESSIONS_SLOT}</div>{records}'
     )
 
@@ -505,7 +513,7 @@ def sessions(diary: Diary, now: datetime) -> str:
         at = _manila(r.at)
         link = f"/diary/run?{urlencode({'job': r.job_id})}" if r.job_id in followed else "/diary"
         items.append(
-            f'<li class="run"><a href="{html.escape(link)}">'
+            f'<li class="run">{_SVG.format(RUN)}<a href="{html.escape(link)}">'
             f'<span class="what">{html.escape(fleur.DIARY_EVENTS["wake_up"])}</span>'
             f'<span class="when">{html.escape(fleur.run_line(at.date(), today, at.hour, at.minute, r.outcome))}'
             "</span></a></li>"
@@ -831,16 +839,28 @@ def _reply(shown: dict) -> str:
         n = part["source"]
         s = sources[n - 1]
         kind = "num quote" if s.get("quote") else "num"
-        words.append(f'<b class="{kind}">{html.escape(s["value"])}</b><sup>{n}</sup>')
+        words.append(f'<b class="{kind}">{html.escape(s["value"])}</b>')
     out = f'<p class="text">{"".join(words)}</p>'
+    # Under her reply, a row of icons, as in Gemini and ChatGPT (Pim, Dec 29): Copy, which /chat.js shows and does,
+    # and where her numbers came from, a disclosure that needs no script, each number by its value rather than by a
+    # small number beside it
+    copy, done = html.escape(fleur.CHAT_COPY), html.escape(fleur.CHAT_COPIED)
+    acts = (
+        f'<button type="button" class="act copy" title="{copy}" data-done="{done}" hidden>'
+        f'{_SVG.format(COPY)}{_SVG.format(TICK)}<span aria-live="polite">{copy}</span></button>'
+    )
     if sources:
         items = "".join(
             f'<li><span class="value">{html.escape(s["value"])}</span> {html.escape(_source_words(s))}'
             f"{_links(s, shown.get('sheets'))}</li>"
             for s in sources
         )
-        out += f'<details><summary>{html.escape(fleur.CHAT_SOURCES)}</summary><ol class="sources">{items}</ol></details>'
-    return out
+        where = html.escape(fleur.CHAT_SOURCES)
+        acts += (
+            f'<details class="from"><summary class="act" title="{where}">{_SVG.format(FROM)}<span>{where}</span>'
+            f'</summary><ul class="sources">{items}</ul></details>'
+        )
+    return out + f'<div class="acts">{acts}</div>'
 
 
 def _card(

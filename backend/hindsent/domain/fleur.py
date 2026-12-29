@@ -523,6 +523,9 @@ CHAT_BUSY = "I'm answering your message"  # in the message box while she answers
 CHAT_PLACEHOLDER = "Message Fleur"  # in the empty message box, as Claude Duet's says "Message Claude Duet"
 CHAT_WORKING = "I'm reading your sheets for this. The page looks again every few seconds."
 CHAT_SOURCES = "Where these come from"
+# Under her reply, as icons named for a screen reader and on hover, as in Gemini and ChatGPT (Pim, Dec 29)
+CHAT_COPY = "Copy"
+CHAT_COPIED = "Copied"  # said for a moment after a press, as the icon turns to a tick
 CHAT_LINK = "Open in your sheet"  # a source's link to its cells, when it names one tab
 CHAT_LINK_TAB = "Open the {tab} tab"  # one of a source's links, when it names more than one
 CHAT_YOU = "You"

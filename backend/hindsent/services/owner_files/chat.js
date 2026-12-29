@@ -9,3 +9,29 @@ if (box && box.form && !box.disabled) {
     if (box.value.trim()) box.form.requestSubmit();
   });
 }
+
+// Copy under each of her replies (Pim, Dec 29, as in Gemini and ChatGPT): it puts that reply's words, as shown, on the
+// clipboard, and nothing else; the tick and "Copied" show for a moment. Shown only where the browser can copy.
+const TICK_FOR = 1500;  // milliseconds
+if (navigator.clipboard && navigator.clipboard.writeText) {
+  for (const button of document.querySelectorAll(".chat button.copy")) {
+    const reply = button.closest("li") && button.closest("li").querySelector(":scope > .text");
+    const label = button.querySelector("span");
+    if (!reply || !label) continue;
+    const said = label.textContent;
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(reply.innerText);
+      } catch {
+        return;  // the browser said no: nothing was copied, and nothing says it was
+      }
+      button.classList.add("done");
+      label.textContent = button.dataset.done;
+      setTimeout(() => {
+        button.classList.remove("done");
+        label.textContent = said;
+      }, TICK_FOR);
+    });
+  }
+}

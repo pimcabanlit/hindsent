@@ -1337,6 +1337,9 @@ LIMITS_DAY = (
     "A new day starts at midnight in Manila. What you ask on my changes page counts here too, but a limit never stops "
     "it, so an undo always works."
 )
+# Where the numbers above come from (services/limits.py, LiveLimits)
+LIMITS_FROM_CODE = "These are the limits I started with. A change to them on my Sprite counts from my next call, with no restart."
+LIMITS_REFUSED = "My Sprite's file of limits isn't one I can trust, so these are the limits I started with."
 LIMITS_STOPS = "When a limit last stopped me"
 LIMITS_NONE = "No limit or pause has stopped a run of mine yet."
 # What stopped a run, from the counts of its diary line, in the order they are said
@@ -1364,6 +1367,13 @@ def limits_spent_hour(spent: int, cap: float) -> str:
 
 def limits_calls(used: int, cap: int, of: str) -> str:
     return f"Calls to {of} today: {used:,} of {cap:,}."
+
+
+def limits_from_file(on: date, hour: int, minute: int) -> str:
+    return (
+        f"These were last set on my Sprite on {day(on)} at {clock(hour, minute)}. A change there counts from my next "
+        "call, with no restart."
+    )
 
 
 def limits_stopped(on: date, hour: int, minute: int, why: list[str]) -> str:

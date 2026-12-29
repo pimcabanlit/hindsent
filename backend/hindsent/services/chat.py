@@ -54,7 +54,7 @@ from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
-from hindsent.core.settings import LimitSettings, Settings
+from hindsent.core.settings import Settings
 from hindsent.domain import chat, chat_mail, notes, proposal, receipts, sheetmap
 from hindsent.domain.budget import PLAN_TAB, amount_cell, read_plan
 from hindsent.domain.receipts import MANILA
@@ -381,7 +381,7 @@ def run_turn(
     files: Callable[[], Files],
     think: Thinker,
     now: Callable[[], datetime],
-    limits: LimitSettings,
+    limits: limiting.Limits,
     settings: ChatSettings,
     desk: Desk | None = None,
     links: Callable[[], Links] | None = None,
@@ -557,7 +557,7 @@ def once(
     engine: Engine,
     files: Callable[[], Files],
     think: Thinker,
-    limits: LimitSettings,
+    limits: limiting.Limits,
     settings: ChatSettings,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     lease: Rehearsals | None = None,
@@ -625,7 +625,7 @@ def main(argv: list[str] | None = None) -> int:
     def from_file(kind, name):
         return kind(_env_file=None, **given[name]) if name in given else kind()
 
-    trace, limits = Tracer(engine), LimitSettings()
+    trace, limits = Tracer(engine), limiting.LiveLimits()  # read again on each turn
     allowance = limiting.Allowance(engine, limits)
     sheets = from_file(SheetSettings, "sheets")
     settings = from_file(ChatSettings, "chat")

@@ -39,7 +39,7 @@ from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine
 
-from hindsent.core.settings import LimitSettings, Settings
+from hindsent.core.settings import Settings
 from hindsent.domain import dreaming
 from hindsent.infrastructure.db.engine import open_db
 from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
@@ -54,7 +54,7 @@ from hindsent.infrastructure.sprites import (
     what_it_spent,
 )
 from hindsent.services import logbook, memory
-from hindsent.services.limits import room
+from hindsent.services.limits import LiveLimits, room
 from hindsent.services.logbook import Busy
 
 MILLION = 1_000_000
@@ -70,7 +70,7 @@ class DreamSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="HINDSENT_DREAM_", extra="ignore")
 
-    # one task of at most 80 notes; what her tasks may spend in a day and an hour is LimitSettings'
+    # one task of at most 80 notes; what her tasks may spend in a day and an hour is her limits' (LiveLimits)
     task_dollars: float = Field(0.5, gt=0, le=2)
 
 
@@ -291,7 +291,7 @@ def main(argv: list[str] | None = None, now: Callable[[], datetime] = lambda: da
                 rehearsals = Rehearsals(
                     from_file(RehearsalSettings, "rehearsal"), ledger=path.parent / "forks"
                 )
-                blocked = room(engine, started, settings.task_dollars, LimitSettings())
+                blocked = room(engine, started, settings.task_dollars, LiveLimits())
                 dreamt = step(engine, fork_dreamer(rehearsals, settings.task_dollars), started, job_id, "owner",
                               blocked is None, settings.task_dollars, cap=blocked or "spend_cap")  # fmt: skip
                 counts |= dreamt.counts

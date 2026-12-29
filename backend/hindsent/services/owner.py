@@ -76,7 +76,7 @@ from fastapi.responses import Response
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from hindsent.core.settings import LimitSettings, Settings
+from hindsent.core.settings import Settings
 from hindsent.domain import chat, fleur, lookahead, schedule, sheet_edit
 from hindsent.domain import notes as notes_
 from hindsent.domain.brief import Brief, as_now
@@ -1660,11 +1660,19 @@ def _stops(diary: Diary) -> list[tuple[DiaryLine, list[str]]]:
     return found
 
 
+def _limits_source(found: limiting.Read) -> str:
+    if found.source == "file" and found.at is not None:
+        at = _manila(found.at)
+        return fleur.limits_from_file(at.date(), at.hour, at.minute)
+    return fleur.LIMITS_REFUSED if found.source == "refused" else fleur.LIMITS_FROM_CODE
+
+
 def limits_page(
-    engine, mint: Callable[[], str], now: datetime, said: str | None, limits: LimitSettings
+    engine, mint: Callable[[], str], now: datetime, said: str | None, live: limiting.LiveLimits
 ) -> bytes:
-    """`mint` makes the page's one-time token for its one form."""
-    switch, used = Pauses(engine).now(), limiting.use(engine, now)
+    """`mint` makes the page's one-time token for its one form. `live` is read once for the page."""
+    switch, used, found = Pauses(engine).now(), limiting.use(engine, now), live.read()
+    limits = found.limits
     out = []
     if said in fleur.LIMITS_SAID:
         out.append(f'<p class="said" role="status">{html.escape(fleur.LIMITS_SAID[said])}</p>')
@@ -1690,7 +1698,8 @@ def limits_page(
     out.append(
         f'<section aria-labelledby="today"><h2 id="today">{html.escape(fleur.LIMITS_TODAY)}</h2>'
         f'<ul class="notes">{items}</ul><p class="meta">{html.escape(fleur.LIMITS_ROOM)}</p>'
-        f'<p class="meta">{html.escape(fleur.LIMITS_DAY)}</p></section>'
+        f'<p class="meta">{html.escape(fleur.LIMITS_DAY)}</p>'
+        f'<p class="meta">{html.escape(_limits_source(found))}</p></section>'
     )
     stops = []
     for run, why in _stops(Diary(engine)):
@@ -1722,7 +1731,11 @@ def memory_form(raw: bytes, names: tuple[str, ...]) -> dict[str, str]:
     return {k: v[0] for k, v in fields.items()}
 
 
-def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> FastAPI:
+def app(
+    config: OwnerSettings | None = None,
+    data_dir: Path | None = None,
+    limits: limiting.LiveLimits | None = None,
+) -> FastAPI:
     config = config or OwnerSettings()
     path = owner_db(data_dir or Settings().data_dir)
     upgrade_owner(path)
@@ -1730,9 +1743,8 @@ def app(config: OwnerSettings | None = None, data_dir: Path | None = None) -> Fa
     notes, phones = Briefs(engine), PushSubscriptions(engine)
     tokens, memory, book = FormTokens(engine), MemoryPage(engine), Notes(engine)
     standings, diary, looks = Standings(engine), Diary(engine), Looks(engine)
-    limits = (
-        LimitSettings()
-    )  # the numbers her daily run works under: both read them from the environment only
+    # the numbers her daily run works under, read again for each page from the same file (services/limits.py)
+    limits = limits or limiting.LiveLimits()
     api = FastAPI(title="Fleur", docs_url=None, redoc_url=None, openapi_url=None)
 
     def answer(

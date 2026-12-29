@@ -963,6 +963,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    `owner.db`: the pause, Composio's cap, the hour's and the day's caps on Claude, and Pinecone's cap each stopped
    what it should with no call past it, and the pause switch worked through her real site, which refused it from
    another origin ([safety.md](safety.md), row 20). Fly's own spend limit waits for Phase 9.
+   **Dec 29, changed without a restart** (Pim, Dec 29): each limit is read again at each check from one file only
+   root can write, `/etc/fleur/limits.json`, with the environment and then the code for what it leaves out, so a change
+   counts from her next call in every service with no restart and no deploy. A file that isn't root's alone, is a link,
+   or fails the code's own check and ceilings is refused, and her limits page says so (`LiveLimits`, `test_limits.py`).
+   Fly's Claude connector can't limit which model is called; the model module allows three by name, in code.
+   **Fly's own spend limit, Dec 29:** $20 a month on the main Sprite and $5 on the starting rehearsal, set in Pim's
+   dashboard at Pim's ask ([fly-notes.md](fly-notes.md), Limits and cost).
 5. **Sensitive data.** One-time codes, password resets and full card or account numbers never go to Claude, Pinecone or a
    log. Done when: planted ones are found and kept out.
    **Status:** done in code on Dec 28 ([safety.md](safety.md), rules 14 and 23). Mail was already held: an email with a

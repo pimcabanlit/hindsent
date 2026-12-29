@@ -205,6 +205,26 @@ Source: `sprites-2/scoped-tokens.mdx`, `sprites-2/internal-network.mdx`.
 | Price | $0.0385 per CPU-hour and $0.021875 per GB-hour of memory, while awake |
 | Spend limit | Per Sprite, per month (UTC). At the limit the Sprite **stops**, and its URL answers `503`, so set the main one with room to spare for judging |
 
+**Spend limits, read again on Dec 29** (`sprites-2/spend-limits.mdx` at `73e72ce`, Dec 23):
+
+- In dollars at list price before credits, for the month in UTC: CPU, memory, hot storage and storage requests count;
+  cold storage doesn't, so a sleeping Sprite uses up almost none of it. Fly checks about every 5 minutes, so a Sprite
+  can go a few cents past it.
+- Only an organization admin, or a token with full access to the organization, can set one: on the Sprite's page in
+  the dashboard (the **Spend limit** card), `fly sprites spend-limit set NAME DOLLARS`, or a `PUT` to the Sprite with
+  `{"spend_limit": {"amount_cents": N}}` alone. No Sprite holds such a token, so none of ours can raise its own.
+- At the limit the Sprite cold-stops: its processes end and its disk stays. Exec, start and **fork** answer 403
+  `sprite_spend_limit_reached`, and its URLs 503. It starts again only when an admin raises the limit above the month's
+  spend, removes it, or a new month begins, and then on its next request.
+- `GET /v1/sprites/NAME` shows `spend_limit`, with `month_spend_cents` once a limit is set and Fly has estimated it.
+- **Ours, set Dec 29 at 11:05 Manila** (Pim's ask, in Pim's dashboard): `hindsent-main` $20 a month, `hindsent-rehearsal`
+  $5. The main Sprite had used about 0.27 CPU-hours since Dec 26 and held about 2.5 GB, so at most about $1.40 a day
+  if it never slept: about $10 for Jan 1 to 7, half its limit. The starting rehearsal sleeps between forks. Fly's
+  first estimate, at 11:05 Manila: $0.57 spent this month on the main Sprite and $0.11 on the starting rehearsal.
+- The page says nothing of forks. Each fork is a Sprite of its own, made and deleted within a task, so a limit on the
+  starting rehearsal may not cover them; a stopped starting rehearsal would refuse every fork, and her tasks with it.
+- There is no limit for a whole organization on that page.
+
 Source: `sprites-2/overview.mdx`, `sprites-2/spend-limits.mdx`, https://fly.io/pricing/.
 
 ## Fly's Claude Code plugins

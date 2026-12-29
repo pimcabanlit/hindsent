@@ -5,23 +5,33 @@ the start of a run and in the middle of one. Then her site's limits page says wh
 takes the same cross-site check as every other form of hers. No network."""
 
 import ast
+import io
+import json
+import os
 import re
+import shutil
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import timedelta
 from pathlib import Path
+from unittest import mock
 
 from hindsent.core.settings import LimitSettings
 from hindsent.domain import brief as brief_
 from hindsent.domain import fleur
 from hindsent.domain.brief import Brief
+from hindsent.infrastructure.db.engine import open_db
+from hindsent.infrastructure.db.owner.migrate import owner_db, upgrade_owner
 from hindsent.infrastructure.db.owner.repository import Briefs, Diary, DiaryLine, Pauses, job
 from hindsent.infrastructure.mail import LogWriter, MailReader, MailSettings, SheetSettings
 from hindsent.infrastructure.memory import Memory
-from hindsent.services import limits, wake
+from hindsent.services import limits, owner, wake
 from hindsent.services.trace import Tracer, tool_name
 from hindsent.services.wake import WakeSettings
 
 from .fake_sheets import BUDGET, PLANNER
-from .test_changes_page import Site
+from .test_changes_page import SITE, Site
 from .test_memory import WithMemory, settings
 from .test_wake import SEVEN, START, Case, receipt
 
@@ -108,6 +118,200 @@ class Calls(Case):
         self.assertEqual(limits.use(self.engine, SEVEN).composio_today, 10)  # the refused one has no line
 
 
+def fresh_engine(test):
+    folder = Path(tempfile.mkdtemp())
+    test.addCleanup(shutil.rmtree, folder)
+    path = owner_db(folder)
+    upgrade_owner(path)
+    engine = open_db(path)
+    test.addCleanup(engine.dispose)
+    return engine
+
+
+class LiveFile(unittest.TestCase):
+    """Her limits are read again from one file at each check, so a change counts from her next call with no restart
+    (services/limits.py, LiveLimits). Only a file its owner alone can write is trusted, and only one that passes the
+    same check as LimitSettings; anything else leaves every limit at LimitSettings' own, and says why."""
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp()) / "fleur"
+        self.addCleanup(shutil.rmtree, self.folder.parent)
+        self.folder.mkdir(mode=0o755)
+        os.chmod(self.folder, 0o755)
+        self.path = self.folder / "limits.json"
+        self.live = limits.LiveLimits(self.path, os.getuid())
+        env = {k: v for k, v in os.environ.items() if not k.startswith("HINDSENT_LIMITS_")}
+        patcher = mock.patch.dict(os.environ, env, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def put(self, text, mode=0o644):
+        self.path.write_text(text)
+        os.chmod(self.path, mode)
+
+    def test_with_no_file_her_limits_are_the_codes(self):
+        found = self.live.read()
+        self.assertEqual((found.source, found.limits), ("code", LimitSettings()))
+        self.assertEqual(found.limits.dollars_a_day, 5.0)
+
+    def test_the_file_sets_what_it_names_and_the_environment_the_rest(self):
+        self.put('{"dollars_a_day": 3, "composio_a_day": 120}')
+        with mock.patch.dict(
+            os.environ, {"HINDSENT_LIMITS_PINECONE_A_DAY": "50", "HINDSENT_LIMITS_DOLLARS_A_DAY": "9"}
+        ):
+            found = self.live.read()
+        self.assertEqual(found.source, "file")
+        self.assertEqual((found.limits.dollars_a_day, found.limits.dollars_an_hour, found.limits.composio_a_day,
+                          found.limits.pinecone_a_day), (3.0, 4.0, 120, 50))  # fmt: skip
+        self.assertIsNotNone(found.at)
+
+    def test_each_check_reads_the_file_again(self):
+        engine = fresh_engine(self)
+        spent(engine, SEVEN - timedelta(hours=3), 2)
+        self.assertIsNone(limits.room(engine, SEVEN, 2, self.live))
+        self.put('{"dollars_a_day": 3.5}')  # lowered while she runs: the same object sees it
+        self.assertEqual(limits.room(engine, SEVEN, 2, self.live), "spend_cap")
+        self.put('{"dollars_a_day": 10, "dollars_an_hour": 1.5}')
+        self.assertEqual(limits.room(engine, SEVEN, 1, self.live), None)
+        spent(engine, SEVEN - timedelta(minutes=10), 1)
+        self.assertEqual(limits.room(engine, SEVEN, 1, self.live), "hour_cap")
+        self.path.unlink()  # back to the code's
+        self.assertIsNone(limits.room(engine, SEVEN, 1, self.live))
+
+    def test_the_allowance_reads_the_cap_before_each_call(self):
+        engine, sent = fresh_engine(self), []
+        allowance = limits.Allowance(engine, self.live, lambda: SEVEN)
+        send = allowance.composio(Tracer(engine, lambda: SEVEN).composio(
+            lambda action, body: sent.append(action) or (200, {}, b'{"successful": true, "data": {}}')))  # fmt: skip
+        for _ in range(12):
+            send("GMAIL_FETCH_EMAILS", b"{}")
+        self.put('{"composio_a_day": 12}')  # lowered mid-run: the next call is held back
+        with self.assertRaises(limits.ComposioDayCap) as said:
+            send("GMAIL_FETCH_EMAILS", b"{}")
+        self.assertIn("12 calls", str(said.exception))
+        self.put('{"composio_a_day": 13}')
+        send("GMAIL_FETCH_EMAILS", b"{}")
+        self.assertEqual((len(sent), allowance.refused["composio"]), (13, 1))
+
+    def test_a_file_she_cant_trust_leaves_every_limit_at_the_codes(self):
+        cases = {
+            "the file isn't root's alone": ('{"dollars_a_day": 1}', 0o664),
+            "the file isn't root's alone ": ('{"dollars_a_day": 1}', 0o646),
+            "unknown name 'dollars_a_dya'": ('{"dollars_a_dya": 1}', 0o644),
+            "dollars_a_day isn't a number": ('{"dollars_a_day": "1"}', 0o644),
+            "composio_a_day isn't a number": ('{"composio_a_day": true}', 0o644),
+            "dollars_an_hour isn't a number": ('{"dollars_an_hour": NaN}', 0o644),
+            "pinecone_a_day isn't a number": ('{"pinecone_a_day": Infinity}', 0o644),
+            "outside its bounds: dollars_a_day": ('{"dollars_a_day": 50}', 0o644),
+            "outside its bounds: composio_a_day": ('{"composio_a_day": 1.5}', 0o644),
+            "not JSON": ('{"dollars_a_day": 1', 0o644),
+            "not an object": ("[1]", 0o644),
+            "too long": ('{"dollars_a_day": 1' + " " * 5000 + "}", 0o644),
+        }
+        for why, (text, mode) in cases.items():
+            with self.subTest(why):
+                self.put(text, mode)
+                found = self.live.read()
+                self.assertEqual(
+                    (found.source, found.why, found.limits), ("refused", why.strip(), LimitSettings())
+                )
+        self.put('{"dollars_a_day": 1}')
+        self.assertEqual(
+            limits.LiveLimits(self.path, os.getuid() + 1).read().why, "the folder isn't root's alone"
+        )
+        os.chmod(self.folder, 0o777)
+        self.assertEqual(self.live.read().why, "the folder isn't root's alone")
+        os.chmod(self.folder, 0o755)
+        self.path.unlink()
+        other = self.folder / "elsewhere.json"
+        other.write_text('{"dollars_a_day": 1}')
+        self.path.symlink_to(other)  # a link isn't followed
+        self.assertEqual(self.live.read().source, "refused")
+        self.path.unlink()
+        self.path.mkdir()
+        self.assertEqual(self.live.read().source, "refused")
+
+    def test_a_write_is_checked_first_and_lands_whole(self):
+        limits.write(self.path, {"dollars_a_day": 2.5})
+        self.assertEqual(oct(self.path.stat().st_mode & 0o777), "0o644")
+        self.assertEqual(self.live.read().limits.dollars_a_day, 2.5)
+        for given in ({"dollars_a_day": 21}, {"dollars_an_hour": 0}, {"nope": 1}, {"composio_a_day": 5}):
+            with self.subTest(given), self.assertRaises(ValueError):
+                limits.write(self.path, given)
+        self.assertEqual(json.loads(self.path.read_text()), {"dollars_a_day": 2.5})  # unchanged
+        self.assertEqual(
+            [p.name for p in self.folder.iterdir()], ["limits.json"]
+        )  # no half-written file left
+
+    def command(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = limits.main(list(argv), self.live)
+        return code, out.getvalue() + err.getvalue()
+
+    def test_set_and_unset_change_the_file_from_her_next_call(self):
+        self.assertEqual(
+            self.command("set", "dollars_an_hour", "2"),
+            (0, "dollars_an_hour 4.0 to 2.0, from her next call\n"),
+        )
+        self.assertEqual(self.command("set", "pinecone_a_day", "80")[0], 0)
+        self.assertEqual(json.loads(self.path.read_text()), {"dollars_an_hour": 2.0, "pinecone_a_day": 80})
+        self.assertEqual(self.live.now().dollars_an_hour, 2.0)
+        code, said = self.command("set", "dollars_a_day", "25")  # past the code's ceiling
+        self.assertEqual(code, 1)
+        self.assertIn("outside its bounds: dollars_a_day; nothing changed", said)
+        self.assertEqual(self.command("set", "composio_a_day", "1.5")[0], 1)
+        self.assertEqual(
+            self.command("unset", "dollars_an_hour"), (0, "dollars_an_hour 2.0 to 4.0, from her next call\n")
+        )
+        self.assertEqual(json.loads(self.path.read_text()), {"pinecone_a_day": 80})
+        os.chmod(self.path, 0o666)
+        code, said = self.command("set", "dollars_a_day", "1")  # a refused file isn't written over
+        self.assertEqual(code, 1)
+        self.assertIn("is refused (the file isn't root's alone)", said)
+
+    def test_only_root_can_write_it_on_her_sprite(self):
+        """On her Sprite the file and its folder are root's, and her site and her runs are `sprite`: the folder's
+        own mode is what stops them, so a write by anyone else is refused before anything changes."""
+        if os.getuid() == 0:
+            self.skipTest("root writes any folder; the mode check above covers the rest")
+        os.chmod(self.folder, 0o555)
+        self.addCleanup(os.chmod, self.folder, 0o755)
+        code, said = self.command("set", "dollars_a_day", "1")
+        self.assertEqual(code, 1)
+        self.assertIn("only root can write", said)
+
+    def test_her_code_reads_her_limits_live_everywhere_they_are_checked(self):
+        """Every place outside limits.py and the tests that checks a limit is given LiveLimits, not numbers read once
+        at its start, so no service needs a restart for a change."""
+        for path in sorted((APP / "services").glob("*.py")):
+            if path.name == "limits.py":
+                continue
+            text = path.read_text()
+            self.assertNotIn("LimitSettings()", text, path.name)
+
+    def test_her_limits_page_says_where_the_numbers_come_from(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        from fastapi.testclient import TestClient
+
+        config = owner.OwnerSettings(_env_file=None, site=SITE, public_key=folder / "none.txt")
+        client = TestClient(owner.app(config, folder, self.live), follow_redirects=False)
+        page = client.get("/limits").text
+        self.assertIn(fleur.limits_spent(0, 5.0), page)
+        self.assertIn(fleur.LIMITS_FROM_CODE.replace("'", "&#x27;"), page)
+        self.put('{"dollars_a_day": 2, "composio_a_day": 40}')
+        page = client.get("/limits").text  # the same site, no restart
+        self.assertIn(fleur.limits_spent(0, 2.0), page)
+        self.assertIn(fleur.limits_calls(0, 40, "your email and sheets"), page)
+        at = owner._manila(self.live.read().at)
+        self.assertIn(fleur.limits_from_file(at.date(), at.hour, at.minute), page)
+        os.chmod(self.path, 0o666)
+        page = client.get("/limits").text
+        self.assertIn(fleur.limits_spent(0, 5.0), page)
+        self.assertIn(fleur.LIMITS_REFUSED.replace("'", "&#x27;"), page)
+
+
 class InTheRun(Case):
     """Each limit hit on purpose in a daily run."""
 
@@ -145,6 +349,22 @@ class InTheRun(Case):
         self.assertEqual(brief_.tap(self.note()), "/limits")
         self.now = SEVEN + timedelta(hours=1)  # an hour on, the same day: room again
         self.assertEqual(self.run_capped().counts["logged"], 1)
+
+    def test_a_lower_limit_in_her_file_holds_back_her_next_task_with_no_restart(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        os.chmod(folder, 0o755)
+        live = limits.LiveLimits(folder / "limits.json", os.getuid())
+        self.start()
+        self.gmail.add(receipt(START + timedelta(hours=2)))
+        spent(self.engine, SEVEN - timedelta(hours=5), 1)
+        limits.write(live.path, {"dollars_a_day": 2.5})  # 1 spent + 2 for her task > 2.5
+        ran = self.run_capped(live)
+        self.assertEqual((ran.counts["spend_cap"], self.her.tasks), (1, []))
+        self.assertEqual(self.note().trouble, "spend")
+        limits.write(live.path, {"dollars_a_day": 3})  # raised: the same live limits, the next run
+        self.now = SEVEN + timedelta(minutes=5)
+        self.assertEqual(self.run_capped(live).counts["logged"], 1)
 
     def test_her_daily_limit_on_claude_still_stops_a_task(self):
         self.start()

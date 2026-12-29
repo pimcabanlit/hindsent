@@ -318,7 +318,8 @@
 }
 .judges .log time {
   flex: none;
-  inline-size: 4.2em;
+  inline-size: 7em;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .judges .tags {
@@ -787,5 +788,60 @@
 @media (max-width: 599px) {
   .judges .mood > div {
     inline-size: 72px;
+  }
+}
+
+/* her morning keeps one size from 6:59 to 8:00: what she did scrolls inside the sky */
+.judges .sky {
+  block-size: 500px;
+}
+.judges .sky > div:first-child {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+.judges .state {
+  min-block-size: 3em;
+}
+.judges .logbox {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  border-radius: 8px;
+}
+.judges .logbox:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .judges .logbox {
+    scroll-behavior: auto;
+  }
+}
+@media (max-width: 599px) {
+  .judges .sky {
+    block-size: auto;
+    grid-template-rows: auto auto;
+  }
+  .judges .state {
+    min-block-size: 6em;
+  }
+  .judges .logbox {
+    flex: none;
+    block-size: 200px;
+  }
+}
+/* the phone keeps one size too, the size it has with her note on it */
+.judges .sky .screen {
+  min-block-size: 416px;
+}
+@media (max-width: 599px) {
+  .judges .sky .screen {
+    min-block-size: 352px;
+  }
+  .judges .state {
+    min-block-size: 7.5em;
   }
 }

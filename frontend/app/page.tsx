@@ -117,7 +117,7 @@ export default function Page() {
                   </div>
                   <Uses
                     items={[
-                      ["Fly", "Her Sprite, two automations (7:00 and 8:00), and a fork for each task, deleted after"],
+                      ["Fly", "Her Sprite, two automations (7:00 A.M. and 8:00 A.M.), and a fork for each task, deleted after"],
                       ["Composio", "Gmail and Sheets, for her main Sprite alone"],
                       ["Claude", "Through Fly's connector, the one thing her forks can reach"],
                       ["Pinecone", "Her memory's search, by meaning and by words"],

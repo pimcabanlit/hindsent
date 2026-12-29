@@ -136,7 +136,8 @@ what they would do on the owner's own site, instead of sitting greyed out. Her o
 Its header says "Flourish with Fleur" in Grandstander, over Pim's one line, and each tab opens with Pim's words for it,
 and nothing more (Pim, Dec 29). Her morning's slider sits above her sky, and the phone beside it shows her in each moment's mood from
 `docs/design/fleur/`: asleep, sorting while she works, asleep again, and all clear when the note arrives (needs your yes
-when the note has a question waiting), with the mood's name in words under her. "What she uses" puts each service's
+when the note has a question waiting), with the mood's name in words under her. The sky and the phone keep one size from 6:59 to 8:00: what she did scrolls inside the sky, the newest
+line in view, and every time of day says A.M. (Pim, Dec 29). "What she uses" puts each service's
 mark beside its name: Fly and Claude from Simple Icons (CC0), Pinecone, Composio and AgentMail from their own websites,
 in `frontend/lib/logos.json`.
 

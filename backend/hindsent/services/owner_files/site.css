@@ -482,6 +482,44 @@ section:has(> ol.chat) { background: transparent; border: 0; padding: 0; }
 .chat .sources li { margin: 4px 0; overflow-wrap: anywhere; }
 .chat .sources .value { font-weight: 700; font-variant-numeric: tabular-nums; }
 .chat .steps { margin: 4px 0 0; padding-left: 22px; font-size: 16px; color: var(--small); }
+/* While she works, as in ChatGPT (Pim, Dec 29): a pulsing dot, then one line, what she is doing now, with a band of
+   ink passing over its grey; never lighter than the grey, so it reads at AA throughout */
+.chat .live { display: flex; align-items: center; min-height: 44px; margin: 0; }
+.chat .live .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); animation: fleur-pulse 1.2s ease-in-out infinite; }
+.chat .live .now {
+  margin: 0;
+  color: transparent;
+  background: linear-gradient(90deg, var(--small) 0 35%, var(--ink) 50%, var(--small) 65% 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: fleur-shine 2.4s linear infinite;
+}
+@keyframes fleur-pulse { 0%, 100% { transform: scale(0.75); opacity: 0.55; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes fleur-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .chat .live .dot { animation: none; }
+  .chat .live .now { animation: none; color: var(--small); background: none; }
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Once she answers: how long she worked, quiet and folded above her reply, opening to her steps */
+.chat details.worked { margin: 0 0 4px; font-size: 16px; }
+.chat details.worked > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  list-style: none;
+  font-weight: 400;
+  color: var(--small);
+}
+.chat details.worked > summary::-webkit-details-marker { display: none; }
+.chat details.worked > summary::after { content: "\203A"; font-size: 20px; line-height: 1; transition: transform 0.15s; }
+.chat details.worked[open] > summary::after { transform: rotate(90deg); }
+.chat details.worked > summary:hover { color: var(--ink); }
+.chat details.worked .steps { margin: 0 0 8px; }
+@media (prefers-reduced-motion: reduce) { .chat details.worked > summary::after { transition: none; } }
 .chat .sources a.open { display: inline-flex; align-items: center; min-height: 44px; margin-right: 10px; font-weight: 700; }
 .chat .sources a.open:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .chat > li > .meta { margin: 6px 0 0; }

@@ -1286,7 +1286,7 @@ class ChatTurnRow(Base):
     cost: Mapped[int] = mapped_column(default=0)  # millionths of a dollar
 
 
-CHAT_STEPS = 40  # steps of one turn shown while she works
+CHAT_STEPS = 40  # steps kept for one turn: her line while she works, and folded under "Worked for" after
 CHAT_TAB = 100  # characters of a tab's name, as Sheets gives it
 
 

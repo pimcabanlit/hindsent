@@ -107,19 +107,41 @@ async function look() {
   lookLater();
 }
 
-// Your message shows the moment you send it, with her working line under it, as the page then shows them; the form
+// Your message shows the moment you send it, with her pulsing dot under it, as the page then shows them; the form
 // goes to the site as the browser would send it, and the page that comes back takes their place.
-function line(kind, who, words, status) {
+function line(kind, who) {
   const li = document.createElement("li");
   li.className = kind;
   const name = document.createElement("p");
   name.className = "who";
   name.textContent = who;
+  li.append(name);
+  return li;
+}
+
+function yourLine(who, words) {
+  const li = line("you", who);
   const text = document.createElement("p");
   text.className = "text";
   text.textContent = words;
-  if (status) text.setAttribute("role", "status");
-  li.append(name, text);
+  li.append(text);
+  return li;
+}
+
+// Her pulsing dot, as the page shows it until her first step, with her working line for a screen reader.
+function herDot(who, words) {
+  const li = line("her", who);
+  const live = document.createElement("div");
+  live.className = "live";
+  live.setAttribute("role", "status");
+  const dot = document.createElement("span");
+  dot.className = "dot";
+  dot.setAttribute("aria-hidden", "true");
+  const said = document.createElement("span");
+  said.className = "sr";
+  said.textContent = words;
+  live.append(dot, said);
+  li.append(live);
   return li;
 }
 
@@ -132,8 +154,8 @@ function sends(form, box) {
     const said = box.value;
     const list = document.querySelector("#talk ol.chat");
     const before = document.getElementById("latest");
-    const yours = line("you", form.dataset.you, said, false);
-    const hers = line("her", form.dataset.me, form.dataset.working, true);
+    const yours = yourLine(form.dataset.you, said);
+    const hers = herDot(form.dataset.me, form.dataset.working);
     if (list) {
       if (before) before.removeAttribute("id");
       yours.id = "latest";

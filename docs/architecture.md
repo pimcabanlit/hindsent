@@ -947,7 +947,8 @@ Pim, Dec 28 (build plan, Phase 9, task 4). Her chat reads any tab of either file
    writes a step line on stderr (`rehearsal.step`: the tool's name, and its file and tab when it names them), which Fly
    streams back as it comes (fly-notes.md); the main Sprite takes each line whole (`sprites.StepLines`), keeps it only
    as our tool name and a tab its workbook holds (`chat.stepper`), and the page, which looks again every two seconds,
-   lists them in fixed words (`fleur.chat_step`) under "What I've done so far:".
+   shows the latest as one line in fixed words (`fleur.chat_now`), and once she answers folds them all, in fixed
+   words (`fleur.chat_step`), under "Worked for" above her reply (Pim, Dec 29, after ChatGPT).
 6. **The main Sprite checks it again.** It replays her calls on its own workbook without Claude (`chat.replay`), so a
    result she points at is one plain code made here, and `chat.render` checks every marker, source and digit again and
    copies each value. A reply that fails is never kept: the owner sees our words why.

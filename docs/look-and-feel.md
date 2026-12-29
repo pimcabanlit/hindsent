@@ -139,7 +139,18 @@ and nothing more (Pim, Dec 29). Her morning's slider sits above her sky, and the
 when the note has a question waiting), with the mood's name in words under her. The sky and the phone keep one size from 6:59 to 8:00: what she did scrolls inside the sky, the newest
 line in view, and every time of day says A.M. (Pim, Dec 29). "What she uses" puts each service's
 mark beside its name: Fly and Claude from Simple Icons (CC0), Pinecone, Composio and AgentMail from their own websites,
-in `frontend/lib/logos.json`.
+in `frontend/lib/logos.json`. The small print under a demo runs the demo's full width, with no 60-character limit, so
+no empty space sits beside it (Pim, Dec 29).
+
+Goal-oriented is her chat as a simple box of one size (Pim, Dec 29: "live" but seeded): her face and "Ask Fleur" on
+top, three questions she was asked on practice set A, the phone first, and a read-only box to type in. A question
+picked is typed into the box and sent; three dots then name each tool call her recording holds, in its order
+("Reading Vietnam trip in your planner"); her reply comes a paragraph at a time with "Typing"; "How she worked it out"
+opens the time, steps, cost and every number's source. It is her recorded answer, played faster than she ran, and the
+box says so when a visitor tries to type. The newest line stays in view until her answer fills the box, then her
+question stays at its top. With reduced motion, the answer shows at once. Observes & learns tells one correction in
+three steps (she logs the rent with no line, the owner moves it once, the next 11 land on Rent), with 0 of 11 and 11 of
+11 beside it and three more of plain code's counts.
 
 ## Her app icon
 

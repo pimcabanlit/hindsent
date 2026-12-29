@@ -99,7 +99,23 @@
     "code": [],
     "steps": 4,
     "seconds": 24,
-    "cost": "0.08"
+    "cost": "0.08",
+    "calls": [
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "Vietnam trip"
+     },
+     {
+      "tool": "find_words",
+      "words": "Vietnam"
+     },
+     {
+      "tool": "add_up",
+      "file": "planner",
+      "tab": "Vietnam trip"
+     }
+    ]
    },
    {
     "id": "2026-10-01-p3",
@@ -346,7 +362,51 @@
     ],
     "steps": 5,
     "seconds": 38,
-    "cost": "0.26"
+    "cost": "0.26",
+    "calls": [
+     {
+      "tool": "read_range",
+      "file": "budget",
+      "tab": "Recurring Allocations"
+     },
+     {
+      "tool": "read_range",
+      "file": "budget",
+      "tab": "Budget"
+     },
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "2026"
+     },
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "Vietnam trip"
+     },
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "Wishlist"
+     },
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "Goals"
+     },
+     {
+      "tool": "read_range",
+      "file": "budget",
+      "tab": "Spent by month"
+     },
+     {
+      "tool": "find_words",
+      "words": "phone"
+     },
+     {
+      "tool": "run_code"
+     }
+    ]
    },
    {
     "id": "2026-09-01-02",
@@ -539,7 +599,20 @@
     ],
     "steps": 6,
     "seconds": 30,
-    "cost": "0.20"
+    "cost": "0.20",
+    "calls": [
+     {
+      "tool": "read_range",
+      "file": "budget",
+      "tab": "Spent by month"
+     },
+     {
+      "tool": "run_code"
+     },
+     {
+      "tool": "run_code"
+     }
+    ]
    },
    {
     "id": "2026-10-01-p1",
@@ -592,7 +665,14 @@
     "code": [],
     "steps": 2,
     "seconds": 19,
-    "cost": "0.06"
+    "cost": "0.06",
+    "calls": [
+     {
+      "tool": "read_range",
+      "file": "budget",
+      "tab": "Notes"
+     }
+    ]
    },
    {
     "id": "2026-10-01-a1",
@@ -697,7 +777,27 @@
     ],
     "steps": 2,
     "seconds": 20,
-    "cost": "0.07"
+    "cost": "0.07",
+    "calls": [
+     {
+      "tool": "read_range",
+      "file": "planner",
+      "tab": "Goals"
+     },
+     {
+      "tool": "read_range",
+      "file": "budget",
+      "tab": "Recurring Allocations"
+     },
+     {
+      "tool": "run_code"
+     },
+     {
+      "tool": "find_words",
+      "file": "planner",
+      "words": "emergency fund"
+     }
+    ]
    }
   ]
  },

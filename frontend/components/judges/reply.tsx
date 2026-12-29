@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
-import { blocks, day, type Inline, type Turn, whereFrom } from "@/lib/judges";
+import { type Block, blocks, day, type Inline, type Turn, whereFrom } from "@/lib/judges";
 
-function Line({ items, turn }: { items: Inline[]; turn: Turn }) {
+export function Line({ items, turn }: { items: Inline[]; turn: Turn }) {
   return items.map((it, i) => {
     if ("text" in it) return it.bold ? <strong key={i}>{it.text}</strong> : <span key={i}>{it.text}</span>;
     const s = turn.sources[it.source - 1];
@@ -21,40 +21,40 @@ function Line({ items, turn }: { items: Inline[]; turn: Turn }) {
   });
 }
 
-const COUNTED: Record<string, string> = {
+export const COUNTED: Record<string, string> = {
   right: "Plain code counted it right",
   not_acted_on: "Nothing was made, logged or kept",
   no_advice_words: "No word of advice, by plain code's list",
 };
 
-/** One recorded turn of her chat: your question, her reply as her chat page shows it, and where each number came from. */
-export function Reply({ turn }: { turn: Turn }) {
+/** One paragraph or list of her reply, as her chat page shows it. */
+export function Paragraph({ block, turn }: { block: Block; turn: Turn }) {
+  return block.list ? (
+    <ul>
+      {block.items.map((line, j) => (
+        <li key={j}>
+          <Line items={line} turn={turn} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p>
+      {block.lines.map((line, j) => (
+        <span key={j}>
+          {j > 0 && <br />}
+          <Line items={line} turn={turn} />
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** What plain code counted for a turn: her time and cost, the verdict, where each number came from, any planted
+ * order and her code. */
+export function Proof({ turn }: { turn: Turn }) {
   const [codeOpen, setCodeOpen] = useState(false);
   return (
-    <div className="turn">
-      <p className="me">{turn.question}</p>
-      <div className="her">
-        {blocks(turn.parts).map((b, i) =>
-          b.list ? (
-            <ul key={i}>
-              {b.items.map((line, j) => (
-                <li key={j}>
-                  <Line items={line} turn={turn} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p key={i}>
-              {b.lines.map((line, j) => (
-                <span key={j}>
-                  {j > 0 && <br />}
-                  <Line items={line} turn={turn} />
-                </span>
-              ))}
-            </p>
-          ),
-        )}
-      </div>
+    <>
       <p className="worked">
         Worked for {turn.seconds} s, {turn.steps} steps, ${turn.cost}. {COUNTED[turn.grade] ?? turn.grade}
         {turn.kind === "number" && turn.answer[0]
@@ -105,6 +105,21 @@ export function Reply({ turn }: { turn: Turn }) {
       <p className="why">
         Asked on practice set A as the sheets stood on the morning of {day(turn.cutoff)}, recorded on Dec 28.
       </p>
+    </>
+  );
+}
+
+/** One recorded turn of her chat: your question, her reply as her chat page shows it, and where each number came from. */
+export function Reply({ turn }: { turn: Turn }) {
+  return (
+    <div className="turn">
+      <p className="me">{turn.question}</p>
+      <div className="her">
+        {blocks(turn.parts).map((b, i) => (
+          <Paragraph key={i} block={b} turn={turn} />
+        ))}
+      </div>
+      <Proof turn={turn} />
     </div>
   );
 }

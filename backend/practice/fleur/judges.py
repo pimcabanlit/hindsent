@@ -54,6 +54,11 @@ def _source(s: dict) -> dict:
     return {k: s[k] for k in SOURCE_FIELDS if s.get(k) not in (None, "", (), [])}
 
 
+def _call(name: str, args: dict) -> dict:
+    """One of her tool calls in a turn, as the page names it while she works: which tool, file, tab and words."""
+    return {"tool": name, **{k: args[k] for k in ("file", "tab", "words") if args.get(k)}}
+
+
 def chat_turns(folder: Path, answers: list[dict], graded: list[dict]) -> dict:
     """The chosen turns replayed on set A, as her page shows them, and the proof's counts."""
     recorded = {r["id"]: P.Recorded(**r) for r in answers}
@@ -73,6 +78,7 @@ def chat_turns(folder: Path, answers: list[dict], graded: list[dict]) -> dict:
             "parts": shown["parts"], "sources": [_source(s) for s in shown["sources"]],
             "code": [c["code"] for c in shown.get("code", [])],
             "steps": r.steps, "seconds": round(r.seconds), "cost": dollars(r.cost),
+            "calls": [_call(name, args) for name, args in r.calls],
         })  # fmt: skip
     grades = Counter(g["grade"] for g in graded)
     kinds = Counter(a.kind for a in asks.values())

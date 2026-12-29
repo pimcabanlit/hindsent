@@ -32,7 +32,11 @@ export type Turn = {
   steps: number;
   seconds: number;
   cost: string;
+  calls: Call[];
 };
+
+/** One of her tool calls in a recorded turn: which tool, and the file, tab or words it was for. */
+export type Call = { tool: string; file?: "budget" | "planner"; tab?: string; words?: string };
 
 export type Step = {
   step: string;

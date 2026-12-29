@@ -1,7 +1,7 @@
 import "./judges.css";
 
 import { Drawing } from "@/components/drawing";
-import { Cards } from "@/components/judges/cards";
+import { Chat } from "@/components/judges/chat";
 import { Learn } from "@/components/judges/learn";
 import { Morning } from "@/components/judges/morning";
 import { Turns } from "@/components/judges/reply";
@@ -70,7 +70,10 @@ function Intro({ title, text, points = [] }: { title: string; text: string[]; po
 }
 
 export default function Page() {
-  const plans = chat.shown.filter((t) => t.part === "plans");
+  // the phone question first: it shows her reading both files and weighing a plan against it
+  const plans = chat.shown
+    .filter((t) => t.part === "plans")
+    .sort((a, b) => Number(/afford/i.test(b.question)) - Number(/afford/i.test(a.question)));
   const limits = chat.shown.filter((t) => t.part === "limits");
   const asks = /waiting for you/.test(run.note.text); // her note's mood: a question waiting, or all clear
   return (
@@ -140,8 +143,11 @@ export default function Page() {
                     ]}
                   />
                   <div className="stage">
-                    <Turns turns={plans} label="Questions she was asked on practice set A" />
-                    <Cards />
+                    <Chat
+                      turns={plans}
+                      face={<Drawing id="chat-face" label={false} />}
+                      big={<Drawing id="chat-big" label={false} />}
+                    />
                   </div>
                   <Uses
                     items={[
@@ -162,7 +168,7 @@ export default function Page() {
                     text={["She learns from your corrections, notes and habits, getting better with time."]}
                   />
                   <div className="stage">
-                    <Learn run={run} />
+                    <Learn />
                   </div>
                   <Uses
                     items={[

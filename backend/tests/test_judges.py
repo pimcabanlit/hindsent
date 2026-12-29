@@ -48,6 +48,16 @@ class ThePage(unittest.TestCase):
                 # her words hold no digit of their own, but a day beside its month's name
                 plain = re.sub(MONTH_DAY, "", words)
                 self.assertIsNone(re.search(r"\d", plain), plain)
+        recorded = {r["id"]: r for r in json.loads(J.ANSWERS.read_text())}
+        for t in self.made["chat"]["shown"]:
+            with self.subTest(t["id"], part="calls"):
+                # what the page says she did while she worked is her recorded calls, in order, and no more
+                self.assertEqual(
+                    [c["tool"] for c in t["calls"]], [name for name, _ in recorded[t["id"]]["calls"]]
+                )
+                for c, (_, args) in zip(t["calls"], recorded[t["id"]]["calls"], strict=True):
+                    self.assertLessEqual(set(c) - {"tool"}, {"file", "tab", "words"})
+                    self.assertTrue(all(args[k] == v for k, v in c.items() if k != "tool"))
         numbers = [t for t in self.made["chat"]["shown"] if t["kind"] == "number"]
         for t in numbers:
             values = {s["value"].replace("₱", "").replace(",", "") for s in t["sources"]}

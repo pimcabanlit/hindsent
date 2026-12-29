@@ -54,7 +54,7 @@ class TheSideColumn(Case):
         page = self.client.get("/coming").text
         top = re.search(r'<nav class="site" aria-label="Fleur.s pages">(.*?)</nav>', page).group(1)
         self.assertEqual(re.findall(r'href="(/[a-z]+)"', top), ["/chat", "/checkins"])
-        self.assertIn('<span aria-current="page">What&#x27;s coming</span>', top)
+        self.assertIn('<span aria-current="page" title="What&#x27;s coming">What&#x27;s coming</span>', top)
         menu = re.search(r'<details class="more">(.*?)</details>', page).group(1)
         self.assertIn(f"<span>{fleur.RECORDS}</span></summary>", menu)
         self.assertEqual(
@@ -176,7 +176,7 @@ class TheChatAsInDuet(Case):
         column = re.search(r'<header class="side" id="side">(.*?)</header>', page).group(1)
         self.assertNotIn("<img", column)
         self.assertIn(f'<p class="name">{fleur.NOTE_TITLE}</p>', column)
-        self.assertIn(f'<main class="memory" id="page"><div class="mark">{owner.FACE}</div>', page)
+        self.assertIn(f'<main class="memory" id="page"><div class="mark">{owner.MOVING}</div>', page)
         self.assertIn('<body class="site">', page)  # her other pages scroll as before
 
     def test_only_her_chat_is_marked_to_hold_still(self):
@@ -273,6 +273,26 @@ class TheColumnFolds(Case):
                 head, _ = page.split("<body", 1)
                 self.assertIn(f'<script src="{owner.asset("/site.js")}"></script>', head)
 
+    def test_folded_it_keeps_a_slim_column_of_icons_each_named(self):
+        # Pim, Dec 29: folded, the column keeps its icons, as in Gemini and ChatGPT, not an empty page
+        page = self.client.get("/coming").text
+        pages = re.search(r'<nav class="site"[^>]*><ul>(.*?)</ul></nav>', page).group(1)
+        self.assertIn('<a href="/chat" title="Ask me">Ask me</a>', pages)
+        self.assertIn('<span aria-current="page" title="What&#x27;s coming">What&#x27;s coming</span>', pages)
+        self.assertIn(f'<summary title="{fleur.RECORDS}">', page)
+        css = self.client.get("/site.css").text
+        self.assertIn(".folded .frame { grid-template-columns: 64px minmax(0, 1fr); }", css)
+        self.assertNotIn(".folded .frame::before { display: none; }", css)
+        self.assertIn(".folded .side .name, .folded .sessions.wide { display: none; }", css)
+
+    def test_the_message_box_has_no_pink_ring(self):
+        # Pim, Dec 29: in the box its edge turns dark with a soft shadow, which still shows where the keyboard is
+        css = self.client.get("/site.css").text
+        self.assertIn(
+            ".compose .box:has(textarea:focus-visible) { border-color: var(--small); box-shadow:", css
+        )
+        self.assertNotIn(".compose .box:has(textarea:focus-visible) { outline", css)
+
     def test_the_script_keeps_one_word_and_reaches_nothing(self):
         served = self.client.get("/site.js")
         self.assertEqual(served.status_code, 200)
@@ -296,7 +316,7 @@ class DesignFilesAreKept(Case):
         named = re.findall(r'(?:href|src)="(/[a-z0-9/.-]+\?v=[0-9a-f]{16})"', page)
         self.assertEqual(
             sorted({n.split("?")[0] for n in named}),
-            sorted(["/iphone.css", "/memory.css", "/site.css", "/site.js", "/chat.js", "/fleur.svg",
+            sorted(["/iphone.css", "/memory.css", "/site.css", "/site.js", "/chat.js",
                     "/fonts/nunito-sans-latin.woff2", "/fonts/grandstander-800-latin.woff2"]),
         )  # fmt: skip
         for name in named:
@@ -332,3 +352,100 @@ class DesignFilesAreKept(Case):
             with self.subTest(name):
                 self.assertEqual(self.client.get(name).content, body)
                 self.assertRegex(version, r"^[0-9a-f]{16}$")
+
+
+class UnderHerReply(Case):
+    """Pim, Dec 29: no small raised numbers beside her figures, and under her reply a row of icons, as in Gemini and
+    ChatGPT: Copy, and where her numbers came from."""
+
+    def answered(self, reply):
+        chats = Chats(self.engine)
+        t = chats.ask("How much is the Baguio trip so far?", NOON)
+        chats.start(t.id, NOON)
+        chats.answer(t.id, reply, 2, 50_000, NOON + timedelta(seconds=20))
+        return self.client.get("/chat").text
+
+    def test_her_figures_stand_alone_and_their_sources_open_from_an_icon(self):
+        src = {
+            "value": "₱6,000",
+            "kind": "sum",
+            "file": "planner",
+            "tab": "Baguio trip",
+            "place": "B3:B5",
+            "count": 3,
+        }
+        page = self.answered(
+            {"parts": [{"text": "It comes to "}, {"source": 1}, {"text": "."}], "sources": [src]}
+        )
+        self.assertIn('<p class="text">It comes to <b class="num">₱6,000</b>.</p><div class="acts">', page)
+        self.assertNotIn("<sup", page)
+        where = html.escape(fleur.CHAT_SOURCES)
+        self.assertIn(
+            f'<details class="from"><summary class="act" title="{where}">', page
+        )  # a disclosure: it opens with no script, by keyboard too
+        self.assertIn(
+            f'<span>{where}</span></summary><ul class="sources"><li><span class="value">₱6,000</span>', page
+        )
+        self.assertIn(
+            f'<button type="button" class="act copy" title="{fleur.CHAT_COPY}" data-done="{fleur.CHAT_COPIED}" hidden>',
+            page,
+        )  # shown by /chat.js only where the browser can copy
+
+    def test_a_reply_with_no_figure_has_copy_alone(self):
+        page = self.answered({"parts": [{"text": "Yes, it was logged."}], "sources": []})
+        acts = re.search(r'<p class="text">Yes, it was logged.</p><div class="acts">(.*?)</div>', page).group(
+            1
+        )
+        self.assertIn('class="act copy"', acts)
+        self.assertNotIn("<details", acts)
+
+    def test_copy_takes_only_her_reply_words_and_sends_nothing(self):
+        code = self.client.get("/chat.js").text
+        self.assertIn("navigator.clipboard.writeText(reply.innerText)", code)
+        self.assertIn('querySelector(":scope > .text")', code)
+        self.assertIn("button.dataset.done", code)
+        for never in (
+            "fetch(",
+            "XMLHttpRequest",
+            "localStorage",
+            "cookie",
+            "innerHTML",
+            "eval(",
+            "import",
+            "readText",
+        ):
+            self.assertNotIn(never, code)
+
+
+class FleurMoves(Case):
+    """Pim, Dec 26 and Dec 29: at the top of her pages Fleur moves, her all-clear loop, drawn in the page so that a
+    computer set to reduce motion keeps her still. Her pages' policy allows no style written into a page, so the motion
+    is in site.css."""
+
+    def test_her_moving_drawing_is_in_the_page_with_no_style_or_script_of_its_own(self):
+        for path in ("/chat", "/budget", "/memory", "/diary"):
+            with self.subTest(path):
+                page = self.client.get(path).text
+                mark = re.search(
+                    r'<div class="mark"><span class="face">(<svg class="moving".*?</svg>)</span></div>', page
+                )
+                self.assertIsNotNone(mark)
+                svg = mark.group(1)
+                self.assertIn('aria-hidden="true"', svg)  # decorative, as her still picture was
+                for never in ("style", "<script", "href", " on", "<image", "<foreignObject"):
+                    self.assertNotIn(never, svg)
+                self.assertIn(
+                    "script-src 'self'; style-src 'self';",
+                    self.client.get(path).headers["content-security-policy"],
+                )
+
+    def test_her_motion_is_in_the_stylesheet_and_stops_for_reduced_motion(self):
+        css = self.client.get("/site.css").text
+        svg = (owner.FILES / "fleur-moving.svg").read_text()
+        for name in ("fHappy", "fSway", "fBlink", "fPetal"):
+            self.assertIn(f"@keyframes {name}{{", css)
+        for cls in set(re.findall(r'class="(fm\d+)"', svg)):
+            self.assertIn(f".mark .moving .{cls} {{", css)
+        self.assertIn(
+            "@media (prefers-reduced-motion: reduce) { .mark .moving * { animation: none !important; } }", css
+        )

@@ -79,7 +79,7 @@ class ThePage(Case):
         self.assertIn(html.escape(fleur.CHECKINS_NONE), page)
         self.assertNotIn("<form", page)
         self.assertEqual(len(re.findall(r"<h1>", page)), 1)
-        self.assertIn('<span aria-current="page">My questions</span>', page)
+        self.assertIn('<span aria-current="page" title="My questions">My questions</span>', page)
 
     def test_each_question_in_her_words_by_its_id_with_what_it_is_about_quoted(self):
         line = self.line_question(HOSTILE)

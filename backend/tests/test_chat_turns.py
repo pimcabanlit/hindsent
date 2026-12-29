@@ -338,7 +338,7 @@ class ThePage(Case):
             [f'<script src="{owner.asset("/chat.js")}" defer>', f'<script src="{owner.asset("/site.js")}">'],
         )
         self.assertNotIn("http-equiv", page)
-        self.assertIn('<span aria-current="page">Ask me</span>', page)
+        self.assertIn('<span aria-current="page" title="Ask me">Ask me</span>', page)
         self.assertEqual(len(re.findall(r"<h1>", page)), 1)
 
     def test_a_message_is_kept_waiting_and_the_page_looks_again(self):
@@ -378,7 +378,8 @@ class ThePage(Case):
         )), LIMITS, SETTINGS, clock=lambda: datetime.now(UTC))  # fmt: skip
         page = self.page()
         self.assertNotIn("http-equiv", page)
-        self.assertIn('<b class="num">₱7,700.50</b><sup>1</sup>', page)
+        self.assertIn('<b class="num">₱7,700.50</b>', page)
+        self.assertNotIn("<sup", page)  # no small number beside it (Pim, Dec 29)
         self.assertIn(html.escape(fleur.chat_source("sum", "planner", "Baguio trip", "B3:B5", 3)), page)
         self.assertIn("Added up 3 numbers in B3 to B5 of the Baguio trip tab, in your planner", page)
         self.assertIn("Cell B8 of the Baguio trip tab, in your planner", page)
@@ -449,7 +450,8 @@ class ThePage(Case):
             calls=(["run_code", {"code": code}],),
         )), LIMITS, SETTINGS, clock=lambda: datetime.now(UTC))  # fmt: skip
         page = self.page()
-        self.assertIn('<b class="num">₱6,500.50</b><sup>1</sup>', page)
+        self.assertIn('<b class="num">₱6,500.50</b>', page)
+        self.assertNotIn("<sup", page)  # no small number beside it (Pim, Dec 29)
         self.assertIn(
             "Worked out by my code from 2 cells: B3 and B7 of the Baguio trip tab, in your planner.", page
         )

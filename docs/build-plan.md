@@ -1022,7 +1022,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    then her records in a menu at the column's foot, her latest daily runs as sessions and each morning's note in the
    chat, then her chat after Claude Duet's, with her drawing held at its top, the message box held at its foot and a
    shaded column, then after Gemini's and ChatGPT's, with her replies on the page with no box, yours on a quiet grey,
-   a tighter top to the column with a button that folds it away, and a slightly narrower chat (Pim, Dec 28):
+   a tighter top to the column with a button that folds it away, and a slightly narrower chat (Pim, Dec 28), then
+   her figures with no small number beside them, Copy and "Where these come from" as icons under each reply, and
+   her drawing with no circle, a little bigger, the folded column as a slim column of icons, and the message box's
+   edge turning dark in place of a pink ring, and the column's type and spacing after Claude's side panel, then Fleur
+   moving at the top of her pages, ChatGPT's type sizes and its spacing between your message and her reply (Pim, Dec 29):
    no overflow at 375, 360, 812 on its side, 1280, 200% and 400% zoom, and axe finds nothing new (two older faults on
    the chat's cards, heading order and same-named cards, are left for their own change).
 

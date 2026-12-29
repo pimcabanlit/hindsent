@@ -268,11 +268,14 @@ nav.records span { background: var(--her); }
   border-radius: 0;
 }
 /* Both stay in view only where the window is tall enough to leave the chat room between them: zoomed in, or a phone on
-   its side, they scroll with it. A link or a tab to a message stops clear of both */
+   its side, they scroll with it. A link or a tab to a message stops clear of both. The room kept clear of the box is
+   on the chat's own lines, never on the page: on the page it takes in the box itself, and the browser then scrolls to
+   the foot at each key you type in it (Pim, Dec 29: "the scroll down is happening every time i type") */
 @media (min-height: 30rem) {
   .talk .mark { position: sticky; top: 0; z-index: 2; }  /* the chat passes under her */
   .memory section.compose { position: sticky; bottom: 0; z-index: 2; }
-  html:has(> body.talk) { scroll-padding: 88px 0 104px; }
+  html:has(> body.talk) { scroll-padding-top: 88px; }
+  .talk ol.chat, .talk ol.chat * { scroll-margin-bottom: 104px; }
 }
 .compose .box {
   display: flex;
@@ -482,10 +485,9 @@ section:has(> ol.chat) { background: transparent; border: 0; padding: 0; }
 .chat .sources li { margin: 4px 0; overflow-wrap: anywhere; }
 .chat .sources .value { font-weight: 700; font-variant-numeric: tabular-nums; }
 .chat .steps { margin: 4px 0 0; padding-left: 22px; font-size: 16px; color: var(--small); }
-/* While she works, as in ChatGPT (Pim, Dec 29): a pulsing dot, then one line, what she is doing now, with a band of
-   ink passing over its grey; never lighter than the grey, so it reads at AA throughout */
+/* While she works, as in ChatGPT (Pim, Dec 29): one line from the moment you send, what she is doing now, with a band
+   of ink passing over its grey; never lighter than the grey, so it reads at AA throughout */
 .chat .live { display: flex; align-items: center; min-height: 44px; margin: 0; }
-.chat .live .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); animation: fleur-pulse 1.2s ease-in-out infinite; }
 .chat .live .now {
   margin: 0;
   color: transparent;
@@ -495,13 +497,10 @@ section:has(> ol.chat) { background: transparent; border: 0; padding: 0; }
   background-clip: text;
   animation: fleur-shine 2.4s linear infinite;
 }
-@keyframes fleur-pulse { 0%, 100% { transform: scale(0.75); opacity: 0.55; } 50% { transform: scale(1); opacity: 1; } }
 @keyframes fleur-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .chat .live .dot { animation: none; }
   .chat .live .now { animation: none; color: var(--small); background: none; }
 }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Once she answers: how long she worked, quiet and folded above her reply, opening to her steps */
 .chat details.worked { margin: 0 0 4px; font-size: 16px; }
 .chat details.worked > summary {

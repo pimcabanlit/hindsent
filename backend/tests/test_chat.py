@@ -675,8 +675,8 @@ class HerStep(unittest.TestCase):
             self.run_with(answer(calls("add_up", add)), answer(calls("run_code", code, "t2")),
                           answer(calls("hand_in", done, "t3")))  # fmt: skip
         lines = [json.loads(x) for x in err.getvalue().splitlines()]
-        self.assertEqual(lines, [{"step": "add_up", "file": "planner", "tab": "Baguio trip"}, {"step": "run_code"},
-                                 {"step": "hand_in"}])  # fmt: skip
+        self.assertEqual(lines, [{"step": "think"}, {"step": "add_up", "file": "planner", "tab": "Baguio trip"},
+                                 {"step": "run_code"}, {"step": "hand_in"}])  # fmt: skip
 
     def test_a_hidden_instruction_reaches_her_only_as_a_cells_text(self):
         look = {"file": "planner", "tab": "Baguio trip", "range": "A8:B8"}

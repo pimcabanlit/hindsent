@@ -521,7 +521,6 @@ CHAT_LABEL = "Your message"
 CHAT_SEND = "Send"
 CHAT_BUSY = "I'm answering your message"  # in the message box while she answers
 CHAT_PLACEHOLDER = "Message Fleur"  # in the empty message box, as Claude Duet's says "Message Claude Duet"
-CHAT_WORKING = "I'm reading your sheets for this. My answer shows here once it's ready."
 CHAT_SOURCES = "Where these come from"
 # Under her reply, as icons named for a screen reader and on hover, as in Gemini and ChatGPT (Pim, Dec 29)
 CHAT_COPY = "Copy"
@@ -576,8 +575,18 @@ _CHAT_NOW = {
     "remember": "Noting what you told me",
     "hand_in": "Checking my answer again",
     "search_mail": "Searching your email",
+    # Her first lines, so the moment you send there are words, never a dot alone (Pim, Dec 29: "the dot was showing
+    # for more than 5 seconds without saying anything"): the main Sprite's "begin" as her fork starts, and her fork's
+    # "think" before her first call to Claude
+    "begin": "Getting ready to answer",
+    "think": "Thinking about your question",
 }
 CHAT_NOW_OTHER = "Working on it"
+CHAT_NOW_WAITING = "Getting started"  # the moment you send, until the main Sprite takes your message
+# Fly turned her fork away for now, and she tries again
+CHAT_NOW_AGAIN = "Waiting for my workspace to be free"
+CHAT_NOW_OPENING = "Opening your budget sheet and planner"  # the main Sprite reads both files for the turn
+CHAT_NOW_HIDDEN = ("begin", "think")  # lines of her start, left out of the steps under "Worked for"
 CHAT_WORKED = "Worked for {took}"  # above her reply, folded, opening to her steps
 # Her card: a change she suggested in the chat, worded as on the changes page, with these beside it
 CHAT_CARD = "A change I suggest to your budget"

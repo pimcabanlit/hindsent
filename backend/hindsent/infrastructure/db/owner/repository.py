@@ -3146,13 +3146,16 @@ class Chats:
         return done.rowcount == 1
 
     def again(self, turn_id: str) -> None:
-        """Back to waiting, once more tried: no fork could be made, so nothing was spent."""
+        """Back to waiting, once more tried: no fork could be made, so nothing was spent. Its steps go, as it starts
+        afresh: the page shows the line of the try it is on."""
         with self.engine.begin() as db:
-            db.execute(
+            back = db.execute(
                 update(ChatTurnRow)
                 .where(ChatTurnRow.id == turn_id, ChatTurnRow.state == "working")
                 .values(state="waiting", started_at=None, tries=ChatTurnRow.tries + 1)
             )
+            if back.rowcount == 1:
+                db.execute(delete(ChatStepRow).where(ChatStepRow.turn_id == turn_id))
 
     def answer(self, turn_id: str, shown: dict, steps: int, cost: int, now: datetime) -> None:
         body = json.dumps(shown, ensure_ascii=False, separators=(",", ":"))

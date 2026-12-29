@@ -246,7 +246,9 @@
 }
 .judges .via dd {
   margin: 0;
-  padding-block-start: 2px; /* its first line beside the logo's middle */
+  padding-block-start: 4px; /* its first line beside the logo's middle */
+  font-size: var(--type-label); /* smaller and greyer than the tab's own words, so it doesn't compete (Pim, Dec 29) */
+  color: var(--small);
 }
 .judges .via dt {
   min-block-size: 28px;
@@ -830,16 +832,51 @@
   }
   .judges .logbox {
     flex: none;
-    block-size: 200px;
+    block-size: 160px;
   }
 }
-/* the phone keeps one size too, the size it has with her note on it */
+/* the phone keeps one size too, the size the sky had at 6:59 before it kept one (Pim, Dec 29): at 8:00 she steps
+   aside, smaller, so her note fits */
+.judges .sky .phone {
+  align-self: stretch;
+  display: flex;
+}
 .judges .sky .screen {
-  min-block-size: 416px;
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden;
+}
+.judges .phone.noted .t {
+  margin-block: 0 var(--s1);
+  font-size: var(--type-title);
+}
+.judges .phone.noted .mood {
+  flex-direction: row;
+  justify-content: center;
+  gap: var(--s2);
+  margin-block-end: var(--s2);
+}
+.judges .phone.noted .mood > div {
+  inline-size: 36px;
+}
+.judges .phone.noted .push {
+  font-size: var(--type-caption);
+  line-height: 1.4;
+  padding: var(--s2);
+}
+@media (min-width: 600px) {
+  .judges .sky {
+    block-size: 282px;
+    grid-template-columns: minmax(0, 1fr) 200px;
+    grid-template-rows: minmax(0, 1fr);
+  }
 }
 @media (max-width: 599px) {
   .judges .sky .screen {
-    min-block-size: 352px;
+    block-size: 230px;
+  }
+  .judges .mood > div {
+    inline-size: 64px;
   }
   .judges .state {
     min-block-size: 7.5em;

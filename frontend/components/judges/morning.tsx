@@ -245,7 +245,7 @@ export function Morning({ run, moods }: { run: Run; moods: Moods }) {
           </div>
         </div>
         <div
-          className="phone"
+          className={at === last ? "phone noted" : "phone"}
           role="img"
           aria-label={
             at === last

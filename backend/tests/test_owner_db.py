@@ -208,6 +208,8 @@ class OwnerDb(unittest.TestCase):
                 "pauses",
                 "chat_turns",
                 "chat_steps",
+                "sheet_edits",
+                "edit_steps",
             },
         )
         upgrade_owner(self.path)  # a second time changes nothing

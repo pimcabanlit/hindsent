@@ -29,6 +29,8 @@ FEW_USERS = {
     "LogWriter": {"hindsent.services.logbook", "hindsent.services.wake", "hindsent.services.worker"},
     # writing an approved change to the plan: the code that applies it, and the worker that hands it on
     "PlanWriter": {"hindsent.services.apply", "hindsent.services.worker"},
+    # writing an edit card the owner approved in the chat: the code that writes it, and the worker that hands it on
+    "SheetEditor": {"hindsent.services.edit_apply", "hindsent.services.worker"},
 }
 # Fleur's mail is read-only (Pim, Dec 27). The inbox cleaner's ways to change mail are gone, and stay gone everywhere
 GONE = ("MailApplier", "put_back", "put_back_in_inbox", "add_labels", "labels_now")
@@ -137,7 +139,8 @@ def misused(app: Path) -> list[tuple[str, str]]:
             ]
         if module not in GATEWAY_USERS:
             bad += [(module, text) for text in found if "sprite.internal" in text]
-    return bad + [(w, "services.apply") for w in NEVER_APPLY if "hindsent.services.apply" in reach(w, links)]
+    writers = ("hindsent.services.apply", "hindsent.services.edit_apply")
+    return bad + [(w, "a writer of a yes") for w in NEVER_APPLY if any(x in reach(w, links) for x in writers)]
 
 
 class Layers(unittest.TestCase):
@@ -205,8 +208,15 @@ class Layers(unittest.TestCase):
             m for m, found in GRAPH.items() if any(f.startswith("hindsent.services.apply") for f in found)
         }
         self.assertEqual(users, {"hindsent.services.worker"})
+        editors = {
+            m
+            for m, found in GRAPH.items()
+            if any(f.startswith("hindsent.services.edit_apply") for f in found)
+        }
+        self.assertEqual(editors, {"hindsent.services.worker"})
         for service in NEVER_APPLY:
             self.assertNotIn("hindsent.services.apply", reach(service, GRAPH), service)
+            self.assertNotIn("hindsent.services.edit_apply", reach(service, GRAPH), service)
             self.assertNotIn("hindsent.services.worker", reach(service, GRAPH), service)
 
     def test_the_owners_site_reaches_no_mail_model_fork_push_or_index(self):

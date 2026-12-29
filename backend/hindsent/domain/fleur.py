@@ -557,6 +557,7 @@ _CHAT_STEP = {
     "add_up": "I added up cells of {where}.",
     "run_code": "I ran my code on your tabs.",
     "suggest_change": "I put a change to your plan on a card for you.",
+    "edit_sheet": "I put the edits on a card for you.",
     "log_expense": "I noted what you paid, to write it to my log.",
     "remember": "I noted what you told me, to remember it.",
     "hand_in": "I wrote my answer, and I'm checking it again.",
@@ -575,6 +576,66 @@ CHAT_CARD_REFUSED = {
     "sheets_unreadable": "I couldn't put that change on a card, as I couldn't read your plan tab just now.",
 }
 CHAT_CARD_REFUSED_OTHER = "I couldn't put that change on a card, so nothing was suggested."
+# Her edit card: any edit to the sheets she suggests in the chat, each with what it changes, and how it stands
+CHAT_EDIT = "Edits I'd make to your sheets"
+CHAT_EDIT_WAITING = "Nothing is written until you say yes. You can undo it here afterwards."
+CHAT_EDIT_ROWS_GONE = (
+    "Undo puts back what the rows I take out held, as typed, but not their colours, and a formula elsewhere that "
+    "read them stays as Sheets leaves it."
+)
+CHAT_EDIT_REPLACED = "A newer card of edits took this one's place, so this one no longer waits for your yes."
+CHAT_EDIT_DECLINED = "You said not now, so I left your sheets as they are."
+CHAT_EDIT_WRITING = "I'm making these edits now."
+CHAT_EDIT_DONE = "I made these edits. You can undo them here."
+CHAT_EDIT_STOPPED = "I stopped partway: {done} of {total} made. Undo puts back what I made."
+CHAT_EDIT_UNDO = "Undo"
+CHAT_EDIT_UNDOING = "I'm putting your sheets back now."
+CHAT_EDIT_UNDONE = "I put back what these edits changed."
+CHAT_EDIT_KEPT = "I left {n} as you changed {them} since."
+CHAT_EDIT_UNDO_FAILED = (
+    "I couldn't put everything back just now. Look at your sheet before you press Undo again."
+)
+CHAT_EDIT_REFUSED = {
+    "changed": "A tab changed after I made this card, so nothing was written. Ask me again and I'll look afresh.",
+    "expired": "This yes was more than 24 hours old, so nothing was written.",
+    "used": "This yes was already used, so nothing more was written.",
+}
+CHAT_EDIT_REFUSED_OTHER = "I couldn't check your sheet when you said yes, so nothing was written."
+CHAT_EDIT_NOT_MADE = {
+    "changed": "I couldn't put those edits on a card: a tab doesn't read as it did, so nothing was suggested.",
+    "composio_cap": "I couldn't put those edits on a card, as I've used today's reads of your sheets.",
+    "sheets_unreadable": "I couldn't put those edits on a card, as I couldn't read your sheets just now.",
+}
+CHAT_EDIT_NOT_MADE_OTHER = "I couldn't put those edits on a card, so nothing was suggested."
+CHAT_EDIT_FILES = {"budget": "your budget sheet", "planner": "your planner"}
+CHAT_EDIT_CELL, CHAT_EDIT_NOW, CHAT_EDIT_AFTER = "Cell", "Now", "Would be"
+CHAT_EDIT_ROW = "Row"
+CHAT_EDIT_EMPTY = "(empty)"
+
+
+def edit_button(n: int) -> str:
+    """The button names the act and the count (look-and-feel.md, The button)."""
+    return "Yes, make this edit" if n == 1 else f"Yes, make these {n} edits"
+
+
+def edit_kept(n: int) -> str:
+    return CHAT_EDIT_KEPT.format(n="1 edit" if n == 1 else f"{n} edits", them="it" if n == 1 else "them")
+
+
+def edit_line(do: str, file: str, tab: str, first: int, count: int, cells: str) -> str:
+    """What one edit does, in fixed words with the tab's name: the owner's own."""
+    where = f"{tab}, in {CHAT_EDIT_FILES.get(file, file)}"
+    if do == "set":
+        return f"Change {cells} of {where}:"
+    if do == "insert_rows":
+        rows = "a new row" if count == 1 else f"{count} new rows"
+        return f"Put {rows} in at row {first} of {where}, moving the rows from there down:"
+    if do == "delete_rows":
+        rows = f"row {first}" if count == 1 else f"rows {first} to {first + count - 1}"
+        return f"Take out {rows} of {where}, moving the rows under them up:"
+    return f"Make a new tab, {tab}, in {CHAT_EDIT_FILES.get(file, file)}:"
+
+
 # What the owner told her they paid, beside her reply: each row as plain code checked it, and how its writing stands
 CHAT_LOG = "What you told me you paid"
 CHAT_LOG_NO_LINE = "no line"
@@ -752,6 +813,8 @@ DIARY_EVENTS = {
     "undo_day": "Undoing a day of my log",
     "chat_log": "Logging what you told me you paid",
     "undo_log": "Undoing what I logged from our chat",
+    "edit": "Making the edits you said yes to",
+    "undo_edit": "Undoing edits to your sheets",
     "chat_remember": "Remembering what you told me",
     "refusal": "Something I refused",
 }
@@ -868,6 +931,10 @@ DIARY_WHY: dict[str, tuple[str, int | None]] = {
     # the worker, on what the owner told her in the chat (services/worker.py)
     "why_logged": ("You told me in our chat, with the amount in your own words, so I wrote it to my log.", 9),
     "why_no_log": ("My reply held nothing I could write as a row of my log, so nothing was written.", 13),
+    # the worker, on an edit card from the chat (services/edit_apply.py)
+    "why_not_approved": ("That card had no yes waiting, so nothing was written.", 8),
+    "why_nothing_saved": ("I had nothing saved to put back, so I stopped there.", 21),
+    "why_no_editor": ("I can't write edits here, so nothing was written.", 21),
     # her site, on what the owner told her to remember in the chat (services/owner.py)
     "why_remembered": (
         "You told me in our chat, in your own words, and pressed Remember it, so I kept it.",
@@ -906,6 +973,8 @@ DIARY_PROOF_EVENTS = (
     "undo_day",
     "chat_log",
     "undo_log",
+    "edit",
+    "undo_edit",
     "chat_remember",
     "pause",
     "resume",
@@ -935,7 +1004,7 @@ def diary_why(event: str, counts: dict[str, int], outcome: str) -> list[tuple[st
     if event == "tool_call" and outcome == "refused" and counts.get("tool_hand_in") and counts.get("on_fork"):
         found.append(DIARY_HANDED_IN)
     if (
-        event in ("apply", "finish", "undo_change", "undo_day", "chat_log", "undo_log")
+        event in ("apply", "finish", "undo_change", "undo_day", "chat_log", "undo_log", "edit", "undo_edit")
         and outcome == "couldnt_finish"
     ):
         for k in sorted(counts):
@@ -1006,6 +1075,11 @@ def diary_summary(event: str, counts: dict[str, int]) -> str:
     if event == "undo_change":
         return (f"{counts.get('cells_done', 0)} of {_many(counts.get('cells', 0), 'cell')} put back, "
                 f"{counts.get('cells_kept', 0)} left as you made them.")  # fmt: skip
+    if event == "edit":
+        return f"{counts.get('edits_done', 0)} of {_many(counts.get('edits', 0), 'edit')} made."
+    if event == "undo_edit":
+        return (f"{counts.get('edits_done', 0)} of {_many(counts.get('edits', 0), 'edit')} put back, "
+                f"{counts.get('edits_kept', 0)} left as you made them.")  # fmt: skip
     if event == "undo_day":
         return (f"{_many(counts.get('writes', 0), 'write')}: {_many(counts.get('rows_cleared', 0), 'row')} cleared, "
                 f"{counts.get('rows_kept', 0)} left as you made them.")  # fmt: skip
@@ -1145,6 +1219,8 @@ CHANGES_SAID = {
     "remembered": "Thank you. I'll remember it.",
     "too_late": CHAT_REMEMBER_LATE,
     "memory_full": CHAT_REMEMBER_FULL,
+    "declined_edit": "I left your sheets as they are.",
+    "undoing_edit": "I'm putting your sheets back now.",
     "changed": "That change had already moved on, so nothing changed. Here is how it stands now.",
 }
 CHANGES_REFUSED = {

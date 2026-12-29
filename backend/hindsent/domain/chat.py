@@ -45,7 +45,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import chat_mail, logbook, notes, proposal, receipts, sheetmap, workings
+from . import chat_mail, logbook, notes, proposal, receipts, sheet_edit, sheetmap, workings
 from .planner import cell_name, read_amount
 
 File = Literal["budget", "planner", "fleur"]
@@ -352,6 +352,22 @@ class SuggestChange(_Fixed):
     changes: list[Change] = Field(min_length=1, max_length=CARD_LINES)
 
 
+class OneEdit(_Fixed):
+    do: Literal["set", "insert_rows", "delete_rows", "add_tab"]
+    file: Literal["budget", "planner"]
+    tab: str = Field(min_length=1, max_length=sheet_edit.TAB_MAX)
+    range: str = Field("", max_length=12)  # set: the cells, as B5 or B5:D9
+    row: int = Field(
+        0, ge=0, le=sheet_edit.ROWS_LIMIT
+    )  # insert_rows: the first new row; delete_rows: the first gone
+    count: int = Field(0, ge=0, le=sheet_edit.ROWS_MAX)  # delete_rows: how many rows
+    values: list[list[str]] = Field(default_factory=list, max_length=sheet_edit.SET_MAX)
+
+
+class EditSheet(_Fixed):
+    edits: list[OneEdit] = Field(min_length=1, max_length=sheet_edit.EDITS_MAX)
+
+
 class Spent(_Fixed):
     day: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
     shop: str = Field(min_length=1, max_length=receipts.SHOP_MAX)
@@ -440,7 +456,7 @@ _AMOUNT = re.compile(r"[0-9]{1,8}(\.[0-9]{1,2})?")
 @dataclass
 class Result:
     n: int
-    kind: Literal["cells", "found", "sum", "code", "card", "log", "remember"]
+    kind: Literal["cells", "found", "sum", "code", "card", "edit", "log", "remember"]
     file: str = ""
     tab: str = ""
     range: str = ""
@@ -452,6 +468,9 @@ class Result:
     shown: list[workings.Shown] = field(default_factory=list)  # what her code showed, in order
     code: str = ""
     card: list[tuple[str, str]] = field(default_factory=list)  # a card's changes: (line, new monthly amount)
+    edits: list[sheet_edit.Edit] = field(
+        default_factory=list
+    )  # an edit card's edits, as plain code read them
     log: list[Logged] = field(default_factory=list)  # what the owner told her they paid, to log
     remember: list[Kept] = field(default_factory=list)  # what the owner told her to remember, to keep
 
@@ -669,8 +688,8 @@ def suggest_change(s: Session, asked: SuggestChange) -> str:
     plan = s.turn.plan
     if plan is None:
         raise Refused(
-            "suggest_change: there is no plan you may suggest a change to now. Say so, and that they can change "
-            "their sheet themselves."
+            "suggest_change: there is no plan line you may change by its name now. Use edit_sheet to change the "
+            "cell instead."
         )
     if any(r.kind == "card" for r in s.results):
         raise Refused("suggest_change: one card a turn, so put every change in one.")
@@ -703,6 +722,99 @@ def suggest_change(s: Session, asked: SuggestChange) -> str:
 def card(s: Session) -> list[tuple[str, str]] | None:
     """The changes of the turn's card, if she made one."""
     return next((r.card for r in s.results if r.kind == "card"), None)
+
+
+# Her edits to the sheets: any edit a person makes, on a card the owner approves. Checked here against the workbook
+# she was given, edit by edit, as each leaves the tab for the next: a tab to change is there, a tab to make isn't,
+# rows to take out are within the tab, and no cell held back is written over or taken out. Nothing is written here:
+# the main Sprite checks the edits again against the sheet as it is then, makes the card (`services/sheet_edit.py`),
+# and only the worker writes it, after the owner's yes
+
+
+def _grid(tab: Tab) -> tuple[list[list], set[tuple[int, int]]]:
+    """A tab as she was shown it, as a grid of rows from 1, and its cells held back, (row, col) from 1."""
+    grid: list[list] = []
+    held = set()
+    for p, v in tab.cells.items():
+        r, c = sheetmap.place(p)
+        while len(grid) <= r:
+            grid.append([])
+        while len(grid[r]) <= c:
+            grid[r].append("")
+        grid[r][c] = v
+        if v == HELD:
+            held.add((r + 1, c + 1))
+    return grid, held
+
+
+def _one_edit(n: int, x: OneEdit) -> sheet_edit.Edit:
+    where = f"edit_sheet: edit {n}"
+    values = tuple(tuple(sheet_edit.value(v, f"{where}: values") for v in r) for r in x.values)
+    if x.do == "set":
+        r1, c1, r2, c2 = sheet_edit.rectangle(x.range, where)
+        if len(values) != r2 - r1 + 1 or any(len(r) != c2 - c1 + 1 for r in values):
+            raise sheet_edit.NotAnEdit(
+                f"{where}: values: one row for each row of the range, one value for each cell"
+            )
+        if x.row or x.count:
+            raise sheet_edit.NotAnEdit(f"{where}: a set has a range and values only")
+        e = sheet_edit.Edit("set", x.file, x.tab, r1, c1, 0, values)
+    elif x.do == "insert_rows":
+        if x.range or x.count or not x.row:
+            raise sheet_edit.NotAnEdit(
+                f"{where}: insert_rows has a row, the first new row's number, and values"
+            )
+        e = sheet_edit.Edit("insert_rows", x.file, x.tab, x.row, 1, 0, values)
+    elif x.do == "delete_rows":
+        if x.range or x.values or not x.row or not x.count:
+            raise sheet_edit.NotAnEdit(f"{where}: delete_rows has a row, the first to go, and a count")
+        e = sheet_edit.Edit("delete_rows", x.file, x.tab, x.row, 1, x.count)
+    else:
+        if x.range or x.row or x.count:
+            raise sheet_edit.NotAnEdit(f"{where}: add_tab has a tab and its values from A1 only")
+        e = sheet_edit.Edit("add_tab", x.file, x.tab, 1, 1, 0, values)
+    e.check(where)
+    return e
+
+
+def edit_sheet(s: Session, asked: EditSheet) -> str:
+    """Her edits, checked against the workbook as each leaves the tab for the next. Nothing changes here: the card
+    waits for the owner's yes."""
+    if any(r.kind == "edit" for r in s.results):
+        raise Refused("edit_sheet: one card a turn, so put every edit in one, in the order to do them.")
+    try:
+        made = sheet_edit.edits([_one_edit(n, x) for n, x in enumerate(asked.edits, 1)])
+        tabs: dict[tuple[str, str], tuple[list[list] | None, set]] = {}
+        for n, e in enumerate(made, 1):
+            key = (e.file, e.tab)
+            if key not in tabs:
+                tab = s.turn.book.tab(e.file, e.tab)
+                if e.do != "add_tab" and tab is not None and tab.cut:
+                    raise sheet_edit.NotAnEdit(
+                        f"edit_sheet: edit {n}: that tab is bigger than you can see whole"
+                    )
+                tabs[key] = _grid(tab) if tab is not None else (None, set())
+                if e.do == "add_tab" and any(t.name == e.tab for t in s.turn.book.tabs if t.file == e.file):
+                    raise sheet_edit.NotAnEdit(f"edit_sheet: edit {n}: a tab of that name is there already")
+            grid, held = tabs[key]
+            tabs[key] = (
+                sheet_edit.on_tab(grid, e, f"edit_sheet: edit {n}", held),
+                sheet_edit.moved_held(held, e),
+            )
+    except sheet_edit.NotAnEdit as fault:
+        raise Refused(f"{fault}.") from None
+    r = s.add(Result(len(s.results) + 1, "edit", edits=list(made)))
+    return json.dumps(
+        {"result": r.n, "card": "kept: the owner sees each edit below your reply, with what it changes as it is "
+         "now, and nothing is written unless they approve it there; plain code then writes it, with an Undo",
+         "edits": [{"do": e.do, "file": e.file, "tab": e.tab, "cells": e.range()} for e in made]},
+        ensure_ascii=False,
+    )  # fmt: skip
+
+
+def edited(s: Session) -> list[sheet_edit.Edit] | None:
+    """The edits of the turn's edit card, if she made one."""
+    return next((r.edits for r in s.results if r.kind == "edit"), None)
 
 
 # What the owner tells her they paid. Only what this turn's message says: each amount a number they wrote in it, as
@@ -858,6 +970,7 @@ TOOLS = {
     "add_up": (AddUp, add_up),
     "run_code": (RunCode, run_code),
     "suggest_change": (SuggestChange, suggest_change),
+    "edit_sheet": (EditSheet, edit_sheet),
     "log_expense": (LogExpense, log_expense),
     "remember": (Remember, remember),
 }
@@ -944,7 +1057,7 @@ def _source_ok(src: Source, s: Session) -> None:
     elif src.out is not None:
         if r.kind != "code" or src.out > len(r.shown):
             raise Refused(f"sources: result {src.result} didn't show a value {src.out}.")
-    elif r.kind in ("card", "log", "remember"):
+    elif r.kind in ("card", "edit", "log", "remember"):
         raise Refused(
             f"sources: result {src.result} is a {r.kind}, which the owner sees below your words: no marker."
         )

@@ -91,7 +91,10 @@ for the owner's yes beside her reply (`suggest_change`, with `services/plan_tab.
 paid in that chat, logged to her tab by the worker only when the amount and the shop are the owner's own words in
 that message and the owner presses "Log it" under her reply, with an undo there (`log_expense`, the worker's `chat_log` and `undo_log`), and what the owner tells her to
 remember in that chat, a note of their own words from that message, kept only when they press "Remember it" under her
-reply (`remember`, an `owner_said` note, `/chat/remember`), and her chat's proof on practice set A, questions with
+reply (`remember`, an `owner_said` note, `/chat/remember`), and any edit a person could make to the owner's sheets
+in that chat (Pim, Dec 29), cells, formulas of listed functions, rows and tabs, on a card plain code makes against the
+sheet as it is then, written by the worker only on the owner's yes and only if no tab changed since, with an undo that
+leaves what they changed (`edit_sheet`, `domain/sheet_edit.py`, `services/edit_card.py`, `services/edit_apply.py`), and her chat's proof on practice set A, questions with
 plain code's answers, planted tabs and questions asking for advice, each turn on a fork (`practice/fleur/chat_proof.py`),
 are new, written for Fleur.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
@@ -155,7 +158,7 @@ These are enforced in code or by Fly, never by a prompt alone (S14). Codes refer
 - **No money moves, and nothing is sent or deleted forever (S19).** She has no tool that pays, transfers, cancels or
   sends email. Each connector's *allowed* list holds only the calls we use: Gmail reads, and never changes an email (Pim,
   Dec 27; the demo account can also be given invented mail), Sheets reads, writes to her own rows and sets her own
-  tab's look, Pinecone her one index, which Fly won't let anyone delete. Every write has a recorded way back, apart from invented demo mail, which
+  tab's look, and writes cells, rows and tabs of an edit card the owner approved (Pim, Dec 29), Pinecone her one index, which Fly won't let anyone delete. Every write has a recorded way back, apart from invented demo mail, which
   her code can add and not remove (its IDs are kept in `loaded.json`).
 - **Only the approved change is applied.** It is fingerprinted at approval, and any change cancels it. What she does
   without asking is log an expense to her own tab (with an undo), ask a question and keep a note.
@@ -176,7 +179,9 @@ it refuses a reply with any other
   tabs and checks the reply again before it is kept. Her chat has no tool that sends or approves; its writes are
   her log of a payment the owner's own message names, amount and shop, which only the worker writes, and only on the
   owner's "Log it" under her reply, with an undo, and a note quoting the owner's own words from that message, kept
-  only on their "Remember it" there and forgotten on her memory page. Her mail
+  only on their "Remember it" there and forgotten on her memory page, and an edit card, any cell, formula of listed
+  functions, row or tab of the owner's sheets but her log, which only the worker writes, on the owner's yes for its
+  fingerprint, and only if no tab it touches changed since it was made, with an undo. Her mail
   reaches her chat only through the main Sprite: plain code writes the search from her words, screens what it finds as
   it screens receipts, and holds back an email with a code or a full number whole; her own records are read-only tabs.
 - **Sensitive numbers stay out.** One-time codes, password-reset mail and full card or account numbers never go to a

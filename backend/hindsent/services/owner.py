@@ -834,18 +834,63 @@ def _links(s: dict, sheets: object) -> str:
     )
 
 
-def _reply(shown: dict) -> str:
+BOLD = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*")  # **words**, within one line
+LEAN = re.compile(r"(?<![*\w])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![*\w])")  # *words*: shown plain, never in italics
+BULLET = re.compile(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+")  # a line of a list, as she may write one
+HEADING = re.compile(r"^\s*#{1,6}\s+")
+
+
+def _shaped(line: str) -> str:
+    """One line of her reply, already escaped: **words** in bold, a heading in bold without its #s, *words* shown plain, and any star
+    left over taken out, so no stars show (Pim, Dec 29: "not user friendly at all"). Her values carry no star."""
+    heading = HEADING.match(line)
+    line = BOLD.sub(r"<strong>\1</strong>", line[heading.end() :] if heading else line)
+    line = LEAN.sub(r"\1", line).replace("**", "")
+    return f"<strong>{line}</strong>" if heading and "<strong>" not in line else line
+
+
+def _reply_text(shown: dict) -> str:
+    """Her reply's words as the page shows them: her paragraphs, her lists as lists, her **words** in bold, and each
+    number by its value in bold. Everything is escaped before it is shaped, so only <p>, <ul>, <li>, <strong> and the
+    values' own <b> are ever made, and a value can't be shaped: its stars and line breaks are escaped first."""
     sources = shown["sources"]
     words = []
     for part in shown["parts"]:
         if "text" in part:
             words.append(html.escape(part["text"]))
             continue
-        n = part["source"]
-        s = sources[n - 1]
+        s = sources[part["source"] - 1]
+        value = html.escape(" ".join(s["value"].split())).replace("*", "&#42;")
         kind = "num quote" if s.get("quote") else "num"
-        words.append(f'<b class="{kind}">{html.escape(s["value"])}</b>')
-    out = f'<p class="text">{"".join(words)}</p>'
+        words.append(f'<b class="{kind}">{value}</b>')
+    blocks = []  # each a paragraph's lines or a list's items
+    for line in "".join(words).split("\n"):
+        item = BULLET.match(line)
+        if not line.strip():
+            blocks.append(None)
+        elif item:
+            if not blocks or not isinstance(blocks[-1], list):
+                blocks.append([])
+            blocks[-1].append(_shaped(line[item.end() :]))
+        else:
+            if not blocks or not isinstance(blocks[-1], str):
+                blocks.append("")
+                blocks[-1] = _shaped(line)
+            else:
+                blocks[-1] += "\n" + _shaped(line)
+    shaped = [b for b in blocks if b]
+    if len(shaped) == 1 and isinstance(shaped[0], str):
+        return f'<p class="text">{shaped[0]}</p>'
+    inner = "".join(
+        f"<ul>{''.join(f'<li>{i}</li>' for i in b)}</ul>" if isinstance(b, list) else f"<p>{b}</p>"
+        for b in shaped
+    )
+    return f'<div class="text">{inner}</div>'
+
+
+def _reply(shown: dict) -> str:
+    sources = shown["sources"]
+    out = _reply_text(shown)
     # Under her reply, a row of icons, as in Gemini and ChatGPT (Pim, Dec 29): Copy, which /chat.js shows and does,
     # and where her numbers came from, a disclosure that needs no script, each number by its value rather than by a
     # small number beside it

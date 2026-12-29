@@ -60,7 +60,9 @@ class TheSideColumn(Case):
         self.assertEqual(
             re.findall(r'<a href="(/[a-z]+)">', menu), ["/budget", "/limits", "/memory", "/changes", "/diary"]
         )
-        self.assertNotIn("<script", page)
+        self.assertEqual(
+            re.findall(r"<script[^>]*>", page), [f'<script src="{owner.asset("/site.js")}">']
+        )  # her site's own script alone, which folds her side column
 
     def test_a_record_open_now_is_named_in_the_menu_and_marks_its_button(self):
         page = self.client.get("/budget").text
@@ -171,7 +173,7 @@ class TheChatAsInDuet(Case):
 
     def test_her_drawing_is_on_the_page_and_her_name_alone_in_the_column(self):
         page = self.client.get("/budget").text
-        column = re.search(r'<header class="side">(.*?)</header>', page).group(1)
+        column = re.search(r'<header class="side" id="side">(.*?)</header>', page).group(1)
         self.assertNotIn("<img", column)
         self.assertIn(f'<p class="name">{fleur.NOTE_TITLE}</p>', column)
         self.assertIn(f'<main class="memory" id="page"><div class="mark">{owner.FACE}</div>', page)
@@ -188,7 +190,9 @@ class TheChatAsInDuet(Case):
                       f'<p class="text">{html.escape(fleur.CHAT_INTRO)}</p></li>', page)  # fmt: skip
         box = re.search(r'<section class="compose">(.*?)</section>', page).group(1)
         self.assertIn(f'<label for="message">{fleur.CHAT_LABEL}</label>', box)
-        self.assertIn('rows="1"', box)
+        self.assertIn(
+            '<textarea id="message" name="text" rows="1"', box
+        )  # Enter sends, Shift+Enter a new line
         self.assertIn(f'placeholder="{fleur.CHAT_PLACEHOLDER}"', box)
         self.assertIn('<button type="submit" class="send"><svg aria-hidden="true"', box)
         self.assertIn(f"<span>{fleur.CHAT_SEND}</span></button>", box)
@@ -197,3 +201,134 @@ class TheChatAsInDuet(Case):
         Chats(self.engine).ask("How much is the trip?", NOON - timedelta(minutes=5))
         body, _ = owner.chat_page(Chats(self.engine), lambda: "t" * 43, None, None, Briefs(self.engine), NOON)
         self.assertNotIn(html.escape(fleur.CHAT_INTRO), body.decode())
+
+
+class WhileSheAnswers(Case):
+    """Pim, Dec 28: the box stays in view while she answers, and the page loads again until her answer is in."""
+
+    def test_the_box_stays_greyed_with_no_form_and_the_page_loads_again(self):
+        Chats(self.engine).ask("How much is the trip?", NOON - timedelta(seconds=5))
+        body, open_ = owner.chat_page(
+            Chats(self.engine), lambda: "t" * 43, None, None, Briefs(self.engine), NOON
+        )
+        page = body.decode()
+        self.assertTrue(open_)
+        box = re.search(r'<section class="compose">(.*?)</section>', page).group(1)
+        self.assertIn(f'disabled placeholder="{html.escape(fleur.CHAT_BUSY)}"', box)
+        self.assertIn('<button type="button" class="send" disabled>', box)
+        self.assertNotIn("<form", box)
+        self.assertNotIn('name="token"', box)
+        # a new address each time: one that differed only by its #part would only move the page, never load it
+        look = int(NOON.timestamp())
+        self.assertIn(
+            f'<meta http-equiv="refresh" content="{owner.CHAT_LOOK_AGAIN};url=/chat?look={look}#latest">',
+            page,
+        )
+
+    def test_a_look_again_address_is_served(self):
+        self.assertEqual(self.client.get("/chat?look=1798000000").status_code, 200)
+
+
+class EnterSends(Case):
+    """Pim, Dec 28: Enter sends and Shift+Enter starts a new line, by one small script of her site's own, on her chat
+    alone. Her pages may run her site's own files only, never a script written into a page."""
+
+    def test_her_pages_may_run_only_her_own_files(self):
+        for path in ("/chat", "/coming", "/budget", "/memory", "/diary", "/checkins", "/limits", "/changes"):
+            with self.subTest(path):
+                policy = self.client.get(path).headers["content-security-policy"]
+                self.assertEqual(policy, owner.MEMORY)
+                self.assertIn("default-src 'none'; script-src 'self';", policy)
+                self.assertNotIn("unsafe", policy)
+        self.assertIs(owner.CHAT_POLICY, owner.MEMORY)
+
+    def test_the_script_is_served_and_only_presses_send(self):
+        served = self.client.get("/chat.js")
+        self.assertEqual(served.status_code, 200)
+        self.assertTrue(served.headers["content-type"].startswith("text/javascript"))
+        code = served.text
+        self.assertIn("requestSubmit()", code)
+        self.assertIn("e.shiftKey", code)
+        for never in ("fetch(", "XMLHttpRequest", "localStorage", "cookie", "innerHTML", "eval(", "import"):
+            self.assertNotIn(never, code)
+
+
+class TheColumnFolds(Case):
+    """Pim, Dec 28: a button folds her side column away on a wide screen, as in ChatGPT and Gemini, and it stays folded
+    from page to page. One script of her own site's does it, before the page is drawn, and keeps one word."""
+
+    def test_every_page_has_the_button_hidden_until_its_script_shows_it(self):
+        for path in ("/chat", "/coming", "/budget", "/memory", "/diary", "/checkins", "/limits", "/changes"):
+            with self.subTest(path):
+                page = self.client.get(path).text
+                column = re.search(r'<header class="side" id="side"><div class="me">(.*?)</div>', page).group(
+                    1
+                )
+                self.assertIn(
+                    '<button type="button" class="fold" id="fold" aria-controls="side" aria-expanded="true" hidden>',
+                    column,
+                )
+                self.assertIn(f"<span>{fleur.SIDE_COLUMN}</span></button>", column)
+                # in the head, before the page: a folded column never shows for a moment
+                head, _ = page.split("<body", 1)
+                self.assertIn(f'<script src="{owner.asset("/site.js")}"></script>', head)
+
+    def test_the_script_keeps_one_word_and_reaches_nothing(self):
+        served = self.client.get("/site.js")
+        self.assertEqual(served.status_code, 200)
+        self.assertTrue(served.headers["content-type"].startswith("text/javascript"))
+        code = served.text
+        self.assertIn('const KEY = "fleur.side";', code)
+        self.assertEqual(re.findall(r"localStorage\.\w+\(([^)]*)\)", code), ["KEY", 'KEY, "folded"', "KEY"])
+        self.assertIn('getElementById("fold")', code)
+        self.assertIn("aria-expanded", code)
+        for never in ("fetch(", "XMLHttpRequest", "sessionStorage", "indexedDB", "cookie", "innerHTML", "eval(",
+                      "import", "location", "postMessage", "sendBeacon"):  # fmt: skip
+            self.assertNotIn(never, code)
+
+
+class DesignFilesAreKept(Case):
+    """Pim, Dec 28: "everything is taking some time to load". Her design files, which hold nothing of the owner's, are
+    kept by the browser at their version's address; every page, and the helper, manifest and icons, never."""
+
+    def test_a_page_names_each_design_file_at_its_version(self):
+        page = self.client.get("/chat").text
+        named = re.findall(r'(?:href|src)="(/[a-z0-9/.-]+\?v=[0-9a-f]{16})"', page)
+        self.assertEqual(
+            sorted({n.split("?")[0] for n in named}),
+            sorted(["/iphone.css", "/memory.css", "/site.css", "/site.js", "/chat.js", "/fleur.svg",
+                    "/fonts/nunito-sans-latin.woff2", "/fonts/grandstander-800-latin.woff2"]),
+        )  # fmt: skip
+        for name in named:
+            with self.subTest(name):
+                answer = self.client.get(name)
+                self.assertEqual(answer.status_code, 200)
+                self.assertEqual(answer.headers["cache-control"], owner.KEEP)
+                self.assertEqual(answer.headers["cache-control"], "private, max-age=31536000, immutable")
+                self.assertNotIn("set-cookie", answer.headers)
+        self.assertEqual(self.client.get("/chat").headers["cache-control"], "no-store")
+
+    def test_only_its_own_version_is_kept(self):
+        for name in owner.KEPT:
+            with self.subTest(name):
+                for wrong in ("", "?v=0000000000000000", "?v=" + "x" * 16, f"?v={owner.STATIC[name][1]}0"):
+                    self.assertEqual(self.client.get(name + wrong).headers["cache-control"], "no-store")
+                self.assertEqual(self.client.get(owner.asset(name)).headers["cache-control"], owner.KEEP)
+
+    def test_the_helper_manifest_and_icons_are_never_kept(self):
+        for name in ("/sw.js", "/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png"):
+            with self.subTest(name):
+                self.assertNotIn(name, owner.KEPT)
+                self.assertEqual(self.client.get(owner.asset(name)).headers["cache-control"], "no-store")
+
+    def test_a_style_names_its_fonts_at_their_versions_and_each_version_is_its_body(self):
+        styles = self.client.get(owner.asset("/iphone.css")).text
+        fonts = re.findall(r'url\("(/fonts/[a-z0-9-]+\.woff2\?v=[0-9a-f]{16})"\)', styles)
+        self.assertEqual(len(fonts), 3)
+        for font in fonts:
+            self.assertEqual(font, owner.asset(font.split("?")[0]))
+        self.assertNotRegex(styles, r'url\("/fonts/[a-z0-9-]+\.woff2"\)')
+        for name, (body, version) in owner.STATIC.items():
+            with self.subTest(name):
+                self.assertEqual(self.client.get(name).content, body)
+                self.assertRegex(version, r"^[0-9a-f]{16}$")

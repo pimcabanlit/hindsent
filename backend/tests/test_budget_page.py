@@ -182,12 +182,14 @@ class ThePage(Case):
         self.count([row(NOV, 100, "Groceries")], at=datetime(2026, 11, 29, 23, tzinfo=UTC))
         self.assertIn('<h2 id="month">November 2026</h2>', self.page()[1])
 
-    def test_it_holds_no_script_no_form_and_sits_in_no_frame(self):
+    def test_it_holds_only_her_own_script_no_form_and_sits_in_no_frame(self):
         self.count([row(DEC, 185.0, "Eating out")])
         answer, page = self.page()
         self.assertEqual(answer.headers["content-security-policy"], owner.MEMORY)
         self.assertEqual(answer.headers["cache-control"], "no-store")
-        self.assertNotIn("<script", page)
+        self.assertEqual(
+            re.findall(r"<script[^>]*>", page), [f'<script src="{owner.asset("/site.js")}">']
+        )  # her site's own script alone, which folds her side column
         self.assertNotIn("<form", page)
         with self.engine.connect() as db:
             self.assertEqual(db.execute(select(func.count()).select_from(FormTokenRow)).scalar(), 0)

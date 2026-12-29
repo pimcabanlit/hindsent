@@ -112,14 +112,16 @@ class ThePage(Case):
         self.quiet.add("ask_after_event", "planner_event", "pk_1", NOW + timedelta(days=3))  # booked ahead
         self.assertIn(html.escape(fleur.CHECKINS_NONE), self.page())
 
-    def test_it_holds_no_script_posts_only_here_and_sits_in_no_frame(self):
+    def test_it_holds_only_her_own_script_posts_only_here_and_sits_in_no_frame(self):
         self.line_question()
         answer = self.client.get("/checkins")
         self.assertEqual(answer.headers["content-security-policy"], owner.MEMORY)
         self.assertEqual(
             answer.headers["referrer-policy"], "same-origin"
         )  # so a form sends the site's Origin
-        self.assertNotIn("<script", answer.text)
+        self.assertEqual(
+            re.findall(r"<script[^>]*>", answer.text), [f'<script src="{owner.asset("/site.js")}">']
+        )  # her site's own script alone, which folds her side column
         for dest in ("image", "iframe", "script"):
             self.assertEqual(self.client.get("/checkins", headers={"Sec-Fetch-Dest": dest}).status_code, 403)
 

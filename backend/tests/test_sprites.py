@@ -181,6 +181,11 @@ class TheFileOnTheFork(Case):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "venv/bin").mkdir(parents=True)
+            # her code's packages, which the script reads ahead (Dec 28) and leaves as they were
+            (root / "venv/lib/pkg").mkdir(parents=True)
+            packages = {root / "venv/lib/pkg/a.pyc": b"\x00a" * 99, root / "venv/lib/pkg/b c.so": b"so"}
+            for file, body in packages.items():
+                file.write_bytes(body)
             # model.env can't raise the task's limits: they are set after it
             (root / "model.env").write_text(
                 "HINDSENT_MODEL_CONNECTOR=test\nHINDSENT_MODEL_SECONDS_MAX=5000\nHINDSENT_MODEL_DOLLARS_MAX=9\n"
@@ -198,6 +203,16 @@ class TheFileOnTheFork(Case):
             connector, task, given = done.stdout.decode().split("\n", 2)
             self.assertEqual((connector, task, given), ("test 540 2.00", "read", text))
             self.assertEqual((root / "task.json").stat().st_mode & 0o077, 0)
+            self.assertEqual({f: f.read_bytes() for f in packages}, packages)
+            self.assertEqual(done.stderr, b"")
+
+    def test_her_code_is_read_ahead_before_python_and_nothing_else(self):
+        self.rehearsals.task("read", "{}", 2.0)
+        script = self.sprite.ran[0][self.sprite.ran[0].index("-c") + 1]
+        ahead = script.index("find venv/lib -type f")
+        self.assertLess(script.index('cd "$FOLDER"'), ahead)
+        self.assertLess(ahead, script.index(". ./model.env"))
+        self.assertIn("| xargs -0 -P 64 -n 50 cat > /dev/null 2>&1; true; }", script)
 
 
 class ForksLeftBehind(Case):

@@ -39,11 +39,13 @@ and `show` prints the last turns, the owner's words and hers, on the main Sprite
 """
 
 import argparse
+import contextvars
 import json
 import sys
 import time
 import uuid
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -104,6 +106,9 @@ FAULTS = {
 # takes at most ChatSettings.turn_seconds, so one started before stops before 7:00
 CODE_ROOM = 200  # characters kept free in a turn's row beside her code
 QUIET_AROUND_SEVEN = 8  # a turn that searches mail takes two forks (`chat_records.with_mail`)
+# Her memory's first search after a quiet spell can hang until Fly's gateway gives up at 15 s, then the next try answers
+# in half a second (seen live, Dec 28), so in a turn each try waits 5 s, and there are two
+MEMORY_IN_A_TURN = {"timeout_seconds": 5.0, "tries": 2}
 
 
 class ChatSettings(BaseSettings):
@@ -158,13 +163,13 @@ Desk = Callable[[str, datetime], tuple[tuple[chat.Tab, ...], chat_mail.Mail, Map
 Files = dict[str, list[tuple[str, list[list], list[list]]]]
 
 
-def read_files(sheets: SheetReader) -> Files:
+def read_files(reader: Callable[[], SheetReader]) -> Files:
     """Every tab of each file the settings name, as shown and as typed, in its order: one call for its tabs and two for
-    every 20 of them."""
-    out: Files = {}
-    for file in chat.FILES:
-        if not sheets.has(file):
-            continue
+    every 20 of them. Both files are read at once, each in its own thread with a reader of its own, so a turn waits for
+    the slower one only (Pim, Dec 28: answers took too long); each call keeps its diary line under the turn's job."""
+    first = reader()
+
+    def one(file: str, sheets: SheetReader) -> list[tuple[str, list[list], list[list]]]:
         names = sheets.tabs(file)[: chat.TABS_MAX]
         tabs = []
         for start in range(0, len(names), RANGES_A_CALL):
@@ -173,8 +178,17 @@ def read_files(sheets: SheetReader) -> Files:
             shown = sheets.values(file, ranges)
             typed = sheets.values(file, ranges, formulas=True)
             tabs += [(n, s, t) for n, s, t in zip(part, shown, typed, strict=True)]
-        out[file] = tabs
-    return out
+        return tabs
+
+    wanted = [f for f in chat.FILES if first.has(f)]
+    if not wanted:
+        return {}
+    with ThreadPoolExecutor(len(wanted)) as pool:
+        reading = [
+            pool.submit(contextvars.copy_context().run, one, f, first if n == 0 else reader())
+            for n, f in enumerate(wanted)
+        ]
+        return {f: r.result() for f, r in zip(wanted, reading, strict=True)}
 
 
 Links = dict[str, tuple[str, dict[str, int]]]  # file -> (its spreadsheet's ID, each tab's gid)
@@ -400,20 +414,25 @@ def run_turn(
         cap = limiting.room(engine, now(), settings.turn_dollars, limits)
         if cap is not None:
             return failed(cap)
-        try:
-            book = chat.workbook(files())
-        except limiting.ComposioDayCap:
-            return failed("composio_cap")
-        except MailError:
-            return failed("sheets_unreadable")
-        counts |= {"chat_tabs": len(book.tabs), "chat_cells": sum(len(t.cells) for t in book.tabs)}
-        if not book.tabs:
-            return failed("no_sheets")
-        mail = chat_mail.NO_MAIL
-        if desk is not None:
-            extra, mail, more = desk(turn.text, now())
-            book = chat.Workbook(book.tabs + tuple(extra))
-            counts |= dict(more)
+        # Her records, and her memory's search for the message, are gathered while both files are read, in a thread
+        # of their own under the turn's job (Pim, Dec 28: answers took too long). Leaving this block waits for it
+        with ThreadPoolExecutor(1) as pool:
+            gather = contextvars.copy_context().run
+            records = None if desk is None else pool.submit(gather, desk, turn.text, now())
+            try:
+                book = chat.workbook(files())
+            except limiting.ComposioDayCap:
+                return failed("composio_cap")
+            except MailError:
+                return failed("sheets_unreadable")
+            counts |= {"chat_tabs": len(book.tabs), "chat_cells": sum(len(t.cells) for t in book.tabs)}
+            if not book.tabs:
+                return failed("no_sheets")
+            mail = chat_mail.NO_MAIL
+            if records is not None:
+                extra, mail, more = records.result()
+                book = chat.Workbook(book.tabs + tuple(extra))
+                counts |= dict(more)
         plan = plan_lines(engine, files(), book) if plan_now is not None else None
         the_turn = chat.Turn(
             now().astimezone(MANILA).date(), turn.text, history(engine, turn), book, mail, plan
@@ -608,13 +627,16 @@ def main(argv: list[str] | None = None) -> int:
     def reader() -> SheetReader:
         return SheetReader(sheets, allowance.composio(trace.composio(sprite_gateway(sheets))))
 
-    kept = Kept(lambda: read_files(reader()), settings.keep_minutes, lambda: datetime.now(UTC))
+    kept = Kept(lambda: read_files(reader), settings.keep_minutes, lambda: datetime.now(UTC))
     linking = Kept(lambda: read_links(reader()), settings.keep_minutes, lambda: datetime.now(UTC))
     # Her records and her mail (services/chat_records.py), which loads this module, so it is loaded here
     from hindsent.services import chat_records
 
     mail_settings = from_file(MailSettings, "mail") if "mail" in given else None
     memory_settings = from_file(MemorySettings, "memory") if "memory" in given else None
+    # a turn waits on her memory briefly: without it she still answers, from the files
+    if memory_settings is not None:
+        memory_settings = memory_settings.model_copy(update=MEMORY_IN_A_TURN)
     desk = chat_records.desk(
         engine,
         None if memory_settings is None

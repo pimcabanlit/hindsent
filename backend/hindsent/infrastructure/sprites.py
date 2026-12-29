@@ -300,9 +300,13 @@ class Rehearsals:
     ) -> tuple[int, str]:
         s = self._settings
         # On the fork: the pieces put back into the file, then her task on it, with only the model's settings. The
-        # limits on time and spend are set after model.env, so it can't raise them
+        # limits on time and spend are set after model.env, so it can't raise them. A fresh fork reads its disk slowly
+        # one file at a time, so her code's packages are read ahead, many at once, before Python imports them one by
+        # one: 0.8 s and then 2.6 s to import, against 6.3 s cold (measured Dec 28). It reads, and changes nothing
         script = (
             'umask 077 && printf %s "$@" | base64 -d | gunzip > "$FILE" && cd "$FOLDER"'
+            " && { find venv/lib -type f \\( -name '*.pyc' -o -name '*.so' \\) -print0 2>/dev/null"
+            " | xargs -0 -P 64 -n 50 cat > /dev/null 2>&1; true; }"
             " && set -a && . ./model.env && set +a"
             ' && export HINDSENT_MODEL_SECONDS_MAX="$LIMIT_SECONDS" HINDSENT_MODEL_DOLLARS_MAX="$LIMIT_DOLLARS"'
             " && exec ./venv/bin/python -I -c \"import sys; sys.path.insert(0, '.');"

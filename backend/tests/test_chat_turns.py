@@ -414,33 +414,74 @@ class ThePage(Case):
         self.assertEqual(two.count("<a "), 2)
         self.assertIn(fleur.CHAT_LINK_TAB.format(tab="A"), two)
 
-    def test_while_she_works_the_page_shows_her_steps_so_far_in_our_words(self):
+    def test_while_she_works_the_page_shows_only_the_step_she_is_taking(self):
+        # Pim, Dec 29, after ChatGPT: a pulsing dot, then one line, what she is doing now, not every step so far
         self.send("How much is the trip?")
         t = self.chats.open()
-        self.assertNotIn(fleur.CHAT_STEPS, self.page())
+        live = re.search(r'<div class="live" role="status">(.*?)</div>', self.page()).group(1)
+        self.assertEqual(
+            live,
+            f'<span class="dot" aria-hidden="true"></span><span class="sr">{html.escape(fleur.CHAT_WORKING)}</span>',
+        )
         self.chats.start(t.id, datetime.now(UTC))
-        for tool, file, tab in [("read_range", "planner", HOSTILE), ("find_words", "planner", None),
-                                ("run_code", None, None), ("search_mail", None, None), ("other", None, None)]:  # fmt: skip
-            self.assertTrue(self.chats.step(t.id, tool, file, tab, datetime.now(UTC)))
-        page = self.page()
-        self.assertIn(html.escape(fleur.CHAT_STEPS), page)
-        self.assertIn(f"<li>{html.escape(f'I read the {HOSTILE} tab, in your planner.')}</li>", page)
-        self.assertNotIn(HOSTILE, page)
-        for said in (
-            "I looked for words in your planner.",
-            "I ran my code on your tabs.",
-            "I searched your email.",
-            fleur.CHAT_STEP_OTHER,
-        ):
-            self.assertIn(html.escape(said), page)
-        for n in range(35):
+        for tool, file, tab, now in [
+            ("read_range", "planner", HOSTILE, f"Reading the {HOSTILE} tab, in your planner"),
+            ("find_words", "planner", None, "Looking for words in your planner"),
+            ("run_code", None, None, "Running my code on your tabs"),
+            ("search_mail", None, None, "Searching your email"),
+            ("hand_in", None, None, "Checking my answer again"),
+            ("other", None, None, fleur.CHAT_NOW_OTHER),
+        ]:
+            with self.subTest(tool):
+                self.assertTrue(self.chats.step(t.id, tool, file, tab, datetime.now(UTC)))
+                page = self.page()
+                live = re.search(r'<div class="live" role="status">(.*?)</div>', page).group(1)
+                self.assertEqual(live, f'<p class="now">{html.escape(now)}</p>')
+                self.assertNotIn(HOSTILE, page)
+                self.assertNotIn('<ol class="steps">', page, "only the step she is taking")
+        for n in range(34):
             self.chats.step(t.id, "add_up", None, None, datetime.now(UTC))
         self.assertEqual(len(self.chats.steps(t.id)), 40)  # at most 40 a turn
         self.chats.fail(t.id, "crashed", datetime.now(UTC))
         self.assertFalse(
             self.chats.step(t.id, "add_up", None, None, datetime.now(UTC))
         )  # only while it works
-        self.assertNotIn(fleur.CHAT_STEPS, self.page())
+        page = self.page()
+        self.assertNotIn('class="live"', page)
+        self.assertNotIn('class="worked"', page, "no reply, so nothing to fold above it")
+
+    def test_once_she_answers_how_long_she_worked_folds_her_steps_above_her_reply(self):
+        asked = datetime.now(UTC) - timedelta(seconds=90)
+        t = self.chats.ask("How much is the trip?", asked)
+        self.chats.start(t.id, asked + timedelta(seconds=1))
+        self.chats.step(t.id, "read_range", "planner", HOSTILE, asked + timedelta(seconds=5))
+        self.chats.step(t.id, "run_code", None, None, asked + timedelta(seconds=20))
+        self.chats.answer(t.id, {"parts": [{"text": "It is on its way."}], "sources": []}, 2, 1,
+                          asked + timedelta(seconds=65))  # fmt: skip
+        page = self.page()
+        worked = re.search(
+            r'<details class="worked">(.*?)</details><p class="text">It is on its way.</p>', page
+        )
+        self.assertIsNotNone(worked, "folded, just above her reply")
+        self.assertEqual(
+            worked.group(1),
+            '<summary>Worked for 1m 5s</summary><ol class="steps">'
+            f"<li>{html.escape(f'I read the {HOSTILE} tab, in your planner.')}</li>"
+            "<li>I ran my code on your tabs.</li></ol>",
+        )
+        self.assertNotIn('class="live"', page)
+
+    def test_how_long_she_worked_in_our_words(self):
+        for seconds, said in (
+            (0.2, "1s"),
+            (24.4, "24s"),
+            (59.6, "1m"),
+            (65, "1m 5s"),
+            (180, "3m"),
+            (754, "12m 34s"),
+        ):
+            with self.subTest(seconds):
+                self.assertEqual(fleur.chat_worked(seconds), f"Worked for {said}")
 
     def test_her_code_its_values_and_the_code_on_her_diarys_run_page(self):
         code = f'trip = cells("planner", "Baguio trip")\n# {HOSTILE}\nshow(trip[6][1] - trip[2][1], money=True)\n'

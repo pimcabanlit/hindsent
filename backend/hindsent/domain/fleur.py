@@ -550,7 +550,6 @@ CHAT_FAILED = {
 }
 CHAT_FAILED_OTHER = "I couldn't finish my answer, so I'm not showing one. Try again in a minute."
 CHAT_FILES = {"budget": "your budget sheet", "planner": "your planner", "fleur": "my own records"}
-CHAT_STEPS = "What I've done so far:"
 _CHAT_STEP = {
     "read_range": "I read {where}.",
     "find_words": "I looked for words in {where}.",
@@ -564,6 +563,22 @@ _CHAT_STEP = {
     "search_mail": "I searched your email.",
 }
 CHAT_STEP_OTHER = "I took another step."
+# While she works, one line, what she is doing now, in place of the last, as in ChatGPT (Pim, Dec 29: "rather than
+# displaying everything maybe just show the streaming"); her steps so far fold under "Worked for" once she answers
+_CHAT_NOW = {
+    "read_range": "Reading {where}",
+    "find_words": "Looking for words in {where}",
+    "add_up": "Adding up cells of {where}",
+    "run_code": "Running my code on your tabs",
+    "suggest_change": "Putting a change to your plan on a card",
+    "edit_sheet": "Putting the edits on a card",
+    "log_expense": "Noting what you paid",
+    "remember": "Noting what you told me",
+    "hand_in": "Checking my answer again",
+    "search_mail": "Searching your email",
+}
+CHAT_NOW_OTHER = "Working on it"
+CHAT_WORKED = "Worked for {took}"  # above her reply, folded, opening to her steps
 # Her card: a change she suggested in the chat, worded as on the changes page, with these beside it
 CHAT_CARD = "A change I suggest to your budget"
 CHAT_CARD_WAITING = "Nothing moves until you say so. You can undo it here afterwards."
@@ -686,12 +701,28 @@ def chat_log_row(paid: date, shop: str, what: str, amount: Decimal, line: str) -
     )
 
 
-def chat_step(tool: str, file: str | None, tab: str | None) -> str:
-    """One of her steps on the chat page while she works, in fixed words: the tab's name is one plain code read in
-    the workbook, and it is shown as plain text."""
+def _chat_where(file: str | None, tab: str | None) -> str:
     place = CHAT_FILES.get(file or "")
-    where = f"the {tab} tab, in {place}" if tab and place else place or "your sheets"
-    return _CHAT_STEP.get(tool, CHAT_STEP_OTHER).format(where=where)
+    return f"the {tab} tab, in {place}" if tab and place else place or "your sheets"
+
+
+def chat_step(tool: str, file: str | None, tab: str | None) -> str:
+    """One of her steps on the chat page, once done, in fixed words: the tab's name is one plain code read in the
+    workbook, and it is shown as plain text."""
+    return _CHAT_STEP.get(tool, CHAT_STEP_OTHER).format(where=_chat_where(file, tab))
+
+
+def chat_now(tool: str, file: str | None, tab: str | None) -> str:
+    """Her step as she takes it, the one line the chat shows while she works, in fixed words as `chat_step`."""
+    return _CHAT_NOW.get(tool, CHAT_NOW_OTHER).format(where=_chat_where(file, tab))
+
+
+def chat_worked(seconds: float) -> str:
+    """How long she worked on a turn, from your message to her answer: "Worked for 24s", "Worked for 1m 5s"."""
+    s = max(1, round(seconds))
+    return CHAT_WORKED.format(
+        took=f"{s}s" if s < 60 else f"{s // 60}m {s % 60}s" if s % 60 else f"{s // 60}m"
+    )
 
 
 def _ranges(spans: Sequence[str]) -> str:

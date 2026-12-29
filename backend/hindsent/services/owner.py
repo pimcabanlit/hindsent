@@ -1174,6 +1174,28 @@ def _notes_among(notes: Briefs, turns: list[ChatTurn], now: datetime) -> list[tu
     return out
 
 
+def _live(steps: list[tuple[str, str | None, str | None]]) -> str:
+    """While she works, as in ChatGPT (Pim, Dec 29): a pulsing dot until her first step, then one line, the step she
+    is taking now, in place of the one before. Read to a screen reader as it changes; still where motion is reduced."""
+    if not steps:
+        return (
+            '<div class="live" role="status"><span class="dot" aria-hidden="true"></span>'
+            f'<span class="sr">{html.escape(fleur.CHAT_WORKING)}</span></div>'
+        )
+    return (
+        f'<div class="live" role="status"><p class="now">{html.escape(fleur.chat_now(*steps[-1]))}</p></div>'
+    )
+
+
+def _worked(t: ChatTurn, steps: list[tuple[str, str | None, str | None]]) -> str:
+    """Above her reply, how long she worked, folded, opening to each of her steps, as ChatGPT's "Worked for 10s"."""
+    if not steps or t.ended_at is None:
+        return ""
+    took = fleur.chat_worked((t.ended_at - t.asked_at).total_seconds())
+    lines = "".join(f"<li>{html.escape(fleur.chat_step(*x))}</li>" for x in steps)
+    return f'<details class="worked"><summary>{html.escape(took)}</summary><ol class="steps">{lines}</ol></details>'
+
+
 def _sent_words() -> str:
     """The words /chat.js shows the moment a message is sent, before the page comes back: the message under "You",
     and her working line under "Fleur", as the page then shows them. Fixed words, as data on the form."""
@@ -1237,14 +1259,11 @@ def chat_page(
             f'<p class="text">{html.escape(t.text)}</p></li>'
         )
         if t.state in ("waiting", "working"):
-            body = f'<p class="text" role="status">{html.escape(fleur.CHAT_WORKING)}</p>'
             steps = chats.steps(t.id) if t.state == "working" else []
-            if steps:
-                items_ = "".join(f"<li>{html.escape(fleur.chat_step(*x))}</li>" for x in steps)
-                body += f'<p class="who">{html.escape(fleur.CHAT_STEPS)}</p><ol class="steps">{items_}</ol>'
+            body = _live(steps)
         elif t.state == "answered":
             shown = t.shown()
-            body = _reply(shown)
+            body = _worked(t, chats.steps(t.id)) + _reply(shown)
             if book is not None:
                 card, on_it = _card(book, shown, get_token, on_its_way)
                 body, busy = body + card, busy or on_it

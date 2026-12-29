@@ -9,6 +9,8 @@ Each gateway the daily run calls through is wrapped here, so no call can be made
   ours (`why_refused`): Fly's list (`why_not_on_list`), its label (`why_wrong_label`), a path it refused
   (`why_traversal`), or the service itself (`why_service`). Only Fly's own words are looked for in the answer, and
   only our word is kept (build plan, Phase 8, task 6).
+- `Tracer.agentmail(ask)`: a `tool_call` line for each request to her own inbox, each try included, as
+  `tool_agentmail_list`, `_get` or `_delete`, never with a message's ID, and the status, bytes back and milliseconds.
 - `Tracer.sprites(run, post)`: a `tool_call` line for each fork made, task run, fork deleted and keep-awake, naming the
   fork. From what a task printed it reads numbers and names only, never her answer: a `model_call` line for each call
   to Claude on the fork (its step, its stop reason, its tokens, cost and time, and the model's name), and a `tool_call`
@@ -111,6 +113,13 @@ def pinecone_name(path: str) -> str:
     return f"pinecone_{last}" if last in ("upsert", "search", "delete") else "pinecone_other"
 
 
+def agentmail_name(method: str, path: str) -> str:
+    """A call to her own inbox (infrastructure/mail.py's InboxReader) as a count's name: never its message's ID."""
+    if method == "DELETE":
+        return "agentmail_delete"
+    return "agentmail_list" if path.startswith("/messages?") or path == "/messages" else "agentmail_get"
+
+
 def _outcome(status: int, ok: bool = True) -> str:
     if 200 <= status < 300 and ok:
         return "done"
@@ -199,6 +208,23 @@ class Tracer:
             why = {f"why_{why_refused(raw)}": 1} if outcome == "refused" else {}
             self._tool(name, began, outcome, status=_count(status, 1000), bytes_out=len(body), bytes_in=len(raw),
                        **why)  # fmt: skip
+            return status, headers, raw
+
+        return traced
+
+    # Her own inbox, through AgentMail (infrastructure/mail.py's Ask)
+
+    def agentmail(self, ask: Callable[[str, str], Answer]) -> Callable[[str, str], Answer]:
+        def traced(method: str, path: str) -> Answer:
+            name, began = agentmail_name(method, path), time.monotonic()
+            try:
+                status, headers, raw = ask(method, path)
+            except BaseException:
+                self._tool(name, began, "couldnt_finish", no_answer=1)
+                raise
+            outcome = _outcome(status)
+            why = {f"why_{why_refused(raw)}": 1} if outcome == "refused" else {}
+            self._tool(name, began, outcome, status=_count(status, 1000), bytes_in=len(raw), **why)
             return status, headers, raw
 
         return traced

@@ -27,7 +27,15 @@ from hindsent.infrastructure.db.owner.repository import (
     Standings,
 )
 from hindsent.infrastructure.db.owner.tables import MailSeenRow
-from hindsent.infrastructure.mail import LogWriter, MailReader, MailSettings, SheetReader, SheetSettings
+from hindsent.infrastructure.mail import (
+    InboxReader,
+    InboxSettings,
+    LogWriter,
+    MailReader,
+    MailSettings,
+    SheetReader,
+    SheetSettings,
+)
 from hindsent.infrastructure.sprites import SpriteError, Unsure
 from hindsent.services import apply as applying
 from hindsent.services import logbook, wake
@@ -35,6 +43,7 @@ from hindsent.services.wake import ReadFault, Reading, WakeSettings
 
 from .fake_gmail import FakeGmail
 from .fake_sheets import BUDGET, FakeSheets
+from .test_inbox import INBOX, OWNER, FakeAgentMail, confirmation, forward, ours
 
 START = datetime(2026, 12, 26, 16, tzinfo=UTC)  # Dec 27, 0:00 Manila: where the owner tells her to start
 SEVEN = datetime(2026, 12, 27, 23, tzinfo=UTC)  # Dec 28, 7:00 Manila
@@ -114,7 +123,7 @@ class Case(unittest.TestCase):
         self.now = SEVEN
         self.seen = MailSeen(self.engine)
 
-    def run_once(self, at=None, reader=None, mapper=None, **limits):
+    def run_once(self, at=None, reader=None, mapper=None, mail=None, **limits):
         self.now = at or self.now
         mail_settings = MailSettings(
             _env_file=None,
@@ -129,7 +138,7 @@ class Case(unittest.TestCase):
         self.writer = LogWriter(sheet_settings, self.sheets.send, self.sheets.slept.append)
         spend = {k: limits.pop(k) for k in list(limits) if k in LimitSettings.model_fields}
         return wake.wake(
-            self.path, self.engine, lambda: MailReader(mail_settings, self.gmail.send, self.gmail.slept.append),
+            self.path, self.engine, mail or (lambda: MailReader(mail_settings, self.gmail.send, self.gmail.slept.append)),
             self.writer, reader or self.her, lambda: self.now, "automation", WakeSettings(_env_file=None, **limits),
             self.lease, mapper=mapper, limits=LimitSettings(_env_file=None, **spend),
         )  # fmt: skip
@@ -607,6 +616,75 @@ class HerMapInTheRun(Case):
             return MapReading(
                 Given(tab="Recurring Allocations", pay=[q("B2", "30,000")], lines=lines), 1, 1, 10_000
             )
+
+
+class HerOwnInbox(Case):
+    """Receipts the owner forwards to her own inbox (open decision 9), read by the same run, then taken out of it."""
+
+    def setUp(self):
+        super().setUp()
+        self.inbox = FakeAgentMail([])
+        self.start()
+
+    def receipt(self, n, shop="Kapeng Barako Cafe", **changes):
+        at = (START + timedelta(hours=10 + n)).isoformat().replace("+00:00", "Z")
+        return forward(n, timestamp=at, html=None, text=f"{shop}\nLatte\nTotal ₱{180 + n}.00\n", **{
+            "from": f'"{shop}" <hello@kape.example>', "subject": f"Your receipt {n}", **changes})  # fmt: skip
+
+    def run_inbox(self, **limits):
+        settings = InboxSettings(_env_file=None, connector="agentmail/x", inbox=INBOX, owner=OWNER)
+        return self.run_once(mail=lambda: InboxReader(settings, self.inbox.ask, lambda s: None), **limits)
+
+    def test_a_forwarded_receipt_is_logged_then_taken_out_of_her_inbox(self):
+        stranger = self.receipt(2, headers={})
+        for item in (
+            self.receipt(0),
+            self.receipt(1),
+            stranger,
+            confirmation(timestamp="2026-12-27T09:00:00Z"),
+        ):
+            self.inbox.items[item["message_id"]] = item
+        ran = self.run_inbox()
+        self.assertEqual(ran.outcome, "done")
+        self.assertEqual([(row[1], row[3]) for row in self.tab()], [("Kapeng Barako Cafe", 180.0),
+                                                                     ("Kapeng Barako Cafe", 181.0)])  # fmt: skip
+        self.assertEqual(
+            [row[-1] for row in self.tab()], [ours("<m0@kalapati.example>"), ours("<m1@kalapati.example>")]
+        )
+        self.assertEqual(
+            self.her.tasks, [[ours("<m0@kalapati.example>"), ours("<m1@kalapati.example>")]]
+        )  # never the stranger
+        self.assertEqual((ran.counts["set_aside"], ran.counts["confirmations"]), (1, 1))
+        self.assertEqual(ran.counts["inbox_deleted"], 3)
+        self.assertEqual(
+            list(self.inbox.items), ["<m99@kalapati.example>"]
+        )  # Gmail's confirmation stays, for the owner
+        again = self.run_inbox()
+        self.assertEqual(
+            (again.outcome, len(self.tab()), again.counts["rows_written"]), ("nothing_to_do", 2, 0)
+        )
+
+    def test_a_task_that_fails_leaves_the_rest_waiting_in_her_inbox(self):
+        for n in range(2):
+            self.inbox.items[f"<m{n}@kalapati.example>"] = self.receipt(n)
+        self.her.fail_on = {1}
+        ran = self.run_inbox()
+        self.assertEqual(
+            (ran.outcome, ran.counts["tasks_failed"], ran.counts["crashed"]), ("couldnt_finish", 1, 0)
+        )
+        self.assertEqual(len(self.inbox.items), 2)  # nothing she didn't finish with is taken out
+        again = self.run_inbox()
+        self.assertEqual((again.outcome, len(self.tab()), self.inbox.items), ("done", 2, {}))
+
+    def test_a_delete_that_cant_go_waits_and_nothing_is_logged_twice(self):
+        self.inbox.items["<m0@kalapati.example>"] = self.receipt(0)
+        self.inbox.status["DELETE"] = [503, 503, 503]
+        ran = self.run_inbox()
+        self.assertEqual((ran.outcome, ran.counts["inbox_not_deleted"], len(self.tab())), ("done", 1, 1))
+        self.assertIn("<m0@kalapati.example>", self.inbox.items)
+        again = self.run_inbox()
+        self.assertEqual((again.counts["inbox_deleted"], len(self.tab())), (1, 1))
+        self.assertEqual(self.inbox.items, {})
 
 
 class TheForksAnswer(unittest.TestCase):

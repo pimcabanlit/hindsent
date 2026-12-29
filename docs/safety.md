@@ -164,7 +164,7 @@ and nothing that hides or renames. `test_logbook.py` (PhoneLook) checks each cal
 no value changes. Live on Andi's budget sheet: every tab's values, as typed and as shown, and every tab's settings were
 the same before and after she set her look.
 
-### Her own inbox, through AgentMail (connected Dec 29, not yet in her daily run)
+### Her own inbox, through AgentMail (connected Dec 29; her daily run reads it when its settings name it)
 
 For consumers, receipts reach her by forwarding (build plan, open decision 9): the owner's Gmail filter forwards
 them to an inbox of her own at AgentMail, through Fly's AgentMail connector, so she holds no access to the owner's
@@ -172,6 +172,16 @@ mailbox. `InboxReader` (`infrastructure/mail.py`) sends only GET and DELETE thro
 allowed list is to hold only `/v0/inboxes/<her inbox>/messages` and the messages under it, never `send`, `reply`,
 `reply-all`, `forward`, drafts, other inboxes, domains or keys. Fly's list can't tell a GET from a DELETE on one path
 (fly-notes.md), so a delete of her own inbox's mail is possible by design: the owner's own copy stays in their Gmail.
+
+Her daily run reads this inbox instead of the owner's Gmail when its settings file has an `inbox` key
+(`services/wake.py`). What it takes is read as any receipt is: screened, read on a fork as quoted, length-capped data,
+checked by plain code, and logged to her own tab with an undo. Each message is named in her records by a hash of
+AgentMail's ID (`mail_shape.ours`), never by the Message-ID a stranger wrote. Once a run has recorded a message as
+handled, it takes it out of her inbox, and with it what nobody vouched for; Gmail's confirmations stay for the owner.
+A delete that can't go waits for the next run, which takes out what an earlier run handled before it reads anything
+new, so her inbox keeps only what she hasn't finished with. Her calls to it have a cap of their own,
+`agentmail_a_day` (300), counted from her diary's `tool_agentmail_*` lines, which never hold a message's ID; at the cap
+a call is refused with a `refusal` line and the run stops where it is, as at Composio's cap (Spending stops at a limit).
 
 Anyone can write to her address, so plain code takes a message only when Gmail names the owner and her inbox in
 `X-Forwarded-For`, the last hop was the owner's own mail service, and the original passed DKIM or DMARC

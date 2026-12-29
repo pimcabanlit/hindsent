@@ -1697,6 +1697,10 @@ def limits_page(
         fleur.limits_calls(used.composio_today, limits.composio_a_day, "your email and sheets"),
         fleur.limits_calls(used.pinecone_today, limits.pinecone_a_day, "my memory"),
     ]
+    if used.agentmail_today:  # only for an owner who forwards receipts to her own inbox
+        today.append(
+            fleur.limits_calls(used.agentmail_today, limits.agentmail_a_day, "the receipts you forward me")
+        )
     items = "".join(f'<li><p class="text">{html.escape(t)}</p></li>' for t in today)
     out.append(
         f'<section aria-labelledby="today"><h2 id="today">{html.escape(fleur.LIMITS_TODAY)}</h2>'

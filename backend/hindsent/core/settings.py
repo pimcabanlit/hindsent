@@ -77,6 +77,7 @@ class LimitSettings(BaseSettings):
     )  # the same, in the last 60 minutes: two whole tasks at most
     composio_a_day: int = Field(300, ge=10, le=10_000)  # Composio's free plan has 10,000 a month
     pinecone_a_day: int = Field(300, ge=10, le=10_000)
+    agentmail_a_day: int = Field(300, ge=10, le=10_000)  # her own inbox, where the owner forwards receipts
 
 
 @lru_cache

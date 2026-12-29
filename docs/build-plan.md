@@ -90,6 +90,7 @@ How the article's parts map onto ours (read Dec 26):
 | Money (Dec 26) | She never pays, transfers, cancels or sends email, and gives no investing advice. She has no tool that could do the first four |
 | Checks (Dec 26) | GitHub Actions can't run for now, so every check is run by hand and pasted in the PR |
 | Commits (Dec 26) | Authored as Pim with the Claude co-author trailer. Pim merges |
+| Where the key to her records lives (Dec 29) | **In a secret store, reached through a Fly connector** (Pim). Her records file is encrypted with SQLCipher, and its key is read into memory when she starts, from a secret store (Doppler's free plan) through a Custom API connector that only `ct-main` may use, for that one secret. Fly holds the store's token, so neither the key nor the token is ever on her disk or in a checkpoint. Chosen over Google Cloud KMS, whose short-lived tokens Fly's connectors can't hold, so its account key would sit on her disk, and over a key file beside the data. If the store can't be reached, she changes nothing that run (S23). Built after the contest. Phase 8, task 8, part 6 |
 | Consumers after the contest (Dec 29) | **Fleur goes to consumers after Hack-mas** (Pim: "this will be deployed to consumers... after the fly io hackathon, so you should think that way, not just a demo"). Every task is planned for real people's data, not only the demo's. Pim then hosts Fleur for others and controls their data, with the duties that brings (Phase 8, task 8). The contest build stays one owner on invented data |
 
 ## Open decisions (Pim)
@@ -1091,7 +1092,11 @@ Each answers a question before code depends on it. Answers go in the Spike log w
       ([user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy)), and
       an owner's spending deserves it anyway. So `owner.db` and its copies are encrypted with a key kept off the
       Sprite's disk. Done when: fly-notes.md says yes, no or unknown with its source; a test shows the file on disk
-      unreadable without the key; and the policy matches.
+      unreadable without the key; and the policy matches. **Status (Dec 29):** fly-notes.md says unknown, with its
+      sources. Pim chose where the key lives (Decisions, Where the key to her records lives); the code waits for
+      after the contest: SQLCipher for `owner.db` and every copy of it, the key read once into memory through the
+      connector, a run that changes nothing when it can't get the key, and a test that the file on disk reads as
+      noise without it.
    7. **If something leaks.** Steps in safety.md's "When something fails": pause her, revoke the Composio key and
       the connectors in Fly, disconnect Google, rotate the push signing key, then say what was exposed, to whom and
       when, within 72 hours (the rules above). For one owner's own Fleur, that is the owner; for anyone hosting
@@ -1121,7 +1126,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    through Fly's connector, and plain code takes only what Google vouches the owner forwarded (safety.md, Her own
    inbox), tested on fakes. Her inbox `fleur-demo@agentmail.to` and Fly's AgentMail connector were added with Pim on Dec 29
    and passed the lock test, and the demo Gmail forwards to it through a receipts filter; a real forward was checked live
-   and taken; not yet in the daily run. The policy's suggestions name what each service keeps, from their own pages:
+   and taken. Her daily run reads it in place of Gmail when its settings have an `inbox` key, takes out what it
+   handled, and has a cap of its own on calls to it (Dec 29). The policy's suggestions name what each service keeps, from their own pages:
    Composio keeps every call's request and answer in its logs for up to a year on every plan, unless its zero data
    retention is on, a paid add-on that covers Composio's own sign-in app only on Enterprise
    ([Composio](https://docs.composio.dev/docs/security/data-retention),

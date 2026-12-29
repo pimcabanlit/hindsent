@@ -164,7 +164,7 @@ and nothing that hides or renames. `test_logbook.py` (PhoneLook) checks each cal
 no value changes. Live on Andi's budget sheet: every tab's values, as typed and as shown, and every tab's settings were
 the same before and after she set her look.
 
-### Her own inbox, through AgentMail (not yet live)
+### Her own inbox, through AgentMail (connected Dec 29, not yet in her daily run)
 
 For consumers, receipts reach her by forwarding (build plan, open decision 9): the owner's Gmail filter forwards
 them to an inbox of her own at AgentMail, through Fly's AgentMail connector, so she holds no access to the owner's
@@ -179,6 +179,21 @@ Anyone can write to her address, so plain code takes a message only when Gmail n
 by its ID and never read further. Gmail's confirmation of the owner's filter holds a one-time code: plain code keeps
 only that code, for the owner's own page, and it never goes to Claude, a note or a log. The headers Gmail writes on a
 forward are *to check live* on the demo account before this is turned on. Tested on fakes in `tests/test_inbox.py`.
+
+Two locks stand outside our code: Fly's list, `/v0/inboxes/fleur-demo@agentmail.to/messages` and that path's `/*`
+with `/messages/send` blocked, and AgentMail's own key, made for that one inbox with only Message · Read and Message ·
+Delete. Fly's list can't refuse a reply or a forward, which sit under `/messages/<id>/`, so the key refuses those.
+
+**The lock test (Dec 29, from the main Sprite, on her empty inbox).** Every call that could have done something used
+an empty body or a message ID that doesn't exist, so a failed lock would have harmed nothing.
+
+| Tried | Result |
+|---|---|
+| Allowed: list her messages (with `@` and with `%40`, and with a query), get and delete a message that doesn't exist | 200 with no messages; 404 "Message not found" for both, so a refusal below is a lock and not a broken connection |
+| Send | Refused by Fly: 403, "endpoint is blocked by policy" |
+| Reply and forward | Passed by Fly, refused by AgentMail: 403 `missing_permission` |
+| Who the key is, every inbox, another inbox's mail, her inbox itself, its threads, its drafts, deleting her inbox | All refused by Fly: 403, "endpoint is not in allowed list" |
+| Three ways out of her inbox's path: `../`, `%2e%2e/`, `..%2f` | 403, 403, and 400 "path traversal detected" |
 
 ### Pinecone
 

@@ -1202,6 +1202,51 @@ What is open lives in the address (`?month=`, `?line=`, `?item=`), so Back works
 - There is one owner, by Pim's choice on Dec 27 (build plan, open decision 2): a second person is dropped. Should that
   change, she needs real accounts first, and this page has to change too.
 
+## Hosting consumers (design, Dec 29; built after the contest)
+
+Open decision 10 chose one main and one rehearsal Sprite for each owner. This is how, from what Fly's docs say on
+Dec 29 (`sprites-2/scoped-tokens.mdx`, `sprites-2/spend-limits.mdx`, `concepts/connectors.mdx`). Nothing here is
+built yet; *to check* marks what wasn't tried.
+
+**Each owner's pair.** `fleur-o-<id>-main`, labelled `fo-<id>-main`, and `fleur-o-<id>-rehearsal`, labelled
+`fo-rehearsal`, made from a template rehearsal that holds code and no data. The rehearsal's egress policy allows
+Claude's connector only, as today. Each Sprite gets a spend limit (`PUT /sprites/<name>` with `spend_limit`), so one
+owner's Sprites stop at their own cap and never run up another's, beside her own limits on Claude, calls and the pause.
+
+**Each owner's connectors, each allowed only to `fo-<id>-main`.** The rule is the one the demo keeps: no connector
+that holds one owner's data is usable by another owner's Sprite. That decides how each service is split:
+
+| Service | Split by | Why |
+|---|---|---|
+| Her inbox (AgentMail) | An inbox and a key for that inbox alone, per owner, as `fleur-demo` has (setup.md) | The key refuses any other inbox. AgentMail's free plan has three inboxes, so consumers need a paid plan (*cost to measure*) |
+| Sheets (Composio) | A Composio project, with its own key, per owner (*to check* that projects keep keys apart) | Composio names the owner's account in the request's body (`connected_account_id`, `mail.py`), and Fly's list can limit only paths, so one shared key would let one owner's Sprite name another's account |
+| Memory (Pinecone) | An index per owner, named in the connector's allowed paths, as `fleur-notes` is | The index is in the path, so Fly's list can hold it; a namespace is in the body, so it can't. Pinecone's Starter plan caps the number of indexes (*cost to measure*) |
+| The key to her records (secret store) | One secret per owner, with a token for that secret alone | Deleting the secret makes every copy of that owner's records unreadable, checkpoints included |
+| Claude | One connector for every rehearsal, `fo-rehearsal` | A rehearsal holds only a task's slice. What each owner spends is counted in her own diary and capped by the spend limit |
+
+**Sign-up is plain code, run by Pim at first.** Setting a spend limit and making connectors need a token with full
+access to the organization, which must never sit inside a Sprite. So the first owners are set up by a script on Pim's
+own computer, with the dashboard token, one owner at a time:
+1. The Sprites.
+2. Their labels and spend limits.
+3. The owner's inbox, its key and its connector.
+4. Their Composio project and connector.
+5. Their Pinecone index and connector.
+6. Their secret and connector.
+7. The automations at 7:00 and 8:00.
+
+The owner then signs in to Fly's site for their own Fleur, sets their Gmail filter, and picks their sheets. A
+sign-up page that does this unattended waits until it can run off Fly's Sprites with a token that may only make
+`fleur-o-` Sprites (a child token with `name_prefix` and `max_sprites`). Whether such a token can also set a spend
+limit and make connectors is *to check*.
+
+**Leaving deletes everything:** both Sprites with their checkpoints (*to check* that deleting a Sprite deletes its
+checkpoints), each of the owner's connectors, their inbox, index, Composio project and secret. Deleting the secret first
+means anything missed is noise.
+
+**Updates** go to every owner's pair from a new template rehearsal and a deploy script that runs on each main Sprite
+in turn, stopping at the first that fails its checks.
+
 ## What is still open
 
 From the build plan's Phase 1 spikes: the add-on's 8 AM note fetched while the Sprite is fully asleep (spike 5's last

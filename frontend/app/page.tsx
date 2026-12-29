@@ -51,16 +51,20 @@ function Uses({ items, note }: { items: [string, string][]; note?: string }) {
   );
 }
 
-function Intro({ title, text, points }: { title: string; text: string; points: string[] }) {
+function Intro({ title, text, points = [] }: { title: string; text: string[]; points?: string[] }) {
   return (
     <div className="intro">
       <h2>{title}</h2>
-      <p>{text}</p>
-      <ul>
-        {points.map((p) => (
-          <li key={p}>{p}</li>
-        ))}
-      </ul>
+      {text.map((t) => (
+        <p key={t}>{t}</p>
+      ))}
+      {points.length > 0 && (
+        <ul>
+          {points.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -96,11 +100,8 @@ export default function Page() {
                 <>
                   <Intro
                     title="Working while you sleep"
-                    text="Fleur works quietly in the background, checking your finances, planning ahead and keeping you on track. She checks in every morning with a short update, so you don't have to."
-                    points={[
-                      "Logs new receipts from Gmail to her own tab of your budget sheet",
-                      "Looks two months ahead in your planner for costs with no budget line",
-                      "Tidies her memory, and nudges you after quiet days",
+                    text={[
+                      "Fleur works quietly in the background, checking your finances, planning ahead and keeping you on track. She checks in every morning with a short update, so you don't have to.",
                     ]}
                   />
                   <div className="stage">
@@ -133,10 +134,9 @@ export default function Page() {
                 <>
                   <Intro
                     title="Keeps your plans in view"
-                    text="Ask anything. She understands your budget and planner, gives grounded answers, and helps you stay ahead without taking action without your approval."
-                    points={[
-                      "Every number is traceable to your sheets",
-                      "Every change waits for your confirmation, with an undo",
+                    text={[
+                      "Ask anything. She understands your budget and planner, gives grounded answers, and helps you stay ahead without taking action without your approval.",
+                      "Every number is traceable to your sheets. Every change waits for your confirmation, with an undo.",
                     ]}
                   />
                   <div className="stage">
@@ -159,12 +159,7 @@ export default function Page() {
                 <>
                   <Intro
                     title="Learns what matters to you"
-                    text="She learns from your corrections, notes and habits, getting better with time."
-                    points={[
-                      "Correct a line once, and the same payment lands right next time",
-                      "Each night she merges repeated notes and flags clashing and old ones",
-                      "Each week she reviews her own work, with a fix for you to accept",
-                    ]}
+                    text={["She learns from your corrections, notes and habits, getting better with time."]}
                   />
                   <div className="stage">
                     <Learn run={run} />
@@ -185,7 +180,7 @@ export default function Page() {
                 <>
                   <Intro
                     title="She's wherever you are"
-                    text="One Fleur, available across your devices and workflows. Your conversations and updates stay in sync."
+                    text={["One Fleur, available across your devices and workflows. Your conversations and updates stay in sync."]}
                     points={["Morning updates on your phone and Chrome", "A side panel beside your sheets", "Her own space for chat and diary"]}
                   />
                   <div className="stage">

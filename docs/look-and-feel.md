@@ -133,8 +133,8 @@ of at most 60 characters; logical sides throughout. The open tab and the chosen 
 and a check mark, not a filled button. Hover is a light tint and a darker edge, faded in; a press is stronger, at once,
 with a slight shrink, and none of it moves for reduced motion. A card's buttons stay pressable for a visitor and say
 what they would do on the owner's own site, instead of sitting greyed out. Her overnight sky is the one dark surface.
-Its header says "Flourish with Fleur" in Grandstander, over Pim's one line, and each tab opens with Pim's words for it
-(Pim, Dec 29). Her morning's slider sits above her sky, and the phone beside it shows her in each moment's mood from
+Its header says "Flourish with Fleur" in Grandstander, over Pim's one line, and each tab opens with Pim's words for it,
+and nothing more (Pim, Dec 29). Her morning's slider sits above her sky, and the phone beside it shows her in each moment's mood from
 `docs/design/fleur/`: asleep, sorting while she works, asleep again, and all clear when the note arrives (needs your yes
 when the note has a question waiting), with the mood's name in words under her. "What she uses" puts each service's
 mark beside its name: Fly and Claude from Simple Icons (CC0), Pinecone, Composio and AgentMail from their own websites,

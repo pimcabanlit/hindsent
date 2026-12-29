@@ -61,7 +61,9 @@ class ThePage(Case):
         page = self.page()
         self.assertIn('<h2 id="d0">Monday, Dec 28</h2>', page)
         self.assertIn('<h2 id="d1">Sunday, Dec 27</h2>', page)
-        days = page.split('id="page"', 1)[1]  # past the side column, whose runs say "Yesterday" or a date by today
+        days = page.split('id="page"', 1)[
+            1
+        ]  # past the side column, whose runs say "Yesterday" or a date by today
         self.assertLess(days.index("Dec 28"), days.index("Dec 27"))  # the newest first
         self.assertIn("7:00 AM · My daily run, on its schedule: done.", page)
         self.assertIn("4 new emails, 3 expenses logged, 1 task.", page)

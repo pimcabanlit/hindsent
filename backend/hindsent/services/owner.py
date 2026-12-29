@@ -322,6 +322,9 @@ def _with_quote(s: fleur.Said, most: int = 80) -> str:
 # Fleur's drawing on its ring, still: a picture, so it never moves (her moving drawings need inline SVG, which her
 # pages' policy refuses). Beside her name, so it says nothing itself.
 FACE = f'<span class="face"><img src="{asset("/fleur.svg")}" alt="" width="48" height="46"></span>'
+# At the top of her pages she moves, as Pim approved on Dec 26 and asked for on Dec 29: her all-clear loop drawn in the
+# page, with its motion in site.css, so that a computer set to reduce motion keeps her still (look-and-feel.md, Fleur)
+MOVING = f'<span class="face">{(FILES / "fleur-moving.svg").read_text().strip()}</span>'
 
 
 def page(brief: Brief | None, key: str, phone: bool) -> bytes:
@@ -549,7 +552,7 @@ def _shell(title: str, body: str, tag: str = "Fleur's notes", here: str = "/memo
         f'<button type="button" class="fold" id="fold" aria-controls="side" aria-expanded="true" hidden>'
         f"{_SVG.format(SIDE)}<span>{html.escape(fleur.SIDE_COLUMN)}</span></button>"
         f"</div>{_nav(here)}</header>"
-        f'<main class="memory" id="page"><div class="mark">{FACE}</div><div class="head"><h1>{html.escape(title)}</h1>'
+        f'<main class="memory" id="page"><div class="mark">{MOVING}</div><div class="head"><h1>{html.escape(title)}</h1>'
         f'<p class="tag">{html.escape(tag)}</p></div>{body}</main></div>'
     ).encode()
 

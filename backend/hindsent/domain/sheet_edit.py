@@ -76,6 +76,11 @@ _REACHES = re.compile(
     r"(?<![A-Za-z0-9_.])(IMPORT[A-Z]*|IMAGE|HYPERLINK|GOOGLE[A-Z]*|DETECTLANGUAGE|ENCODEURL|SPARKLINE|WEBSERVICE|FILTERXML|AI)\s*\(",
     re.IGNORECASE,
 )
+_REACHES_NAMED = re.compile(
+    r"(?<![A-Za-z0-9_.])(IMPORT[A-Z]*|IMAGE|HYPERLINK|GOOGLE[A-Z]*|DETECTLANGUAGE|ENCODEURL|SPARKLINE|WEBSERVICE|FILTERXML|AI)"
+    r"(?![A-Za-z0-9_.])",
+    re.IGNORECASE,
+)
 _FUNCTION = re.compile(r"([A-Za-z_][A-Za-z0-9_.]*)\s*\(")
 SERIAL_ZERO = date(1899, 12, 30)  # day 0 of a date as Sheets holds it
 
@@ -258,6 +263,10 @@ def formula(text: str, where: str) -> str:
             if '"' in part:
                 raise NotAnEdit(f"{where}: a tab's name without a double quote")
     bare = "".join(part for kind, part in parts if kind == "code")
+    if not bare.isascii():  # a function's name in letters of another width or script is not one we know
+        raise NotAnEdit(f"{where}: outside quotes, only plain letters, digits and signs")
+    if _REACHES_NAMED.search(bare):  # passed by its name, as MAP(B1:B2, IMAGE)
+        raise NotAnEdit(f"{where}: no function that reaches a page, an image, a link or another spreadsheet")
     if _LINK.search(bare):
         raise NotAnEdit(f"{where}: no link or email address")
     if "[" in bare or "]" in bare:

@@ -237,7 +237,7 @@ class Values(unittest.TestCase):
         for bad in (
             "='x\"'!A1&IMPORTXML(B1,B2)&'x\"'!A1", "='x\"'!A1&MYFN(B1)&'x\"'!A1", "='a\"b'!A1",
             '=T("IMPORTXML(1)")', "=\"x'\"&MYFN(1)&\"'!\"", "=SUM('x'A1)", "=SUM('open!A1)",
-            "=webservice(A1)", '=Image ("a")',
+            "=webservice(A1)", '=Image ("a")', "=MAP(B1:B2,IMAGE)", "=\uff29\uff2d\uff30\uff2f\uff32\uff34\uff38\uff2d\uff2c(B1,B2)",
         ):  # fmt: skip
             with self.subTest(bad), self.assertRaises(NotAnEdit):
                 value(bad, "x")

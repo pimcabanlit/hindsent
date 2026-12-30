@@ -302,5 +302,5 @@ def records(*tabs: Tab) -> tuple[Tab, ...]:
     stay within chat.RECORD_CELLS_MAX; a turn that would be over it is refused rather than cut."""
     kept = tuple(t for t in tabs if t.rows > 1)
     if sum(len(t.cells) for t in kept) > RECORD_CELLS_MAX:
-        raise ValueError("her records are larger than a turn holds")
+        raise ValueError("Fleur's records are larger than a turn holds")
     return kept

@@ -219,7 +219,7 @@ class Refused(unittest.TestCase):
         seen = pm.seen(list(tabs.items()))
         m = {"months": [{"tab": "Planner", "heading": "A1", "month": 3, "year": 2027, "first": "B2",
                          "week": list("ABCDEFG"), "numbers": "own_cells"}], "lists": []}  # fmt: skip
-        self.refused(m, seen, "nothing she was shown says it")
+        self.refused(m, seen, "nothing you were shown says it")
         tabs = {"Planner 2027": rows}
         seen = pm.seen(list(tabs.items()))
         m["months"][0]["tab"] = "Planner 2027"
@@ -270,7 +270,7 @@ class Refused(unittest.TestCase):
                                       "first_row": 2}]}  # fmt: skip
         self.refused(m, seen, "dates with no year need one")
         m["lists"][0]["year"] = 2027
-        self.refused(m, seen, "nothing she was shown says it")
+        self.refused(m, seen, "nothing you were shown says it")
 
     def test_nothing_to_map_is_no_map(self):
         _, _, seen = dana()

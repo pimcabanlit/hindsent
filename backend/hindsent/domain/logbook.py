@@ -107,7 +107,7 @@ class LogRow:
             if any(unicodedata.category(c)[0] == "C" for c in text):
                 raise NotARow(f"{field} holds a control character")
         if self.currency not in CURRENCIES:
-            raise NotARow("the currency isn't one she may name")
+            raise NotARow("the currency isn't one that can be logged")
         for field, value in (("amount", self.amount), ("pesos", self.pesos)):
             if value is None and field == "pesos":
                 continue

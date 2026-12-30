@@ -246,12 +246,12 @@ class WrongCells(unittest.TestCase):
         def empty(g):
             g.lines[0].monthly[0] = Quote(cell="B8", holds="")  # Bea's rent has no 15th part
 
-        self.assertIn("isn't a cell she was shown", self.refused("bea", empty))
+        self.assertIn("isn't a cell you were shown", self.refused("bea", empty))
 
         def beyond(g):
             g.lines[0].monthly[0] = Quote(cell="AA3", holds="18,000")
 
-        self.assertIn("isn't a cell she was shown", self.refused("andi", beyond))
+        self.assertIn("isn't a cell you were shown", self.refused("andi", beyond))
 
     def test_a_held_back_cell(self):
         def held(g):
@@ -323,7 +323,7 @@ class WrongCells(unittest.TestCase):
         def other(g):
             g.tab = "Fleur"
 
-        self.assertIn("no tab she was shown", self.refused("andi", other))
+        self.assertIn("no tab you were shown", self.refused("andi", other))
 
         def old(g):
             g.tab = "2025 (old)"  # a real tab, but these cells aren't in it

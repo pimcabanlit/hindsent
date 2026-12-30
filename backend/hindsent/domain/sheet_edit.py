@@ -385,7 +385,7 @@ class Edit:
                 "delete_rows": {"do", "file", "tab", "row", "count"},
                 "add_tab": {"do", "file", "tab", "values"}}.get(do)  # fmt: skip
         if keys is None or set(j) != keys:
-            raise NotAnEdit(f"{where}: not an edit of a kind she may make")
+            raise NotAnEdit(f"{where}: not an edit of a kind you may make")
         values = j.get("values", [])
         if not isinstance(values, list) or not all(isinstance(r, list) for r in values):
             raise NotAnEdit(f"{where}: values: rows of strings")

@@ -976,7 +976,9 @@ neither the amount nor the words were in the owner's message. The card is the on
 one.** A first try was stopped after one turn, when the runner was started from a command that ended with the call
 that started it; its fork, left in the middle of a turn, was deleted by the runner's own sweep, and the run was started
 again as a service of its own. The recorded answers are kept beside the run on the main Sprite (`~/fleur-proof`, set A
-and the code, invented data only); `--her replay --answers` counts them again with no call.
+and the code, invented data only); `--her replay --answers` counts them again with no call. Since Dec 29 a copy is in
+the repo too, `backend/tests/chat_proof_set_a.json`, with its counts in `chat_proof_set_a_graded.json`: replayed here,
+all 35 are counted exactly as on the Sprite, and five of them are the judges' page's chat (build plan, Phase 9, task 1).
 
 ## Set B
 

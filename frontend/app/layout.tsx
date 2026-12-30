@@ -17,11 +17,12 @@ const text = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Practice inbox · Hindsent",
-  description: "The invented mailbox where Fleur, an inbox agent, learns what to keep.",
+  title: "Fleur, a personal finance agent who knows your plans",
+  description:
+    "Fleur reads your planner beside your budget, logs what you spend and tells you each morning what's coming. Shown on invented practice data, from recorded runs.",
 };
 
-export const viewport: Viewport = { themeColor: "#cbeae4" };
+export const viewport: Viewport = { themeColor: "#fbfaf7" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

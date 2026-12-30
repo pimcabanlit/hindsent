@@ -282,6 +282,13 @@ def _thought(r: Recorded) -> chatting.Thought:
 
 def turn(folder: Path, cutoff: date, ask: Ask, think: chatting.Thinker, lease=None) -> dict:
     """One question in a world of its own, so no earlier question is in her history, counted."""
+    return shown_turn(folder, cutoff, ask, think, lease)[0]
+
+
+def shown_turn(
+    folder: Path, cutoff: date, ask: Ask, think: chatting.Thinker, lease=None
+) -> tuple[dict, Mapping | None]:
+    """`turn`, with her reply as her chat page shows it: her words, and each value with where it came from."""
     with tempfile.TemporaryDirectory() as work:
         world, files, _ = files_at(folder, Path(work), cutoff)
         reader = SheetReader(world.sheet_settings, world.sheets.send, lambda _seconds: None)
@@ -299,7 +306,7 @@ def turn(folder: Path, cutoff: date, ask: Ask, think: chatting.Thinker, lease=No
             "notes": Notes(world.engine).count(),
         }
         world.engine.dispose()
-    return out
+    return out, t.shown()
 
 
 def run(

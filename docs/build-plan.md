@@ -741,8 +741,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    **What's coming** (`/coming`) is in code: when the daily run's look-ahead runs, the costs it found in the next two
    months with no budget line (up to 50, the rest counted) are kept in owner.db (`coming_look`, `coming_costs`,
    migration 0014) and shown as the note's page words them, with when she read the planner (`test_coming_page.py`,
-   `test_note.py`). Approvals are on `/changes` since Dec 28, in code (Phase 8, task 3). Still to come: the
-   judges' pages (after Phase 7, task 2). **Live on the main Sprite since Dec 27, 21:38 Manila** (main at `da9ab7c`,
+   `test_note.py`). Approvals are on `/changes` since Dec 28, in code (Phase 8, task 3). The judges' page is in code since
+   Dec 29 (Phase 9, task 1), on recorded runs only. **Live on the main Sprite since Dec 27, 21:38 Manila** (main at `da9ab7c`,
    migration 0014, with Pim's yes): every owner page answered 200 on the Sprite, and **every owner page refused a
    visitor**: from outside with no sign-in, `/`, `/iphone`, `/panel`, `/budget`, `/coming`, `/checkins`, `/diary`,
    `/memory`, `/note.json` and the questions page's two forms were each sent to Fly's sign-in (302); past the sign-in,
@@ -1140,6 +1140,20 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 1. **The story page.** One planned cost told end to end: it was in the planner, Fleur saw it coming, suggested an amount
    from the last similar event, you said yes, and the month ended on budget. Then the numbers from the practice test.
    Done when: someone new can say what she does after 30 seconds.
+   **Status:** the page for judges is in code since Dec 29 (`frontend/app/page.tsx`, the public site's front page;
+   the inbox cleaner's page moved to `/inbox`), after Pim's mockup and ui-guide, in design E: four tabs, Always on,
+   Goal-oriented, Observes & learns and Multi-surface, and nothing more: Pim took out the band about practice data, the
+   counts of what she won't do and the closing lines (Dec 29); each tab's box still names its data. It calls no model and reads
+   nothing of `owner.db`: every value comes from recorded runs kept in `backend/tests`, made into
+   `frontend/lib/judges.json` by `python -m practice.fleur.judges`, and a test fails if the page's copy differs.
+   Her chat's turns are five of her recorded answers from the chat's proof on set A (task 4, part 5), replayed on set
+   A with the same grades, every number with where it came from and her own code; her morning is her real daily run
+   on the demo account on Dec 29, 7:00:05 to 7:01:45, from her trace (counts and IDs only), with the 8 AM note her own
+   words make from its counts. The cards are her live tests on the demo sheets (Dec 28 and 29), and the learning
+   counts are practice-test.md's. Multi-surface draws her iPhone, her Chrome side panel and her site as they look, each
+   with her real 8 AM note of Dec 29 on the demo account (look-and-feel.md, Fleur's page for judges). No overflow at 320, 375, 840 or 1280, axe finds nothing on any tab at 375 and 1280,
+   and the tabs work by arrow keys, Home and End. Not yet public: making the public service's address public waits
+   for Pim's yes, and so does running `public` on the main Sprite as its own user (architecture.md, Services).
 2. **Live demo.** A visitor asks "can I afford this?" or adds a planner event on the practice data and watches Fleur work,
    with a queue and limits. Done when: it runs on the public URL, and a reload doesn't lose it.
 3. **Look and polish.** The theme (open decisions 5 and 6), the sweater drawn from her lessons, phones, keyboard, reduced

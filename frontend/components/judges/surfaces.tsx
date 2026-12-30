@@ -12,9 +12,9 @@ export type Note = { day: string; sent: string; title: string; text: string; pag
 type Where = "site" | "iphone" | "chrome";
 
 const WHERE: { id: Where; label: string }[] = [
+  { id: "site", label: "Fleur’s site" },
   { id: "iphone", label: "iPhone" },
   { id: "chrome", label: "Chrome" },
-  { id: "site", label: "Fleur’s site" },
 ];
 
 const SAYS: Record<Where, string> = {
@@ -290,7 +290,7 @@ export function Surfaces({
   faces: Record<Where, ReactNode>;
   like: string;
 }) {
-  const [where, setWhere] = useState<Where>("iphone");
+  const [where, setWhere] = useState<Where>("site");
   const [push, setPush] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [tall, setTall] = useState<number | null>(null);

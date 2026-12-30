@@ -158,8 +158,8 @@ presses, and then "what are my plans next year?", whose answer names the laptop.
 but for one move, which the page says under "How Fleur worked it out": the laptop line first under Goals, so a judge
 sees what it remembered.
 
-Multi-surface is the same size of box (Pim, Dec 29), with a switch for where you see Fleur: iPhone, Chrome and
-Fleur's site. Each is drawn as that surface really looks, at its own size and scaled to fit, and each shows the same
+Multi-surface is the same size of box (Pim, Dec 29), with a switch for where you see Fleur: Fleur's site, opened
+first, then iPhone and Chrome (Pim, Dec 30). Each is drawn as that surface really looks, at its own size and scaled to fit, and each shows the same
 note, its real 8 AM note of December 29 on the demo account, as its daily run kept it
 (`backend/tests/brief_demo_2026-12-29.json`; a test fails if it differs from the run's note). iPhone is the lock
 screen at 8:00 with the note's notification beside its web app open on the note, with its "My records" button and its

@@ -49,6 +49,17 @@ class TheRules(Case):
         for number, name in fleur.SAFETY_RULES.items():
             self.assertEqual(named.get(str(number)), name, number)
 
+    def test_every_rule_a_reason_names_is_one_the_page_can_say(self):
+        """A reason naming a rule with no words would stop the diary and the proof page from showing at all."""
+        rules = {
+            r for _, r in (*fleur.DIARY_WHY.values(), fleur.DIARY_YES, fleur.DIARY_HANDED_IN) if r is not None
+        }
+        self.assertEqual(rules - set(fleur.SAFETY_RULES), set())
+        self.assertIn(
+            "Safety rule 21",
+            fleur.diary_said_why(*fleur.diary_why("edit", {"why_x": 1}, "couldnt_finish")[0]),
+        )
+
     def test_every_word_the_worker_ends_a_job_with_has_her_words(self):
         tree = ast.parse((APP / "services" / "apply.py").read_text())
         said = set()

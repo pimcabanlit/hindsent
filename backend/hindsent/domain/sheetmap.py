@@ -213,7 +213,7 @@ def from_json(text: str) -> tuple[SeenTab, ...]:
         for t in j["tabs"]
     )  # fmt: skip
     if len(tabs) > TABS_SHOWN or sum(len(t.cells) for t in tabs) > CELLS_SHOWN:
-        raise ValueError("more of the sheet than she is shown")
+        raise ValueError("more of the sheet than Fleur is shown")
     return tabs
 
 
@@ -273,14 +273,14 @@ def check(given: Given, tabs: Sequence[SeenTab]) -> Map | None:
         return None
     tab = next((t for t in tabs if t.name == given.tab), None)
     if tab is None or tab.name == LOG_TAB:
-        raise NotAMap("tab: no tab she was shown has that exact name")
+        raise NotAMap("tab: no tab you were shown has that exact name")
     if not given.lines:
         raise NotAMap("lines: a map of a tab names at least one line")
 
     def quoted(q: Quote, where: str) -> str:
         text = tab.cells.get(q.cell)
         if text is None:
-            raise NotAMap(f"{where}: {q.cell} isn't a cell she was shown that holds anything")
+            raise NotAMap(f"{where}: {q.cell} isn't a cell you were shown that holds anything")
         if text == HELD:
             raise NotAMap(f"{where}: {q.cell} is held back, so it can't be named")
         if q.holds.strip() != text:

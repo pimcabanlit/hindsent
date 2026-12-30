@@ -224,7 +224,7 @@ def _plan_from(j: object) -> PlanLines | None:
         return None
     lines = tuple(PlanLine(str(n), Decimal(str(m)), str(c)) for n, m, c in j["lines"])
     if not all(re.fullmatch(_CELL, x.cell) and x.monthly.is_finite() for x in lines):
-        raise ValueError("not a plan she is shown")
+        raise ValueError("not a plan Fleur is shown")
     return PlanLines(str(j["tab"])[:TAB_NAME_MAX], lines[:PLAN_LINES_MAX])
 
 
@@ -250,7 +250,7 @@ def from_json(text: str) -> Turn:
         or sum(len(t.cells) for t in tabs if t.file != RECORDS) > CELLS_MAX
         or sum(len(t.cells) for t in tabs if t.file == RECORDS) > RECORD_CELLS_MAX
     ):
-        raise ValueError("not a workbook she is shown")
+        raise ValueError("not a workbook Fleur is shown")
     history = tuple((str(a), str(b)) for a, b in j["history"])[-HISTORY_MAX:]
     return Turn(date.fromisoformat(j["on"]), str(j["message"])[:MESSAGE_MAX], history, Workbook(tabs),
                 chat_mail.from_json(j.get("mail")), _plan_from(j.get("plan")))  # fmt: skip
@@ -412,7 +412,7 @@ class Kept:
             or set(j) != {"about", "said"}
             or not all(isinstance(v, str) for v in j.values())
         ):
-            raise ValueError("not a note of hers")
+            raise ValueError("not a note Fleur could keep")
         out = Kept(j["about"], j["said"])
         out.note("ct_0:1", datetime.now(UTC))  # every rule of a note
         return out
@@ -442,9 +442,9 @@ class Logged:
     def from_json(j: object) -> "Logged":
         """One as her reply keeps it. Raises ValueError, or logbook.NotARow, unless it is one she could have made."""
         if not isinstance(j, dict) or set(j) != {"day", "shop", "what", "amount", "line"}:
-            raise ValueError("not an expense of hers")
+            raise ValueError("not an expense Fleur could log")
         if not all(isinstance(j[k], str) for k in j) or not _AMOUNT.fullmatch(j["amount"]):
-            raise ValueError("not an expense of hers")
+            raise ValueError("not an expense Fleur could log")
         out = Logged(date.fromisoformat(j["day"]), j["shop"], j["what"], Decimal(j["amount"]), j["line"])
         out.row("ct_0:1")  # every rule of a row of her log
         return out
@@ -982,7 +982,7 @@ def replay(turn: Turn, calls: Sequence[Sequence]) -> Session:
     s = Session(turn)
     for name, given in calls:
         if name not in TOOLS:
-            raise ValueError("a tool that isn't hers")
+            raise ValueError("a tool that isn't Fleur's")
         takes, run = TOOLS[name]
         try:
             run(s, takes.model_validate(given))

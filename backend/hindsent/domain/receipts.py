@@ -84,7 +84,7 @@ Currency = Literal[
 ]
 CURRENCIES = get_args(Currency)
 if set(CURRENCIES) != set(MARKS):
-    raise RuntimeError("every currency she may name needs its marks")
+    raise RuntimeError("every currency Fleur may name needs its marks")
 _NUMBER = r"\d[\d.,]*\d|\d"
 _ANY_MARK = re.compile("|".join(f"(?:{m})" for m in MARKS.values()))
 # 12 to 19 digits in a row, perhaps in groups split by single spaces or hyphens: a full card or account number

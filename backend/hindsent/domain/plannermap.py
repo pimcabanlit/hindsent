@@ -404,13 +404,13 @@ def check(given: Given, tabs: Sequence[SeenTab]) -> Map | None:
 
     def tab_of(name: str, where: str) -> SeenTab:
         if name not in by_name:
-            raise NotAMap(f"{where} tab: no tab she was shown has that exact name")
+            raise NotAMap(f"{where} tab: no tab you were shown has that exact name")
         return by_name[name]
 
     def quoted(tab: SeenTab, q: Quote, where: str) -> str:
         text = tab.cells.get(q.cell)
         if text is None:
-            raise NotAMap(f"{where}: {q.cell} isn't a cell she was shown that holds anything")
+            raise NotAMap(f"{where}: {q.cell} isn't a cell you were shown that holds anything")
         if text == HELD:
             raise NotAMap(f"{where}: {q.cell} is held back, so it can't be named")
         if q.holds.strip() != text:
@@ -428,7 +428,7 @@ def check(given: Given, tabs: Sequence[SeenTab]) -> Map | None:
                 raise NotAMap(f"{where} year_from: {year_from.cell} doesn't say that year")
             return
         if year not in set(map(int, _YEAR_IN.findall(tab.name))):
-            raise NotAMap(f"{where} year: nothing she was shown says it, so name the cell that does")
+            raise NotAMap(f"{where} year: nothing you were shown says it, so name the cell that does")
 
     def near_tab_year(tab: SeenTab, year: int, where: str) -> None:
         # A tab whose name says a year holds that year's months, and its edges: a December before, a January after

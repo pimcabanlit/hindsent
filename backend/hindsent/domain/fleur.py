@@ -943,10 +943,10 @@ DIARY_PROOF_CAP = (
 )
 SAFETY_RULES = {
     1: "The AI can't reach Gmail, Sheets or Pinecone",
-    6: "No money moves, nothing is sent or deleted for good, and her email is read-only",
+    6: "No money moves, nothing is sent or deleted for good, and its email is read-only",
     7: "Only the approved change is applied",
     8: "An approval works once",
-    9: "Everything she writes can be undone",
+    9: "Everything Fleur writes can be undone",
     13: "Bad output is refused whole",
     14: "Codes, resets and card or account numbers are never shared",
     17: "Another site can't press approve",

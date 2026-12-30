@@ -40,8 +40,8 @@ Claude's notes, from the guardrails in `CLAUDE.md`:
 - Every scene runs on invented data in the demo account: the trip email, the tracker, last month's big expense and last
   year's gifts are all written for the demo, never taken from Pim's own mail, planner or budget.
 - Scene 3's shortfall and its date come from plain code over the budget sheet, and the reallocation is a proposal Pim
-  approves. Fleur explains the numbers; she gives no investing advice.
-- Scene 4 needs last year's gift notes in her memory first, saved from Pim's own answers, since email can't write to
+  approves. Fleur explains the numbers; it gives no investing advice.
+- Scene 4 needs last year's gift notes in its memory first, saved from Pim's own answers, since email can't write to
   memory.
 - Fleur's lines are templates in code filled with counted numbers, so each scene's wording goes into
   `look-and-feel.md` before it is built.

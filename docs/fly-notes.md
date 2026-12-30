@@ -34,7 +34,7 @@ Source: `concepts/checkpoints.mdx`, `sprites-2/automations.mdx`, `sprites-2/inte
   exact path or a prefix ending in `*`. Blocks are checked first. Once an allowed list exists, everything else is
   refused, so **we use an allowed list for mail**, not a list of things to block.
 - `sprite-env connectors find <name>` inside a Sprite shows what it can use, and why not.
-- **Her memory's first search after a quiet spell can hang** (her diary, Dec 28): twice in four chat turns the first
+- **Its memory's first search after a quiet spell can hang** (its diary, Dec 28): twice in four chat turns the first
   call through the Pinecone connector came back `502` after 15.0 s, Fly's gateway giving up, and the next try answered
   in 0.5 s. So a chat turn waits 5 s a try (`chat.MEMORY_IN_A_TURN`).
 - **The Pinecone connector serves Pinecone's Documents API** (read on the main Sprite, Dec 28): its description names
@@ -80,8 +80,8 @@ limit what an agent does.** It can limit the actions, not the choices made insid
 **The gap we may claim:** Fly decides which kinds of action an agent may take. It doesn't decide whether an allowed action is right for this cell
 or this email. With "update cells" allowed, nothing in our connector's settings stops a bad step from writing over any cell in any spreadsheet in
 the demo account. Gmail no longer has that gap for changes, because since Dec 27 its list holds no call that changes an
-email; it still can't limit which emails she reads. Fleur covers the rest in code: she appends only to her own tab, a change to the plan needs the owner's
-approval of those exact cells and their values before, every write keeps an undo, and the practice test counts her mistakes. This describes Fly's connectors on Dec 26, not every product: check it again before the
+email; it still can't limit which emails it reads. Fleur covers the rest in code: it appends only to its own tab, a change to the plan needs the owner's
+approval of those exact cells and their values before, every write keeps an undo, and the practice test counts its mistakes. This describes Fly's connectors on Dec 26, not every product: check it again before the
 submission.
 
 Source: `concepts/connectors.mdx`, `sprites-2/connectors.mdx`, `api/2026-12-01/openapi.json`, and
@@ -136,7 +136,7 @@ Source: `concepts/services.mdx`, `sprites-2/internal-network.mdx`.
 - Each automation has its own time zone, such as `Asia/Manila`, which can't be changed later. Times in answers are UTC.
   Tested Dec 26: one set for 22:59 Manila was listed as 14:59 UTC and fired on the minute, from sleep.
 - Making an automation needs a token, and no Sprite holds one: from the main Sprite the API answered 401 (tested Dec 26).
-  So Fleur books her follow-ups in her own table, and the daily run runs the ones that are due.
+  So Fleur books its follow-ups in its own table, and the daily run runs the ones that are due.
 - **An automation's command keeps the Sprite awake while it runs,** and only one automation runs at a time on a Sprite.
   Tested Dec 27 with the daily run, `fleur-daily`: run by hand while the main Sprite was cold, it woke it, ran for 25 s
   with a fork, exited 0 and let it sleep. From inside the main Sprite, `sprite-env automation list` reads its
@@ -152,8 +152,8 @@ the storage under it was replaced in January 2026,
 [SBD: We Have a Filesystem at Home](https://fly.io/blog/sprites-block-device/)). Neither post, nor any page of
 `superfly/sprites-docs`, says whether that storage, a checkpoint or the local cache is encrypted. The only encryption
 the Sprites docs name is the connectors': each credential is "stored encrypted in your organization's database" and
-never returned by the API (`concepts/connectors.mdx`). So Fleur doesn't count on it: her records are to be encrypted by
-her own code, with the key kept off the disk (build plan, Phase 8, task 8, part 6).
+never returned by the API (`concepts/connectors.mdx`). So Fleur doesn't count on it: its records are to be encrypted by
+its own code, with the key kept off the disk (build plan, Phase 8, task 8, part 6).
 
 ## Tokens and the API
 
@@ -180,24 +180,24 @@ her own code, with the key kept off the disk (build plan, Phase 8, task 8, part 
   - **With `--no-stream`, Fly's bridge gives up after about 40 seconds** (measured Dec 28: `sleep 30` came back, `sleep
     50` gave `bridge request failed status=502` with `bridge round trip timed out` at 40 s, and `sprite-env` exited 1
     with nothing on stdout). Streamed, the same command came back after 50 and 130 seconds: each piece of output
-    on a line of its own, then the same one object on the last line. So her tasks stream (`sprites.exec_answer`); her
+    on a line of its own, then the same one object on the last line. So its tasks stream (`sprites.exec_answer`); its
     map of a planner of 1,254 cells thinks for longer than 40 seconds.
   - **Streamed pieces come as they are printed** (measured Dec 28 on a fork, from the main Sprite): an `exec_status`
     line first, then one JSON line a piece, `{"data": ..., "name": ..., "type": "stdout"}` or `"type": "stderr"`, each
     within a few milliseconds of the command printing it (3 s and 6 s apart with `sleep 3`). A piece is what was
     printed at once, so a line can be split across pieces or several lines can share one. The last line is the whole
-    answer as before. Her chat's step lines use this (`sprites.StepLines`).
+    answer as before. Its chat's step lines use this (`sprites.StepLines`).
   - **Twice, a chat turn's streamed exec came back cut short** (Dec 28, step 3's live runs, before the step lines):
     about 17 KB, no `exit_status`, after 33 and 40 seconds of exec, on the same question both times; the fork's delete
     then failed once and went through on the next turn. With the step lines printing as each tool starts, the same
     question came back whole after 41 seconds. Cause not known: a streamed `sleep 50` that prints nothing comes back
-    whole (above), so it isn't simply silence. Watch for `sprite_error` in her diary.
+    whole (above), so it isn't simply silence. Watch for `sprite_error` in its diary.
   - **A fresh fork reads its disk slowly, a file at a time** (measured Dec 28 on test forks of `fleur-4783754`, from
     the main Sprite, each deleted after): the fork took 0.9 s, its first command 1.8 s (`/bin/true`; 17 ms the second
-    time), and importing her task's code 5.3 to 6.3 s, against 1.7 s once read. The Anthropic SDK alone brings in
+    time), and importing its task's code 5.3 to 6.3 s, against 1.7 s once read. The Anthropic SDK alone brings in
     about 4,000 modules. Compiled bytecode didn't help (7.0 s with it, caches dropped), and the time was the same
     with the page cache dropped, so it is the disk. Reading the venv's 8,315 files ahead, 64 at a time, took 0.8 s,
-    and the import then 2.6 s: so her task's script reads them ahead first (`sprites.Rehearsals._task`).
+    and the import then 2.6 s: so its task's script reads them ahead first (`sprites.Rehearsals._task`).
   - A fork took about 1.3 s and its delete 0.2 s, and the daily run's grants (`sprite.fork`, `sprite.exec`,
     `sprite.destroy`, `ct-main` to `ct-rehearsal`) were made on Dec 27.
 
@@ -233,7 +233,7 @@ Source: `sprites-2/scoped-tokens.mdx`, `sprites-2/internal-network.mdx`.
   if it never slept: about $10 for Jan 1 to 7, half its limit. The starting rehearsal sleeps between forks. Fly's
   first estimate, at 11:05 Manila: $0.57 spent this month on the main Sprite and $0.11 on the starting rehearsal.
 - The page says nothing of forks. Each fork is a Sprite of its own, made and deleted within a task, so a limit on the
-  starting rehearsal may not cover them; a stopped starting rehearsal would refuse every fork, and her tasks with it.
+  starting rehearsal may not cover them; a stopped starting rehearsal would refuse every fork, and its tasks with it.
 - There is no limit for a whole organization on that page.
 
 Source: `sprites-2/overview.mdx`, `sprites-2/spend-limits.mdx`, https://fly.io/pricing/.

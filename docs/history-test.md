@@ -1,6 +1,6 @@
 # The history test
 
-> **The inbox cleaner's test.** Fleur is now a personal finance agent ([build-plan.md](build-plan.md)). Her test is
+> **The inbox cleaner's test.** Fleur is now a personal finance agent ([build-plan.md](build-plan.md)). Its test is
 > [practice-test.md](practice-test.md), which reuses this method. This page stays while the inbox cleaner's code is in the repo.
 
 How Hindsent checks an inbox agent on past mail, in enough detail to write the code and the practice mailboxes from this
@@ -309,7 +309,7 @@ exists.
 - **What this can't rule out:** the same author (Claude, working with Pim) wrote both mailboxes and the agent. The results page
   says so.
 
-**Sealed on Sat Dec 26, 2026,** before any code for Fleur, her rules or the baselines. 5,000 messages. `practice.check` found no problems, and
+**Sealed on Sat Dec 26, 2026,** before any code for Fleur, its rules or the baselines. 5,000 messages. `practice.check` found no problems, and
 printed only its counts.
 
 | File | SHA-256 |

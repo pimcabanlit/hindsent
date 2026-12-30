@@ -122,48 +122,51 @@ its side, 1280, or 200% and 400% zoom.
 watching in the planner, the month's Nice and Naughty totals), the status line under her name and the message box with a
 microphone. Each needs content or a state her site doesn't have yet.
 
-### Her page for judges (Dec 29)
+### Fleur's page for judges (Dec 29)
 
-The public site's front page (`frontend/app/page.tsx`, `app/judges.css`) wears design E too: the same colours, her
-drawing from `owner_files/fleur.svg`, Nunito Sans with Grandstander for her name alone, and the type scale of her site
-(22, 18, 16, 14 and 12 in rem), with one size more for her name in the header. Its layout follows Pim's ui-guide
+On this page Fleur is "it", never "she" or "her" (Pim, Dec 30), in every line a visitor reads.
+
+The public site's front page (`frontend/app/page.tsx`, `app/judges.css`) wears design E too: the same colours, Fleur's
+drawing from `owner_files/fleur.svg`, Nunito Sans with Grandstander for its name alone, and the type scale of its site
+(22, 18, 16, 14 and 12 in rem), with one size more for its name in the header. Its layout follows Pim's ui-guide
 (layout, interaction and usability): one pane under 840px, and from 840px each tab's demo beside a fixed pane of words,
 360px wide (412px from 1200px), 24px apart; margins of 16px, 24px from 600px; every control at least 48px high; lines
 of at most 60 characters; logical sides throughout. The open tab and the chosen question are a tint with a dark edge
 and a check mark, not a filled button. Hover is a light tint and a darker edge, faded in; a press is stronger, at once,
 with a slight shrink, and none of it moves for reduced motion. A card's buttons stay pressable for a visitor and say
-what they would do on the owner's own site, instead of sitting greyed out. Her overnight sky is the one dark surface.
-Its header says "Flourish with Fleur" in Grandstander, over Pim's one line, and each tab opens with Pim's words for it,
-and nothing more (Pim, Dec 29). Her morning's slider sits above her sky, and the phone beside it shows her in each moment's mood from
-`docs/design/fleur/`: asleep, sorting while she works, asleep again, and all clear when the note arrives (needs your yes
-when the note has a question waiting), with the mood's name in words under her. The sky and the phone keep one size from 6:59 to 8:00: what she did scrolls inside the sky, the newest
-line in view, and every time of day says A.M. (Pim, Dec 29). "What she uses" puts each service's
+what they would do on the owner's own site, instead of sitting greyed out. Its overnight sky is the one dark surface.
+The header says "Flourish with Fleur" in Grandstander, over Pim's one line, and each tab opens with Pim's words for it,
+and nothing more (Pim, Dec 29). The morning's slider, "Step through its morning (Drag the slide)", sits above the sky,
+and the phone beside it shows Fleur in each moment's mood from `docs/design/fleur/`: asleep, sorting while it works,
+asleep again, and all clear when the note arrives (needs your yes when the note has a question waiting), with the
+mood's name in words under it. The sky and the phone keep one size from 6:59 to 8:00: what it did scrolls inside the
+sky, the newest line in view, and every time of day says A.M. (Pim, Dec 29). "What it uses" puts each service's
 mark beside its name: Fly and Claude from Simple Icons (CC0), Pinecone, Composio and AgentMail from their own websites,
 in `frontend/lib/logos.json`. The small print under a demo runs the demo's full width, with no 60-character limit, so
 no empty space sits beside it (Pim, Dec 29).
 
-Goal-oriented is her chat as the tab's one box (Pim, Dec 29: "live" but seeded), as tall as Always on's from 600px
-wide, measured from it, and 600px on a phone: three questions she was asked on practice set A, the phone first, and a
-read-only box to type in. A question
-picked is typed into the box and sent; three dots then name each tool call her recording holds, in its order
-("Reading Vietnam trip in your planner"); her reply comes a paragraph at a time with "Typing"; "How she worked it out"
-opens the time, steps, cost and every number's source. It is her recorded answer, played faster than she ran, and the
-box says so when a visitor tries to type. The newest line stays in view until her answer fills the box, then her
-question stays at its top. With reduced motion, the answer shows at once. Observes & learns is the same box (Pim, Dec 29),
-playing two turns of her chat on the demo account in order: "I'm saving for a laptop next year, remember that", her
-reply with its "Remember it" card as her site shows it, which the visitor presses, and then "what are my plans next
-year?", whose answer names the laptop. Her words are shown as she gave them but for one move, which the page says
-under "How she worked it out": the laptop line first under Goals, so a judge sees what she remembered.
+Goal-oriented is Fleur's chat as the tab's one box (Pim, Dec 29: "live" but seeded), as tall as Always on's from 600px
+wide, measured from it, and 600px on a phone: three questions it was asked on practice set A, the phone first, and a
+read-only box to type in. A question picked is typed into the box and sent; three dots then name each tool call its
+recording holds, in its order ("Reading Vietnam trip in your planner"); its reply comes a paragraph at a time with
+"Typing"; "How Fleur worked it out" opens the time, steps, cost and every number's source. It is a recorded answer,
+played faster than it ran, and the box says so when a visitor tries to type. The newest line stays in view until the
+answer fills the box, then the question stays at its top. With reduced motion, the answer shows at once. Observes &
+learns is the same box (Pim, Dec 29), playing two turns of Fleur's chat on the demo account in order: "I'm saving for
+a laptop next year, remember that", its reply with its "Remember it" card as its site shows it, which the visitor
+presses, and then "what are my plans next year?", whose answer names the laptop. Its words are shown as it gave them
+but for one move, which the page says under "How Fleur worked it out": the laptop line first under Goals, so a judge
+sees what it remembered.
 
-Multi-surface is the same size of box (Pim, Dec 29), with a switch for where you see her: iPhone, Chrome and Her site.
-Each is drawn as that surface really looks, at its own size and scaled to fit, and each shows the same note, her real
-8 AM note of December 29 on the demo account, as her daily run kept it (`backend/tests/brief_demo_2026-12-29.json`;
-a test fails if it differs from her run's note). iPhone is her lock screen at 8:00 with the note's notification beside
-her web app open on the note, with its "My records" button and its three tabs; on a phone, the app alone, with the
-notification dropping in. Chrome is a sheet with her side panel beside it, its note and "My pages", and Chrome's own
-notification rising at the corner. Her site is her sidebar with her daily run under Sessions, and the note in her
-chat. Both notifications carry her app icon, as hers do. The notification shows once for each switch, and not at all
-with reduced motion. The box says each is drawn.
+Multi-surface is the same size of box (Pim, Dec 29), with a switch for where you see Fleur: iPhone, Chrome and
+Fleur's site. Each is drawn as that surface really looks, at its own size and scaled to fit, and each shows the same
+note, its real 8 AM note of December 29 on the demo account, as its daily run kept it
+(`backend/tests/brief_demo_2026-12-29.json`; a test fails if it differs from the run's note). iPhone is the lock
+screen at 8:00 with the note's notification beside its web app open on the note, with its "My records" button and its
+three tabs; on a phone, the app alone, with the notification dropping in. Chrome is a sheet with its side panel beside
+it, the note and "My pages", and Chrome's own notification rising at the corner. Fleur's site is its sidebar with the
+daily run under Sessions, and the note in its chat. Both notifications carry its app icon, as its real ones do. The
+notification shows once for each switch, and not at all with reduced motion. The box says each is drawn.
 
 ## Her app icon
 

@@ -12,16 +12,16 @@ import { Paragraph, Proof } from "./reply";
 
 type Live = { id: string; phase: "typing" | "working" | "answering"; n: number };
 
-const FILE = { budget: "your budget sheet", planner: "your planner", fleur: "her own records" } as const;
+const FILE = { budget: "your budget sheet", planner: "your planner", fleur: "Fleur's own records" } as const;
 
 /** What she is doing during one of her recorded tool calls, in words. */
 function doing(c: Call): string {
   if (c.tool === "read_range" && c.tab) return `Reading ${c.tab} in ${c.file ? FILE[c.file] : "your sheets"}`;
   if (c.tool === "find_words") return c.words ? `Looking for “${c.words}” in ${c.file ? FILE[c.file] : "both files"}` : "Looking for words in both files";
-  if (c.tool === "search_memory") return "Searching her memory";
-  if (c.tool === "remember") return "Noting what you asked her to remember";
+  if (c.tool === "search_memory") return "Searching its memory";
+  if (c.tool === "remember") return "Noting what you asked Fleur to remember";
   if (c.tool === "add_up" && c.tab) return `Adding up ${c.tab}`;
-  if (c.tool === "run_code") return "Working it out with her own code";
+  if (c.tool === "run_code") return "Working it out with its own code";
   return "Working";
 }
 
@@ -39,7 +39,7 @@ function Asked({ turn, kept, keep }: { turn: Turn; kept: boolean; keep: () => vo
         ))}
       </div>
       <details className="how">
-        <summary>How she worked it out, in {turn.seconds} seconds</summary>
+        <summary>How Fleur worked it out, in {turn.seconds} seconds</summary>
         <Proof turn={turn} />
       </details>
       {turn.remember?.length ? (
@@ -167,7 +167,7 @@ export function Chat({
 
   return (
     <div className="stage chat" ref={box} style={tall ? { blockSize: tall } : undefined}>
-      <div className="chat-log" ref={log} role="log" aria-label="Her chat" tabIndex={0}>
+      <div className="chat-log" ref={log} role="log" aria-label="Fleur's chat" tabIndex={0}>
         {asked.length === 0 && !live && (
           <div className="chat-empty">
             <span className="chat-big" aria-hidden="true">
@@ -225,7 +225,7 @@ export function Chat({
         )}
       </div>
       {!live && asked.length > 0 && !waiting && (
-        <div className="chat-more" role="group" aria-label="Ask her another">
+        <div className="chat-more" role="group" aria-label="Ask Fleur another">
           {left.length > 0 ? (
             left.map((t) => (
               <button key={t.id} type="button" className="pill" onClick={() => ask(t.id)}>
@@ -262,7 +262,7 @@ export function Chat({
       </div>
       <p className="why chat-hint" role="status">
         {hint
-          ? "This page plays her recorded answers, so it can't send a question of your own. Pick one of hers above."
+          ? "This page plays Fleur's recorded answers, so it can't send a question of your own. Pick one of those above."
           : ""}
       </p>
     </div>

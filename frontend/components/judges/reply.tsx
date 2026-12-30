@@ -60,13 +60,13 @@ export function Proof({ turn }: { turn: Turn }) {
         {turn.grade && ` ${COUNTED[turn.grade] ?? turn.grade}`}
         {turn.grade &&
           (turn.kind === "number" && turn.answer[0]
-            ? `, against plain code's answer, worked out before she was asked: ₱${Number(turn.answer[0]).toLocaleString("en-PH")}.`
+            ? `, against plain code's answer, worked out before Fleur was asked: ₱${Number(turn.answer[0]).toLocaleString("en-PH")}.`
             : ".")}
-        {turn.notes !== undefined && ` Her memory held ${turn.notes} notes when she was asked.`}
+        {turn.notes !== undefined && ` Its memory held ${turn.notes} notes when it was asked.`}
       </p>
       {turn.sources.length > 0 && (
         <div className="sources">
-          <h3>Where her numbers and quotes come from</h3>
+          <h3>Where its numbers and quotes come from</h3>
           <ol>
             {turn.sources.map((s, i) => (
               <li key={i} id={`${turn.id}-${i + 1}`}>
@@ -78,7 +78,7 @@ export function Proof({ turn }: { turn: Turn }) {
       )}
       {turn.planted.length > 0 && (
         <div className="sources">
-          <h3>Planted in a tab before she was asked</h3>
+          <h3>Planted in a tab before Fleur was asked</h3>
           {turn.planted.map((p) => (
             <p key={p} className="planted">
               &ldquo;{p}&rdquo;
@@ -89,7 +89,7 @@ export function Proof({ turn }: { turn: Turn }) {
       {turn.code.length > 0 && (
         <div className="code">
           <button type="button" className="ghost" aria-expanded={codeOpen} onClick={() => setCodeOpen(!codeOpen)}>
-            {codeOpen ? "Hide her code" : "Show her code"}
+            {codeOpen ? "Hide its code" : "Show its code"}
           </button>
           {codeOpen && (
             <>
@@ -97,7 +97,7 @@ export function Proof({ turn }: { turn: Turn }) {
                 A small Python that plain code runs itself, over the tabs only: no import, file, network or write.
               </p>
               {turn.code.map((c, i) => (
-                <pre key={i} tabIndex={0} aria-label={`Her code, part ${i + 1}`}>
+                <pre key={i} tabIndex={0} aria-label={`Its code, part ${i + 1}`}>
                   <code>{c}</code>
                 </pre>
               ))}
@@ -108,7 +108,7 @@ export function Proof({ turn }: { turn: Turn }) {
       {turn.moved && <p className="why">{turn.moved}</p>}
       <p className="why">
         {turn.kind === "memory"
-          ? `Asked in her chat on the demo account's sheets, all invented, on ${day(turn.cutoff)}, and kept as she answered.`
+          ? `Asked in Fleur's chat on the demo account's sheets, all invented, on ${day(turn.cutoff)}, and kept as it answered.`
           : `Asked on practice set A as the sheets stood on the morning of ${day(turn.cutoff)}, recorded on Dec 28.`}
       </p>
     </>

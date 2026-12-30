@@ -109,7 +109,7 @@ def chat_turns(folder: Path, answers: list[dict], graded: list[dict]) -> dict:
 
 LAPTOP = "\n- Laptop: you told me you're saving for one, but I have no price or month for it."
 GOALS = "**Goals**\n"
-MOVED = "Her reply had the laptop third under Goals; this page shows it first, the one change from her words."
+MOVED = "Fleur's reply had the laptop third under Goals; this page shows the laptop first, the one change from its words."
 CHAT_TOOLS = ("read_range", "find_words", "add_up", "run_code", "remember")  # the steps a visitor is shown
 
 

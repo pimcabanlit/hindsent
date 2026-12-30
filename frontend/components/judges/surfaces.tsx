@@ -14,13 +14,13 @@ type Where = "site" | "iphone" | "chrome";
 const WHERE: { id: Where; label: string }[] = [
   { id: "iphone", label: "iPhone" },
   { id: "chrome", label: "Chrome" },
-  { id: "site", label: "Her site" },
+  { id: "site", label: "Fleur’s site" },
 ];
 
 const SAYS: Record<Where, string> = {
-  iphone: "From her site on the Home Screen: the note comes as a notification at 8:00 A.M., and opens in her chat.",
-  chrome: "Her Chrome add-on opens her side panel beside your sheet, and the note comes as Chrome's own notification.",
-  site: "Her own site, on a laptop: the note opens her chat, with each of her daily runs beside it.",
+  iphone: "From Fleur’s site on the Home Screen: the note comes as a notification at 8:00 A.M., and opens in its chat.",
+  chrome: "Fleur's Chrome add-on opens its side panel beside your sheet, and the note comes as Chrome's own notification.",
+  site: "Fleur's own site, on a laptop: the note opens its chat, with each of its daily runs beside it.",
 };
 
 function Lines({ note, face }: { note: Note; face: ReactNode }) {
@@ -77,7 +77,7 @@ function Icon({ d }: { d: string }) {
 
 function Iphone({ note, face, push }: { note: Note; face: ReactNode; push: boolean }) {
   return (
-    <div className="iph" role="img" aria-label="Her note on an iPhone, drawn">
+    <div className="iph" role="img" aria-label="Fleur's note on an iPhone, drawn">
       <div className="iph-screen">
         <div className="iph-status" aria-hidden="true">
           <span>{note.sent.replace(/^0/, "")}</span>
@@ -114,7 +114,7 @@ const SHEET: [string, string, string][] = [
 
 function Chrome({ note, face, push }: { note: Note; face: ReactNode; push: boolean }) {
   return (
-    <div className="win" role="img" aria-label="Her side panel in Chrome beside a budget sheet, drawn">
+    <div className="win" role="img" aria-label="Fleur's side panel in Chrome beside a budget sheet, drawn">
       <div className="win-bar" aria-hidden="true">
         <i />
         <i />
@@ -176,7 +176,7 @@ function Chrome({ note, face, push }: { note: Note; face: ReactNode; push: boole
 
 function Site({ note, face, ran }: { note: Note; face: ReactNode; ran: string }) {
   return (
-    <div className="win" role="img" aria-label="Her own site on a laptop, drawn">
+    <div className="win" role="img" aria-label="Fleur's own site on a laptop, drawn">
       <div className="win-bar" aria-hidden="true">
         <i />
         <i />
@@ -249,7 +249,7 @@ function Fit({ w, h, children }: { w: number; h: number; children: ReactNode }) 
 /** The iPhone's lock screen at 8:00, with her note's notification on it. */
 function Lock({ note, push }: { note: Note; push: boolean }) {
   return (
-    <div className="iph lockphone" role="img" aria-label="Her note's notification on an iPhone's lock screen, drawn">
+    <div className="iph lockphone" role="img" aria-label="Fleur's note as a notification on an iPhone's lock screen, drawn">
       <div className="iph-screen lock-screen">
         <p className="lock-day" aria-hidden="true">
           Tuesday, December 29
@@ -331,7 +331,7 @@ export function Surfaces({
 
   return (
     <div className="stage surf" ref={box} style={tall ? { blockSize: tall } : undefined}>
-      <div className="surf-pick" role="group" aria-label="Where you see her">
+      <div className="surf-pick" role="group" aria-label="Where you see Fleur">
         {WHERE.map((w) => (
           <button
             key={w.id}
@@ -372,7 +372,7 @@ export function Surfaces({
         )}
       </div>
       <p className="why surf-says" aria-live="polite">
-        {SAYS[where]} Drawn, with her real note of December 29.
+        {SAYS[where]} Drawn, with its real note of December 29.
       </p>
     </div>
   );

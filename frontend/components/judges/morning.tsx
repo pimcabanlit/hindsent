@@ -19,7 +19,7 @@ const GROUPS: Group[] = [
   {
     steps: ["wake", "settle"],
     says: () =>
-      "Fly's 7:00 A.M. automation wakes her Sprite and starts her daily run.",
+      "Fly's 7:00 A.M. automation wakes Fleur's Sprite and starts its daily run.",
   },
   {
     steps: ["plan", "map", "corrections"],
@@ -29,24 +29,24 @@ const GROUPS: Group[] = [
   {
     steps: ["mail"],
     says: (_f, r) =>
-      `Looks for mail since her last run: ${n(r.counts.mail_new)} new.`,
+      `Looks for mail since its last run: ${n(r.counts.mail_new)} new.`,
   },
   {
     steps: ["read", "record"],
     says: (_f, r) =>
       n(r.counts.logged) > 0
-        ? `Reads it on a fork that holds only that mail, and logs ${many(n(r.counts.logged), "expense")} to her tab.`
+        ? `Reads it on a fork that holds only that mail, and logs ${many(n(r.counts.logged), "expense")} to its tab.`
         : `Reads it on a fork that holds only that mail. ${n(r.counts.not_money) === 1 ? "It isn't" : "They aren't"} spending, so there's nothing to log.`,
   },
   {
     steps: ["planner", "planner_map"],
     says: (f) =>
-      `Reads your planner, ${many(n(f.planner_map_tabs), "tab")} and ${n(f.planner_map_cells)} cells, and maps it on a fork. Her map waits for your yes before anything is read by it.`,
+      `Reads your planner, ${many(n(f.planner_map_tabs), "tab")} and ${n(f.planner_map_cells)} cells, and maps it on a fork. The map waits for your yes before anything is read by it.`,
   },
   {
     steps: ["memory", "followups", "reach_out", "site_copy"],
     says: (_f, r) =>
-      `Checks her follow-ups, counts ${many(n(r.counts.quiet_days), "quiet day")} since a sheet changed, and saves the month for her budget page.`,
+      `Checks its follow-ups, counts ${many(n(r.counts.quiet_days), "quiet day")} since a sheet changed, and saves the month for its budget page.`,
   },
   {
     steps: ["review"],
@@ -56,15 +56,15 @@ const GROUPS: Group[] = [
   {
     steps: ["look_ahead"],
     says: (f, r) =>
-      `Looks two months ahead: ${n(f.entries)} planner entries, each searched in her memory. ${many(n(r.counts.coming), "cost")} ${n(r.counts.coming) === 1 ? "has" : "have"} no budget line.`,
+      `Looks two months ahead: ${n(f.entries)} planner entries, each searched in its memory. ${many(n(r.counts.coming), "cost")} ${n(r.counts.coming) === 1 ? "has" : "have"} no budget line.`,
   },
   {
     steps: ["dream"],
     says: (f, r) =>
-      `Dreams over her ${n(f.looked)} notes for repeats, clashes and old ones. ${
+      `Dreams over its ${n(f.looked)} notes for repeats, clashes and old ones. ${
         n(r.counts.dream_changed) === 0
           ? "None needs changing."
-          : `She changes ${n(r.counts.dream_changed)}.`
+          : `It changes ${n(r.counts.dream_changed)}.`
       }`,
   },
 ];
@@ -171,7 +171,7 @@ export function Morning({ run, moods }: { run: Run; moods: Moods }) {
         ? shown[at - 1]!.says
         : at === last - 1
           ? `Done in ${run.seconds} seconds. Back to sleep.`
-          : "Her note goes to your phone.";
+          : "Its note goes to your phone.";
   const refused = shown.reduce((a, s) => a + s.refused, 0);
   const [face, mood] = awake
     ? [moods.working, "Working"]
@@ -180,7 +180,7 @@ export function Morning({ run, moods }: { run: Run; moods: Moods }) {
       : [moods.asleep, "Asleep"];
   const slide = (
     <div className="slide" dir="ltr">
-      <label htmlFor="morning">Step through her morning (Drag the slide)</label>
+      <label htmlFor="morning">Step through its morning (Drag the slide)</label>
       <input
         id="morning"
         type="range"
@@ -213,7 +213,7 @@ export function Morning({ run, moods }: { run: Run; moods: Moods }) {
             ref={box}
             tabIndex={0}
             role="region"
-            aria-label="What she has done so far"
+            aria-label="What it has done so far"
           >
             <ol className="log">
               {shown.slice(0, Math.min(at, shown.length)).map((s) => (
@@ -234,7 +234,7 @@ export function Morning({ run, moods }: { run: Run; moods: Moods }) {
                 <li>
                   <time>{hm(run.note.at)}</time>
                   <span>
-                    Her note, from the 8:00 A.M. automation.{" "}
+                    Its note, from the 8:00 A.M. automation.{" "}
                     <span className="tags">
                       <span className="tag">Web push</span>
                     </span>
@@ -249,7 +249,7 @@ export function Morning({ run, moods }: { run: Run; moods: Moods }) {
           role="img"
           aria-label={
             at === last
-              ? `A phone with Fleur ${mood.toLowerCase()}, showing her note: ${run.note.text}`
+              ? `A phone with Fleur ${mood.toLowerCase()}, showing its note: ${run.note.text}`
               : `A phone with Fleur ${mood.toLowerCase()}, and no note yet`
           }
         >
@@ -271,15 +271,15 @@ export function Morning({ run, moods }: { run: Run; moods: Moods }) {
         </div>
       </div>
       <p className="why">
-        Her real run on the demo account,{" "}
+        Its real run on the demo account,{" "}
         {run.day === "2026-12-29" ? "December 29" : run.day}, from{" "}
-        {hm(run.started)} to {hm(run.ended)}, as her diary kept it:{" "}
+        {hm(run.started)} to {hm(run.ended)}, as its diary kept it:{" "}
         {run.calls.sheets ?? 0} calls to Sheets and {run.calls.gmail ?? 0} to
         Gmail through Composio, {run.calls.pinecone ?? 0} searches in Pinecone,{" "}
         {many(run.calls.fork ?? 0, "fork")}, each deleted after, and ${run.cost}{" "}
         of Claude.
         {refused > 0 &&
-          ` Fly allows three Sprites, so her last fork waited for one to go: Fly turned it down ${many(refused, "time")} first.`}
+          ` Fly allows three Sprites, so its last fork waited for one to go: Fly turned it down ${many(refused, "time")} first.`}
       </p>
     </div>
   );

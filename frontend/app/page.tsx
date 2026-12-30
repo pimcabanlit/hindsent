@@ -32,7 +32,7 @@ function Name({ name }: { name: string }) {
 function Uses({ items, note }: { items: [string, string][]; note?: string }) {
   return (
     <div className="via">
-      <h3>What she uses</h3>
+      <h3>What it uses</h3>
       <dl>
         {items.map(([name, what]) => (
           <div key={name}>
@@ -94,7 +94,7 @@ export default function Page() {
                   <Intro
                     title="Working while you sleep"
                     text={[
-                      "Fleur works quietly in the background, checking your finances, planning ahead and keeping you on track. She checks in every morning with a short update, so you don't have to.",
+                      "Fleur works quietly in the background, checking your finances, planning ahead and keeping you on track. It checks in every morning with a short update, so you don't have to.",
                     ]}
                   />
                   <div className="stage">
@@ -110,11 +110,11 @@ export default function Page() {
                   </div>
                   <Uses
                     items={[
-                      ["Fly", "Her Sprite, two automations (7:00 A.M. and 8:00 A.M.), and a fork for each task, deleted after"],
-                      ["Composio", "Gmail and Sheets, for her main Sprite alone"],
-                      ["Claude", "Through Fly's connector, the one thing her forks can reach"],
-                      ["Pinecone", "Her memory's search, by meaning and by words"],
-                      ["AgentMail", "Her own inbox, for receipts you forward instead of connecting Gmail. The demo reads Gmail"],
+                      ["Fly", "Its Sprite, two automations (7:00 A.M. and 8:00 A.M.), and a fork for each task, deleted after"],
+                      ["Composio", "Gmail and Sheets, for its main Sprite alone"],
+                      ["Claude", "Through Fly's connector, the one thing its forks can reach"],
+                      ["Pinecone", "Its memory's search, by meaning and by words"],
+                      ["AgentMail", "Its own inbox, for receipts you forward instead of connecting Gmail. The demo reads Gmail"],
                     ]}
                   />
                 </>
@@ -128,7 +128,7 @@ export default function Page() {
                   <Intro
                     title="Keeps your plans in view"
                     text={[
-                      "Ask anything. She understands your budget and planner, gives grounded answers, and helps you stay ahead without taking action without your approval.",
+                      "Ask anything. It understands your budget and planner, gives grounded answers, and helps you stay ahead without taking action without your approval.",
                       "Every number is traceable to your sheets. Every change waits for your confirmation, with an undo.",
                     ]}
                   />
@@ -137,12 +137,12 @@ export default function Page() {
                     big={<Drawing id="chat-big" label={false} />}
                     like="#panel-always-on .stage"
                     hello="Ask me about Andi’s budget and plans."
-                    about="Each question below was asked on practice data. Pick one and watch her answer it."
+                    about="Each question below was asked on practice data. Pick one and watch Fleur answer it."
                   />
                   <Uses
                     items={[
-                      ["Claude", "Her reply, on a fork that holds the tabs she reads for this question and nothing else"],
-                      ["Composio", "Reads both files for her main Sprite, which checks her reply again; writes only after your press"],
+                      ["Claude", "Its reply, on a fork that holds the tabs it reads for this question and nothing else"],
+                      ["Composio", "Reads both files for its main Sprite, which checks its reply again; writes only after your press"],
                     ]}
                   />
                 </>
@@ -155,20 +155,20 @@ export default function Page() {
                 <>
                   <Intro
                     title="Learns what matters to you"
-                    text={["She learns from your corrections, notes and habits, getting better with time."]}
+                    text={["It learns from your corrections, notes and habits, getting better with time."]}
                   />
                   <Chat
                     turns={memory.turns}
                     big={<Drawing id="memory-big" label={false} />}
                     like="#panel-always-on .stage"
                     hello="Tell me something to remember."
-                    about="Two turns of her chat on the demo account, with invented sheets. Ask the first, press Remember it, then ask the next."
+                    about="Two turns of Fleur's chat on the demo account, with invented sheets. Ask the first, press Remember it, then ask the next."
                     inOrder
                   />
                   <Uses
                     items={[
-                      ["Pinecone", "Her notes, searched by meaning and by words, before each reply"],
-                      ["Claude", "Her reply, on a fork. She can offer to keep a note, never keep one herself"],
+                      ["Pinecone", "Its notes, searched by meaning and by words, before each reply"],
+                      ["Claude", "Its reply, on a fork. It can offer to keep a note, never keep one itself"],
                     ]}
                   />
                 </>
@@ -180,9 +180,9 @@ export default function Page() {
               panel: (
                 <>
                   <Intro
-                    title="She's wherever you are"
+                    title="It's wherever you are"
                     text={["One Fleur, available across your devices and workflows. Your conversations and updates stay in sync."]}
-                    points={["Morning updates on your phone and Chrome", "A side panel beside your sheets", "Her own space for chat and diary"]}
+                    points={["Morning updates on your phone and Chrome", "A side panel beside your sheets", "Its own space for chat and diary"]}
                   />
                   <Surfaces
                     note={note}
@@ -196,10 +196,10 @@ export default function Page() {
                   />
                   <Uses
                     items={[
-                      ["Fly", "Serves her site from her main Sprite, behind Fly's sign-in"],
+                      ["Fly", "Serves Fleur's site from its main Sprite, behind Fly's sign-in"],
                       ["Web push", "Brings the note to your iPhone and to Chrome"],
                     ]}
-                    note="Her Chrome add-on only shows her site. It asks for no access to Gmail or your sheets."
+                    note="Fleur's Chrome add-on only shows its site. It asks for no access to Gmail or your sheets."
                   />
                 </>
               ),

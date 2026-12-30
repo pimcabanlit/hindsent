@@ -1,6 +1,7 @@
 /* Her pages' parts, on top of iphone.css: design E (docs/look-and-feel.md, Her site). Pills outlined in a thin line,
    one solid button on a screen at most, nothing under 16px. */
-.memory .meta, .memory .said, .memory .label, .memory .back, .memory .pages { font-size: 16px; }
+.memory .said, .memory .label, .memory .back, .memory .pages { font-size: var(--type-body); }
+.memory .meta { font-size: var(--type-label); }  /* when, where from, counts: small print */
 .memory .meta { color: var(--small); margin: 2px 0 0; }
 /* What she says after a press: her message, as in the chat */
 .memory .said {
@@ -10,8 +11,8 @@
   margin: 12px 0;
   max-width: 92%;
 }
-.memory h2 { font-size: 20px; margin: 0 0 4px; }
-.memory h3 { font-size: 17px; margin: 14px 0 0; }
+.memory h2 { font-size: var(--type-title); margin: 0 0 4px; }
+.memory h3 { font-size: var(--type-body); margin: 14px 0 0; }
 .memory section > p { margin: 0 0 6px; }
 .notes { list-style: none; margin: 0; padding: 0; }
 .notes > li { border-top: 1px solid var(--rule); padding: 12px 0; }
@@ -21,7 +22,7 @@
 /* Why a diary line ended as it did, and its safety rule: ink on paper, marked by a rule at its side, not by colour */
 .notes .why + .meta { margin-top: 6px; }
 .notes .id { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.notes .why { font-size: 16px; margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--ink); overflow-wrap: anywhere; }
+.notes .why { font-size: var(--type-body); margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--ink); overflow-wrap: anywhere; }
 .clash > p { margin: 0 0 8px; }
 .pick { border: 1px solid var(--rule); border-radius: 14px; padding: 10px 14px; margin: 8px 0 0; background: var(--page); }
 .pick .text { overflow-wrap: anywhere; margin: 0; }
@@ -38,8 +39,7 @@
   margin-top: 8px;
   padding: 8px 16px;
   font: inherit;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--type-body);
   color: var(--ink);
   background: var(--card);
   border: 1px solid var(--line);
@@ -63,7 +63,7 @@
 .pill:active, .memory button.solid:active { transform: translateY(1px); }
 .pill:focus-visible, .memory button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pages { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin: 12px 0; }
-.pages a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.pages a { display: inline-flex; align-items: center; min-height: 44px; }
 .back a { display: inline-flex; align-items: center; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) {
   .pill:active, .memory button.solid:active { transform: none; }

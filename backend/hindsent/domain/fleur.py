@@ -947,6 +947,7 @@ SAFETY_RULES = {
     7: "Only the approved change is applied",
     8: "An approval works once",
     9: "Everything Fleur writes can be undone",
+    12: "Email can't write to memory",
     13: "Bad output is refused whole",
     14: "Codes, resets and card or account numbers are never shared",
     17: "Another site can't press approve",

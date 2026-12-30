@@ -169,7 +169,7 @@ the same before and after it set its look.
 For consumers, receipts reach it by forwarding (build plan, open decision 9): the owner's Gmail filter forwards
 them to an inbox of its own at AgentMail, through Fly's AgentMail connector, so it holds no access to the owner's
 mailbox. `InboxReader` (`infrastructure/mail.py`) sends only GET and DELETE through the gateway, and the connector's
-allowed list is to hold only `/v0/inboxes/<her inbox>/messages` and the messages under it, never `send`, `reply`,
+allowed list is to hold only `/v0/inboxes/<its inbox>/messages` and the messages under it, never `send`, `reply`,
 `reply-all`, `forward`, drafts, other inboxes, domains or keys. Fly's list can't tell a GET from a DELETE on one path
 (fly-notes.md), so a delete of its own inbox's mail is possible by design: the owner's own copy stays in their Gmail.
 

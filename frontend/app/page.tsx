@@ -1,26 +1,212 @@
-import { Suspense } from "react";
+import "./judges.css";
 
-import { Fleur } from "@/components/fleur";
-import { Inbox } from "@/components/inbox";
-import { Still } from "@/components/still";
+import { Drawing } from "@/components/drawing";
+import { Chat } from "@/components/judges/chat";
+import { Morning } from "@/components/judges/morning";
+import { Surfaces } from "@/components/judges/surfaces";
+import { Tabs } from "@/components/judges/tabs";
+import { judges } from "@/lib/judges";
+import logos from "@/lib/logos.json";
+
+const { chat, run, memory, note } = judges;
+
+type Logo = { box: string; fill: string; d: string[]; evenodd?: boolean };
+
+/** A service's mark, beside its name, so a judge who doesn't know the mark still reads the name. */
+function Name({ name }: { name: string }) {
+  const logo = (logos as Record<string, Logo>)[name];
+  return (
+    <>
+      {logo && (
+        <svg viewBox={logo.box} aria-hidden="true" focusable="false" fill={logo.fill}>
+          {logo.d.map((d) => (
+            <path key={d.slice(0, 24)} d={d} fillRule={logo.evenodd ? "evenodd" : undefined} />
+          ))}
+        </svg>
+      )}
+      {name}
+    </>
+  );
+}
+
+function Uses({ items, note }: { items: [string, string][]; note?: string }) {
+  return (
+    <div className="via">
+      <h3>What it uses</h3>
+      <dl>
+        {items.map(([name, what]) => (
+          <div key={name}>
+            <dt>
+              <Name name={name} />
+            </dt>
+            <dd>{what}</dd>
+          </div>
+        ))}
+      </dl>
+      {note && <p className="why">{note}</p>}
+    </div>
+  );
+}
+
+function Intro({ title, text, points = [] }: { title: string; text: string[]; points?: string[] }) {
+  return (
+    <div className="intro">
+      <h2>{title}</h2>
+      {text.map((t) => (
+        <p key={t}>{t}</p>
+      ))}
+      {points.length > 0 && (
+        <ul>
+          {points.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export default function Page() {
+  // the phone question first: it shows her reading both files and weighing a plan against it
+  const plans = chat.shown
+    .filter((t) => t.part === "plans")
+    .sort((a, b) => Number(/afford/i.test(b.question)) - Number(/afford/i.test(a.question)));
+  const asks = /waiting for you/.test(run.note.text); // her note's mood: a question waiting, or all clear
   return (
-    <main className="mx-auto flex min-h-dvh max-w-7xl flex-col gap-6 px-4 py-6 sm:px-8 lg:h-dvh lg:min-h-176">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0 flex-1 basis-48">
-          <h1 className="font-title text-3xl leading-tight font-extrabold sm:text-4xl">Fleur&rsquo;s practice inbox</h1>
-          <p className="mt-2 max-w-prose sm:text-lg">
-            Everyone in it is invented. Fleur will practise here before sorting anyone&rsquo;s real mail.
-          </p>
-        </div>
-        <Still>
-          <Fleur mood="all-clear" className="w-24 sm:w-28 [&>svg]:h-auto [&>svg]:w-full" />
-        </Still>
-      </header>
-      <Suspense>
-        <Inbox />
-      </Suspense>
-    </main>
+    <div className="judges">
+      <main>
+        <header className="top">
+          <Drawing id="top" className="face" />
+          <div>
+            <h1>Flourish with Fleur</h1>
+            <p>Fleur is your companion to stay on top of your finances and life decisions.</p>
+          </div>
+        </header>
+
+        <Tabs
+          label="What Fleur does"
+          tabs={[
+            {
+              id: "always-on",
+              label: "Always on",
+              panel: (
+                <>
+                  <Intro
+                    title="Working while you sleep"
+                    text={[
+                      "Fleur works quietly in the background, checking your finances, planning ahead and keeping you on track. It checks in every morning with a short update, so you don't have to.",
+                    ]}
+                  />
+                  <div className="stage">
+                    <Morning
+                      run={run}
+                      moods={{
+                        asleep: <Drawing id="m-asleep" mood="asleep" label={false} />,
+                        working: <Drawing id="m-working" mood="sorting" label={false} />,
+                        note: <Drawing id="m-note" mood={asks ? "needs-your-yes" : "all-clear"} label={false} />,
+                        noteMood: asks ? "Needs your yes" : "All clear",
+                      }}
+                    />
+                  </div>
+                  <Uses
+                    items={[
+                      ["Fly", "Its Sprite, two automations (7:00 A.M. and 8:00 A.M.), and a fork for each task, deleted after"],
+                      ["Composio", "Gmail and Sheets, for its main Sprite alone"],
+                      ["Claude", "Through Fly's connector, the one thing its forks can reach"],
+                      ["Pinecone", "Its memory's search, by meaning and by words"],
+                      ["AgentMail", "Its own inbox, for receipts you forward instead of connecting Gmail. The demo reads Gmail"],
+                    ]}
+                  />
+                </>
+              ),
+            },
+            {
+              id: "goal-oriented",
+              label: "Goal-oriented",
+              panel: (
+                <>
+                  <Intro
+                    title="Keeps your plans in view"
+                    text={[
+                      "Ask anything. It understands your budget and planner, gives grounded answers, and helps you stay ahead without taking action without your approval.",
+                      "Every number is traceable to your sheets. Every change waits for your confirmation, with an undo.",
+                    ]}
+                  />
+                  <Chat
+                    turns={plans}
+                    big={<Drawing id="chat-big" label={false} />}
+                    like="#panel-always-on .stage"
+                    hello="Ask me about Andi’s budget and plans."
+                    about="Each question below was asked on practice data. Pick one and watch Fleur answer it."
+                  />
+                  <Uses
+                    items={[
+                      ["Claude", "Its reply, on a fork that holds the tabs it reads for this question and nothing else"],
+                      ["Composio", "Reads both files for its main Sprite, which checks its reply again; writes only after your press"],
+                    ]}
+                  />
+                </>
+              ),
+            },
+            {
+              id: "observes-and-learns",
+              label: "Observes & learns",
+              panel: (
+                <>
+                  <Intro
+                    title="Learns what matters to you"
+                    text={["It learns from your corrections, notes and habits, getting better with time."]}
+                  />
+                  <Chat
+                    turns={memory.turns}
+                    big={<Drawing id="memory-big" label={false} />}
+                    like="#panel-always-on .stage"
+                    hello="Tell me something to remember."
+                    about="Two turns of Fleur's chat on the demo account, with invented sheets. Ask the first, press Remember it, then ask the next."
+                    inOrder
+                  />
+                  <Uses
+                    items={[
+                      ["Pinecone", "Its notes, searched by meaning and by words, before each reply"],
+                      ["Claude", "Its reply, on a fork. It can offer to keep a note, never keep one itself"],
+                    ]}
+                  />
+                </>
+              ),
+            },
+            {
+              id: "multi-surface",
+              label: "Multi-surface",
+              panel: (
+                <>
+                  <Intro
+                    title="It's wherever you are"
+                    text={["One Fleur, available across your devices and workflows. Your conversations and updates stay in sync."]}
+                    points={["Morning updates on your phone and Chrome", "A side panel beside your sheets", "Its own space for chat and diary"]}
+                  />
+                  <Surfaces
+                    note={note}
+                    ran={`${Number(run.ended.slice(0, 2)) % 12 || 12}:${run.ended.slice(3, 5)} ${Number(run.ended.slice(0, 2)) < 12 ? "AM" : "PM"}`}
+                    faces={{
+                      iphone: <Drawing id="s-iphone" label={false} />,
+                      chrome: <Drawing id="s-chrome" label={false} />,
+                      site: <Drawing id="s-site" label={false} />,
+                    }}
+                    like="#panel-always-on .stage"
+                  />
+                  <Uses
+                    items={[
+                      ["Fly", "Serves Fleur's site from its main Sprite, behind Fly's sign-in"],
+                      ["Web push", "Brings the note to your iPhone and to Chrome"],
+                    ]}
+                    note="Fleur's Chrome add-on only shows its site. It asks for no access to Gmail or your sheets."
+                  />
+                </>
+              ),
+            },
+          ]}
+        />
+      </main>
+    </div>
   );
 }

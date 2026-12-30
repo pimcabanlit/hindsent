@@ -75,7 +75,7 @@ section says otherwise.
 
 ![Its chat on a wide screen: its name, its pages and its latest daily runs in a shaded column at the left with My records at its foot; its drawing at the top middle; yesterday's and this morning's notes among the messages, each under its day and time; the slim message box at the foot](design/site-e/chat-1280.png)
 
-<img src="design/site-e/chat-375.png" width="300" alt="The same chat on a phone: her name and the My records button across the top, her pages in a row of pills under them, her drawing, then the chat with the notes in it and the message box at the foot"> <img src="design/site-e/menu-375.png" width="300" alt="On a phone, My records open: her five records, then her latest daily runs as sessions">
+<img src="design/site-e/chat-375.png" width="300" alt="The same chat on a phone: its name and the My records button across the top, its pages in a row of pills under them, its drawing, then the chat with the notes in it and the message box at the foot"> <img src="design/site-e/menu-375.png" width="300" alt="On a phone, My records open: its five records, then its latest daily runs as sessions">
 
 ![On a wide screen, My records open upward from the foot of the column, over its sessions](design/site-e/menu-1280.png)
 
@@ -122,6 +122,52 @@ its side, 1280, or 200% and 400% zoom.
 watching in the planner, the month's Nice and Naughty totals), the status line under its name and the message box with a
 microphone. Each needs content or a state its site doesn't have yet.
 
+### Fleur's page for judges (Dec 29)
+
+On this page Fleur is "it", never "she" or "her" (Pim, Dec 30), in every line a visitor reads.
+
+The public site's front page (`frontend/app/page.tsx`, `app/judges.css`) wears design E too: the same colours, Fleur's
+drawing from `owner_files/fleur.svg`, Nunito Sans with Grandstander for its name alone, and the type scale of its site
+(22, 18, 16, 14 and 12 in rem), with one size more for its name in the header. Its layout follows Pim's ui-guide
+(layout, interaction and usability): one pane under 840px, and from 840px each tab's demo beside a fixed pane of words,
+360px wide (412px from 1200px), 24px apart; margins of 16px, 24px from 600px; every control at least 48px high; lines
+of at most 60 characters; logical sides throughout. The open tab and the chosen question are a tint with a dark edge
+and a check mark, not a filled button. Hover is a light tint and a darker edge, faded in; a press is stronger, at once,
+with a slight shrink, and none of it moves for reduced motion. A card's buttons stay pressable for a visitor and say
+what they would do on the owner's own site, instead of sitting greyed out. Its overnight sky is the one dark surface.
+The header says "Flourish with Fleur" in Grandstander, over Pim's one line, and each tab opens with Pim's words for it,
+and nothing more (Pim, Dec 29). The morning's slider, "Step through its morning (Drag the slide)", sits above the sky,
+and the phone beside it shows Fleur in each moment's mood from `docs/design/fleur/`: asleep, sorting while it works,
+asleep again, and all clear when the note arrives (needs your yes when the note has a question waiting), with the
+mood's name in words under it. The sky and the phone keep one size from 6:59 to 8:00: what it did scrolls inside the
+sky, the newest line in view, and every time of day says A.M. (Pim, Dec 29). "What it uses" puts each service's
+mark beside its name: Fly and Claude from Simple Icons (CC0), Pinecone, Composio and AgentMail from their own websites,
+in `frontend/lib/logos.json`. The small print under a demo runs the demo's full width, with no 60-character limit, so
+no empty space sits beside it (Pim, Dec 29).
+
+Goal-oriented is Fleur's chat as the tab's one box (Pim, Dec 29: "live" but seeded), as tall as Always on's from 600px
+wide, measured from it, and 600px on a phone: three questions it was asked on practice set A, the phone first, and a
+read-only box to type in. A question picked is typed into the box and sent; three dots then name each tool call its
+recording holds, in its order ("Reading Vietnam trip in your planner"); its reply comes a paragraph at a time with
+"Typing"; "How Fleur worked it out" opens the time, steps, cost and every number's source. It is a recorded answer,
+played faster than it ran, and the box says so when a visitor tries to type. The newest line stays in view until the
+answer fills the box, then the question stays at its top. With reduced motion, the answer shows at once. Observes &
+learns is the same box (Pim, Dec 29), playing two turns of Fleur's chat on the demo account in order: "I'm saving for
+a laptop next year, remember that", its reply with its "Remember it" card as its site shows it, which the visitor
+presses, and then "what are my plans next year?", whose answer names the laptop. Its words are shown as it gave them
+but for one move, which the page says under "How Fleur worked it out": the laptop line first under Goals, so a judge
+sees what it remembered.
+
+Multi-surface is the same size of box (Pim, Dec 29), with a switch for where you see Fleur: iPhone, Chrome and
+Fleur's site. Each is drawn as that surface really looks, at its own size and scaled to fit, and each shows the same
+note, its real 8 AM note of December 29 on the demo account, as its daily run kept it
+(`backend/tests/brief_demo_2026-12-29.json`; a test fails if it differs from the run's note). iPhone is the lock
+screen at 8:00 with the note's notification beside its web app open on the note, with its "My records" button and its
+three tabs; on a phone, the app alone, with the notification dropping in. Chrome is a sheet with its side panel beside
+it, the note and "My pages", and Chrome's own notification rising at the corner. Fleur's site is its sidebar with the
+daily run under Sessions, and the note in its chat. Both notifications carry its app icon, as its real ones do. The
+notification shows once for each switch, and not at all with reduced motion. The box says each is drawn.
+
 ## Its app icon
 
 A lantana cluster on oatmeal: magenta florets at the edge, coral inside them and a yellow middle, the way lantana opens
@@ -133,8 +179,6 @@ in `extension/`. The iPhone web app, the website's tab and the Chrome add-on use
 ## How Fleur writes
 
 - First person, short, warm and a little dry. One or two sentences.
-- **Fleur is "it"**, never "she" or "her", wherever anyone writes about it: a page, a doc, a post or the demo (Pim, Dec 30: "it
-  should be "it" to be neutral").
 - **Letters**, not emails or messages, wherever Fleur speaks. **Trash**, not delete: nothing is gone for 30 days.
 - **A mistake** is a strong regret, and **a maybe** is a weak one. Both are always given with how many letters were cleared: "0 mistakes and 5
   maybes in 1,140 letters". Maybes are left out only when there are none.

@@ -109,7 +109,7 @@ ahead on the recommendation until the task in the last column.
 | 7 | Which Claude model? | Build with **Opus 5.6**, compare all three on the practice test, then pick from real quality and cost | Phase 7, task 2 |
 | 8 | License | **MIT** | Phase 10, task 1 |
 | 9 | Before any real person's mail: how receipts and sheets reach it, and what Composio keeps | **Reopened Dec 29 for consumers** (Decisions, Consumers after the contest). Keep the demo as it is, on invented data. **For consumers,** receipts reach it by forwarding: each owner gets an address of its own, and a Gmail filter the owner sets sends receipts there, so it holds no access to the mailbox at all and sees only what the owner chose. Sheets through `drive.file` with Google's file picker, which reaches only the files the owner picks, with every tab in them. Reading Gmail directly (`gmail.readonly`) comes later, if at all, after Google's restricted-scope verification and its yearly security assessment. Personal mode, decided earlier on Dec 29, stays the way for anyone running their own copy (Phase 8, task 8, part 5). Costs: a service that receives mail, off the stack; its chat's mail search reaches forwarded mail only | Before the first consumer; Phase 8, task 8 |
-| 10 | How consumers' Fleurs are hosted | **One main Sprite and one rehearsal Sprite for each owner,** made by a plain-code sign-up, so each owner's data, connections and limits stay apart as they are today, and deleting everything deletes their Sprites. A shared service would need every table and call keyed by owner. Cost per owner *to measure* | Before the first consumer |
+| 10 | How consumers' Fleurs are hosted | **One main Sprite and one rehearsal Sprite for each owner,** made by a plain-code sign-up, so each owner's data, connections and limits stay apart as they are today, and deleting everything deletes their Sprites. A shared service would need every table and call keyed by owner. Cost per owner *to measure*. **Designed Dec 29** (architecture.md, Hosting consumers): a connector per owner for each service that holds their data, since Fly's list limits paths and not bodies, and sign-up run by Pim's script at first, since spend limits and connectors need a full-access token that never goes in a Sprite | Before the first consumer |
 
 ## What we keep from the inbox cleaner
 
@@ -678,7 +678,7 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    note, the same wedding on two tabs as one, a shop on two lines flagged with the newer kept, a note unused for 400
    days marked old, and only the one Grab note found by a search after the sync; 1,880 notes come down to 1,800 with
    every owner's note kept; a failed or refused task changes nothing but plain code's own merges, and the next dream
-   looks at the same notes again. "A change to how she works is proposed": its answer has no way to say one, so
+   looks at the same notes again. "A change to how it works is proposed": its answer has no way to say one, so
    nothing is applied by itself. **Live on Dec 27**, with Opus 5.6 on a fork of the locked rehearsal Sprite, on 21
    invented notes in an `owner.db` of its own (no Pinecone, mail or sheet): plain code merged the two exact repeats
    (Grab, and Lia's wedding on two tabs); it was shown the other 19 and found the three repeats planted ("GRAB*PH" and
@@ -742,8 +742,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    **What's coming** (`/coming`) is in code: when the daily run's look-ahead runs, the costs it found in the next two
    months with no budget line (up to 50, the rest counted) are kept in owner.db (`coming_look`, `coming_costs`,
    migration 0014) and shown as the note's page words them, with when it read the planner (`test_coming_page.py`,
-   `test_note.py`). Approvals are on `/changes` since Dec 28, in code (Phase 8, task 3). Still to come: the
-   judges' pages (after Phase 7, task 2). **Live on the main Sprite since Dec 27, 21:38 Manila** (main at `da9ab7c`,
+   `test_note.py`). Approvals are on `/changes` since Dec 28, in code (Phase 8, task 3). The judges' page is in code since
+   Dec 29 (Phase 9, task 1), on recorded runs only. **Live on the main Sprite since Dec 27, 21:38 Manila** (main at `da9ab7c`,
    migration 0014, with Pim's yes): every owner page answered 200 on the Sprite, and **every owner page refused a
    visitor**: from outside with no sign-in, `/`, `/iphone`, `/panel`, `/budget`, `/coming`, `/checkins`, `/diary`,
    `/memory`, `/note.json` and the questions page's two forms were each sent to Fly's sign-in (302); past the sign-in,
@@ -1141,6 +1141,20 @@ Each answers a question before code depends on it. Answers go in the Spike log w
 1. **The story page.** One planned cost told end to end: it was in the planner, Fleur saw it coming, suggested an amount
    from the last similar event, you said yes, and the month ended on budget. Then the numbers from the practice test.
    Done when: someone new can say what it does after 30 seconds.
+   **Status:** the page for judges is in code since Dec 29 (`frontend/app/page.tsx`, the public site's front page;
+   the inbox cleaner's page moved to `/inbox`), after Pim's mockup and ui-guide, in design E: four tabs, Always on,
+   Goal-oriented, Observes & learns and Multi-surface, and nothing more: Pim took out the band about practice data, the
+   counts of what it won't do and the closing lines (Dec 29); each tab's box still names its data. It calls no model and reads
+   nothing of `owner.db`: every value comes from recorded runs kept in `backend/tests`, made into
+   `frontend/lib/judges.json` by `python -m practice.fleur.judges`, and a test fails if the page's copy differs.
+   Its chat's turns are five of its recorded answers from the chat's proof on set A (task 4, part 5), replayed on set
+   A with the same grades, every number with where it came from and its own code; its morning is its real daily run
+   on the demo account on Dec 29, 7:00:05 to 7:01:45, from its trace (counts and IDs only), with the 8 AM note its own
+   words make from its counts. The cards are its live tests on the demo sheets (Dec 28 and 29), and the learning
+   counts are practice-test.md's. Multi-surface draws its iPhone, its Chrome side panel and its site as they look, each
+   with its real 8 AM note of Dec 29 on the demo account (look-and-feel.md, Fleur's page for judges). No overflow at 320, 375, 840 or 1280, axe finds nothing on any tab at 375 and 1280,
+   and the tabs work by arrow keys, Home and End. Not yet public: making the public service's address public waits
+   for Pim's yes, and so does running `public` on the main Sprite as its own user (architecture.md, Services).
 2. **Live demo.** A visitor asks "can I afford this?" or adds a planner event on the practice data and watches Fleur work,
    with a queue and limits. Done when: it runs on the public URL, and a reload doesn't lose it.
 3. **Look and polish.** The theme (open decisions 5 and 6), the sweater drawn from its lessons, phones, keyboard, reduced

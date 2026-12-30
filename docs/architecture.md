@@ -1211,18 +1211,18 @@ built yet; *to check* marks what wasn't tried.
 **Each owner's pair.** `fleur-o-<id>-main`, labelled `fo-<id>-main`, and `fleur-o-<id>-rehearsal`, labelled
 `fo-rehearsal`, made from a template rehearsal that holds code and no data. The rehearsal's egress policy allows
 Claude's connector only, as today. Each Sprite gets a spend limit (`PUT /sprites/<name>` with `spend_limit`), so one
-owner's Sprites stop at their own cap and never run up another's, beside her own limits on Claude, calls and the pause.
+owner's Sprites stop at their own cap and never run up another's, beside Fleur's own limits on Claude, calls and the pause.
 
 **Each owner's connectors, each allowed only to `fo-<id>-main`.** The rule is the one the demo keeps: no connector
 that holds one owner's data is usable by another owner's Sprite. That decides how each service is split:
 
 | Service | Split by | Why |
 |---|---|---|
-| Her inbox (AgentMail) | An inbox and a key for that inbox alone, per owner, as `fleur-demo` has (setup.md) | The key refuses any other inbox. AgentMail's free plan has three inboxes, so consumers need a paid plan (*cost to measure*) |
+| Fleur's inbox (AgentMail) | An inbox and a key for that inbox alone, per owner, as `fleur-demo` has (setup.md) | The key refuses any other inbox. AgentMail's free plan has three inboxes, so consumers need a paid plan (*cost to measure*) |
 | Sheets (Composio) | A Composio project, with its own key, per owner (*to check* that projects keep keys apart) | Composio names the owner's account in the request's body (`connected_account_id`, `mail.py`), and Fly's list can limit only paths, so one shared key would let one owner's Sprite name another's account |
 | Memory (Pinecone) | An index per owner, named in the connector's allowed paths, as `fleur-notes` is | The index is in the path, so Fly's list can hold it; a namespace is in the body, so it can't. Pinecone's Starter plan caps the number of indexes (*cost to measure*) |
-| The key to her records (secret store) | One secret per owner, with a token for that secret alone | Deleting the secret makes every copy of that owner's records unreadable, checkpoints included |
-| Claude | One connector for every rehearsal, `fo-rehearsal` | A rehearsal holds only a task's slice. What each owner spends is counted in her own diary and capped by the spend limit |
+| The key to Fleur's records (secret store) | One secret per owner, with a token for that secret alone | Deleting the secret makes every copy of that owner's records unreadable, checkpoints included |
+| Claude | One connector for every rehearsal, `fo-rehearsal` | A rehearsal holds only a task's slice. What each owner spends is counted in Fleur's diary and capped by the spend limit |
 
 **Sign-up is plain code, run by Pim at first.** Setting a spend limit and making connectors need a token with full
 access to the organization, which must never sit inside a Sprite. So the first owners are set up by a script on Pim's

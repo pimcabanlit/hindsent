@@ -1,0 +1,83 @@
+/* Its public copy (services/public_copy.py), on top of its site's own styles: the questions it answered, offered under
+   its latest message, the line under the message box, and the waitlist. Nothing under 14px, every control 44px tall. */
+.tries { margin: 20px 0 8px; }
+.tries .lead { margin: 0 0 8px; font-size: var(--type-label); color: var(--small); }
+.tries ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; justify-items: start; }
+.tries button.try {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.tries button.try:hover { background: var(--side-on); }
+.tries button.try:active { background: var(--you); transform: translateY(1px); }
+.memory .replays {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 4px;
+  margin: 2px 0 0;
+  font-size: var(--type-label);
+  line-height: var(--lead-tight);
+  color: var(--small);
+  text-align: center;
+}
+.memory button.link {
+  width: auto;
+  min-height: 44px;
+  padding: 0 6px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.memory button.link:hover { background: var(--side-on); }
+.memory section.compose { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+/* A card's buttons replay what happened */
+.chat .card .form { display: contents; }
+/* The waitlist: a dialog over the page */
+dialog.wait {
+  width: min(30rem, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 24px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+dialog.wait::backdrop { background: rgb(30 27 46 / 0.4); }
+dialog.wait h2 { margin: 0 0 8px; font-size: var(--type-title, 1.25rem); line-height: var(--lead-tight); }
+dialog.wait p { margin: 0 0 8px; }
+dialog.wait .why { font-weight: 700; }
+dialog.wait input[type="email"] {
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 10px 16px;
+}
+dialog.wait input[type="email"]:hover { border-color: var(--small); }
+dialog.wait input[type="email"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+dialog.wait .said { min-height: 1.45em; margin: 8px 0 0; }
+dialog.wait .said:empty { display: none; }
+dialog.wait .row { margin-top: 16px; }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .tries button.try:active { transform: none; }
+}

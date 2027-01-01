@@ -99,7 +99,7 @@ sheet as it is then, written by the worker only on the owner's yes and only if n
 leaves what they changed (`edit_sheet`, `domain/sheet_edit.py`, `services/edit_card.py`, `services/edit_apply.py`), and its chat's proof on practice set A, questions with
 plain code's answers, planted tabs and questions asking for advice, each turn on a fork (`practice/fleur/chat_proof.py`),
 and its public page for judges, the public site's front page, made from recorded runs only, its chat's turns on set A,
-two of its chat's turns on the demo account where it remembers a laptop, and one real daily run with its 8 AM note, with no model call (`frontend/app/page.tsx`, its data by `practice/fleur/judges.py`), are new,
+two of its chat's turns on the demo account where it remembers a laptop, and one real daily run with its 8 AM note, with no model call (`frontend/app/page.tsx`, its data by `practice/fleur/judges.py`), and its public copy for the link in its public post, its own site read-only at `/try/` with its latest notes and runs and seven of its real chat turns to replay, drawn by its own site's code, with a waitlist that keeps an email and its time (`services/public_copy.py`, `infrastructure/db/waitlist.py`), are new,
 written for Fleur. The inbox cleaner's page is at `/inbox` until its code goes.
 `docs/build-plan.md` holds the order of work and the status of each task; update it in the same PR that finishes one. Pim's accounts and connectors: `docs/setup.md`.
 
@@ -335,6 +335,11 @@ python -m practice.fleur.chat_proof DIR --key F     # its chat's proof on set A:
 python -m practice.fleur.judges DIR --out ../frontend/lib/judges.json  # the judges' page's data, from the recorded
                                                    # runs in tests/ on set A (DIR as practice.fleur.make writes it). A
                                                    # test fails if the page's copy differs; rebuild the frontend after
+python -m hindsent.services.public_copy make tests/try_demo_2027-01-01.json --out ../frontend/public/try  # its public copy at
+                                                   # /try/, drawn by its own site's code from the record; a test fails if
+                                                   # the folder differs. record --owner-db F --out R (main Sprite only)
+                                                   # reads owner.db read-only into a record; - prints it
+python -m hindsent.services.waitlist --data-dir D count  # the public site's waitlist: count, list, remove EMAIL
 python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
 python -m hindsent.services.logbook writes         # on the main Sprite only: its latest writes to its tab; finish settles one a crash
                                                    # left open; undo ID clears the rows of one that still hold what it wrote;

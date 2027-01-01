@@ -168,6 +168,19 @@ it, the note and "My pages", and Chrome's own notification rising at the corner.
 daily run under Sessions, and the note in its chat. Both notifications carry its app icon, as its real ones do. The
 notification shows once for each switch, and not at all with reduced motion. The box says each is drawn.
 
+### Its public copy (Jan 1)
+
+For the link in its public post (Pim, Jan 1, after Grok's docs bot): its own site, as it looks, read-only, at `/try/`
+(architecture.md, Its public copy). Its chat opens at its latest morning note, with its sessions at the side. Under
+the note, "Ask me one I've answered" and seven of its real questions as pills, one under another, in their own words
+as the owner typed them. A pill sends the question as yours, its step lines show one after another as in its chat
+(one line, still, with reduced motion), then its reply, and the pills come back under it, less the one asked. "I'm
+saving for a laptop next year, remember that" offers "what are my plans next year?" once played. Under the message
+box, in small print: "These are replays of my real answers, on a sample household's sheets." and "Join the waitlist".
+A question of your own gets a fixed line, then the waitlist's dialog: its title, one line, the email field, what is
+kept, "Join the waitlist" (its one filled button) and "Not now". axe finds nothing at 375 and 1280, with motion and
+without, before and after a replay, with the dialog open and on a run's page, and nothing scrolls sideways.
+
 ## Its app icon
 
 A lantana cluster on oatmeal: magenta florets at the edge, coral inside them and a yellow middle, the way lantana opens
@@ -235,6 +248,14 @@ Templates in code (`domain/fleur.py`). `{n}` is a count from a real run. Each ha
 "Woke at {time}, {n} hours late. All caught up." · "Slept through. You had paused me."
 
 ### In plain words
+
+Its public copy (`fleur.TRY_*`): "Ask me one I've answered"; "These are replays of my real answers, on a sample
+household's sheets."; to a question of the visitor's own, "I can only replay answers I've already given here, on a
+sample household. To ask me about your own money, join the waitlist."; on a page of its own, "That page shows your own
+sheets. Join the waitlist to see yours."; under a card pressed, "This replays what happened then. With your own sheets,
+the yes is yours."; the waitlist, "Try Fleur on your own sheets", "Fleur isn't open to everyone yet. Leave your email
+and you'll get an invite when a place opens.", "Only your email and when you joined are kept, and only to invite you.
+To be taken off, reply to the invite.", then "Thanks, you're on the list. You'll get an invite when a place opens."
 
 Approval, undo, errors, limits and safety. No joke, no mood on an error, and the fact comes first. These lines can still say "I".
 

@@ -1155,6 +1155,13 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    with its real 8 AM note of Dec 29 on the demo account (look-and-feel.md, Fleur's page for judges). No overflow at 320, 375, 840 or 1280, axe finds nothing on any tab at 375 and 1280,
    and the tabs work by arrow keys, Home and End. Not yet public: making the public service's address public waits
    for Pim's yes, and so does running `public` on the main Sprite as its own user (architecture.md, Services).
+   **Its public copy, Jan 1** (Pim: the link in the public post opens its own interface and history, with questions
+   to replay, after Grok's docs bot): `/try/` on the public site is its own site read-only, drawn by `owner.py`'s own
+   code from a record of the demo account, with its latest notes and runs, each run's page, seven of its real chat
+   turns to replay and a waitlist that keeps an email and its time (architecture.md, Its public copy; look-and-feel.md,
+   Its public copy). It calls no model. Its morning copy is made again each day on the main Sprite, read-only on
+   `owner.db`. Done when: the copy in the repo is what its record makes (`test_public_copy.py`), the waitlist's rules
+   hold (`test_waitlist.py`), axe finds nothing at 375 and 1280, and it answers at its public address.
 2. **Live demo.** A visitor asks "can I afford this?" or adds a planner event on the practice data and watches Fleur work,
    with a queue and limits. Done when: it runs on the public URL, and a reload doesn't lose it.
 3. **Look and polish.** The theme (open decisions 5 and 6), the sweater drawn from its lessons, phones, keyboard, reduced

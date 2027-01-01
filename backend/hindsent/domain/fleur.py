@@ -1415,3 +1415,31 @@ def planner_mapped(months: int, lists: int, again: bool) -> list[Said]:
         )
     )
     return out
+
+
+# Its public copy (services/public_copy.py, the public site's /try/, Pim, Jan 1): its own site read-only, with its
+# morning notes and runs on the demo account and replays of questions it really answered there. Nothing typed here
+# reaches it, so what it says to a question of the visitor's own is fixed, and says so.
+TRY_TITLE = "Fleur, on a sample household"
+TRY_LEAD = "Ask me one I've answered"  # above the questions to replay
+TRY_REPLAYS = "These are replays of my real answers, on a sample household's sheets."  # under the message box
+TRY_JOIN = "Join the waitlist"
+TRY_OWN = (
+    "I can only replay answers I've already given here, on a sample household. To ask me about your own money, "
+    "join the waitlist."
+)
+TRY_YOURS = "That page shows your own sheets. Join the waitlist to see yours."
+TRY_CARD = "This replays what happened then. With your own sheets, the yes is yours."
+TRY_WAIT_TITLE = "Try Fleur on your own sheets"
+TRY_WAIT_TEXT = (
+    "Fleur isn't open to everyone yet. Leave your email and you'll get an invite when a place opens."
+)
+TRY_WAIT_KEPT = "Only your email and when you joined are kept, and only to invite you. To be taken off, reply to the invite."
+TRY_WAIT_EMAIL = "Your email"
+TRY_WAIT_NOT_NOW = "Not now"
+TRY_WAIT_THANKS = "Thanks, you're on the list. You'll get an invite when a place opens."
+TRY_WAIT_ALREADY = "You're on the list. You'll get an invite when a place opens."
+TRY_WAIT_BAD = "That doesn't look like an email address."
+TRY_WAIT_FAILED = "That didn't go through. Please try again in a minute."
+TRY_WAIT_FULL = "The list is full for now. Please try again another day."
+TRY_WAIT_CLOSE = "Close"

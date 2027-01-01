@@ -12,6 +12,8 @@ An entry in [Fly.io Hack-mas 2026](https://fly.io/hackmas/), built from Dec 26, 
 repo is still called `hindsent`, after the inbox cleaner it started as on Dec 26; that code stays until Fleur replaces
 it.
 
+**[Try the judges' page](https://public--hindsent-main--default--ephraim-cabanlit.sprites.app/try/)**: step through one real morning of Fleur's on the demo account, and read its chat's answers, all from recorded runs.
+
 <p align="center">
   <img src="docs/readme/chat.png" alt="Fleur's site: its 8 AM notes open its chat, where the owner asks how much the Baguio trip is so far and Fleur answers ₱6,000 from the trip's tab" width="100%">
   <br><sub>Its own site. Each morning's note opens its chat, and plain code puts every number in a reply from the sheet. Invented data.</sub>

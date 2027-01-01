@@ -58,7 +58,7 @@ jobs:
   backend:
     name: Backend style and tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25  # the suite takes about 10 minutes on a runner (Jan 1)
     defaults:
       run:
         working-directory: backend

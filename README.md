@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/readme/banner.png" alt="Fleur, a small knitted envelope full of pink, orange and yellow flowers, beside its 8 AM note: Mara's wedding on Jan 18 has no budget line yet, something like ₱4,500" width="100%">
+</p>
+
 # Fleur
 
 A personal finance agent that knows your plans. It reads your planner beside your budget sheet, logs what you spend from
@@ -7,6 +11,21 @@ cost.
 An entry in [Fly.io Hack-mas 2026](https://fly.io/hackmas/), built from Dec 26, 2026 and running on Fly.io Sprites. The
 repo is still called `hindsent`, after the inbox cleaner it started as on Dec 26; that code stays until Fleur replaces
 it.
+
+<p align="center">
+  <img src="docs/readme/chat.png" alt="Fleur's site: its 8 AM notes open its chat, where the owner asks how much the Baguio trip is so far and Fleur answers ₱6,000 from the trip's tab" width="100%">
+  <br><sub>Its own site. Each morning's note opens its chat, and plain code puts every number in a reply from the sheet. Invented data.</sub>
+</p>
+
+## A morning with Fleur
+
+Fleur is a knitted envelope, because receipts arrive as letters. Its flowers and face are drawn for what it is doing,
+and the judges' page shows them through one real morning on the demo account.
+
+| 6:59 | 7:00 | 7:01 | Later | 8:00 |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/design/fleur/asleep.svg" width="120" alt="Fleur asleep, with lavender flowers and closed eyes"> | <img src="docs/design/fleur/sorting.svg" width="120" alt="Fleur sorting, with yellow flowers and a letter"> | <img src="docs/design/fleur/needs-your-yes.svg" width="120" alt="Fleur with orange flowers and a letter with a check mark"> | <img src="docs/design/fleur/got-one-wrong.svg" width="120" alt="Fleur with deep pink flowers and a worried face"> | <img src="docs/design/fleur/all-clear.svg" width="120" alt="Fleur awake and smiling, with pink, orange and yellow flowers"> |
+| **Asleep.** Its Sprite sleeps, so nothing runs and nothing costs. | **Sorting.** It wakes and logs the receipts since yesterday to its own tab. | **Needs your yes.** A change to your budget waits on a card. *"Nothing moves until you say so."* | **Got one wrong.** You fix a line, it asks why, and what it learns goes into the next receipts. | **All clear.** Its note reaches your iPhone and Chrome. |
 
 ## Why
 
@@ -36,6 +55,15 @@ the costs that are coming, not only the ones that came.
   Pinecone, and tidied each night.
 - **Reaches you where you are.** Its own site (with its diary, changes, questions, memory, budget and limits pages), an
   iPhone Home Screen web app with the 8 AM note as a notification, and a Chrome side panel.
+
+## Where you meet it
+
+<table>
+  <tr>
+    <td width="30%" valign="top"><img src="docs/design/site-e/chat-375.png" alt="Fleur's chat on a phone, with its tabs Ask me, What's coming and My questions"><br><sub>On a phone, as a Home Screen web app.</sub></td>
+    <td width="70%" valign="top"><img src="docs/design/judges/1280-always-on.png" alt="The judges' page: step through Fleur's real morning on the demo account, from asleep at 6:59 to its note at 8:00"><br><sub>The judges' page steps through one real morning on the demo account, as its diary kept it: 14 calls to Sheets, 3 to Gmail, 26 searches in Pinecone, 4 forks and $0.12 of Claude.</sub><br><br><img src="docs/design/judges/1280-multi-surface.png" alt="The judges' page showing Fleur's site on a laptop, with the iPhone and Chrome tabs beside it"><br><sub>One Fleur on its site, your iPhone and Chrome's side panel.</sub></td>
+  </tr>
+</table>
 
 ## How it runs on Fly
 

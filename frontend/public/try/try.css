@@ -45,7 +45,10 @@
 }
 .memory button.link:hover { background: var(--side-on); }
 .memory section.compose { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
-/* A card's buttons replay what happened */
+/* The session open now, among its days at the side */
+.sessions a[aria-current="page"] { background: var(--side-on); }
+/* A card's buttons replay what happened. Its heading is the page's second level here, as the chat has no other */
+.chat .card h2 { margin: 0 0 6px; font-size: var(--type-body); }
 .chat .card .form { display: contents; }
 /* The waitlist: a dialog over the page */
 dialog.wait {
@@ -73,7 +76,8 @@ dialog.wait input[type="email"] {
   padding: 10px 16px;
 }
 dialog.wait input[type="email"]:hover { border-color: var(--small); }
-dialog.wait input[type="email"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* focused: its own edge turns pink, with a thin ring on it, no gap (Pim, Jan 1: the thick ring was too heavy) */
+dialog.wait input[type="email"]:focus-visible { border-color: var(--focus); outline: 1px solid var(--focus); outline-offset: 0; }
 dialog.wait .said { min-height: 1.45em; margin: 8px 0 0; }
 dialog.wait .said:empty { display: none; }
 dialog.wait .row { margin-top: 16px; }

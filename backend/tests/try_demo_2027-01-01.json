@@ -1,6 +1,92 @@
 {
- "made_at": "2027-01-01T01:24:00.339840+00:00",
+ "made_at": "2027-01-01T02:33:20.259515+00:00",
  "notes": [
+  {
+   "day": "2026-12-28",
+   "made_at": "2026-12-27T23:01:22.358991+00:00",
+   "sent_at": "2026-12-28T00:00:02.883562+00:00",
+   "job_id": "j_bc28438e558247268f51",
+   "outcome": "couldnt_finish",
+   "trouble": "thinking",
+   "logged": 0,
+   "logged_pesos": 0,
+   "not_logged": 0,
+   "looked_ahead": 1,
+   "coming": 4,
+   "asks": 0,
+   "nudge_days": null,
+   "items": {
+    "foreign": 0,
+    "coming": [
+     [
+      "Credit card due",
+      "2027-01-15",
+      "2027-01-15",
+      820000,
+      "typed"
+     ],
+     [
+      "Mom visiting",
+      "2027-01-18",
+      "2027-01-20",
+      null,
+      "none"
+     ],
+     [
+      "Baguio trip",
+      "2027-02-12",
+      "2027-02-13",
+      1500000,
+      "typed"
+     ]
+    ],
+    "asks": []
+   },
+   "state": "sent"
+  },
+  {
+   "day": "2026-12-29",
+   "made_at": "2026-12-28T23:01:44.967331+00:00",
+   "sent_at": "2026-12-29T00:00:05.371416+00:00",
+   "job_id": "j_08fe53d3a33543ec93ca",
+   "outcome": "done",
+   "trouble": null,
+   "logged": 0,
+   "logged_pesos": 0,
+   "not_logged": 0,
+   "looked_ahead": 1,
+   "coming": 4,
+   "asks": 0,
+   "nudge_days": null,
+   "items": {
+    "foreign": 0,
+    "coming": [
+     [
+      "Credit card due",
+      "2027-01-15",
+      "2027-01-15",
+      820000,
+      "typed"
+     ],
+     [
+      "Mom visiting",
+      "2027-01-18",
+      "2027-01-20",
+      null,
+      "none"
+     ],
+     [
+      "Baguio trip",
+      "2027-02-12",
+      "2027-02-13",
+      1500000,
+      "typed"
+     ]
+    ],
+    "asks": []
+   },
+   "state": "sent"
+  },
   {
    "day": "2026-12-30",
    "made_at": "2026-12-29T23:00:48.091159+00:00",
@@ -129,5809 +215,6 @@
     "asks": []
    },
    "state": "sent"
-  }
- ],
- "runs": [
-  {
-   "job_id": "j_33b793080e8247d28457",
-   "lines": [
-    {
-     "at": "2026-12-31T23:00:03.958391+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 72
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:03.976660+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_settle": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:03.983158+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_plan": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:04.887499+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 312,
-      "ms": 898
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:05.477399+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 314,
-      "bytes_in": 1086,
-      "ms": 573
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:05.483382+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_map": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:06.122508+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 359,
-      "bytes_in": 12497,
-      "ms": 633
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:06.663017+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 348,
-      "bytes_in": 32021,
-      "ms": 535
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:06.670119+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_corrections": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:08.326317+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 463,
-      "ms": 1651
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:08.336179+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_mail": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:09.019635+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_gmail_get_profile": 1,
-      "status": 200,
-      "bytes_out": 119,
-      "bytes_in": 208,
-      "ms": 675
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:09.883373+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_gmail_fetch_emails": 1,
-      "status": 200,
-      "bytes_out": 195,
-      "bytes_in": 260,
-      "ms": 859
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:17.198085+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_gmail_fetch_emails": 1,
-      "status": 200,
-      "bytes_out": 202,
-      "bytes_in": 67573,
-      "ms": 7308
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:17.212305+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_read": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:17.216633+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_record": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:17.219858+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_planner": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:19.545595+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 294,
-      "ms": 2321
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:20.371508+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 368,
-      "bytes_in": 2484,
-      "ms": 820
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:21.101298+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_get_spreadsheet_info": 1,
-      "status": 200,
-      "bytes_out": 442,
-      "bytes_in": 13521,
-      "ms": 723
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:21.107513+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_planner_map": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:21.111772+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_memory": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:21.129790+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_followups": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:21.135130+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_reach_out": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:21.603740+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 312,
-      "ms": 465
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:22.317260+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 348,
-      "bytes_in": 32021,
-      "ms": 709
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:22.849075+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 294,
-      "ms": 523
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:23.651221+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 357,
-      "bytes_in": 2329,
-      "ms": 798
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:23.661770+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_site_copy": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:24.832153+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 463,
-      "ms": 1167
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:24.842543+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_look_ahead": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:25.420053+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 463,
-      "ms": 575
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:25.507472+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 81
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:26.163082+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 279,
-      "bytes_in": 100,
-      "ms": 650
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:26.599746+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 431
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:27.110523+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 269,
-      "bytes_in": 100,
-      "ms": 505
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:27.245584+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 281,
-      "bytes_in": 100,
-      "ms": 129
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:27.355243+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 100,
-      "ms": 104
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:27.462781+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 295,
-      "bytes_in": 100,
-      "ms": 101
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:27.517601+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 50
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:27.641109+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 119
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:27.689764+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 291,
-      "bytes_in": 100,
-      "ms": 44
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:28.044833+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 285,
-      "bytes_in": 100,
-      "ms": 350
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:28.097905+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 303,
-      "bytes_in": 100,
-      "ms": 48
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:28.205375+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 104
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:28.323721+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 114
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:28.495433+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 167
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:28.646835+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 301,
-      "bytes_in": 100,
-      "ms": 146
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:28.769260+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 299,
-      "bytes_in": 100,
-      "ms": 118
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:28.900967+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 269,
-      "bytes_in": 100,
-      "ms": 128
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:29.023946+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 287,
-      "bytes_in": 100,
-      "ms": 119
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:29.159452+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 131
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:29.274847+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 111
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:29.332991+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 307,
-      "bytes_in": 100,
-      "ms": 54
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:29.388784+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 51
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:29.439371+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 100,
-      "ms": 45
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:29.496658+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 101,
-      "ms": 50
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:29.659449+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 158
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:30.497924+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 200,
-      "bytes_in": 1791,
-      "ms": 833
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-g3xzyvcpe"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:44.394870+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sprite_exec": 1,
-      "exit": 0,
-      "task_exit": 0,
-      "bytes_in": 9954,
-      "ms": 13893
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-g3xzyvcpe"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:44.399110+00:00",
-     "event": "model_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step": 1,
-      "stop_tool_use": 1,
-      "tool_uses": 1,
-      "tokens_cached": 0,
-      "ms": 8576
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-g3xzyvcpe",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 4405,
-     "tokens_out": 1158,
-     "cost": 45181,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:44.401674+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_hand_in": 1,
-      "on_fork": 1,
-      "step": 1,
-      "handed_in": 1
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-g3xzyvcpe",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:44.661490+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_sprite_destroy": 1,
-      "exit": 0,
-      "bytes_in": 89,
-      "ms": 257
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-g3xzyvcpe"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:44.665832+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "entries": 25
-     },
-     "ids": [],
-     "tokens_in": 4405,
-     "tokens_out": 1158,
-     "cost": 45181,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:44.689890+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "step_dream": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-31T23:00:44.779282+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 86
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:44.876868+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "tool_keep_awake_release": 1,
-      "exit": 0,
-      "bytes_in": 98,
-      "ms": 76
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-31T23:00:44.880894+00:00",
-     "event": "wake_up",
-     "started_by": "automation",
-     "job_id": "j_33b793080e8247d28457",
-     "counts": {
-      "lease": 1,
-      "step_settle": 1,
-      "step_plan": 1,
-      "plan_lines": 15,
-      "plan_by_layout": 1,
-      "step_map": 1,
-      "map_waiting": 1,
-      "step_corrections": 1,
-      "step_mail": 1,
-      "mail_calls": 3,
-      "mail_listed": 1,
-      "step_read": 1,
-      "step_record": 1,
-      "step_planner": 1,
-      "planner_events": 27,
-      "planner_problems": 2,
-      "planner_by_reader": 1,
-      "step_planner_map": 1,
-      "planner_map_waiting": 1,
-      "step_memory": 1,
-      "memory_calls": 25,
-      "memory_embed_tokens": 146,
-      "step_followups": 1,
-      "step_reach_out": 1,
-      "sheet_calls": 14,
-      "sheets_read": 2,
-      "quiet_days": 4,
-      "step_site_copy": 1,
-      "standing_kept": 1,
-      "standing_lines": 15,
-      "step_look_ahead": 1,
-      "past_expenses": 1,
-      "coming_entries": 25,
-      "recall_searched": 25,
-      "past_sent": 1,
-      "tasks": 1,
-      "followups_booked": 1,
-      "coming": 3,
-      "judged_again": 20,
-      "coming_kept": 3,
-      "step_dream": 1,
-      "dream_kept": 28,
-      "note": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    }
-   ]
-  },
-  {
-   "job_id": "j_832ddc64d3004d7ca16b",
-   "lines": [
-    {
-     "at": "2026-12-30T23:00:03.514226+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 93
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:03.528622+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_settle": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:03.536831+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_plan": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:04.357672+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 312,
-      "ms": 816
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:04.845743+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 314,
-      "bytes_in": 1086,
-      "ms": 482
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:04.850678+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_map": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:05.405661+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 359,
-      "bytes_in": 12497,
-      "ms": 549
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:06.150975+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 348,
-      "bytes_in": 32021,
-      "ms": 739
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:06.159282+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_corrections": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:06.671288+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 463,
-      "ms": 508
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:06.684683+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_mail": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:08.064668+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_gmail_get_profile": 1,
-      "status": 200,
-      "bytes_out": 119,
-      "bytes_in": 208,
-      "ms": 1371
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:08.935079+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_gmail_fetch_emails": 1,
-      "status": 200,
-      "bytes_out": 195,
-      "bytes_in": 396,
-      "ms": 865
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:10.805026+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_gmail_fetch_emails": 1,
-      "status": 200,
-      "bytes_out": 202,
-      "bytes_in": 76021,
-      "ms": 1864
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:10.813223+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_read": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:11.915638+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 200,
-      "bytes_in": 1791,
-      "ms": 1091
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-tl7rfww52"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:17.858487+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sprite_exec": 1,
-      "exit": 0,
-      "task_exit": 0,
-      "bytes_in": 4872,
-      "ms": 5939
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-tl7rfww52"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:17.864186+00:00",
-     "event": "model_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step": 1,
-      "stop_tool_use": 1,
-      "tool_uses": 1,
-      "tokens_cached": 0,
-      "ms": 1115
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-tl7rfww52",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 1903,
-     "tokens_out": 67,
-     "cost": 10851,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:17.867278+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_hand_in": 1,
-      "on_fork": 1,
-      "step": 1,
-      "handed_in": 1
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-tl7rfww52",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:18.378902+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sprite_destroy": 1,
-      "exit": 0,
-      "bytes_in": 89,
-      "ms": 509
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-tl7rfww52"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:18.382661+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "receipts": 1
-     },
-     "ids": [],
-     "tokens_in": 1903,
-     "tokens_out": 67,
-     "cost": 10851,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:18.386370+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_record": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:18.394539+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_planner": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:19.270165+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 294,
-      "ms": 872
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:20.115251+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 368,
-      "bytes_in": 2484,
-      "ms": 839
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:21.027506+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_get_spreadsheet_info": 1,
-      "status": 200,
-      "bytes_out": 442,
-      "bytes_in": 13521,
-      "ms": 908
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:21.034122+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_planner_map": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:21.037856+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_memory": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:21.053293+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_followups": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:21.060182+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_reach_out": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:21.062929+00:00",
-     "event": "checkin",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "nudge": 1
-     },
-     "ids": [
-      "c_306d12ca959546ffb5df"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "asked"
-    },
-    {
-     "at": "2026-12-30T23:00:21.579183+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 312,
-      "ms": 515
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:22.203739+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 348,
-      "bytes_in": 32021,
-      "ms": 620
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:22.724220+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 294,
-      "ms": 515
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:23.293596+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 357,
-      "bytes_in": 2329,
-      "ms": 565
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:23.309265+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_site_copy": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:23.769507+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 463,
-      "ms": 457
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:23.781087+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_look_ahead": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:24.452747+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 463,
-      "ms": 668
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:24.546009+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 83
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:25.123282+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 309,
-      "bytes_in": 100,
-      "ms": 567
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:25.502477+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 279,
-      "bytes_in": 100,
-      "ms": 373
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:25.924883+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 417
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:26.001876+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 269,
-      "bytes_in": 100,
-      "ms": 72
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:26.052322+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 281,
-      "bytes_in": 100,
-      "ms": 45
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:26.459868+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 100,
-      "ms": 398
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:26.568205+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 295,
-      "bytes_in": 100,
-      "ms": 103
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:26.628299+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 55
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:26.686946+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 51
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:26.735780+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 291,
-      "bytes_in": 100,
-      "ms": 44
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:26.874363+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 285,
-      "bytes_in": 100,
-      "ms": 134
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.000163+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 303,
-      "bytes_in": 100,
-      "ms": 120
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.128749+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 124
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.185157+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 52
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.301675+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 112
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.430523+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 301,
-      "bytes_in": 100,
-      "ms": 125
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.483326+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 299,
-      "bytes_in": 100,
-      "ms": 48
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.537558+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 269,
-      "bytes_in": 100,
-      "ms": 50
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.592085+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 287,
-      "bytes_in": 100,
-      "ms": 50
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.714203+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 118
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.828127+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 109
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.944517+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 307,
-      "bytes_in": 100,
-      "ms": 112
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:27.999833+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 51
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:28.052013+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 100,
-      "ms": 48
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:28.211735+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 101,
-      "ms": 155
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:28.262958+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 47
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:29.918971+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 200,
-      "bytes_in": 1791,
-      "ms": 1651
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-of66sqk7d"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:44.899420+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sprite_exec": 1,
-      "exit": 0,
-      "task_exit": 0,
-      "bytes_in": 10194,
-      "ms": 14977
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-of66sqk7d"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:44.905270+00:00",
-     "event": "model_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step": 1,
-      "stop_tool_use": 1,
-      "tool_uses": 1,
-      "tokens_cached": 0,
-      "ms": 10094
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-of66sqk7d",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 4483,
-     "tokens_out": 1279,
-     "cost": 47991,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:44.907730+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_hand_in": 1,
-      "on_fork": 1,
-      "step": 1,
-      "handed_in": 1
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-of66sqk7d",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:45.312548+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_sprite_destroy": 1,
-      "exit": 0,
-      "bytes_in": 89,
-      "ms": 403
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-of66sqk7d"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:45.318264+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "entries": 26
-     },
-     "ids": [],
-     "tokens_in": 4483,
-     "tokens_out": 1279,
-     "cost": 47991,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:45.341549+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "step_dream": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-30T23:00:45.768057+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 423
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:45.879727+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "tool_keep_awake_release": 1,
-      "exit": 0,
-      "bytes_in": 98,
-      "ms": 88
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-30T23:00:45.883093+00:00",
-     "event": "wake_up",
-     "started_by": "automation",
-     "job_id": "j_832ddc64d3004d7ca16b",
-     "counts": {
-      "lease": 1,
-      "step_settle": 1,
-      "step_plan": 1,
-      "plan_lines": 15,
-      "plan_by_layout": 1,
-      "step_map": 1,
-      "map_waiting": 1,
-      "step_corrections": 1,
-      "step_mail": 1,
-      "mail_calls": 3,
-      "mail_listed": 2,
-      "mail_new": 1,
-      "step_read": 1,
-      "tasks": 2,
-      "step_record": 1,
-      "not_money": 1,
-      "step_planner": 1,
-      "planner_events": 27,
-      "planner_problems": 2,
-      "planner_by_reader": 1,
-      "step_planner_map": 1,
-      "planner_map_waiting": 1,
-      "step_memory": 1,
-      "memory_calls": 26,
-      "memory_embed_tokens": 155,
-      "step_followups": 1,
-      "step_reach_out": 1,
-      "sheet_calls": 14,
-      "sheets_read": 2,
-      "quiet_days": 3,
-      "nudges": 1,
-      "step_site_copy": 1,
-      "standing_kept": 1,
-      "standing_lines": 15,
-      "step_look_ahead": 1,
-      "past_expenses": 1,
-      "coming_entries": 26,
-      "recall_searched": 26,
-      "past_sent": 1,
-      "followups_booked": 1,
-      "coming": 5,
-      "judged_again": 20,
-      "judged_gone": 1,
-      "coming_kept": 5,
-      "step_dream": 1,
-      "dream_kept": 28,
-      "note": 1
-     },
-     "ids": [
-      "c_306d12ca959546ffb5df"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    }
-   ]
-  },
-  {
-   "job_id": "j_96c292f9789b4a3cabcc",
-   "lines": [
-    {
-     "at": "2026-12-29T23:00:04.577994+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 114
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:04.594068+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_settle": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:04.599560+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_plan": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:07.503099+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 312,
-      "ms": 2898
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:08.112644+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 314,
-      "bytes_in": 1086,
-      "ms": 601
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:08.116314+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_map": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:08.685497+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 359,
-      "bytes_in": 12493,
-      "ms": 565
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:09.161426+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 348,
-      "bytes_in": 32021,
-      "ms": 471
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:09.169911+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_corrections": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:09.715505+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 380,
-      "ms": 542
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:09.728853+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_mail": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:10.362589+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_gmail_get_profile": 1,
-      "status": 200,
-      "bytes_out": 119,
-      "bytes_in": 208,
-      "ms": 626
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:10.894984+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_gmail_fetch_emails": 1,
-      "status": 200,
-      "bytes_out": 195,
-      "bytes_in": 396,
-      "ms": 528
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:11.974820+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_gmail_fetch_emails": 1,
-      "status": 200,
-      "bytes_out": 202,
-      "bytes_in": 78927,
-      "ms": 1075
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:11.985482+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_read": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:13.105230+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 200,
-      "bytes_in": 1791,
-      "ms": 1112
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-qoq31foi7"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:21.842093+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sprite_exec": 1,
-      "exit": 0,
-      "task_exit": 0,
-      "bytes_in": 4014,
-      "ms": 8731
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-qoq31foi7"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:21.845178+00:00",
-     "event": "model_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step": 1,
-      "stop_tool_use": 1,
-      "tool_uses": 1,
-      "tokens_cached": 0,
-      "ms": 2901
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-qoq31foi7",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 1696,
-     "tokens_out": 263,
-     "cost": 13736,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:21.847289+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_hand_in": 1,
-      "on_fork": 1,
-      "step": 1,
-      "handed_in": 1
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-qoq31foi7",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:22.509969+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sprite_destroy": 1,
-      "exit": 0,
-      "bytes_in": 89,
-      "ms": 661
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-qoq31foi7"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:22.513193+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "receipts": 1
-     },
-     "ids": [],
-     "tokens_in": 1696,
-     "tokens_out": 263,
-     "cost": 13736,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:22.520488+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_log": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:22.990330+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 380,
-      "ms": 466
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:23.665266+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_spreadsheets_values_append": 1,
-      "status": 200,
-      "bytes_out": 373,
-      "bytes_in": 288,
-      "ms": 659
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:24.221802+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 395,
-      "ms": 552
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:24.229336+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_record": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:24.236431+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_planner": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:25.364335+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 294,
-      "ms": 1124
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:25.988840+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 368,
-      "bytes_in": 2484,
-      "ms": 621
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:26.841784+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_get_spreadsheet_info": 1,
-      "status": 200,
-      "bytes_out": 442,
-      "bytes_in": 13521,
-      "ms": 849
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:26.848826+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_planner_map": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:26.853908+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_memory": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:27.541206+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_upsert": 1,
-      "status": 202,
-      "bytes_out": 231,
-      "bytes_in": 54,
-      "ms": 668
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:27.548532+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_followups": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:27.556753+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_reach_out": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:28.023534+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 312,
-      "ms": 463
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:28.634989+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 348,
-      "bytes_in": 32021,
-      "ms": 606
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:29.203656+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 294,
-      "ms": 563
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:29.670613+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 357,
-      "bytes_in": 2329,
-      "ms": 463
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:29.683021+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_site_copy": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:30.097429+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 463,
-      "ms": 411
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:30.106539+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_look_ahead": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:30.662777+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 463,
-      "ms": 553
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:30.787168+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 118
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:31.171950+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 309,
-      "bytes_in": 100,
-      "ms": 380
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:31.339131+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 279,
-      "bytes_in": 100,
-      "ms": 163
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:31.772107+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 428
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:31.880923+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 269,
-      "bytes_in": 100,
-      "ms": 105
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:32.025472+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 281,
-      "bytes_in": 100,
-      "ms": 138
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:32.166756+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 100,
-      "ms": 137
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:32.507885+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 295,
-      "bytes_in": 100,
-      "ms": 337
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:32.641645+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 129
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:32.750325+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 104
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:32.868986+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 291,
-      "bytes_in": 100,
-      "ms": 114
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:32.984116+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 285,
-      "bytes_in": 100,
-      "ms": 111
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:33.097829+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 303,
-      "bytes_in": 100,
-      "ms": 110
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:33.217681+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 115
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:33.369024+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 147
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:33.489494+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 115
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:33.593293+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 301,
-      "bytes_in": 100,
-      "ms": 99
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:33.708439+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 299,
-      "bytes_in": 100,
-      "ms": 110
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:33.860074+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 269,
-      "bytes_in": 100,
-      "ms": 144
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:33.914077+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 287,
-      "bytes_in": 100,
-      "ms": 49
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:34.039173+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 118
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:34.096839+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 52
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:34.148825+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 307,
-      "bytes_in": 100,
-      "ms": 48
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:34.255278+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 102
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:34.311124+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 100,
-      "ms": 51
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:34.426569+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 101,
-      "ms": 111
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:34.538108+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 106
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:36.375448+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 200,
-      "bytes_in": 1791,
-      "ms": 1832
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-3hysmy8ju"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:46.808313+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sprite_exec": 1,
-      "exit": 0,
-      "task_exit": 0,
-      "bytes_in": 10208,
-      "ms": 10429
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-3hysmy8ju"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:46.812819+00:00",
-     "event": "model_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step": 1,
-      "stop_tool_use": 1,
-      "tool_uses": 1,
-      "tokens_cached": 0,
-      "ms": 5183
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-3hysmy8ju",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 4464,
-     "tokens_out": 767,
-     "cost": 37656,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:46.816269+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_hand_in": 1,
-      "on_fork": 1,
-      "step": 1,
-      "handed_in": 1
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-3hysmy8ju",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:47.766766+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_sprite_destroy": 1,
-      "exit": 0,
-      "bytes_in": 89,
-      "ms": 947
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-3hysmy8ju"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:47.769790+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "entries": 26
-     },
-     "ids": [],
-     "tokens_in": 4464,
-     "tokens_out": 767,
-     "cost": 37656,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:47.791857+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "step_dream": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-29T23:00:48.081211+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 286
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:48.342978+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "tool_keep_awake_release": 1,
-      "exit": 0,
-      "bytes_in": 98,
-      "ms": 243
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-29T23:00:48.346644+00:00",
-     "event": "wake_up",
-     "started_by": "automation",
-     "job_id": "j_96c292f9789b4a3cabcc",
-     "counts": {
-      "lease": 1,
-      "step_settle": 1,
-      "step_plan": 1,
-      "plan_lines": 15,
-      "plan_by_layout": 1,
-      "step_map": 1,
-      "map_waiting": 1,
-      "step_corrections": 1,
-      "step_mail": 1,
-      "mail_calls": 3,
-      "mail_listed": 2,
-      "mail_new": 1,
-      "step_read": 1,
-      "tasks": 2,
-      "step_log": 1,
-      "rows_written": 1,
-      "step_record": 1,
-      "logged": 1,
-      "step_planner": 1,
-      "planner_events": 27,
-      "planner_problems": 2,
-      "planner_by_reader": 1,
-      "step_planner_map": 1,
-      "planner_map_waiting": 1,
-      "step_memory": 1,
-      "memory_saved": 1,
-      "memory_calls": 27,
-      "memory_embed_tokens": 182,
-      "step_followups": 1,
-      "step_reach_out": 1,
-      "sheet_calls": 17,
-      "sheets_read": 2,
-      "quiet_days": 2,
-      "step_site_copy": 1,
-      "standing_kept": 1,
-      "standing_lines": 15,
-      "step_look_ahead": 1,
-      "past_expenses": 1,
-      "coming_entries": 26,
-      "recall_searched": 26,
-      "past_sent": 1,
-      "followups_booked": 1,
-      "coming": 4,
-      "judged_new": 1,
-      "judged_again": 20,
-      "coming_kept": 4,
-      "step_dream": 1,
-      "dream_kept": 28,
-      "note": 1
-     },
-     "ids": [
-      "w_b77c1c169003468da489"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    }
-   ]
-  },
-  {
-   "job_id": "j_08fe53d3a33543ec93ca",
-   "lines": [
-    {
-     "at": "2026-12-28T23:00:05.673811+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 40
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:05.695102+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_settle": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:05.703354+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_plan": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:06.789046+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 312,
-      "ms": 1077
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:07.457247+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 314,
-      "bytes_in": 1104,
-      "ms": 656
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:07.470196+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_map": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:08.000744+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 359,
-      "bytes_in": 12511,
-      "ms": 521
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:09.133969+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 348,
-      "bytes_in": 32021,
-      "ms": 1127
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:09.142668+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_corrections": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:09.887363+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 380,
-      "ms": 740
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:09.905641+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_mail": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:10.858044+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_gmail_get_profile": 1,
-      "status": 200,
-      "bytes_out": 119,
-      "bytes_in": 208,
-      "ms": 944
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:11.513397+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_gmail_fetch_emails": 1,
-      "status": 200,
-      "bytes_out": 195,
-      "bytes_in": 396,
-      "ms": 646
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:12.231109+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_gmail_fetch_emails": 1,
-      "status": 200,
-      "bytes_out": 202,
-      "bytes_in": 114686,
-      "ms": 711
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:12.457331+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_read": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:13.548080+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 200,
-      "bytes_in": 1795,
-      "ms": 1069
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-rchx8fxqa"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:24.039696+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_exec": 1,
-      "exit": 0,
-      "task_exit": 0,
-      "bytes_in": 5580,
-      "ms": 10484
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-rchx8fxqa"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:24.043486+00:00",
-     "event": "model_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step": 1,
-      "stop_tool_use": 1,
-      "tool_uses": 1,
-      "tokens_cached": 0,
-      "ms": 999
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-rchx8fxqa",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 2246,
-     "tokens_out": 67,
-     "cost": 12566,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:24.046700+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_hand_in": 1,
-      "on_fork": 1,
-      "step": 1,
-      "handed_in": 1
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-rchx8fxqa",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:24.197327+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_destroy": 1,
-      "exit": 0,
-      "bytes_in": 89,
-      "ms": 148
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-rchx8fxqa"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:24.201166+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "receipts": 1
-     },
-     "ids": [],
-     "tokens_in": 2246,
-     "tokens_out": 67,
-     "cost": 12566,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:24.206488+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_record": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:24.214360+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_planner": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:25.170815+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 294,
-      "ms": 952
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:25.953554+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 368,
-      "bytes_in": 2484,
-      "ms": 777
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:26.684012+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_get_spreadsheet_info": 1,
-      "status": 200,
-      "bytes_out": 442,
-      "bytes_in": 13521,
-      "ms": 725
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:26.692542+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_planner_map": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:26.695818+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "planner_map_tabs": 4,
-      "planner_map_cells": 167
-     },
-     "ids": [],
-     "tokens_in": 4181,
-     "tokens_out": 366,
-     "cost": 28221,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:29.208889+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 200,
-      "bytes_in": 1795,
-      "ms": 2510
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-y9ay2mb26"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:43.072955+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_exec": 1,
-      "exit": 0,
-      "task_exit": 0,
-      "bytes_in": 7778,
-      "ms": 13860
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-y9ay2mb26"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:43.076967+00:00",
-     "event": "model_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step": 1,
-      "stop_tool_use": 1,
-      "tool_uses": 1,
-      "tokens_cached": 0,
-      "ms": 2767
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-y9ay2mb26",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 4181,
-     "tokens_out": 366,
-     "cost": 28221,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:43.080508+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_hand_in": 1,
-      "on_fork": 1,
-      "step": 1,
-      "handed_in": 1
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-y9ay2mb26",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:43.321981+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_destroy": 1,
-      "exit": 0,
-      "bytes_in": 89,
-      "ms": 238
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-y9ay2mb26"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:43.339803+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_memory": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:43.368652+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_followups": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:43.377115+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_reach_out": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:43.953808+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 312,
-      "ms": 572
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:44.486088+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 348,
-      "bytes_in": 32021,
-      "ms": 527
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:45.036798+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_get_sheet_names": 1,
-      "status": 200,
-      "bytes_out": 183,
-      "bytes_in": 294,
-      "ms": 542
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:45.770559+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 357,
-      "bytes_in": 2329,
-      "ms": 729
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:45.783357+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_site_copy": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:46.514811+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 380,
-      "ms": 727
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:46.528474+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_review": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:46.531113+00:00",
-     "event": "self_review",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "task_fault": 1,
-      "lines": 24,
-      "issues": 1
-     },
-     "ids": [
-      "2026-12-21",
-      "ri_e5abd1e27e95521f7cba"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:46.549534+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_look_ahead": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:00:47.067531+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sheets_batch_get": 1,
-      "status": 200,
-      "bytes_out": 297,
-      "bytes_in": 380,
-      "ms": 515
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:47.444151+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 369
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:48.031948+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 309,
-      "bytes_in": 100,
-      "ms": 582
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:48.439993+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 279,
-      "bytes_in": 100,
-      "ms": 403
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:48.572824+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 127
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:48.977236+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 269,
-      "bytes_in": 100,
-      "ms": 399
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:49.420815+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 281,
-      "bytes_in": 100,
-      "ms": 438
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:49.529452+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 100,
-      "ms": 103
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:49.661878+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 295,
-      "bytes_in": 100,
-      "ms": 116
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:49.786219+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 119
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:49.843174+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 52
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:49.902502+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 291,
-      "bytes_in": 100,
-      "ms": 53
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:50.072171+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 285,
-      "bytes_in": 100,
-      "ms": 164
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:50.202356+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 303,
-      "bytes_in": 100,
-      "ms": 125
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:50.258489+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 51
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:50.320005+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 56
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:50.446211+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 121
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:50.559955+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 301,
-      "bytes_in": 100,
-      "ms": 107
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:50.680159+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 299,
-      "bytes_in": 100,
-      "ms": 115
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:50.806114+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 269,
-      "bytes_in": 100,
-      "ms": 121
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:50.858002+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 287,
-      "bytes_in": 100,
-      "ms": 47
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:51.004479+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 275,
-      "bytes_in": 100,
-      "ms": 131
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:51.122686+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 283,
-      "bytes_in": 100,
-      "ms": 113
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:51.174814+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 307,
-      "bytes_in": 100,
-      "ms": 47
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:51.225083+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 46
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:51.278233+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 100,
-      "ms": 48
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:51.398954+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 293,
-      "bytes_in": 101,
-      "ms": 115
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:51.525270+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_pinecone_search": 1,
-      "status": 200,
-      "bytes_out": 273,
-      "bytes_in": 100,
-      "ms": 121
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:00:54.494375+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 200,
-      "bytes_in": 1795,
-      "ms": 2962
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-27dhgv5t3"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:17.641616+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_exec": 1,
-      "exit": 0,
-      "task_exit": 0,
-      "bytes_in": 9736,
-      "ms": 23141
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-27dhgv5t3"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:17.645131+00:00",
-     "event": "model_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step": 1,
-      "stop_tool_use": 1,
-      "tool_uses": 1,
-      "tokens_cached": 0,
-      "ms": 9371
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-27dhgv5t3",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 4373,
-     "tokens_out": 1222,
-     "cost": 46301,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:17.649366+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_hand_in": 1,
-      "on_fork": 1,
-      "step": 1,
-      "handed_in": 1
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-27dhgv5t3",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:18.258021+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_destroy": 1,
-      "exit": 0,
-      "bytes_in": 89,
-      "ms": 606
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-27dhgv5t3"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:18.263932+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "entries": 26
-     },
-     "ids": [],
-     "tokens_in": 4373,
-     "tokens_out": 1222,
-     "cost": 46301,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:18.291031+00:00",
-     "event": "step",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step_dream": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "started"
-    },
-    {
-     "at": "2026-12-28T23:01:18.293839+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "notes": 27
-     },
-     "ids": [],
-     "tokens_in": 5431,
-     "tokens_out": 199,
-     "cost": 31131,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:18.695085+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_keep_awake": 1,
-      "exit": 0,
-      "bytes_in": 107,
-      "ms": 400
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:18.712625+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 402,
-      "bytes_in": 434,
-      "ms": 10
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "refused"
-    },
-    {
-     "at": "2026-12-28T23:01:20.727259+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 402,
-      "bytes_in": 434,
-      "ms": 10
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "refused"
-    },
-    {
-     "at": "2026-12-28T23:01:24.739244+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_fork": 1,
-      "status": 200,
-      "bytes_in": 1795,
-      "ms": 2008
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-xu0xvjjta"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:44.578494+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_exec": 1,
-      "exit": 0,
-      "task_exit": 0,
-      "bytes_in": 5232,
-      "ms": 19834
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-xu0xvjjta"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:44.582964+00:00",
-     "event": "model_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "step": 1,
-      "stop_tool_use": 1,
-      "tool_uses": 1,
-      "tokens_cached": 0,
-      "ms": 2124
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-xu0xvjjta",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 5431,
-     "tokens_out": 199,
-     "cost": 31131,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:44.586810+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_hand_in": 1,
-      "on_fork": 1,
-      "step": 1,
-      "handed_in": 1
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-xu0xvjjta",
-      "claude-opus-5-6"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:44.949930+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_sprite_destroy": 1,
-      "exit": 0,
-      "bytes_in": 89,
-      "ms": 358
-     },
-     "ids": [
-      "hindsent-rehearsal-fork-xu0xvjjta"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:44.963175+00:00",
-     "event": "dream",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "looked": 27,
-      "new": 27,
-      "kept": 27
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:45.049557+00:00",
-     "event": "tool_call",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "tool_keep_awake_release": 1,
-      "exit": 0,
-      "bytes_in": 98,
-      "ms": 72
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-28T23:01:45.054711+00:00",
-     "event": "wake_up",
-     "started_by": "automation",
-     "job_id": "j_08fe53d3a33543ec93ca",
-     "counts": {
-      "lease": 1,
-      "step_settle": 1,
-      "step_plan": 1,
-      "plan_lines": 15,
-      "plan_by_layout": 1,
-      "step_map": 1,
-      "map_waiting": 1,
-      "step_corrections": 1,
-      "step_mail": 1,
-      "mail_calls": 3,
-      "mail_listed": 2,
-      "mail_new": 1,
-      "step_read": 1,
-      "tasks": 2,
-      "step_record": 1,
-      "not_money": 1,
-      "step_planner": 1,
-      "planner_events": 27,
-      "planner_problems": 2,
-      "planner_by_reader": 1,
-      "step_planner_map": 1,
-      "planner_map_made": 1,
-      "planner_map_months": 2,
-      "planner_map_lists": 1,
-      "step_memory": 1,
-      "memory_calls": 26,
-      "memory_embed_tokens": 155,
-      "step_followups": 1,
-      "step_reach_out": 1,
-      "sheet_calls": 14,
-      "sheets_read": 2,
-      "quiet_days": 1,
-      "step_site_copy": 1,
-      "standing_kept": 1,
-      "standing_lines": 15,
-      "step_review": 1,
-      "weeks_reviewed": 1,
-      "review_issues": 1,
-      "step_look_ahead": 1,
-      "coming_entries": 26,
-      "recall_searched": 26,
-      "followups_booked": 1,
-      "coming": 4,
-      "judged_new": 20,
-      "coming_kept": 4,
-      "step_dream": 1,
-      "dream_looked": 27,
-      "dream_kept": 27,
-      "note": 1
-     },
-     "ids": [
-      "pmap_ab29f31a5f644bb689c1",
-      "2026-12-21",
-      "ri_e5abd1e27e95521f7cba"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "done"
-    }
-   ]
-  },
-  {
-   "job_id": "j_bc28438e558247268f51",
-   "lines": [
-    {
-     "at": "2026-12-27T23:00:04.433618+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_bc28438e558247268f51",
-     "counts": {
-      "map_tabs": 3,
-      "map_cells": 1195
-     },
-     "ids": [],
-     "tokens_in": 15018,
-     "tokens_out": 1279,
-     "cost": 100666,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-27T23:00:45.121840+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_bc28438e558247268f51",
-     "counts": {
-      "receipts": 1
-     },
-     "ids": [],
-     "tokens_in": 1860,
-     "tokens_out": 67,
-     "cost": 10636,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-27T23:01:22.249302+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_bc28438e558247268f51",
-     "counts": {
-      "entries": 26
-     },
-     "ids": [],
-     "tokens_in": 4358,
-     "tokens_out": 1400,
-     "cost": 49786,
-     "outcome": "done"
-    },
-    {
-     "at": "2026-12-27T23:01:22.262120+00:00",
-     "event": "task",
-     "started_by": "automation",
-     "job_id": "j_bc28438e558247268f51",
-     "counts": {
-      "notes": 27,
-      "sprite_error": 1,
-      "cost_unknown": 1
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 500000,
-     "outcome": "couldnt_finish"
-    },
-    {
-     "at": "2026-12-27T23:01:22.356858+00:00",
-     "event": "dream",
-     "started_by": "automation",
-     "job_id": "j_bc28438e558247268f51",
-     "counts": {
-      "looked": 27,
-      "new": 27,
-      "sprite_error": 1,
-      "kept": 27
-     },
-     "ids": [],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "couldnt_finish"
-    },
-    {
-     "at": "2026-12-27T23:01:22.431939+00:00",
-     "event": "wake_up",
-     "started_by": "automation",
-     "job_id": "j_bc28438e558247268f51",
-     "counts": {
-      "lease": 1,
-      "step_settle": 1,
-      "step_plan": 1,
-      "plan_lines": 15,
-      "plan_by_layout": 1,
-      "step_map": 1,
-      "map_made": 1,
-      "map_lines": 15,
-      "step_corrections": 1,
-      "plan_started": 1,
-      "step_mail": 1,
-      "mail_calls": 3,
-      "mail_listed": 3,
-      "mail_new": 1,
-      "step_read": 1,
-      "tasks": 2,
-      "step_record": 1,
-      "not_money": 1,
-      "step_planner": 1,
-      "planner_events": 27,
-      "planner_problems": 2,
-      "step_memory": 1,
-      "notes_changed": 2,
-      "memory_saved": 2,
-      "memory_calls": 27,
-      "memory_embed_tokens": 155,
-      "step_followups": 1,
-      "step_reach_out": 1,
-      "sheet_calls": 14,
-      "sheets_read": 2,
-      "step_site_copy": 1,
-      "standing_kept": 1,
-      "standing_lines": 15,
-      "step_look_ahead": 1,
-      "coming_entries": 26,
-      "recall_searched": 26,
-      "followups_booked": 1,
-      "coming": 4,
-      "coming_kept": 4,
-      "step_dream": 1,
-      "dream_looked": 27,
-      "dream_kept": 27,
-      "dream_failed": 1,
-      "note": 1
-     },
-     "ids": [
-      "map_e5803dcbe8da453ab239"
-     ],
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost": 0,
-     "outcome": "couldnt_finish"
-    }
-   ]
   }
  ],
  "turns": [
@@ -7519,6 +1802,821 @@
     ]
    ],
    "edit": null
+  },
+  {
+   "id": "ct_1aaeb49ae5004ce69ca4",
+   "text": "How many days until my Baguio trip, and how much more do I need to save for the Japan trip?",
+   "asked_at": "2026-12-28T08:10:44.209604+00:00",
+   "ended_at": "2026-12-28T08:11:12.761789+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Your Baguio trip is "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " days away, counting from today to the day you leave, February 12.\n\nFor the Japan trip, you need "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " more. Your Goals tab has a target of "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " and "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " saved so far, with \""
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": "\" as the date to reach it.\n\nThe Progress cell for that goal shows an error because the target is typed as text, in brackets. Typing it as a plain number would fix it."
+     }
+    ],
+    "sources": [
+     {
+      "value": "46",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 1,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Baguio trip",
+        [
+         "A2"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "₱68,000",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 2,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "B3:C3"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "[80k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "B3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "12,000",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "C3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Dec 2027",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "D3",
+      "count": 0,
+      "quote": true
+     }
+    ],
+    "code": [
+     {
+      "result": 5,
+      "code": "t = cells(\"planner\", \"Baguio trip\", \"A2\")[0][0]\nprint(t, date(t))\nprint(cells(\"planner\", \"2027 Calendar\", \"A18:G30\"))\ng = cells(\"planner\", \"Goals\", \"B3:C3\")[0]\na = amount(g[0])\nprint(a, g[1])\nshow(a - g[1], money=True)\nd = date(t)\nif d:\n    show((d - today()))"
+     },
+     {
+      "result": 6,
+      "code": "t = cells(\"planner\", \"Baguio trip\", \"A2\")[0][0]\ns = t.replace(\" - 14\", \"\")\nprint(s, date(s), where(s), where(date(s)))\na = cells(\"planner\", \"Baguio trip\", \"A5\")[0][0]\nprint(a, date(a), where(date(a)))\nf = cells(\"planner\", \"2027 Calendar\", \"B24\")[0][0]\nn = cells(\"planner\", \"2027 Calendar\", \"F27\")[0][0]\nprint(f, date(f), where(date(f)), n, where(n))"
+     },
+     {
+      "result": 7,
+      "code": "a = cells(\"planner\", \"Baguio trip\", \"A5\")[0][0]\nd = date(a)\nprint(d, today())\nshow(d - today())"
+     },
+     {
+      "result": 8,
+      "code": "t = cells(\"planner\", \"Baguio trip\", \"A2\")[0][0]\nd = date(t.replace(\" - 14\", \"\"))\nprint(d, today())\nshow(d - today())"
+     }
+    ]
+   },
+   "steps": [],
+   "edit": null
+  },
+  {
+   "id": "ct_ff48f77302a649a19fd1",
+   "text": "How much of my Groceries budget is left this month?",
+   "asked_at": "2026-12-28T10:05:54.439538+00:00",
+   "ended_at": "2026-12-28T10:06:39.335410+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "On paper, all of it: "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " is left of your "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " Groceries budget for December, with "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " counted as spent.\n\nThat's only because nothing has been logged, though. The Fleur tab of your budget sheet, where your spending is kept, has no entries yet, so any groceries you've bought this month aren't counted and what's really left may be lower.\n\nIf you tell me what you paid, with the shop, the day and the amount, I can put it up for you to log, and the amount left will be closer to the truth."
+     }
+    ],
+    "sources": [
+     {
+      "value": "₱7,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Lines",
+      "place": "E7",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱7,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Lines",
+      "place": "C7",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱0",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Lines",
+      "place": "D7",
+      "count": 0,
+      "quote": false
+     }
+    ]
+   },
+   "steps": [
+    [
+     "read_range",
+     "fleur",
+     "Lines"
+    ],
+    [
+     "find_words",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "budget",
+     "Fleur"
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_a6d5dae0e902455cbb9f",
+   "text": "what are my top 3 biggest expenses?",
+   "asked_at": "2026-12-29T00:23:41.026075+00:00",
+   "ended_at": "2026-12-29T00:24:14.515746+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Going by what your budget sets aside each month, your top three expenses are, biggest first:\n\n- Rent: "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": "\n- Groceries: "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": "\n- Family: "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": "\n\nYour Emergency fund gets "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " a month, more than Groceries, but I left it out because your sheet marks it as "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": " rather than an expense.\n\nThese are planned amounts from your Recurring Allocations tab, not what you actually paid. No spending has been logged in the Fleur tab yet, so I can't rank your real expenses. If you tell me what you've paid, with the shop, day and amount, I can put it up for you to log."
+     }
+    ],
+    "sources": [
+     {
+      "value": "18,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "7,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B8",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "5,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B16",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "8,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B17",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Savings",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "D17",
+      "count": 0,
+      "quote": true
+     }
+    ]
+   },
+   "steps": [
+    [
+     "read_range",
+     "budget",
+     "Recurring Allocations"
+    ],
+    [
+     "read_range",
+     "budget",
+     "Budget"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Lines"
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_16ae65077e15466e97f3",
+   "text": "What is my Rent budget?",
+   "asked_at": "2026-12-29T01:55:24.918405+00:00",
+   "ended_at": "2026-12-29T01:55:45.314577+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Your Rent budget is "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " a month, from your Recurring Allocations tab.\n\nYour planner shows a lower price, though: Rent is marked at "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " on January 5 and "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " on February 2. If the planner has the full rent, your budget line may be higher than it needs to be. Which one is right? If it's the planner, I can put a change to the Rent line on a card for your yes."
+     }
+    ],
+    "sources": [
+     {
+      "value": "18,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱12,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Memory",
+      "place": "G3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱12,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Memory",
+      "place": "G2",
+      "count": 0,
+      "quote": false
+     }
+    ]
+   },
+   "steps": [
+    [
+     "read_range",
+     "budget",
+     "Recurring Allocations"
+    ],
+    [
+     "find_words",
+     null,
+     null
+    ],
+    [
+     "run_code",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Memory"
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_642b7440ff5a41228333",
+   "text": "hey, any thoughts on my budget style?",
+   "asked_at": "2026-12-29T03:33:06.507211+00:00",
+   "ended_at": "2026-12-29T03:33:35.906066+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Yes. You're a careful planner, but your sheet shows the plan better than what really happens to your money.\n\nWhat works well:\n- You split each month by payday and give each peso a line, so you can see what each salary has to cover.\n- You treat savings as a line of its own. Your Emergency fund gets "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " a month, and reaching your goal by June 2027 takes about "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " a month from January.\n\nWhat I'd look at:\n- Your starting money is shrinking. In the Budget tab it was "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " on December 15, 2025, and "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " on November 30, 2026. That last payday's plan ends at "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": ", so it doesn't fully fit.\n- On paper, your monthly plan leaves "
+     },
+     {
+      "source": 6
+     },
+     {
+      "text": " of your pay unassigned. If \"Starting money\" is what you really had each payday, more is going out than your lines show. I can't see where, because my log has no spending in it.\n- Your lines suit regular bills better than one-off costs. Your planner has a Baguio trip at "
+     },
+     {
+      "source": 7
+     },
+     {
+      "text": " in February and a credit card payment at "
+     },
+     {
+      "source": 8
+     },
+     {
+      "text": " in January, and neither has a budget line.\n\nI'd keep your style and add two habits: log what you pay, even just the bigger things, and add a line for one-off costs. You can tell me payments here as they happen.\n\nIs \"Starting money\" your actual bank balance each payday? That would tell us how seriously to take the drop."
+     }
+    ],
+    "sources": [
+     {
+      "value": "8,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B17",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱6,916.67",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 2,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "B2:C2"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "12",
+       "June 30, 2027"
+      ],
+      "rounded": true
+     },
+     {
+      "value": "100,036.04",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Budget",
+      "place": "C4",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "28,981.20",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Budget",
+      "place": "C293",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "-2,018.80",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Budget",
+      "place": "C301",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "3,302",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "C17",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱15,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D4",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱8,200",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D2",
+      "count": 0,
+      "quote": false
+     }
+    ],
+    "code": [
+     {
+      "result": 5,
+      "code": "g=cells(\"planner\",\"Goals\",\"A1:E4\")\nr=cells(\"budget\",\"Recurring Allocations\",\"A1:G17\")\ntarget=g[1][1]; saved=g[1][2]; m=r[16][1]\nneed=target-saved\nshow(need,money=True)\nd=date(\"2027-06-30\")\nt=today()\nn=(year_of(d)-year_of(t))*12+month_of(d)-month_of(t)\nprint(n, m*n, need/m)\nshow(need/n,money=True)"
+     }
+    ]
+   },
+   "steps": [
+    [
+     "read_range",
+     "budget",
+     "Recurring Allocations"
+    ],
+    [
+     "read_range",
+     "budget",
+     "Budget"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Goals"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Memory"
+    ],
+    [
+     "run_code",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Coming"
+    ],
+    [
+     "read_range",
+     "budget",
+     "Budget"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Months"
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_082a4f57f6bf4a17a59b",
+   "text": "what are my current hobbies?",
+   "asked_at": "2026-12-29T05:20:47.752529+00:00",
+   "ended_at": "2026-12-29T05:21:17.139766+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Your sheets don't list your hobbies, and I have no note about them, so I can only guess from your planner:\n\n- Fitness: you have "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " on January 4, and "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " on your wishlist, not bought yet.\n- Travel: a Baguio trip in February, with "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " planned, and a "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " in your goals.\n- Live music: "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": " on January 16.\n- Reading, maybe: a "
+     },
+     {
+      "source": 6
+     },
+     {
+      "text": " is on your wishlist, marked low priority.\n- Cooking, maybe: "
+     },
+     {
+      "source": 7
+     },
+     {
+      "text": " is set for January 31, and an "
+     },
+     {
+      "source": 8
+     },
+     {
+      "text": " is high on your wishlist.\n\nThese are plans and wishes, so they may not be what you actually spend your free time on. Which ones are right, and what am I missing? If you tell me what you'd like remembered, I can put it on a note for you to keep."
+     }
+    ],
+    "sources": [
+     {
+      "value": "Gym renewal [2k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "B7",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Running shoes",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "A3",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Cafe hopping",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "B9",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Japan trip fund",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "A3",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Concert w/ Ana [4k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "G10",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Kindle",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "A4",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Meal prep groceries [2.5k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "A19",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Air fryer",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "A2",
+      "count": 0,
+      "quote": true
+     }
+    ]
+   },
+   "steps": [
+    [
+     "begin",
+     null,
+     null
+    ],
+    [
+     "think",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Memory"
+    ],
+    [
+     "read_range",
+     "planner",
+     "2027 Calendar"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Wishlist"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Goals"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Baguio trip"
+    ],
+    [
+     "find_words",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
   }
- ]
+ ],
+ "pages": {
+  "coming": "<section><p>3 costs in those days have no budget line.</p><p class=\"meta\">I read your planner on Jan 1 at 7:00 AM, for the days up to Mar 1. A change you made since shows after my next look.</p><ul class=\"notes asks\"><li><p class=\"text\"><span class=\"about\">Credit card due</span>On Jan 15. No budget line yet. You typed ₱8,200 for it.</p></li><li><p class=\"text\"><span class=\"about\">Baguio trip</span>On Feb 12 to Feb 13. No budget line yet. You typed ₱15,000 for it.</p></li><li><p class=\"text\"><span class=\"about\">Tita Rose&#x27;s 60th</span>On Feb 26. No budget line yet. I have nothing yet to go on for what it may cost.</p></li></ul></section>",
+  "checkins": "<section><p>1 question is waiting. An answer here clears it everywhere I&#x27;d ask it.</p></section><section aria-label=\"My questions\"><ul class=\"notes asks\"><li id=\"c_306d12ca959546ffb5df\"><p class=\"text\">I hadn&#x27;t seen a change in your sheets or heard from you for a few days. If you spent anything I can&#x27;t see in your email, I&#x27;d like to know.</p><p class=\"text\">To tell me an amount, add it as a row on my tab, Fleur, in your budget sheet. I count it at my next run.</p><form method=\"post\" action=\"/checkins/nothing\"><input type=\"hidden\" name=\"token\" value=\"\"><input type=\"hidden\" name=\"checkin\" value=\"c_306d12ca959546ffb5df\"><button type=\"submit\" class=\"pill\">Nothing to add</button></form></li></ul></section>",
+  "memory": "<section><p>Everything I remember is here, as I use it. If you forget a note, I stop using it at once.</p><p class=\"meta\">28 notes in use, 3 forgotten.</p></section><section aria-labelledby=\"s0\"><h2 id=\"s0\">About you</h2><h3>What you told me in our chat</h3><ul class=\"notes\"><li><p class=\"text\" id=\"t-n1\">About &quot;laptop&quot;, the owner told me in our chat: &quot;I&#x27;m saving for a laptop next year&quot;.</p><p class=\"meta\">From our chat · made Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n1\" aria-describedby=\"t-n1\">Forget</a></p></li></ul><h3>From your planner</h3><ul class=\"notes\"><li><p class=\"text\" id=\"t-n2\">A planner entry, &quot;Car registration&quot;, 22 February 2027, priced at ₱1,800.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n2\" aria-describedby=\"t-n2\">Forget</a></p></li><li><p class=\"text\" id=\"t-n3\">A planner entry, &quot;Grab home&quot;, 2 January 2027, priced at ₱450.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n3\" aria-describedby=\"t-n3\">Forget</a></p></li><li><p class=\"text\" id=\"t-n4\">A planner entry, &quot;Rent&quot;, 2 February 2027, priced at ₱12,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n4\" aria-describedby=\"t-n4\">Forget</a></p></li><li><p class=\"text\" id=\"t-n5\">A planner entry, &quot;Valentine&#x27;s (stay home)&quot;, 14 February 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n5\" aria-describedby=\"t-n5\">Forget</a></p></li><li><p class=\"text\" id=\"t-n6\">A planner entry, &quot;New Year lunch at Lola&#x27;s&quot;, 1 January 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n6\" aria-describedby=\"t-n6\">Forget</a></p></li><li><p class=\"text\" id=\"t-n7\">A planner entry, &quot;Water bill&quot;, 5 January 2027, priced at ₱400.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n7\" aria-describedby=\"t-n7\">Forget</a></p></li><li><p class=\"text\" id=\"t-n8\">A planner entry, &quot;Credit card due&quot;, 15 January 2027, priced at ₱8,200.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n8\" aria-describedby=\"t-n8\">Forget</a></p></li><li><p class=\"text\" id=\"t-n9\">A planner entry, &quot;Payday&quot;, 28 February 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n9\" aria-describedby=\"t-n9\">Forget</a></p></li><li><p class=\"text\" id=\"t-n10\">A planner entry, &quot;Team dinner&quot;, 26 January 2027, priced at ₱2,000 to ₱3,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n10\" aria-describedby=\"t-n10\">Forget</a></p></li><li><p class=\"text\" id=\"t-n11\">A planner entry, &quot;Baguio trip&quot;, from 12 February 2027 to 13 February 2027, priced at ₱15,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n11\" aria-describedby=\"t-n11\">Forget</a></p></li><li><p class=\"text\" id=\"t-n12\">A planner entry, &quot;Jan 22 - pay internet&quot;, 22 January 2027, priced at ₱1,699.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n12\" aria-describedby=\"t-n12\">Forget</a></p></li><li><p class=\"text\" id=\"t-n13\">A planner entry, &quot;Payday&quot;, 29 January 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n13\" aria-describedby=\"t-n13\">Forget</a></p></li><li><p class=\"text\" id=\"t-n14\">A planner entry, &quot;Gym renewal&quot;, 4 January 2027, priced at ₱2,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n14\" aria-describedby=\"t-n14\">Forget</a></p></li><li><p class=\"text\" id=\"t-n15\">A planner entry, &quot;Netflix&quot;, 10 February 2027, priced at ₱549.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n15\" aria-describedby=\"t-n15\">Forget</a></p></li><li><p class=\"text\" id=\"t-n16\">A planner entry, &quot;Concert w/ Ana&quot;, 16 January 2027, priced at ₱4,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n16\" aria-describedby=\"t-n16\">Forget</a></p></li><li><p class=\"text\" id=\"t-n17\">A planner entry, &quot;Tita Rose&#x27;s 60th&quot;, 26 February 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n17\" aria-describedby=\"t-n17\">Forget</a></p></li><li><p class=\"text\" id=\"t-n18\">A planner entry, &quot;Electric bill&quot;, 5 February 2027, priced at about ₱3,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n18\" aria-describedby=\"t-n18\">Forget</a></p></li><li><p class=\"text\" id=\"t-n19\">A planner entry, &quot;Haircut&quot;, 23 January 2027, priced at about ₱500.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n19\" aria-describedby=\"t-n19\">Forget</a></p></li><li><p class=\"text\" id=\"t-n20\">A planner entry, &quot;Mia&#x27;s bday dinner&quot;, 9 January 2027, priced at ₱3,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n20\" aria-describedby=\"t-n20\">Forget</a></p></li><li><p class=\"text\" id=\"t-n21\">A planner entry, &quot;Meal prep groceries&quot;, 31 January 2027, priced at ₱2,500.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n21\" aria-describedby=\"t-n21\">Forget</a></p></li><li><p class=\"text\" id=\"t-n22\">A planner entry, &quot;Netflix&quot;, 13 January 2027, priced at ₱549.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n22\" aria-describedby=\"t-n22\">Forget</a></p></li><li><p class=\"text\" id=\"t-n23\">A planner entry, &quot;Ninong duties (gift)&quot;, 30 January 2027, priced at ₱1,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 28, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n23\" aria-describedby=\"t-n23\">Forget</a></p></li><li><p class=\"text\" id=\"t-n24\">A planner entry, &quot;Payday&quot;, 15 February 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n24\" aria-describedby=\"t-n24\">Forget</a></p></li><li><p class=\"text\" id=\"t-n25\">A planner entry, &quot;Mom visiting&quot;, from 18 January 2027 to 20 January 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n25\" aria-describedby=\"t-n25\">Forget</a></p></li><li><p class=\"text\" id=\"t-n26\">A planner entry, &quot;Rent&quot;, 5 January 2027, priced at ₱12,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n26\" aria-describedby=\"t-n26\">Forget</a></p></li><li><p class=\"text\" id=\"t-n27\">A planner entry, &quot;Dentist cleaning&quot;, 8 January 2027, priced at ₱1,500.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n27\" aria-describedby=\"t-n27\">Forget</a></p></li><li><p class=\"text\" id=\"t-n28\">A planner entry, &quot;Payday&quot;, 15 January 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n28\" aria-describedby=\"t-n28\">Forget</a></p></li></ul></section>"
+ }
 }

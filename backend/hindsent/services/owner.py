@@ -449,9 +449,10 @@ _SVG = (
 
 
 # Her side column (Pim, Dec 28, after Claude Duet and Grok): the pages she works in at the top, her latest runs as
-# sessions under them, and her records in a menu at the foot, in the order Pim gave
-MAIN_PAGES = ("/chat", "/coming", "/checkins")
-RECORD_PAGES = ("/budget", "/limits", "/memory", "/changes", "/diary")
+# sessions under them, and her records in a menu at the foot, in the order Pim gave. What she remembers joined the
+# pages at the top, after her questions (Pim, Jan 1)
+MAIN_PAGES = ("/chat", "/coming", "/checkins", "/memory")
+RECORD_PAGES = ("/budget", "/limits", "/changes", "/diary")
 SIDE_PAGES = MAIN_PAGES + RECORD_PAGES
 SESSIONS_SHOWN = 5  # her latest runs at the side
 RUN = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'  # one of her daily runs, at the side
@@ -525,10 +526,24 @@ def sessions(diary: Diary, now: datetime) -> str:
             f'<span class="when">{html.escape(fleur.run_line(at.date(), today, at.hour, at.minute, r.outcome))}'
             "</span></a></li>"
         )
-    body = (
-        f"<ul>{''.join(items)}</ul>" if items else f'<p class="none">{html.escape(fleur.SESSIONS_EMPTY)}</p>'
+    return session_list(items, fleur.SESSIONS_EMPTY)
+
+
+PLUS = '<path d="M12 5v14M5 12h14"/>'  # a new chat, beside its sessions (Pim, Jan 1)
+
+
+def session_list(items: list[str], empty: str, new_chat: str | None = None) -> str:
+    """Her sessions at the side: each item a `li`, newest first, with a + that starts a new chat when `new_chat` names
+    where it opens."""
+    body = f"<ul>{''.join(items)}</ul>" if items else f'<p class="none">{html.escape(empty)}</p>'
+    plus = (
+        f'<a class="new" href="{html.escape(new_chat)}" title="{html.escape(fleur.TRY_NEW_CHAT)}">{_SVG.format(PLUS)}'
+        f"<span>{html.escape(fleur.TRY_NEW_CHAT)}</span></a>"
+        if new_chat
+        else ""
     )
-    return f'<section aria-label="{html.escape(fleur.SESSIONS)}"><p class="group">{html.escape(fleur.SESSIONS)}</p>{body}</section>'
+    label = f"<span>{html.escape(fleur.SESSIONS)}</span>{plus}" if plus else html.escape(fleur.SESSIONS)
+    return f'<section aria-label="{html.escape(fleur.SESSIONS)}"><p class="group">{label}</p>{body}</section>'
 
 
 def with_sessions(page: bytes, runs: str) -> bytes:

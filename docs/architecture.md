@@ -1152,24 +1152,30 @@ shown. It is shown at most 60 tabs a file, 2,000 rows by 52 columns a tab, 40,00
 ## Its public copy
 
 The link in its public post (Pim, Jan 1) opens its own site, read-only, at `/try/` on the public site: its chat page
-as its site draws it, its latest three morning notes, the sessions of its latest five daily runs, each run's page with
-every line of its diary, and seven questions it really answered in its chat on the demo account (invented data). A
-visitor picks one, sees its step lines one after another, then its reply as its chat showed it: "Worked for", its
-words, where each number came from, and its card, whose buttons show the line its site showed then. It calls no
-model, and nothing a visitor types reaches it: a question of their own gets a fixed line and the waitlist. Every other
-page of its own, which reads the owner's sheets, opens the waitlist instead.
+as its site draws it, opening with its latest morning note, and seven questions it really answered in its chat on the
+demo account (invented data). A visitor picks one, sees its step lines one after another, then its reply as its chat
+showed it: "Worked for", its words, where each number came from, and its card, whose buttons show the line its site
+showed then. Its sessions at the side are its latest five days, each opening with that day's 8 AM note and then that
+day's real chats, with a + that starts a new chat (Pim, Jan 1). What's coming, its questions and what it remembers are
+open to read, and a button there that would change something ("Nothing to add", "Forget", settling a clash) opens the
+waitlist. It calls no model, and nothing a visitor types reaches it: a question of their own gets a fixed line and the
+waitlist. Its other records, which read the owner's sheets, open the waitlist too.
 
 - **Drawn by its own site's code.** `services/public_copy.py` calls `owner.py`'s own parts (its frame, sessions, note,
-  reply, steps and cards) on a record, then points its design files at `/try/`, its runs at `/try/run/<job>/`, and
-  every other page at the waitlist, and refuses a page that keeps a form or a link to its own site.
+  reply, steps and cards) on a record, then points its design files at `/try/`, its days at `/try/day/<date>/`, its
+  open pages at `/try/coming/`, `/try/checkins/` and `/try/memory/`, and its other records at the waitlist. It turns
+  an open page's forms into buttons that open the waitlist, and refuses a page that keeps a form or a link to its own
+  site.
 - **Two steps, so `public` never opens `owner.db`.** `record` runs on the main Sprite as `sprite`, reads `owner.db`
-  read-only and keeps the latest notes and runs and the turns in `TURNS`. It drops each reply's `sheets`, so no link
-  to a sheet is made, and refuses a record holding a link, an email address, a long number or a sheet's ID. `make`
-  draws the pages into a folder. The copy in the repo (`frontend/public/try/`, from
+  read-only and keeps the latest notes, the turns in `TURNS` (offered to replay) and `SHOWN` (more of those days'
+  chats, shown in their day; greetings, tests and questions its chat couldn't yet act on are left out), and its three
+  open pages as its site draws them, with each note's ID swapped for one of the page alone. It drops each reply's
+  `sheets`, so no link to a sheet is made, and refuses a record holding a link, an email address, a long number or a
+  sheet's ID. `make` draws the pages into a folder. The copy in the repo (`frontend/public/try/`, from
   `backend/tests/try_demo_2027-01-01.json`) is built into the site, and a test fails if it differs; each morning, the
-  main Sprite makes it again into `/srv/fleur-public/copies/current`, which `public` serves in its place (`HINDSENT_PUBLIC_COPY`),
-  so its notes and runs stay true for judges on the days after.
-- **Dates by name.** Each note and run is named by its date ("Fri, Jan 1, 8:00 AM"), never Today or Yesterday, since
+  main Sprite makes it again into `/srv/fleur-public/copies/current`, which `public` serves in its place
+  (`HINDSENT_PUBLIC_COPY`), so its notes and pages stay true for judges on the days after.
+- **Dates by name.** Each note and day is named by its date ("Fri, Jan 1, 8:00 AM"), never Today or Yesterday, since
   the copy is read for days.
 - **The waitlist.** `POST /api/v1/waitlist` takes JSON from its own page only (`Sec-Fetch-Site`), an email and a field
   no person sees; a program that fills it gets the same yes and nothing is kept. An email is kept once, in lower case,

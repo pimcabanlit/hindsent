@@ -1159,7 +1159,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    to replay, after Grok's docs bot): `/try/` on the public site is its own site read-only, drawn by `owner.py`'s own
    code from a record of the demo account, with its latest notes and runs, each run's page, seven of its real chat
    turns to replay and a waitlist that keeps an email and its time (architecture.md, Its public copy; look-and-feel.md,
-   Its public copy). It calls no model. Its morning copy is made again each day on the main Sprite, read-only on
+   Its public copy). Since Pim's review on Jan 1 its sessions are days, each its 8 AM note and that day's chats, with a +
+   for a new chat, and What's coming, its questions and what it remembers are open to read. It calls no model. Its morning copy is made again each day on the main Sprite, read-only on
    `owner.db`. Done when: the copy in the repo is what its record makes (`test_public_copy.py`), the waitlist's rules
    hold (`test_waitlist.py`), axe finds nothing at 375 and 1280, and it answers at its public address.
    **Live since Jan 1, 9:59 Manila**, with Pim's yes: the public site runs on the main Sprite as its own user, its

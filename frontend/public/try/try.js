@@ -247,6 +247,8 @@
     });
   }
   for (const b of document.querySelectorAll("[data-join]")) b.addEventListener("click", () => openWait(null));
+  // A button on an open page that would change something (Nothing to add, Forget): yours to press on your own sheets
+  for (const b of document.querySelectorAll("[data-door]")) b.addEventListener("click", () => openWait(words.act));
   if (dialog) {
     for (const b of dialog.querySelectorAll("[data-close]")) b.addEventListener("click", closeWait);
     dialog.addEventListener("click", (e) => {
@@ -254,7 +256,14 @@
     });
     document.getElementById("wait-form").addEventListener("submit", join);
   }
+  // On a phone its pages are a row that scrolls sideways: the open one is brought into view
+  const here = document.querySelector('nav.site [aria-current="page"]');
+  const row = here && here.closest("ul");
+  if (row && row.scrollWidth > row.clientWidth) {
+    row.scrollLeft += here.closest("li").getBoundingClientRect().left - row.getBoundingClientRect().left - 16;
+  }
   copies(document);
-  // It opens at its latest message and the questions under it, as a chat does
-  if (tries && !location.hash) window.scrollTo(0, document.documentElement.scrollHeight);
+  cards(chat || document.createElement("div")); // a card in a day's chats replays what happened, as a replay's does
+  // It opens at its latest message, and the questions under it, as a chat does
+  if (chat && !location.hash) window.scrollTo(0, document.documentElement.scrollHeight);
 }

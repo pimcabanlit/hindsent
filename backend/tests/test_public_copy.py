@@ -1,7 +1,9 @@
 """Its public copy (services/public_copy.py): its own site read-only, drawn by its own site's code from a record of the
-demo account. The copy in the frontend is exactly what the record makes, it holds no form, no link to its own site
-and no link to a sheet, a record that holds a link, an email address or a long number is refused, and `record` reads
-`owner.db` without changing it."""
+demo account. The copy in the frontend is exactly what the record makes. Its sessions are its latest days, each with
+that day's note and chats, with a + for a new chat; What's coming, its questions and what it remembers are open to
+read, and their buttons only open the waitlist. It holds no form, no link to its own site and no link to a sheet, a
+record that holds a link, an email address or a long number is refused, and `record` reads `owner.db` without
+changing it."""
 
 import json
 import re
@@ -10,7 +12,7 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from hindsent.domain import fleur
@@ -46,7 +48,7 @@ class TheCopy(unittest.TestCase):
             self.assertIn(f'data-turn="{t.id}"', self.page)
             self.assertIn(f'<template id="a-{t.id}"', self.page)
         text = {t["id"]: t["text"] for t in self.rec["turns"]}
-        for t in self.rec["turns"]:
+        for t in (x for x in self.rec["turns"] if x["id"] in {y.id for y in P.TURNS}):
             self.assertIn(f">{_escaped(text[t['id']])}</button>", self.page)
         # the question it led to waits until the note is played
         self.assertRegex(
@@ -54,16 +56,56 @@ class TheCopy(unittest.TestCase):
         )
         self.assertIn('data-then="ct_a1bef5e0c1cc4996893b"', self.page)
 
-    def test_its_notes_and_runs_are_the_records_named_by_date(self):
-        self.assertEqual([n["day"] for n in self.rec["notes"]], ["2026-12-30", "2026-12-31", "2027-01-01"])
-        for day in ("Wed, Dec 30, 8:00 AM", "Thu, Dec 31, 8:00 AM", "Fri, Jan 1, 8:00 AM"):
-            self.assertIn(day, self.page)
+    def test_its_sessions_are_its_days_each_with_its_note_and_that_days_chats(self):
+        days = [n["day"] for n in self.rec["notes"]]
+        self.assertEqual(days, ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"])
+        # a new chat opens with the latest note, and the + and the latest day lead to it
+        self.assertIn("Fri, Jan 1, 8:00 AM", self.page)
+        self.assertNotIn("Thu, Dec 31, 8:00 AM", self.page)
+        self.assertIn(f'<a class="new" href="/try/" title="{fleur.TRY_NEW_CHAT}">', self.page)
+        self.assertIn('<a href="/try/" aria-current="page">', self.page)
+        for day in days[:-1]:
+            self.assertIn(f'href="/try/day/{day}/"', self.page)
         self.assertNotIn(">Today", self.page)
-        self.assertNotIn(">Yesterday", self.page)
-        self.assertEqual(len(self.rec["runs"]), 5)
-        for r in self.rec["runs"]:
-            self.assertIn(f'href="/try/run/{r["job_id"]}/"', self.page)
-            self.assertTrue((self.folder / "run" / r["job_id"] / "index.html").is_file())
+        self.assertNotIn("/try/run/", self.page)
+        self.assertFalse((self.folder / "run").exists())
+        # a day with chats: its note, then each chat that day, in the order asked, named by its first question
+        dec29 = (self.folder / "day" / "2026-12-29" / "index.html").read_text()
+        self.assertIn("Tue, Dec 29, 8:00 AM", dec29)
+        asked = sorted(
+            (t for t in self.rec["turns"] if t["asked_at"] >= "2026-12-28T16"), key=lambda t: t["asked_at"]
+        )
+        places = [dec29.index(f'<p class="text">{_escaped(t["text"])}</p>') for t in asked]
+        self.assertEqual(places, sorted(places))
+        self.assertEqual(len(asked), 9)
+        self.assertIn('<a href="/try/day/2026-12-29/" aria-current="page">', dec29)
+        self.assertIn(fleur.try_session_when(date(2026, 12, 29), 9), dec29)
+        self.assertNotIn('id="tries"', dec29)  # history, not replays
+        self.assertNotIn('<span aria-current="page"', dec29)  # the day is the page open, named at the side
+        # a day with no chat is its note alone
+        dec31 = (self.folder / "day" / "2026-12-31" / "index.html").read_text()
+        self.assertIn("Thu, Dec 31, 8:00 AM", dec31)
+        self.assertNotIn('<li class="you">', dec31)
+
+    def test_its_open_pages_are_read_and_their_buttons_open_the_waitlist(self):
+        for name, (title, _, _) in P.OPEN.items():
+            page = (self.folder / name / "index.html").read_text()
+            with self.subTest(page=name):
+                self.assertIn(f"<h1>{_escaped(title)}</h1>", page)
+                self.assertIn('<dialog class="wait" id="waitlist"', page)
+                self.assertIn(f'href="/try/{name}/"', self.page)  # linked from the chat, not a door
+        checkins = (self.folder / "checkins" / "index.html").read_text()
+        self.assertIn(
+            f'<button type="button" data-door class="pill">{_escaped(fleur.CHECKIN_NOTHING)}</button>',
+            checkins,
+        )
+        memory = (self.folder / "memory" / "index.html").read_text()
+        self.assertIn('data-door aria-describedby="t-n1">Forget</button>', memory)
+        self.assertNotIn("n_", re.sub(r"[a-z]n_", "", memory))  # its own note IDs stay in owner.db
+        # what it remembers is among its pages at the top, after its questions
+        site = self.page[self.page.index('<nav class="site"') : self.page.index("</nav>")]
+        self.assertLess(site.index("/try/checkins/"), site.index("/try/memory/"))
+        self.assertIn('href="#waitlist" data-yours', self.page)  # its other records stay doors
 
     def test_nothing_reaches_its_own_site_or_a_sheet(self):
         pages = [p for p in self.written if p.suffix == ".html"]
@@ -83,7 +125,13 @@ class TheCopy(unittest.TestCase):
     def test_its_words_here_are_fixed_and_say_it_is_a_replay(self):
         for words in (fleur.TRY_REPLAYS, fleur.TRY_JOIN, fleur.TRY_WAIT_KEPT, fleur.TRY_LEAD):
             self.assertIn(_escaped(words), self.page)
-        for words in (fleur.TRY_OWN, fleur.TRY_YOURS, fleur.TRY_WAIT_THANKS, fleur.TRY_WAIT_BAD):
+        for words in (
+            fleur.TRY_OWN,
+            fleur.TRY_YOURS,
+            fleur.TRY_ACT,
+            fleur.TRY_WAIT_THANKS,
+            fleur.TRY_WAIT_BAD,
+        ):
             self.assertIn(_escaped(words), self.page)  # as data for its script
 
     def test_a_record_with_a_link_an_address_or_a_long_number_is_refused(self):
@@ -97,7 +145,16 @@ class TheCopy(unittest.TestCase):
         rec["turns"].pop()
         with self.assertRaises(P.NotARecord):
             P.check(rec)
+        rec = load()
+        del rec["pages"]["memory"]
+        with self.assertRaises(P.NotARecord):
+            P.check(rec)
         P.check(load())  # a hash, lowercase, is not a sheet's ID
+
+    def test_an_open_pages_forms_become_doors(self):
+        part = ('<form method="post" action="/checkins/nothing"><input type="hidden" name="token" value="x">'
+                '<button type="submit" class="pill">Nothing</button></form>')  # fmt: skip
+        self.assertEqual(P._doors(part), '<button type="button" data-door class="pill">Nothing</button>')
 
     def test_a_card_never_keeps_a_form(self):
         with self.assertRaises(P.NotARecord):
@@ -123,12 +180,6 @@ class Recording(unittest.TestCase):
                 row["made_at"], row["sent_at"] = _sql(row["made_at"]), _sql(row["sent_at"])
                 db.execute(f"INSERT INTO briefs ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
                            tuple(row.values()))  # fmt: skip
-            for r in rec["runs"]:
-                for line in r["lines"]:
-                    row = line | {"at": _sql(line["at"]), "counts": json.dumps(line["counts"], separators=(",", ":")),
-                                  "ids": json.dumps(line["ids"], separators=(",", ":"))}  # fmt: skip
-                    db.execute(f"INSERT INTO diary ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
-                               tuple(row.values()))  # fmt: skip
             for t in rec["turns"]:
                 shown = t["shown"] | {
                     "sheets": {"budget": {"id": "1UpBcdxMGbPf7Bn6CrigWOUYTLx4JdwrDjW-vDhSUx3U"}}
@@ -156,7 +207,7 @@ class Recording(unittest.TestCase):
         got = P.record(self.db, datetime(2027, 1, 1, 1, 24, tzinfo=UTC))
         self.assertEqual(self.db.read_bytes(), before)
         self.assertEqual([n["day"] for n in got["notes"]], [n["day"] for n in self.rec["notes"]])
-        self.assertEqual([r["job_id"] for r in got["runs"]], [r["job_id"] for r in self.rec["runs"]])
+        self.assertEqual(sorted(got["pages"]), sorted(P.OPEN))
         self.assertEqual([t["shown"] for t in got["turns"]], [t["shown"] for t in self.rec["turns"]])
         self.assertEqual([t["steps"] for t in got["turns"]], [t["steps"] for t in self.rec["turns"]])
         self.assertNotIn("1UpBcdxMGbPf7Bn6CrigWOUYTLx4JdwrDjW", json.dumps(got))

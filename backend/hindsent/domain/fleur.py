@@ -237,7 +237,7 @@ SKIP_TO_PAGE = "Skip to the page"  # her pages' first link, for a keyboard: past
 # the button that folds her side column away and back, on a wide screen (Pim, Dec 28)
 SIDE_COLUMN = "Side column"
 # Her site's side column (services/owner.py, _shell): her pages, her latest runs and the menu of her records
-RECORDS = "My records"  # the menu at its foot: your budget, my limits, what I remember, changes and my diary
+RECORDS = "My records"  # the menu at its foot: your budget, my limits, changes and my diary
 SESSIONS = "Sessions"  # her latest daily runs, each linked to its steps
 SESSIONS_EMPTY = "No runs yet. My first is at 7:00."
 
@@ -1430,6 +1430,17 @@ TRY_OWN = (
 )
 TRY_YOURS = "That page shows your own sheets. Join the waitlist to see yours."
 TRY_CARD = "This replays what happened then. With your own sheets, the yes is yours."
+TRY_ACT = "That button changes your own Fleur. Join the waitlist to try it on your sheets."  # Nothing to add, Forget
+TRY_NEW_CHAT = "New chat"  # the + beside its sessions: today's note and the questions to replay
+TRY_SESSION_NOTE = "My 8 AM note"  # a day's session with no chat, named by the note that opens it
+
+
+def try_session_when(on: date, chats: int) -> str:
+    """Under a day's session in its public copy: the day, and how many chats followed its note."""
+    name = f"{on:%a}, {day(on)}"
+    return name if not chats else f"{name} · {chats} chat{'s' if chats != 1 else ''}"
+
+
 TRY_WAIT_TITLE = "Try Fleur on your own sheets"
 TRY_WAIT_TEXT = (
     "Fleur isn't open to everyone yet. Leave your email and you'll get an invite when a place opens."

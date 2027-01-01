@@ -136,7 +136,7 @@ class ThePage(Case):
         self.assertIn(html.escape(fleur.BUDGET_NONE), page)
         self.assertEqual(len(re.findall(r"<h1>", page)), 1)
         self.assertIn('<span aria-current="page">Your budget</span>', page)
-        self.assertIn('<a href="/memory">What I remember</a>', page)
+        self.assertIn('<a href="/memory" title="What I remember">What I remember</a>', page)  # among the pages at the top
 
     def test_the_month_with_each_line_what_it_left_and_when_it_was_counted(self):
         self.count([row(DEC, 185.0, "Eating out"), row(DEC, 6_250, "Groceries"), row(DEC, 99, "Gifts")])

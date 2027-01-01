@@ -1153,8 +1153,8 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    words make from its counts. The cards are its live tests on the demo sheets (Dec 28 and 29), and the learning
    counts are practice-test.md's. Multi-surface draws its iPhone, its Chrome side panel and its site as they look, each
    with its real 8 AM note of Dec 29 on the demo account (look-and-feel.md, Fleur's page for judges). No overflow at 320, 375, 840 or 1280, axe finds nothing on any tab at 375 and 1280,
-   and the tabs work by arrow keys, Home and End. Not yet public: making the public service's address public waits
-   for Pim's yes, and so does running `public` on the main Sprite as its own user (architecture.md, Services).
+   and the tabs work by arrow keys, Home and End. Public since Jan 1, on the main Sprite as its own user (below, Its public
+   copy).
    **Its public copy, Jan 1** (Pim: the link in the public post opens its own interface and history, with questions
    to replay, after Grok's docs bot): `/try/` on the public site is its own site read-only, drawn by `owner.py`'s own
    code from a record of the demo account, with its latest notes and runs, each run's page, seven of its real chat
@@ -1162,6 +1162,9 @@ Each answers a question before code depends on it. Answers go in the Spike log w
    Its public copy). It calls no model. Its morning copy is made again each day on the main Sprite, read-only on
    `owner.db`. Done when: the copy in the repo is what its record makes (`test_public_copy.py`), the waitlist's rules
    hold (`test_waitlist.py`), axe finds nothing at 375 and 1280, and it answers at its public address.
+   **Live since Jan 1, 9:59 Manila**, with Pim's yes: the public site runs on the main Sprite as its own user, its
+   address is public and its morning copy is made at 8:05 Manila by the automation `fleur-copy` (setup.md, Its public
+   site). Safety rules 15 and 16 passed live on it (safety.md, Live safety tests, Jan 1).
 2. **Live demo.** A visitor asks "can I afford this?" or adds a planner event on the practice data and watches Fleur work,
    with a queue and limits. Done when: it runs on the public URL, and a reload doesn't lose it.
 3. **Look and polish.** The theme (open decisions 5 and 6), the sweater drawn from its lessons, phones, keyboard, reduced

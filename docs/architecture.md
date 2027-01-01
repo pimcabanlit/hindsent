@@ -1167,7 +1167,7 @@ page of its own, which reads the owner's sheets, opens the waitlist instead.
   to a sheet is made, and refuses a record holding a link, an email address, a long number or a sheet's ID. `make`
   draws the pages into a folder. The copy in the repo (`frontend/public/try/`, from
   `backend/tests/try_demo_2027-01-01.json`) is built into the site, and a test fails if it differs; each morning, the
-  main Sprite makes it again into `/srv/fleur-public/copy`, which `public` serves in its place (`HINDSENT_PUBLIC_COPY`),
+  main Sprite makes it again into `/srv/fleur-public/copies/current`, which `public` serves in its place (`HINDSENT_PUBLIC_COPY`),
   so its notes and runs stay true for judges on the days after.
 - **Dates by name.** Each note and run is named by its date ("Fri, Jan 1, 8:00 AM"), never Today or Yesterday, since
   the copy is read for days.

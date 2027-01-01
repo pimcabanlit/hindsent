@@ -135,9 +135,9 @@ of at most 60 characters; logical sides throughout. The open tab and the chosen 
 and a check mark, not a filled button. Hover is a light tint and a darker edge, faded in; a press is stronger, at once,
 with a slight shrink, and none of it moves for reduced motion. A card's buttons stay pressable for a visitor and say
 what they would do on the owner's own site, instead of sitting greyed out. Its overnight sky is the one dark surface.
-The header says "Flourish with Fleur" in Grandstander, over Pim's one line, then a pill filled in ink, "Try Fleur's
-own site →", a link to its public copy at `/try/` (Pim, Jan 1; Its public copy, below). Each tab opens with Pim's words
-for it, and nothing more (Pim, Dec 29). The morning's slider, "Step through its morning (Drag the slide)", sits above the sky,
+The header says "Flourish with Fleur" in Grandstander, over Pim's one line, and each tab opens with Pim's words for it, and
+nothing more (Pim, Dec 29). After the last tab, in the same row but outside the tab list, a pill filled in ink, "Try
+Fleur's own site →", links to its public copy at `/try/` (Pim, Jan 1; Its public copy, below). The morning's slider, "Step through its morning (Drag the slide)", sits above the sky,
 and the phone beside it shows Fleur in each moment's mood from `docs/design/fleur/`: asleep, sorting while it works,
 asleep again, and all clear when the note arrives (needs your yes when the note has a question waiting), with the
 mood's name in words under it. The sky and the phone keep one size from 6:59 to 8:00: what it did scrolls inside the

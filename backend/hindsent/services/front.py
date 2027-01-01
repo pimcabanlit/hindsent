@@ -3,7 +3,7 @@
 The public site's own address names the Fly organization, which is Pim's name (Jan 1), and a Sprite's short address
 reaches only its `http` service, which on the main Sprite is the owner's own site. So a small Sprite, `fleur`, with no
 connector and no network but one service grant, serves its short address and hands every request to the main Sprite's
-`public` service at `http://public--hindsent-main.sprite.internal/`, and its answer back, unchanged.
+`public` service by its address inside Fly (`TARGET`), and its answer back, unchanged.
 
 It keeps nothing and logs no address or body: only the method, the path's first part and the status, for its own
 checks. Python's standard library only, so it needs nothing installed on that Sprite.

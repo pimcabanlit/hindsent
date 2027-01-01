@@ -80,6 +80,10 @@ export default function Page() {
           <div>
             <h1>Flourish with Fleur</h1>
             <p>Fleur is your companion to stay on top of your finances and life decisions.</p>
+            {/* its public copy: its own site, read-only, with replays of its real answers (services/public_copy.py) */}
+            <a className="visit" href="/try/">
+              Try Fleur&rsquo;s own site <span aria-hidden="true">&rarr;</span>
+            </a>
           </div>
         </header>
 

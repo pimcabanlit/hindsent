@@ -290,10 +290,6 @@ Pim's standing instructions (carried over from CleanTape):
 - For a High-tier PR, run `/security-review` before asking Pim to merge, and answer every finding in the PR.
 - A change to the practice test or the agent pastes its results on the practice data, before and after.
 - Ship in small PRs, one build-plan task or less each. Pim merges.
-- **GitHub Actions can't run for now.** Pim's Actions allowance is used up (Dec 26), so every check shows red without
-  starting. Don't wait for it, re-run it or treat it as a fault in the PR. Run every command in `checks.yml` by hand
-  (Commands, below), and paste the output in the PR. Actions is free for public repos, so the checks should start once
-  this repo is public; remove this note when they do.
 
 ## Commands
 

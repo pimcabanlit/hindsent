@@ -142,6 +142,7 @@ Docs are the source of truth. A change that makes one untrue updates it in the s
 |---|---|---|---|
 | Main | `ct-main` | Reads mail and sheets, keeps its memory, serves the site, logs, applies and undoes | Gmail and Sheets (Composio), Pinecone |
 | Starting rehearsal, and its forks | `ct-rehearsal` | The agent thinks on the slice of data a task needs | Claude connector only; all other traffic denied |
+| Public front door (`fleur`) | `ct-front` | Passes each visit at its public short address to the main Sprite's public site, and keeps nothing | That one service on the main Sprite, by a service grant; all other traffic denied |
 
 **Stack:** FastAPI and Pydantic (Python 3.11+), SQLite on the Sprite, a Next.js static export with Tailwind and
 shadcn/ui, Claude through Fly's connector, Pinecone through Fly's connector, and a Fly automation for the wake-ups.
@@ -255,7 +256,7 @@ Composio or Claude key.
 on a live Sprite, making a Sprite's URL public, anything that raises spending, and touching any Google account,
 mailbox or sheet other than the demo one, Pim's own planner and budget included (reading them needs Pim's ask; writing
 to them, Pim's go-ahead). Pim's request for the step is the go-ahead. Creating a Sprite for a task, reading state and working in
-a rehearsal copy are fine, within the plan's three Sprites.
+a rehearsal copy are fine. The organization moves to Fly's Developer plan (Pim's choice, Jan 1), because the Free plan's three Sprites, forks counted, left no fork once `fleur` was made.
 
 ### UI tools
 
@@ -339,6 +340,8 @@ python -m hindsent.services.public_copy make tests/try_demo_2027-01-01.json --ou
                                                    # /try/, drawn by its own site's code from the record; a test fails if
                                                    # the folder differs. record --owner-db F --out R (main Sprite only)
                                                    # reads owner.db read-only into a record; - prints it
+python3 -I hindsent/services/front.py --port 8080    # on the fleur Sprite only, as its http service: passes each visit to the main
+                                                   # Sprite's public site (http://public--hindsent-main.sprite.internal/)
 python -m hindsent.services.waitlist --data-dir D count  # the public site's waitlist: count, list, remove EMAIL
 python -m hindsent.services.load_demo DIR          # on the main Sprite only: puts DIR/mail into the demo Gmail; --read-back reads it back
 python -m hindsent.services.logbook writes         # on the main Sprite only: its latest writes to its tab; finish settles one a crash

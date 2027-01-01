@@ -105,7 +105,10 @@ Source: `sprites-2/egress-policies.mdx`.
 
 ## Reaching a Sprite
 
-- Each service has its own URL. It is private until made public, one service at a time. A private URL sends a browser to
+- Each service has its own URL, `SERVICE--SPRITE--default--ORG.sprites.app`, which names the organization; only a
+  Sprite's short URL, `NAME-CODE.sprites.app` with the organization's short code, leaves it out, and it reaches only
+  the `http` service. Sprites has no custom domains (docs, Jan 1). On the Free plan a fourth Sprite, a fork included,
+  is refused with 402 `free_plan_limit` (seen Jan 1). It is private until made public, one service at a time. A private URL sends a browser to
   Fly's sign-in and admits only organization admins by default.
 - Sprites can't reach each other by default. A **service grant** lets Sprites with one label use one named service on
   Sprites with another, at `http://SERVICE--SPRITE.sprite.internal/`. The call can wake a sleeping Sprite, and carries the caller's name in a

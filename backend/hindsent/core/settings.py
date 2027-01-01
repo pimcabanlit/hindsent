@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     data_dir: Path = ROOT / "data"  # git-ignored
     site_dir: Path = ROOT / "frontend" / "out"  # written by `npm run build`, git-ignored
     page_size_max: int = Field(100, ge=50)  # the page asks for 50 at a time
+    public_copy: Path | None = (
+        None  # its public copy as made each morning, served at /try/ in place of the built one
+    )
 
     @property
     def practice_db(self) -> Path:

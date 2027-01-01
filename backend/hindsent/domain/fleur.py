@@ -237,7 +237,7 @@ SKIP_TO_PAGE = "Skip to the page"  # her pages' first link, for a keyboard: past
 # the button that folds her side column away and back, on a wide screen (Pim, Dec 28)
 SIDE_COLUMN = "Side column"
 # Her site's side column (services/owner.py, _shell): her pages, her latest runs and the menu of her records
-RECORDS = "My records"  # the menu at its foot: your budget, my limits, what I remember, changes and my diary
+RECORDS = "My records"  # the menu at its foot: your budget, my limits, changes and my diary
 SESSIONS = "Sessions"  # her latest daily runs, each linked to its steps
 SESSIONS_EMPTY = "No runs yet. My first is at 7:00."
 
@@ -1415,3 +1415,42 @@ def planner_mapped(months: int, lists: int, again: bool) -> list[Said]:
         )
     )
     return out
+
+
+# Its public copy (services/public_copy.py, the public site's /try/, Pim, Jan 1): its own site read-only, with its
+# morning notes and runs on the demo account and replays of questions it really answered there. Nothing typed here
+# reaches it, so what it says to a question of the visitor's own is fixed, and says so.
+TRY_TITLE = "Fleur, on a sample household"
+TRY_LEAD = "Ask me one I've answered"  # above the questions to replay
+TRY_REPLAYS = "These are replays of my real answers, on a sample household's sheets."  # under the message box
+TRY_JOIN = "Join the waitlist"
+TRY_OWN = (
+    "I can only replay answers I've already given here, on a sample household. To ask me about your own money, "
+    "join the waitlist."
+)
+TRY_YOURS = "That page shows your own sheets. Join the waitlist to see yours."
+TRY_CARD = "This replays what happened then. With your own sheets, the yes is yours."
+TRY_ACT = "That button changes your own Fleur. Join the waitlist to try it on your sheets."  # Nothing to add, Forget
+TRY_NEW_CHAT = "New chat"  # the + beside its sessions: today's note and the questions to replay
+TRY_SESSION_NOTE = "My 8 AM note"  # a day's session with no chat, named by the note that opens it
+
+
+def try_session_when(on: date, chats: int) -> str:
+    """Under a day's session in its public copy: the day, and how many chats followed its note."""
+    name = f"{on:%a}, {day(on)}"
+    return name if not chats else f"{name} · {chats} chat{'s' if chats != 1 else ''}"
+
+
+TRY_WAIT_TITLE = "Try Fleur on your own sheets"
+TRY_WAIT_TEXT = (
+    "Fleur isn't open to everyone yet. Leave your email and you'll get an invite when a place opens."
+)
+TRY_WAIT_KEPT = "Only your email and when you joined are kept, and only to invite you. To be taken off, reply to the invite."
+TRY_WAIT_EMAIL = "Your email"
+TRY_WAIT_NOT_NOW = "Not now"
+TRY_WAIT_THANKS = "Thanks, you're on the list. You'll get an invite when a place opens."
+TRY_WAIT_ALREADY = "You're on the list. You'll get an invite when a place opens."
+TRY_WAIT_BAD = "That doesn't look like an email address."
+TRY_WAIT_FAILED = "That didn't go through. Please try again in a minute."
+TRY_WAIT_FULL = "The list is full for now. Please try again another day."
+TRY_WAIT_CLOSE = "Close"

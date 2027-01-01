@@ -79,6 +79,28 @@ nav.site span { background: var(--side-on); border-color: var(--ink); font-weigh
 .sessions.wide { display: none; }
 .sessions section { margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
 .sessions .group { margin: 0 0 4px; padding: 0 12px; font-size: var(--type-label); color: var(--small); }
+.sessions .group { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 0; }
+/* the + that starts a new chat, at the end of the "Sessions" label, as in Claude's own side panel (Pim, Jan 1) */
+.sessions .group a.new {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--small);
+}
+.sessions .group a.new:hover { color: var(--ink); background: var(--side-on); }
+.sessions .group a.new span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sessions .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sessions ul { list-style: none; margin: 0; padding: 0; }
 .sessions a {
   display: flex;

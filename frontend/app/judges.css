@@ -103,13 +103,44 @@
   color: var(--small);
   max-inline-size: var(--measure);
 }
+/* the way to its public copy: a link shaped as a pill after the tabs, filled in ink, so it doesn't read as a tab */
+.judges .visit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: var(--target);
+  padding-inline: 20px;
+  border-radius: 999px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--card);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+@media (hover: hover) {
+  .judges .visit:hover {
+    background: color-mix(in srgb, var(--card) 14%, var(--ink));
+  }
+}
+.judges .visit:active {
+  background: color-mix(in srgb, var(--card) 24%, var(--ink));
+  transform: scale(0.97);
+  transition: none;
+}
 
 /* the tabs: the open one is a tint with a dark edge and a check, so it doesn't look like a button to press */
+.judges .tab-row {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block-end: var(--s5);
+}
 .judges .tabs {
   display: flex;
   gap: var(--s2);
   flex-wrap: wrap;
-  margin-block-end: var(--s5);
 }
 .judges .tabs button,
 .judges .pill,

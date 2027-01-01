@@ -57,7 +57,7 @@ delete (spike 6, Dec 26), which is fine for a job that runs in the background.
 
 | Service | Address | Does | Can't |
 |---|---|---|---|
-| `public` | Public, once Pim allows it | The judges' page (since Dec 29: its chat's recorded turns on practice set A, one real daily run and the practice-test counts, all from `frontend/lib/judges.json`), later the live demo on practice data and Fleur's current mood | Open `owner.db`, load the mail, memory or sprites module, accept an owner action |
+| `public` | Public, once Pim allows it | The judges' page (since Dec 29: its chat's recorded turns on practice set A, one real daily run and the practice-test counts, all from `frontend/lib/judges.json`), its public copy at `/try/` and its waitlist (Jan 1: Its public copy, below), later the live demo on practice data and Fleur's current mood | Open `owner.db`, load the mail, memory or sprites module, accept an owner action, keep anything but an email given to its waitlist |
 | `owner` | Private: Fly's sign-in lets in only the organization's admin | The budget, what's coming, check-ins, approvals, undo, the diary, the memory page, the pause switch, the narrow view for the side panel, the note the add-on shows at 8 AM, and the iPhone web app's manifest, service worker and push sign-up | Call Composio, Pinecone or Claude. It writes a job, and the worker does the work |
 | `worker` | None | Runs jobs one at a time (The main flows, below) | Take a request from outside |
 | `chat` | None: `fleur-chat.service` on the main Sprite | Answers each chat turn its site keeps, one at a time, on a fork of its own (`services/chat.py`; The main flows, A chat turn) | Take a request from outside, write to the sheets, or start a turn around 7:00 or while its log is held |
@@ -289,12 +289,13 @@ extension/        the Chrome add-on: a settings file, the side panel (its /panel
 
 ## Data
 
-Two SQLite files, so that a mistake in the public site can't show the owner's data.
+Two SQLite files, and the waitlist's, so that a mistake in the public site can't show the owner's data.
 
 | File | Tables |
 |---|---|
 | **`owner.db`** | `budget_lines`, `expenses`, `log_writes`, `sheet_copies`, `sheet_maps`, `memory_records`, `corrections`, `plan_seen`, `planner_events`, `goals`, `checkins`, `schedule`, `notes`, `proposals`, `approvals`, `changes`, `briefs`, `push_subscriptions`, `diary`, `jobs`, `mail_seen`, `cursors`, `dreams`, `note_marks`, `form_tokens`, `memory_choices`, `month_standing`, `coming_look`, `coming_costs`, `suggestions`, `month_ends`, `month_end_lines`, `month_end_links`, `reviews`, `review_issues`, `review_links`, `shop_rules`, `pauses`, `chat_turns`, `chat_steps`, `sheet_edits`, `edit_steps` |
 | **`practice.db`** | `sets`, `runs`, `run_steps`, `results`, `visitor_limits`, `public_status`, and the inbox cleaner's `mailboxes` and `messages` until they go |
+| **`waitlist.db`** | `waitlist`: an email and when it joined, nothing else. The public site's own file, in a folder only its user can open (Its public copy, below) |
 
 - A table is added by the task that first uses it. The skeleton (build plan, Phase 2, task 6) added the first seven:
   `goals`, `expenses`, `planner_events`, `checkins`, `schedule`, `notes` and `diary`. The 8 AM note added `briefs`, one
@@ -1147,6 +1148,42 @@ shown. It is shown at most 60 tabs a file, 2,000 rows by 52 columns a tab, 40,00
 | Its weekly self-review (`review.py`) | Once a week, the week before; 50,000 trace lines and 2,000 corrections read, a week with more lines kept as `couldnt_finish` with no issue; 20 issues a week and 100 links an issue, the rest counted; three failures of a call, two of anything else; an answered issue not raised again for four weeks |
 | One afford question (`afford.py`) | 300 characters of the question and 40 of the price; a purchase this month or one of the next two |
 | Live demos by visitors | 1 at a time. Limits per visitor, per day and in dollars are set in Phase 9 |
+
+## Its public copy
+
+The link in its public post (Pim, Jan 1) opens its own site, read-only, at `/try/` on the public site: its chat page
+as its site draws it, opening with its latest morning note, and seven questions it really answered in its chat on the
+demo account (invented data). A visitor picks one, sees its step lines one after another, then its reply as its chat
+showed it: "Worked for", its words, where each number came from, and its card, whose buttons show the line its site
+showed then. Its sessions at the side are its latest five days, each opening with that day's 8 AM note and then that
+day's real chats, with a + that starts a new chat (Pim, Jan 1). What's coming, its questions and what it remembers are
+open to read, and a button there that would change something ("Nothing to add", "Forget", settling a clash) opens the
+waitlist. It calls no model, and nothing a visitor types reaches it: a question of their own gets a fixed line and the
+waitlist. Its other records, which read the owner's sheets, open the waitlist too.
+
+- **Drawn by its own site's code.** `services/public_copy.py` calls `owner.py`'s own parts (its frame, sessions, note,
+  reply, steps and cards) on a record, then points its design files at `/try/`, its days at `/try/day/<date>/`, its
+  open pages at `/try/coming/`, `/try/checkins/` and `/try/memory/`, and its other records at the waitlist. It turns
+  an open page's forms into buttons that open the waitlist, and refuses a page that keeps a form or a link to its own
+  site.
+- **Two steps, so `public` never opens `owner.db`.** `record` runs on the main Sprite as `sprite`, reads `owner.db`
+  read-only and keeps the latest notes, the turns in `TURNS` (offered to replay) and `SHOWN` (more of those days'
+  chats, shown in their day; greetings, tests and questions its chat couldn't yet act on are left out), and its three
+  open pages as its site draws them, with each note's ID swapped for one of the page alone. It drops each reply's
+  `sheets`, so no link to a sheet is made, and refuses a record holding a link, an email address, a long number or a
+  sheet's ID. `make` draws the pages into a folder. The copy in the repo (`frontend/public/try/`, from
+  `backend/tests/try_demo_2027-01-01.json`) is built into the site, and a test fails if it differs; each morning, the
+  main Sprite makes it again into `/srv/fleur-public/copies/current`, which `public` serves in its place
+  (`HINDSENT_PUBLIC_COPY`), so its notes and pages stay true for judges on the days after.
+- **Dates by name.** Each note and day is named by its date ("Fri, Jan 1, 8:00 AM"), never Today or Yesterday, since
+  the copy is read for days.
+- **The waitlist.** `POST /api/v1/waitlist` takes JSON from its own page only (`Sec-Fetch-Site`), an email and a field
+  no person sees; a program that fills it gets the same yes and nothing is kept. An email is kept once, in lower case,
+  with its time, in `waitlist.db` (`infrastructure/db/waitlist.py`, made by its own table's definition, since `public`
+  may not load the migrations). The answer is the same for an email it has and one it hasn't. Tries are counted in
+  memory only, five an hour from one address and 300 from everyone, and the list holds at most 5,000; past either the
+  dialog says so. Emails are never logged. Pim reads and trims the list with `python -m hindsent.services.waitlist` on
+  the main Sprite, and invites people by hand: nothing is sent to anyone.
 
 ## What the browser may do
 

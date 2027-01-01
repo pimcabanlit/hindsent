@@ -1,0 +1,615 @@
+/* Her pages' frame and parts, on top of iphone.css and memory.css: design E, the calm companion (docs/look-and-feel.md,
+   Her site), with the side column after Claude Duet and Grok (Pim, Dec 28). On a phone, Fleur and her records menu
+   across the top and her pages in a row of pills; on a wide screen, a column at the side: her pages, her sessions,
+   and her records in a menu at its foot. Nothing under 16px, every link at least 44px tall. */
+body.site {
+  padding: 0;
+  font-size: var(--type-body);  /* ChatGPT's own sizes (Pim, Dec 29): 16 for reading, 14 in the side column */
+  line-height: var(--lead-body);
+  --side: #f3f0ea;       /* her side column, a shade off the page, as in Claude Duet and Grok (Pim, Dec 28) */
+  --side-on: #e6e1d8;    /* the page open, a hover and the open menu, on that shade */
+  --side-line: #d9d3c9;  /* the line between the column and the page */
+  --you: #ece7df;        /* your messages: a quiet shade, as in Gemini and ChatGPT, not ink (Pim, Dec 28) */
+}
+/* Thin, quiet scrollbars (Pim, Dec 28, after ChatGPT's) */
+html, .sessions.wide, .more .menu { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -80px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-weight: 700;
+}
+.skip:focus { top: 12px; }
+.site header.side {
+  position: relative;
+  z-index: 3;  /* its menu opens over her drawing and the message box */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  max-width: none;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top)) 16px 0;
+  border-bottom: 1px solid var(--side-line);
+  background: var(--side);
+}
+/* Her name at the top of the column, small and close to her pages, as in Gemini and ChatGPT (Pim, Dec 28); her drawing
+   is on the page itself */
+.side .me { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0; }
+.side .name { font-size: var(--type-headline); }
+.side svg { flex: none; }
+/* The button that folds the column away: only on a wide screen, and only with its script */
+.fold { display: none; }
+/* Her pages: on a phone, one row of pills under her name */
+nav.site { grid-column: 1 / -1; margin: 0 -16px; }
+nav.site ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px 16px 12px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav.site ul::-webkit-scrollbar { display: none; }
+nav.site li { position: relative; flex: none; font-size: var(--type-body); }
+nav.site svg { display: none; }
+nav.site a, nav.site span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+nav.site a:hover { background: var(--side-on); color: var(--ink); }
+nav.site span { background: var(--side-on); border-color: var(--ink); font-weight: 700; }  /* the page open: a state, so bold */
+/* Her sessions: her latest daily runs, each a whole row to its steps */
+.sessions.wide { display: none; }
+.sessions section { margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
+.sessions .group { margin: 0 0 4px; padding: 0 12px; font-size: var(--type-label); color: var(--small); }
+.sessions .group { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 0; }
+/* the + that starts a new chat, at the end of the "Sessions" label, as in Claude's own side panel (Pim, Jan 1) */
+.sessions .group a.new {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--small);
+}
+.sessions .group a.new:hover { color: var(--ink); background: var(--side-on); }
+.sessions .group a.new span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sessions .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sessions ul { list-style: none; margin: 0; padding: 0; }
+.sessions a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  line-height: var(--lead-tight);
+}
+.sessions a:hover { background: var(--side-on); color: var(--ink); }
+.sessions .when, .sessions .none { font-size: var(--type-label); color: var(--small); }
+.sessions .none { margin: 0; padding: 4px 12px; }
+.sessions li > svg { display: none; }
+/* Her records: a menu that opens from its button, as an account menu does. No script: it is a disclosure */
+.more { position: relative; grid-column: 2; grid-row: 1; align-self: start; }
+.more summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 400;  /* a menu's button, not a title: regular, as her pages' links */
+  list-style: none;
+  cursor: pointer;
+}
+.more summary::-webkit-details-marker { display: none; }
+.more summary:hover { background: var(--her); color: var(--ink); }
+.more summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.more.here summary, .more[open] summary { background: var(--side-on); border-color: var(--ink); }
+.more .menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(300px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+nav.records ul { list-style: none; margin: 0; padding: 0; }
+nav.records li { position: relative; }
+nav.records svg { position: absolute; left: 12px; top: 12px; pointer-events: none; }
+nav.records a, nav.records span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px 0 44px;
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+nav.records a:hover { background: var(--her); color: var(--ink); }
+nav.records span { background: var(--her); }
+.menu .sessions { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.site main {
+  max-width: 42.5rem;
+  margin: 0 auto;
+  padding: 16px 16px max(32px, env(safe-area-inset-bottom));
+}
+.site main:focus { outline: none; }
+.head { margin: 4px 0 14px; }
+.head h1 { font-size: var(--type-headline); line-height: var(--lead-tight); margin: 0; }
+.head h1 { text-wrap: balance; }  /* no single word alone on a title's last line */
+.site main section > p { max-width: 70ch; }  /* about 70 characters a line at most, as Pim's typography guide asks */
+.head .tag { margin-top: 2px; }
+/* A wide screen: the side column stays in view, its height the window's, with her records' menu at its foot */
+@media (min-width: 60rem) {
+  .frame { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; position: relative; }
+  .frame::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 256px; background: var(--side); border-right: 1px solid var(--side-line); }
+  .site header.side {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    height: 100vh;
+    padding: 10px 12px 12px;
+    border-bottom: 0;
+    background: transparent;
+  }
+  .side .me { padding: 0 0 0 12px; }
+  .fold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 12px;
+    color: var(--small);
+    background: transparent;
+  }
+  .fold:hover, .fold:active { color: var(--ink); background: var(--side-on); }
+  .fold span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Folded: a slim column of icons, as in Gemini and ChatGPT (Pim, Dec 29): the button to bring the column back, her
+     pages and her records' menu, each named on hover and for a screen reader; her name and her sessions wait */
+  .folded .frame { grid-template-columns: 64px minmax(0, 1fr); }
+  .folded .frame::before { width: 64px; }
+  .folded .site header.side { padding: 10px 10px 12px; }
+  .folded .side .me { padding: 0; }
+  .folded .side .name, .folded .sessions.wide { display: none; }
+  .folded nav.site a, .folded nav.site span, .folded .more summary {
+    width: 44px;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-indent: 44px;
+  }
+  .folded .more summary { position: relative; }
+  .folded .more summary svg { position: absolute; left: 12px; top: 12px; }
+  .folded .more summary span { overflow: hidden; }
+  .folded .more .menu { left: calc(100% + 8px); right: auto; bottom: 0; width: 300px; }
+  nav.site { margin: 0; }
+  nav.site ul { flex-direction: column; gap: 2px; padding: 0; overflow: visible; }
+  nav.site svg { display: block; position: absolute; left: 12px; top: 12px; pointer-events: none; }
+  nav.site a, nav.site span {
+    display: flex;
+    min-height: 44px;
+    padding: 0 12px 0 44px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    white-space: normal;
+  }
+  nav.site span { background: var(--side-on); }
+  .sessions.wide { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+  .sessions.narrow { display: none; }
+  .more { align-self: stretch; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .more summary { border: 0; border-radius: 12px; padding: 0 12px; background: transparent; }
+  .more summary:hover, .more.here summary, .more[open] summary { background: var(--side-on); }
+  .more .menu { left: 0; right: 0; top: auto; bottom: calc(100% + 8px); width: auto; }
+  /* The column's type and spacing after Claude's own side panel (Pim, Dec 29): her pages and her runs in regular
+     weight, the page open shown by its shade alone, each run's time smaller and grey under its name, and air above
+     the "Sessions" label */
+  nav.site a, nav.site span, .more summary { font-weight: 400; font-size: var(--type-label); }
+  nav.site ul { gap: 4px; }
+  .sessions.wide { margin-top: 20px; }
+  .sessions .group { margin: 0 0 6px; }
+  .sessions li { position: relative; }
+  .sessions li > svg { display: block; position: absolute; left: 12px; top: 13px; color: var(--small); pointer-events: none; }
+  .sessions a { min-height: 52px; padding: 6px 12px 6px 44px; gap: 1px; }
+  .sessions .what { font-size: var(--type-label); }
+  .sessions .when { font-size: var(--type-caption); }
+  .site main { width: 100%; padding: 24px 32px 48px; }
+  .site.talk main { max-width: 50rem; padding-bottom: 0; }  /* her chat: a little narrower than before (Pim, Dec 28) */
+}
+/* Her drawing at the top of each page, on its own with no circle, a little bigger (Pim, Dec 29); in her chat it stays
+   in view as the chat scrolls under it, as Claude Duet's does (Pim, Dec 28) */
+.mark { display: flex; justify-content: center; margin: 0 0 6px; }
+.mark .face { width: auto; height: auto; background: none; border: 0; border-radius: 0; }
+.mark .face svg { width: 64px; height: 61px; overflow: visible; }  /* room for her hop */
+.talk .mark { margin: 0; padding: 10px 0 8px; background: var(--page); }
+/* In her chat the title and its line are for a screen reader: her pages' column already names the page */
+.talk .head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.site.talk main { padding-bottom: 0; }
+/* The message box: one slim field and an arrow, always at the foot of the window, after Claude Duet (Pim, Dec 28) */
+.memory section.compose {
+  margin: 12px 0 0;
+  padding: 8px 0 max(16px, env(safe-area-inset-bottom));
+  background: var(--page);
+  border: 0;
+  border-radius: 0;
+}
+/* Both stay in view only where the window is tall enough to leave the chat room between them: zoomed in, or a phone on
+   its side, they scroll with it. A link or a tab to a message stops clear of both. The room kept clear of the box is
+   on the chat's own lines, never on the page: on the page it takes in the box itself, and the browser then scrolls to
+   the foot at each key you type in it (Pim, Dec 29: "the scroll down is happening every time i type") */
+@media (min-height: 30rem) {
+  .talk .mark { position: sticky; top: 0; z-index: 2; }  /* the chat passes under her */
+  .memory section.compose { position: sticky; bottom: 0; z-index: 2; }
+  html:has(> body.talk) { scroll-padding-top: 88px; }
+  .talk ol.chat, .talk ol.chat * { scroll-margin-bottom: 104px; }
+}
+.compose .box {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 5px 5px 5px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+}
+/* Its edge stays light on a hover and in the box, with no ring and no shadow: the caret shows where you write (Pim,
+   Dec 29: first the pink ring, then the dark edge, was too much) */
+.compose .box label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}  /* named for a screen reader; the box's own words say what it is */
+.compose .box textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 40vh;
+  resize: none;
+  field-sizing: content;  /* grows with what you write, where the browser can */
+  margin: 0;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.compose .box textarea:hover, .compose .box textarea:focus-visible { outline: none; border: 0; }  /* the whole box shows the focus ring */
+.compose .box textarea::placeholder { color: var(--small); opacity: 1; }
+.compose button.send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+.compose button.send span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.compose .box textarea:disabled { color: var(--small); }  /* her line while she answers, still AA */
+/* The arrow: quiet while the box is empty, ink once you have written, as in ChatGPT and Gemini (Pim, Dec 28) */
+.compose button.send { color: var(--ink); background: var(--you); }
+.compose button.send:hover:enabled { background: var(--side-on); }
+.compose .box:has(textarea:not(:placeholder-shown)) button.send { color: var(--card); background: var(--ink); }
+.compose .box:has(textarea:not(:placeholder-shown)) button.send:hover:enabled { background: #3a3550; }
+.compose button.send:disabled { color: var(--small); background: var(--you); }
+/* The budget's table */
+.table { overflow-x: auto; margin: 10px 0 6px; }
+.table table { width: 100%; border-collapse: collapse; font-size: var(--type-body); font-variant-numeric: tabular-nums; }
+.table th, .table td { padding: 8px 6px; border-top: 1px solid var(--rule); text-align: right; vertical-align: top; }
+.table thead th { border-top: 0; color: var(--small); font-weight: 700; }
+.table th:first-child { text-align: left; overflow-wrap: anywhere; font-weight: 400; }
+.table thead th:first-child { font-weight: 700; }
+.table td { white-space: nowrap; }
+.table th:first-child { overflow-wrap: break-word; }
+.table tr.over td:last-child { font-weight: 700; color: var(--naughty); }  /* over: in words too, "over" */
+.table tr.was th, .table tr.was td { color: var(--small); }  /* a row as the sheet holds it, beside new ones */
+.months { margin: 0; padding-left: 20px; }
+.months li a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--type-body); }
+/* On a phone: each line's name across the top, its three numbers under it, each named by its heading */
+@media (max-width: 34rem) {
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table table, .table tbody { display: block; }
+  .table tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 8px; padding: 10px 0; border-top: 1px solid var(--rule); }
+  .table tbody tr:first-child { border-top: 0; }
+  .table th, .table td { border-top: 0; padding: 0; text-align: left; }
+  .table th:first-child { grid-column: 1 / -1; font-weight: 700; }
+  .table td::before { content: attr(data-label); display: block; color: var(--small); font-size: var(--type-label); }
+  .table td:empty { display: none; }
+}
+/* Her questions and what's coming: her sentence, what it is about quoted under it, and the answer's form */
+.asks .text + .text { margin-top: 6px; }
+.asks .about {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.asks .quote {
+  display: block;
+  margin: 2px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--line);
+  color: var(--small);
+  font-size: var(--type-body);
+  overflow-wrap: anywhere;
+}
+.asks label { display: block; font-size: var(--type-body); font-weight: 700; margin: 12px 0 4px; }
+.asks input[type="text"], .asks textarea {
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 10px 16px;
+}
+.asks textarea { min-height: 96px; resize: vertical; }
+.asks input[type="text"]:hover, .asks textarea:hover { border-color: var(--small); }
+.asks input[type="text"]:focus-visible, .asks textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.asks form + form { margin-top: 8px; }
+.asks form .row { margin-top: 10px; }
+/* Her diary: a line a thing she did, its counts folded away */
+details { margin-top: 6px; font-size: var(--type-body); }
+summary { display: list-item; min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 700; color: var(--ink); }  /* keeps its triangle; 44px tall */
+summary:hover { color: var(--focus); }
+summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+details dl { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* Our chat: your messages on the right in a quiet shade, hers on the left with no box, as in Gemini and ChatGPT (Pim,
+   Dec 28), each number in bold with its source's number beside it, and a change, a payment or a note to keep on a card
+   of its own under her message */
+section:has(> ol.chat) { background: transparent; border: 0; padding: 0; }
+.chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 24px; }
+/* As in ChatGPT (Pim, Dec 29): more room between your message and her reply than after her reply's icons */
+.chat > li.you + li:not(.you) { margin-top: 16px; }
+.chat > li { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.chat > li.you { align-items: flex-end; }
+/* Each day named above its first message, and each morning's note with its time, as a quiet line in the middle */
+.chat > li.day { align-items: center; }
+.chat > li.day p { margin: 6px 0 0; font-size: var(--type-label); color: var(--small); }
+/* Her morning note: her message, with a line between its parts */
+.chat > li.note > .text { white-space: normal; }
+.chat > li > .who:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}  /* who said it, for a screen reader; the side and colour show it on screen */
+.chat .who { margin: 8px 0 2px; font-size: var(--type-label); color: var(--small); }
+.chat .text { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.chat > li > .text { max-width: min(100%, 70ch); }  /* hers: her words on the page itself, at most about 70 characters a
+   line, as Pim's typography guide asks (Dec 29) */
+.chat > li.you > .text {
+  max-width: 80%;
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--you);
+}
+.chat .her .text { font-size: var(--type-body); line-height: var(--lead-reading); }  /* 26px lines, as ChatGPT's */
+.chat .num { font-weight: 700; font-variant-numeric: tabular-nums; }
+.chat .num.quote { font-weight: 700; }  /* a value as written in a cell, in bold as the rest, never in italics (Pim, Dec 29) */
+/* Her paragraphs and lists, as ChatGPT shows them (Pim, Dec 29) */
+.chat div.text > p, .chat div.text > ul { margin: 0 0 14px; }
+.chat div.text > :last-child { margin-bottom: 0; }
+.chat div.text > ul { padding-left: 24px; list-style: disc; }
+.chat div.text li { margin: 0 0 6px; padding-left: 2px; }
+.chat div.text li:last-child { margin-bottom: 0; }
+.chat .text strong { font-weight: 700; }
+.chat > li > details { margin: 2px 0 0; }
+/* Under her reply, a row of quiet icons, as in Gemini and ChatGPT (Pim, Dec 29): Copy, and where her numbers came from,
+   which opens under the row. Each is named for a screen reader and on hover */
+.chat .acts { position: relative; margin: 2px 0 0 -10px; align-self: stretch; }
+.chat .act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  color: var(--small);
+  background: transparent;
+  font: inherit;
+  list-style: none;
+  cursor: pointer;
+}
+.chat .act:hover { color: var(--ink); background: var(--her); }
+.chat .act:active { background: var(--line); }
+.chat .act:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.chat summary.act::-webkit-details-marker { display: none; }
+.chat .act span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.chat .act svg + svg, .chat .act.done svg:first-child { display: none; }  /* the tick, only once copied */
+.chat .act.done svg + svg { display: block; color: var(--nice); }
+.chat .acts .copy { position: absolute; left: 0; top: 0; }
+.chat .acts .copy:not([hidden]) + details > summary { margin-left: 48px; }  /* beside Copy, when Copy shows */
+.chat .acts details { margin: 0; }
+.chat .acts details[open] > summary { color: var(--ink); background: var(--side-on); }
+.chat .acts .copy[hidden] + details:not([open]), .chat .acts:not(:has(details)) .copy:not([hidden]) { min-height: 44px; }
+.chat .acts:not(:has(details)):has(.copy:not([hidden])) { min-height: 44px; }
+.chat .sources { list-style: none; margin: 4px 0 0 10px; padding: 0; font-size: var(--type-label); }
+.chat .sources li { margin: 4px 0; overflow-wrap: anywhere; }
+.chat .sources .value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.chat .steps { margin: 4px 0 0; padding-left: 22px; font-size: var(--type-label); color: var(--small); }
+/* While she works, as in ChatGPT (Pim, Dec 29): one line from the moment you send, what she is doing now, with a band
+   of ink passing over its grey; never lighter than the grey, so it reads at AA throughout */
+.chat .live { display: flex; align-items: center; min-height: 44px; margin: 0; }
+.chat .live .now {
+  margin: 0;
+  color: transparent;
+  background: linear-gradient(90deg, var(--small) 0 35%, var(--ink) 50%, var(--small) 65% 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: fleur-shine 2.4s linear infinite;
+}
+@keyframes fleur-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .chat .live .now { animation: none; color: var(--small); background: none; }
+}
+/* Once she answers: how long she worked, quiet and folded above her reply, opening to her steps */
+.chat details.worked { margin: 0 0 4px; font-size: var(--type-label); }
+.chat details.worked > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  list-style: none;
+  font-weight: 400;
+  color: var(--small);
+}
+.chat details.worked > summary::-webkit-details-marker { display: none; }
+.chat details.worked > summary::after { content: "\203A"; font-size: var(--type-title); line-height: 1; transition: transform 0.15s; }
+.chat details.worked[open] > summary::after { transform: rotate(90deg); }
+.chat details.worked > summary:hover { color: var(--ink); }
+.chat details.worked .steps { margin: 0 0 8px; }
+@media (prefers-reduced-motion: reduce) { .chat details.worked > summary::after { transition: none; } }
+.chat .sources a.open { display: inline-flex; align-items: center; min-height: 44px; margin-right: 10px; }
+.chat .sources a.open:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.chat > li > .meta { margin: 6px 0 0; }
+/* A card: what waits for your yes, fixed and apart from her words */
+.chat .card {
+  align-self: stretch;
+  margin: 10px 0 0;
+  padding: 14px 16px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);  /* a light edge, as Claude's own cards (Pim, Dec 29: the ink outline was too much) */
+  border-radius: 18px;
+}
+.chat .card h3 { margin: 0 0 6px; font-size: var(--type-body); }
+.chat .card .notes { margin-top: 6px; }
+.chat .card .notes > li { padding: 8px 0; }
+pre.code {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  font: var(--type-label)/var(--lead-body) ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ink);
+  white-space: pre;
+  tab-size: 4;
+}
+/* A change waiting for your yes, on her changes page: the same fixed card as in the chat */
+.memory section[aria-labelledby^="w-"] { border: 1px solid var(--line); }
+/* Pressed: the row darkens a step, and nothing moves */
+nav.site a:active, .back a:active, .panel nav a:active, .pill:active { background: var(--line); }
+
+/* Fleur moves at the top of her pages (Pim, Dec 26 and Dec 29): her all-clear loop, from docs/design/fleur/all-clear.svg,
+   drawn in the page so that a computer set to reduce motion keeps her still. Her pages' policy refuses styles written
+   into a page, so the drawing's own styles are here, each as a class of owner_files/fleur-moving.svg */
+@keyframes fHappy{0%,70%,100%{transform:translateY(0) scale(1,1)}74%{transform:translateY(0) scale(1.04,.94)}80%{transform:translateY(-16px) scale(.98,1.03)}86%{transform:translateY(0) scale(1.03,.96)}91%{transform:translateY(-4px) scale(1,1)}95%{transform:translateY(0) scale(1.01,.99)}}
+@keyframes fHappyShadow{0%,74%,86%,100%{transform:scale(1)}80%{transform:scale(.86)}}
+@keyframes fSway{0%,100%{transform:rotate(-3.6deg)}50%{transform:rotate(3.6deg)}}
+@keyframes fLeaf{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(7deg)}}
+@keyframes fBlink{0%,42%,46%,91%,95%,100%{transform:scaleY(1)}44%,93%{transform:scaleY(.08)}}
+@keyframes fGlance{0%,52%,82%,100%{transform:translate(0,0)}58%,76%{transform:translate(4px,2px)}}
+@keyframes fPetal{0%,34%,100%{transform:scale(1) rotate(0)}16%{transform:scale(1.13) rotate(9deg)}}
+.mark .moving .fm0 { transform-origin: 200px 378px; animation: fHappyShadow 5.6s ease-in-out infinite; }
+.mark .moving .fm1 { transform-origin: 200px 374px; animation: fHappy 5.6s ease-in-out infinite; }
+.mark .moving .fm2 { transform-origin: 200px 196px; animation: fSway 4s ease-in-out infinite; }
+.mark .moving .fm3 { transform-origin: 282px 158px; animation: fLeaf 3.1s ease-in-out infinite; }
+.mark .moving .fm4 { animation: fPetal 4s ease-in-out 0.70s infinite; }
+.mark .moving .fm5 { animation: fPetal 4s ease-in-out 0.83s infinite; }
+.mark .moving .fm6 { animation: fPetal 4s ease-in-out 0.96s infinite; }
+.mark .moving .fm7 { animation: fPetal 4s ease-in-out 0.74s infinite; }
+.mark .moving .fm8 { animation: fPetal 4s ease-in-out 0.87s infinite; }
+.mark .moving .fm9 { animation: fPetal 4s ease-in-out 1.00s infinite; }
+.mark .moving .fm10 { animation: fPetal 4s ease-in-out 0.78s infinite; }
+.mark .moving .fm11 { animation: fPetal 4s ease-in-out 0.91s infinite; }
+.mark .moving .fm12 { animation: fPetal 4s ease-in-out 1.04s infinite; }
+.mark .moving .fm13 { animation: fPetal 4s ease-in-out 0.82s infinite; }
+.mark .moving .fm14 { animation: fPetal 4s ease-in-out 0.95s infinite; }
+.mark .moving .fm15 { animation: fPetal 4s ease-in-out 0.73s infinite; }
+.mark .moving .fm16 { animation: fPetal 4s ease-in-out 0.54s infinite; }
+.mark .moving .fm17 { animation: fPetal 4s ease-in-out 0.67s infinite; }
+.mark .moving .fm18 { animation: fPetal 4s ease-in-out 0.45s infinite; }
+.mark .moving .fm19 { animation: fPetal 4s ease-in-out 0.58s infinite; }
+.mark .moving .fm20 { animation: fPetal 4s ease-in-out 0.71s infinite; }
+.mark .moving .fm21 { animation: fPetal 4s ease-in-out 0.49s infinite; }
+.mark .moving .fm22 { animation: fPetal 4s ease-in-out 0.62s infinite; }
+.mark .moving .fm23 { animation: fPetal 4s ease-in-out 0.08s infinite; }
+.mark .moving .fm24 { animation: fPetal 4s ease-in-out 0.21s infinite; }
+.mark .moving .fm25 { animation: fPetal 4s ease-in-out 0.34s infinite; }
+.mark .moving .fm26 { animation: fGlance 7.8s ease-in-out infinite; }
+.mark .moving .fm27 { transform-origin: 170px 284px; animation: fBlink 5.2s linear infinite; }
+.mark .moving .fm28 { transform-origin: 230px 284px; animation: fBlink 5.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .mark .moving * { animation: none !important; } }

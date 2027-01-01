@@ -41,6 +41,8 @@ MAIL, MODEL, MEMORY = (
 )
 # Modules that may call Fly's gateway, and services that must never load the code that applies an approved change
 GATEWAY_USERS = {MAIL, MODEL, MEMORY, "hindsent.infrastructure.attic"}
+# the public front door on the Sprite fleur may name one internal address: the public site's, never a connector's
+FRONT, FRONT_TARGET = "hindsent.services.front", "public--hindsent-main.sprite.internal"
 NEVER_APPLY = (
     "hindsent.services.wake", "hindsent.services.public", "hindsent.services.rehearsal", "hindsent.services.owner",
     "hindsent.services.chat",
@@ -138,7 +140,11 @@ def misused(app: Path) -> list[tuple[str, str]]:
                 if "records/namespaces" in text or "vectors/" in text or "/documents/" in text
             ]
         if module not in GATEWAY_USERS:
-            bad += [(module, text) for text in found if "sprite.internal" in text]
+            bad += [
+                (module, text)
+                for text in found
+                if "sprite.internal" in text and not (module == FRONT and text == FRONT_TARGET)
+            ]
     writers = ("hindsent.services.apply", "hindsent.services.edit_apply")
     return bad + [(w, "a writer of a yes") for w in NEVER_APPLY if any(x in reach(w, links) for x in writers)]
 
@@ -160,6 +166,7 @@ class Layers(unittest.TestCase):
             "services/wake.py   ": "client.put_back(saved)",
             "services/page.py": "client._call('x', {})",
             "infrastructure/other.py": "url = f'http://sprite.internal/v1/{x}'",
+            "services/front.py": "TARGET = 'composio--gateway.sprite.internal'",
             "services/memory.py": "path = f'records/namespaces/{ns}/upsert'",
             "services/wake.py    ": "send('vectors/delete', b'{}')",
             "services/dreaming.py": "send(f'namespaces/{ns}/documents/delete', 'application/json', b'{}')",

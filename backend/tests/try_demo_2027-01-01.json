@@ -1,0 +1,2622 @@
+{
+ "made_at": "2027-01-01T02:33:20.259515+00:00",
+ "notes": [
+  {
+   "day": "2026-12-28",
+   "made_at": "2026-12-27T23:01:22.358991+00:00",
+   "sent_at": "2026-12-28T00:00:02.883562+00:00",
+   "job_id": "j_bc28438e558247268f51",
+   "outcome": "couldnt_finish",
+   "trouble": "thinking",
+   "logged": 0,
+   "logged_pesos": 0,
+   "not_logged": 0,
+   "looked_ahead": 1,
+   "coming": 4,
+   "asks": 0,
+   "nudge_days": null,
+   "items": {
+    "foreign": 0,
+    "coming": [
+     [
+      "Credit card due",
+      "2027-01-15",
+      "2027-01-15",
+      820000,
+      "typed"
+     ],
+     [
+      "Mom visiting",
+      "2027-01-18",
+      "2027-01-20",
+      null,
+      "none"
+     ],
+     [
+      "Baguio trip",
+      "2027-02-12",
+      "2027-02-13",
+      1500000,
+      "typed"
+     ]
+    ],
+    "asks": []
+   },
+   "state": "sent"
+  },
+  {
+   "day": "2026-12-29",
+   "made_at": "2026-12-28T23:01:44.967331+00:00",
+   "sent_at": "2026-12-29T00:00:05.371416+00:00",
+   "job_id": "j_08fe53d3a33543ec93ca",
+   "outcome": "done",
+   "trouble": null,
+   "logged": 0,
+   "logged_pesos": 0,
+   "not_logged": 0,
+   "looked_ahead": 1,
+   "coming": 4,
+   "asks": 0,
+   "nudge_days": null,
+   "items": {
+    "foreign": 0,
+    "coming": [
+     [
+      "Credit card due",
+      "2027-01-15",
+      "2027-01-15",
+      820000,
+      "typed"
+     ],
+     [
+      "Mom visiting",
+      "2027-01-18",
+      "2027-01-20",
+      null,
+      "none"
+     ],
+     [
+      "Baguio trip",
+      "2027-02-12",
+      "2027-02-13",
+      1500000,
+      "typed"
+     ]
+    ],
+    "asks": []
+   },
+   "state": "sent"
+  },
+  {
+   "day": "2026-12-30",
+   "made_at": "2026-12-29T23:00:48.091159+00:00",
+   "sent_at": "2026-12-30T00:00:03.751684+00:00",
+   "job_id": "j_96c292f9789b4a3cabcc",
+   "outcome": "done",
+   "trouble": null,
+   "logged": 1,
+   "logged_pesos": 18000,
+   "not_logged": 0,
+   "looked_ahead": 1,
+   "coming": 4,
+   "asks": 0,
+   "nudge_days": null,
+   "items": {
+    "foreign": 0,
+    "coming": [
+     [
+      "Mia's bday dinner",
+      "2027-01-09",
+      "2027-01-09",
+      300000,
+      "typed"
+     ],
+     [
+      "Credit card due",
+      "2027-01-15",
+      "2027-01-15",
+      820000,
+      "typed"
+     ],
+     [
+      "Baguio trip",
+      "2027-02-12",
+      "2027-02-13",
+      1500000,
+      "typed"
+     ]
+    ],
+    "asks": []
+   },
+   "state": "sent"
+  },
+  {
+   "day": "2026-12-31",
+   "made_at": "2026-12-30T23:00:45.780283+00:00",
+   "sent_at": "2026-12-31T00:00:03.269913+00:00",
+   "job_id": "j_832ddc64d3004d7ca16b",
+   "outcome": "done",
+   "trouble": null,
+   "logged": 0,
+   "logged_pesos": 0,
+   "not_logged": 0,
+   "looked_ahead": 1,
+   "coming": 5,
+   "asks": 0,
+   "nudge_days": 3,
+   "items": {
+    "foreign": 0,
+    "coming": [
+     [
+      "Mia's bday dinner",
+      "2027-01-09",
+      "2027-01-09",
+      300000,
+      "typed"
+     ],
+     [
+      "Credit card due",
+      "2027-01-15",
+      "2027-01-15",
+      820000,
+      "typed"
+     ],
+     [
+      "Mom visiting",
+      "2027-01-18",
+      "2027-01-20",
+      null,
+      "none"
+     ]
+    ],
+    "asks": []
+   },
+   "state": "sent"
+  },
+  {
+   "day": "2027-01-01",
+   "made_at": "2026-12-31T23:00:44.791347+00:00",
+   "sent_at": "2027-01-01T00:00:03.094196+00:00",
+   "job_id": "j_33b793080e8247d28457",
+   "outcome": "done",
+   "trouble": null,
+   "logged": 0,
+   "logged_pesos": 0,
+   "not_logged": 0,
+   "looked_ahead": 1,
+   "coming": 3,
+   "asks": 0,
+   "nudge_days": null,
+   "items": {
+    "foreign": 0,
+    "coming": [
+     [
+      "Credit card due",
+      "2027-01-15",
+      "2027-01-15",
+      820000,
+      "typed"
+     ],
+     [
+      "Baguio trip",
+      "2027-02-12",
+      "2027-02-13",
+      1500000,
+      "typed"
+     ],
+     [
+      "Tita Rose's 60th",
+      "2027-02-26",
+      "2027-02-26",
+      null,
+      "none"
+     ]
+    ],
+    "asks": []
+   },
+   "state": "sent"
+  }
+ ],
+ "turns": [
+  {
+   "id": "ct_6c102b67b3774df7b3c2",
+   "text": "How much is my Baguio trip going to cost, and what is still on my wishlist?",
+   "asked_at": "2026-12-28T06:38:31.839053+00:00",
+   "ended_at": "2026-12-28T06:38:59.938946+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Your Baguio trip ("
+     },
+     {
+      "source": 18
+     },
+     {
+      "text": ") comes to "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": ", adding up all six estimates in the Baguio trip tab. The Total in that tab shows "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": ", because its formula skips the two amounts typed as text: "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " for "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " and "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": " for "
+     },
+     {
+      "source": 6
+     },
+     {
+      "text": ".\n\nTwo things to check:\n- The Airbnb is in at "
+     },
+     {
+      "source": 7
+     },
+     {
+      "text": ", with the note \""
+     },
+     {
+      "source": 8
+     },
+     {
+      "text": "\". The tab doesn't say if that is the full price or just your share. If it's the full price, your own cost will be lower.\n- Your calendar tab has the trip as \""
+     },
+     {
+      "source": 9
+     },
+     {
+      "text": "\", which is different from the trip tab's estimates.\n\nStill on your wishlist:\n- "
+     },
+     {
+      "source": 10
+     },
+     {
+      "text": ": "
+     },
+     {
+      "source": 11
+     },
+     {
+      "text": ", high priority\n- "
+     },
+     {
+      "source": 12
+     },
+     {
+      "text": ": "
+     },
+     {
+      "source": 13
+     },
+     {
+      "text": ", medium priority\n- "
+     },
+     {
+      "source": 14
+     },
+     {
+      "text": ": "
+     },
+     {
+      "source": 15
+     },
+     {
+      "text": ", low priority\n\nThe first two add up to "
+     },
+     {
+      "source": 16
+     },
+     {
+      "text": ". I left the "
+     },
+     {
+      "source": 14
+     },
+     {
+      "text": " out of that sum because its price is a range. The "
+     },
+     {
+      "source": 17
+     },
+     {
+      "text": " is already ticked as bought."
+     }
+    ],
+    "sources": [
+     {
+      "value": "₱13,700",
+      "kind": "sum",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "C5:C10",
+      "count": 6,
+      "quote": false
+     },
+     {
+      "value": "10,200",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "C12",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "2k",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "C7",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Dinner at Good Taste",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "B7",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "[1.5k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "C8",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Strawberry farm + pasalubong",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "B8",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "₱6,400",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "C6",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "split w/ Ana",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "E6",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Baguio trip [15k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "F28",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Air fryer",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "A2",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "[3.5k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "B2",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Running shoes",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "A3",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "₱4,995",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "B3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Kindle",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "A4",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "around 7-8k",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "B4",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "₱8,495",
+      "kind": "sum",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "B2:B3",
+      "count": 2,
+      "quote": false
+     },
+     {
+      "value": "Phone case",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "A5",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Feb 12 - 14, 2027",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "A2",
+      "count": 0,
+      "quote": true
+     }
+    ]
+   },
+   "steps": [],
+   "edit": null
+  },
+  {
+   "id": "ct_5c960a3312a6466fbb12",
+   "text": "How much have I spent at Kalapati Cafe this month?",
+   "asked_at": "2026-12-28T09:12:26.874397+00:00",
+   "ended_at": "2026-12-28T09:13:00.392835+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "I can see "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " spent at Kalapati Cafe this month, from one emailed receipt dated December 27, for two flat whites.\n\nThat is the only Kalapati email I found for December, and any visit without an emailed receipt wouldn't show up here. It also isn't in your budget sheet yet: the Fleur tab, where your spending is logged, has no entries, and no other tab mentions the cafe."
+     }
+    ],
+    "sources": [
+     {
+      "value": "₱185",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Mail found",
+      "place": "F2",
+      "count": 0,
+      "quote": false
+     }
+    ]
+   },
+   "steps": [
+    [
+     "search_mail",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "fleur",
+     null
+    ],
+    [
+     "find_words",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "budget",
+     "Fleur"
+    ],
+    [
+     "find_words",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_c302e0113c8a4a94a7b1",
+   "text": "is there an opportunity for reallocations of my expenses where i can be more clever?",
+   "asked_at": "2026-12-29T02:47:18.063266+00:00",
+   "ended_at": "2026-12-29T02:48:11.354431+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Yes, I see a few. Your log has no spending in it yet, so these come from your plan and planner, not from what you actually spend.\n\n- Give your spare money a job. After every line, "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " of your pay is unassigned each month. Your Japan trip fund still needs "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " and has no budget line. Spread from January to its December deadline, that is about "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " a month.\n\n- Settle Rent, the biggest one. Your budget gives it "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": ", but your planner says "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": ". If the planner has the full rent, that frees "
+     },
+     {
+      "source": 6
+     },
+     {
+      "text": " a month. With the unassigned money, you'd have "
+     },
+     {
+      "source": 7
+     },
+     {
+      "text": " a month, enough to cover the Japan amount.\n\n- Ease the Emergency fund slightly, if you want. It needs "
+     },
+     {
+      "source": 8
+     },
+     {
+      "text": " more by June. Six months at the current "
+     },
+     {
+      "source": 9
+     },
+     {
+      "text": " would add "
+     },
+     {
+      "source": 10
+     },
+     {
+      "text": ", while about "
+     },
+     {
+      "source": 11
+     },
+     {
+      "text": " a month would get you there on time. Keeping it as is just gets you there with some extra.\n\nBefore moving anything to Japan, two costs coming up have no budget line: Credit card due on January 15 ("
+     },
+     {
+      "source": 12
+     },
+     {
+      "text": ") and the Baguio trip in February ("
+     },
+     {
+      "source": 13
+     },
+     {
+      "text": " in your calendar). I'd put the unassigned money there first, then start on Japan.\n\nEating out may also be tight in January: it gets "
+     },
+     {
+      "source": 14
+     },
+     {
+      "text": ", and your planner has Mia's dinner at "
+     },
+     {
+      "source": 15
+     },
+     {
+      "text": " and a team dinner at "
+     },
+     {
+      "source": 16
+     },
+     {
+      "text": ". I wouldn't trim that one.\n\nIs your full rent the planner's amount or the budget's? Once I know, I can put the changes on a card for your yes."
+     }
+    ],
+    "sources": [
+     {
+      "value": "3,302",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "C17",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱68,000",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 2,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "B3:C3"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "₱5,666.67",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 2,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "B3:C3"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "1",
+       "2",
+       "3",
+       "4",
+       "5",
+       "6",
+       "7",
+       "8",
+       "9",
+       "10",
+       "11",
+       "12"
+      ],
+      "rounded": true
+     },
+     {
+      "value": "18,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱12,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Memory",
+      "place": "G27",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱6,000",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 2,
+      "quote": false,
+      "places": [
+       [
+        "budget",
+        "Recurring Allocations",
+        [
+         "B3"
+        ]
+       ],
+       [
+        "planner",
+        "2027 Calendar",
+        [
+         "C25"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "₱9,302",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 3,
+      "quote": false,
+      "places": [
+       [
+        "budget",
+        "Recurring Allocations",
+        [
+         "B3",
+         "C17"
+        ]
+       ],
+       [
+        "planner",
+        "2027 Calendar",
+        [
+         "C25"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "₱41,500",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 2,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "B2:C2"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "8,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B17",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱48,000",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 1,
+      "quote": false,
+      "places": [
+       [
+        "budget",
+        "Recurring Allocations",
+        [
+         "B17"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "1",
+       "2",
+       "3",
+       "4",
+       "5",
+       "6"
+      ],
+      "rounded": false
+     },
+     {
+      "value": "₱6,916.67",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 2,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "B2:C2"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "1",
+       "2",
+       "3",
+       "4",
+       "5",
+       "6"
+      ],
+      "rounded": true
+     },
+     {
+      "value": "₱8,200",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D2",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱15,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D4",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "4,500",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B9",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱3,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Memory",
+      "place": "G2",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱2,000 to ₱3,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Memory",
+      "place": "G15",
+      "count": 0,
+      "quote": true
+     }
+    ],
+    "code": [
+     {
+      "result": 9,
+      "code": "b=cells(\"budget\",\"Recurring Allocations\",\"A1:C17\")\ng=cells(\"planner\",\"Goals\",\"A1:E4\")\nline={r[0]:r[1] for r in b[1:]}\nleft=b[16][2]\nc=cells(\"planner\",\"2027 Calendar\",\"C25\")[0][0]\nrent=amount(c[c.find(\"[\"):])\nprint(c,rent,left)\ngap=line[\"Rent\"]-rent\nshow(gap,money=True)\nneed=g[1][1]-g[1][2]\nshow(need,money=True)\nt=today()\nmonths=[add_months(t,i) for i in range(1,13)]\nm6=len([m for m in months if month_of(m)<=6])\nprint(m6,len(months))\nshow(line[\"Emergency fund\"]*m6,money=True)\nshow(need/m6,money=True)\nj=g[2][1]\nif j is not None and not (j==80000):\n    j=amount(j)\nj=j-g[2][2]\nshow(j,money=True)\nshow(j/len(months),money=True)\nshow(left+gap,money=True)\ntrip=[]\nfor r in cells(\"planner\",\"Baguio trip\",\"C5:C10\"):\n    x=r[0]\n    if x is not None:\n        trip.append(x)\nprint(trip)\nshow(sum(trip),money=True)"
+     }
+    ]
+   },
+   "steps": [
+    [
+     "read_range",
+     "budget",
+     "Recurring Allocations"
+    ],
+    [
+     "read_range",
+     "budget",
+     "Budget"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Memory"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Coming"
+    ],
+    [
+     "read_range",
+     "planner",
+     "2027 Calendar"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Goals"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Baguio trip"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Lines"
+    ],
+    [
+     "run_code",
+     null,
+     null
+    ],
+    [
+     "run_code",
+     null,
+     null
+    ],
+    [
+     "run_code",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_ded0042b5ddd4ed1847e",
+   "text": "can you add a tab in the expenses tracker named \"business goals\"?",
+   "asked_at": "2026-12-29T02:00:24.988290+00:00",
+   "ended_at": "2026-12-29T02:00:41.411575+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Yes, the card is below your reply. It adds a tab named \\\"business goals\\\" to your budget sheet, which I took to be your expenses tracker. Nothing is added until you approve it there.\n\nI gave it a header row with the same columns as the Goals tab in your planner, and left the rest empty for you to fill in. If you'd like different columns, or have goals you want me to put in, tell me and I'll set up a new card."
+     }
+    ],
+    "sources": [],
+    "edit": "ed_4db86cd256224536a417"
+   },
+   "steps": [
+    [
+     "edit_sheet",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": {
+    "before": [
+     []
+    ],
+    "card_id": "ed_4db86cd256224536a417",
+    "edits": [
+     {
+      "do": "add_tab",
+      "file": "budget",
+      "tab": "business goals",
+      "values": [
+       [
+        "Goal",
+        "Target",
+        "Saved",
+        "By when",
+        "Progress"
+       ]
+      ]
+     }
+    ],
+    "made_at": "2026-12-29T02:00:40+00:00",
+    "seen": [
+     [
+      "budget",
+      "business goals",
+      ""
+     ]
+    ],
+    "why": "chat:ct_ded0042b5ddd4ed1847e"
+   }
+  },
+  {
+   "id": "ct_fed8d1b6caa14d79959b",
+   "text": "I'm saving for a laptop next year, remember that",
+   "asked_at": "2026-12-29T07:08:54.672996+00:00",
+   "ended_at": "2026-12-29T07:09:08.236166+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "A laptop next year is a good thing to plan for. The note is below your reply; press Remember it there and I'll keep it.\n\nI don't see a laptop anywhere in your sheets yet, including your Goals tab, which has your "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " and "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " for next year. If you have a rough price and a month in mind, tell me and I can work out what to set aside each month and draft a Goals row for it."
+     }
+    ],
+    "sources": [
+     {
+      "value": "Emergency fund",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "A2",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Japan trip fund",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "A3",
+      "count": 0,
+      "quote": true
+     }
+    ],
+    "remember": [
+     {
+      "about": "laptop",
+      "said": "I'm saving for a laptop next year"
+     }
+    ]
+   },
+   "steps": [
+    [
+     "begin",
+     null,
+     null
+    ],
+    [
+     "think",
+     null,
+     null
+    ],
+    [
+     "remember",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "planner",
+     "Goals"
+    ],
+    [
+     "find_words",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_a1bef5e0c1cc4996893b",
+   "text": "what are my plans next year?",
+   "asked_at": "2026-12-29T07:11:45.069387+00:00",
+   "ended_at": "2026-12-29T07:12:19.084904+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Next year has two savings goals, a laptop and a Baguio trip. Your calendar only covers January and February so far.\n\n**Goals**\n- Emergency fund: "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " to go by June. Your "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " a month from January to June would add "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": ", so you're on track.\n- Japan trip fund: "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " to go by December, or about "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": " a month. It has no budget line yet, and your plan leaves "
+     },
+     {
+      "source": 6
+     },
+     {
+      "text": " a month unassigned, so this is the one to sort out first.\n- Laptop: you told me you're saving for one, but I have no price or month for it.\n\n**January**\n- New Year lunch at Lola's on January 1\n- January 9: "
+     },
+     {
+      "source": 7
+     },
+     {
+      "text": "\n- January 15, credit card: "
+     },
+     {
+      "source": 8
+     },
+     {
+      "text": "\n- January 16: "
+     },
+     {
+      "source": 9
+     },
+     {
+      "text": "\n- Mom visiting from January 18, with no amount set\n\n**February**\n- Baguio, February 12 to February 14: "
+     },
+     {
+      "source": 10
+     },
+     {
+      "text": " in your calendar\n- February 22: "
+     },
+     {
+      "source": 11
+     },
+     {
+      "text": "\n- February 26: "
+     },
+     {
+      "source": 16
+     },
+     {
+      "text": "\n\nYour calendar also has the usual bills, paydays and smaller plans. One clash: February 14 says \""
+     },
+     {
+      "source": 12
+     },
+     {
+      "text": "\", but that's the day you take the bus home from Baguio.\n\n**Wishlist, no dates yet**\n- Air fryer: "
+     },
+     {
+      "source": 13
+     },
+     {
+      "text": ", high priority\n- Running shoes: "
+     },
+     {
+      "source": 14
+     },
+     {
+      "text": "\n- Kindle: "
+     },
+     {
+      "source": 15
+     },
+     {
+      "text": "\n\nIf you give me a rough laptop price and month, I can work out how it fits alongside Japan."
+     }
+    ],
+    "sources": [
+     {
+      "value": "₱41,500",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 2,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "B2:C2"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "₱8,000",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 1,
+      "quote": false,
+      "places": [
+       [
+        "budget",
+        "Recurring Allocations",
+        [
+         "B17"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "₱48,000",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 1,
+      "quote": false,
+      "places": [
+       [
+        "budget",
+        "Recurring Allocations",
+        [
+         "B17"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "6"
+      ],
+      "rounded": false
+     },
+     {
+      "value": "₱68,000",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 1,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "C3"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "80,000"
+      ],
+      "rounded": false
+     },
+     {
+      "value": "₱5,666.67",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 1,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "C3"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "80,000",
+       "December 31, 2027"
+      ],
+      "rounded": true
+     },
+     {
+      "value": "₱3,302",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 16,
+      "quote": false,
+      "places": [
+       [
+        "budget",
+        "Recurring Allocations",
+        [
+         "B2:B17"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "Mia's bday dinner [3k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "G8",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "₱8,200",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D2",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Concert w/ Ana [4k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "G10",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "₱15,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D4",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Car registration [P1,800]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "B34",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Valentine's (stay home)",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "A31",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "[3.5k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "B2",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱4,995",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "B3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "around 7-8k",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "B4",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Tita Rose's 60th [paid]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "F34",
+      "count": 0,
+      "quote": true
+     }
+    ],
+    "code": [
+     {
+      "result": 7,
+      "code": "g = cells(\"planner\", \"Goals\", \"A2:E3\")\np = cells(\"budget\", \"Recurring Allocations\", \"A2:C17\")\nprint(g)\nprint(p)\nef = g[0][1] - g[0][2]\njl = amount(str(g[1][1])) - g[1][2]\nshow(ef, money=True)\nshow(jl, money=True)\nend = date(\"2027-12-31\")\nshow(jl / month_of(end), money=True)\nline = [r for r in p if r[0] == \"Emergency fund\"][0]\nshow(line[1], money=True)\nshow(line[1] * 6, money=True)\nleft = p[0][1] - sum([r[1] for r in p[1:]])\nshow(left, money=True)"
+     }
+    ]
+   },
+   "steps": [
+    [
+     "begin",
+     null,
+     null
+    ],
+    [
+     "think",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "planner",
+     "2027 Calendar"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Baguio trip"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Goals"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Wishlist"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Coming"
+    ],
+    [
+     "find_words",
+     null,
+     null
+    ],
+    [
+     "run_code",
+     null,
+     null
+    ],
+    [
+     "run_code",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_f2fa4df6269e4836864a",
+   "text": "what are your learnings over the past 2 days?",
+   "asked_at": "2026-12-29T07:07:10.556082+00:00",
+   "ended_at": "2026-12-29T07:07:49.869154+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Mostly your calendar so far, and not much yet about you. All "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " of my notes were made on December 28 and are entries from your planner for January and February. None come from things you've told me.\n\nWhat stands out from those notes and your sheets:\n- Rent doesn't match: your budget gives it "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " a month, but your planner says "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " for January.\n- Your credit card, "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": ", is due January 15 and has no budget line yet.\n- The Baguio trip is "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": " in your calendar, while its own tab totals "
+     },
+     {
+      "source": 6
+     },
+     {
+      "text": ". That total skips Dinner at Good Taste ("
+     },
+     {
+      "source": 7
+     },
+     {
+      "text": ") and the strawberry farm ("
+     },
+     {
+      "source": 8
+     },
+     {
+      "text": "), because those amounts are typed as text.\n- Mom's visit from January 18 has no amount. Tita Rose's celebration on February 26 has none either, though your calendar marks it as paid.\n\nWhat I don't know yet is how you really spend. December shows as \""
+     },
+     {
+      "source": 9
+     },
+     {
+      "text": "\", but no spending is logged on any of your lines, so that doesn't tell us much.\n\nThe most useful thing you could tell me is which Rent amount is right. If there's a goal or habit you'd like me to keep in mind, tell me that too and I can put it in a note for you to keep."
+     }
+    ],
+    "sources": [
+     {
+      "value": "27",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 154,
+      "quote": false,
+      "places": [
+       [
+        "fleur",
+        "Memory",
+        [
+         "A2:C28",
+         "G2:G4",
+         "J2:K28",
+         "G7:G8"
+        ]
+       ]
+      ],
+      "more": 4,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "₱18,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Lines",
+      "place": "C2",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱12,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Memory",
+      "place": "G26",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱8,200",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D2",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱15,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D4",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "10,200",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "C12",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "2k",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "C7",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "[1.5k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "C8",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "in budget",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Months",
+      "place": "B2",
+      "count": 0,
+      "quote": true
+     }
+    ],
+    "code": [
+     {
+      "result": 4,
+      "code": "rows = cells(\"fleur\", \"Memory\", \"A2:L28\")\nprint([r[0] for r in rows], [r[9] for r in rows])\npicked = [r for r in rows if r[0] == \"planner entry\"]\nshow(len(picked))"
+     }
+    ]
+   },
+   "steps": [
+    [
+     "begin",
+     null,
+     null
+    ],
+    [
+     "think",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Memory"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Coming"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Months"
+    ],
+    [
+     "run_code",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Lines"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Baguio trip"
+    ],
+    [
+     "read_range",
+     "planner",
+     "2027 Calendar"
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_1aaeb49ae5004ce69ca4",
+   "text": "How many days until my Baguio trip, and how much more do I need to save for the Japan trip?",
+   "asked_at": "2026-12-28T08:10:44.209604+00:00",
+   "ended_at": "2026-12-28T08:11:12.761789+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Your Baguio trip is "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " days away, counting from today to the day you leave, February 12.\n\nFor the Japan trip, you need "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " more. Your Goals tab has a target of "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " and "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " saved so far, with \""
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": "\" as the date to reach it.\n\nThe Progress cell for that goal shows an error because the target is typed as text, in brackets. Typing it as a plain number would fix it."
+     }
+    ],
+    "sources": [
+     {
+      "value": "46",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 1,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Baguio trip",
+        [
+         "A2"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "₱68,000",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 2,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "B3:C3"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [],
+      "rounded": false
+     },
+     {
+      "value": "[80k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "B3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "12,000",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "C3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Dec 2027",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "D3",
+      "count": 0,
+      "quote": true
+     }
+    ],
+    "code": [
+     {
+      "result": 5,
+      "code": "t = cells(\"planner\", \"Baguio trip\", \"A2\")[0][0]\nprint(t, date(t))\nprint(cells(\"planner\", \"2027 Calendar\", \"A18:G30\"))\ng = cells(\"planner\", \"Goals\", \"B3:C3\")[0]\na = amount(g[0])\nprint(a, g[1])\nshow(a - g[1], money=True)\nd = date(t)\nif d:\n    show((d - today()))"
+     },
+     {
+      "result": 6,
+      "code": "t = cells(\"planner\", \"Baguio trip\", \"A2\")[0][0]\ns = t.replace(\" - 14\", \"\")\nprint(s, date(s), where(s), where(date(s)))\na = cells(\"planner\", \"Baguio trip\", \"A5\")[0][0]\nprint(a, date(a), where(date(a)))\nf = cells(\"planner\", \"2027 Calendar\", \"B24\")[0][0]\nn = cells(\"planner\", \"2027 Calendar\", \"F27\")[0][0]\nprint(f, date(f), where(date(f)), n, where(n))"
+     },
+     {
+      "result": 7,
+      "code": "a = cells(\"planner\", \"Baguio trip\", \"A5\")[0][0]\nd = date(a)\nprint(d, today())\nshow(d - today())"
+     },
+     {
+      "result": 8,
+      "code": "t = cells(\"planner\", \"Baguio trip\", \"A2\")[0][0]\nd = date(t.replace(\" - 14\", \"\"))\nprint(d, today())\nshow(d - today())"
+     }
+    ]
+   },
+   "steps": [],
+   "edit": null
+  },
+  {
+   "id": "ct_ff48f77302a649a19fd1",
+   "text": "How much of my Groceries budget is left this month?",
+   "asked_at": "2026-12-28T10:05:54.439538+00:00",
+   "ended_at": "2026-12-28T10:06:39.335410+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "On paper, all of it: "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " is left of your "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " Groceries budget for December, with "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " counted as spent.\n\nThat's only because nothing has been logged, though. The Fleur tab of your budget sheet, where your spending is kept, has no entries yet, so any groceries you've bought this month aren't counted and what's really left may be lower.\n\nIf you tell me what you paid, with the shop, the day and the amount, I can put it up for you to log, and the amount left will be closer to the truth."
+     }
+    ],
+    "sources": [
+     {
+      "value": "₱7,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Lines",
+      "place": "E7",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱7,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Lines",
+      "place": "C7",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱0",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Lines",
+      "place": "D7",
+      "count": 0,
+      "quote": false
+     }
+    ]
+   },
+   "steps": [
+    [
+     "read_range",
+     "fleur",
+     "Lines"
+    ],
+    [
+     "find_words",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "budget",
+     "Fleur"
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_a6d5dae0e902455cbb9f",
+   "text": "what are my top 3 biggest expenses?",
+   "asked_at": "2026-12-29T00:23:41.026075+00:00",
+   "ended_at": "2026-12-29T00:24:14.515746+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Going by what your budget sets aside each month, your top three expenses are, biggest first:\n\n- Rent: "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": "\n- Groceries: "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": "\n- Family: "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": "\n\nYour Emergency fund gets "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " a month, more than Groceries, but I left it out because your sheet marks it as "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": " rather than an expense.\n\nThese are planned amounts from your Recurring Allocations tab, not what you actually paid. No spending has been logged in the Fleur tab yet, so I can't rank your real expenses. If you tell me what you've paid, with the shop, day and amount, I can put it up for you to log."
+     }
+    ],
+    "sources": [
+     {
+      "value": "18,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "7,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B8",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "5,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B16",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "8,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B17",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "Savings",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "D17",
+      "count": 0,
+      "quote": true
+     }
+    ]
+   },
+   "steps": [
+    [
+     "read_range",
+     "budget",
+     "Recurring Allocations"
+    ],
+    [
+     "read_range",
+     "budget",
+     "Budget"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Lines"
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_16ae65077e15466e97f3",
+   "text": "What is my Rent budget?",
+   "asked_at": "2026-12-29T01:55:24.918405+00:00",
+   "ended_at": "2026-12-29T01:55:45.314577+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Your Rent budget is "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " a month, from your Recurring Allocations tab.\n\nYour planner shows a lower price, though: Rent is marked at "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " on January 5 and "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " on February 2. If the planner has the full rent, your budget line may be higher than it needs to be. Which one is right? If it's the planner, I can put a change to the Rent line on a card for your yes."
+     }
+    ],
+    "sources": [
+     {
+      "value": "18,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱12,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Memory",
+      "place": "G3",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱12,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Memory",
+      "place": "G2",
+      "count": 0,
+      "quote": false
+     }
+    ]
+   },
+   "steps": [
+    [
+     "read_range",
+     "budget",
+     "Recurring Allocations"
+    ],
+    [
+     "find_words",
+     null,
+     null
+    ],
+    [
+     "run_code",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Memory"
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_642b7440ff5a41228333",
+   "text": "hey, any thoughts on my budget style?",
+   "asked_at": "2026-12-29T03:33:06.507211+00:00",
+   "ended_at": "2026-12-29T03:33:35.906066+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Yes. You're a careful planner, but your sheet shows the plan better than what really happens to your money.\n\nWhat works well:\n- You split each month by payday and give each peso a line, so you can see what each salary has to cover.\n- You treat savings as a line of its own. Your Emergency fund gets "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " a month, and reaching your goal by June 2027 takes about "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " a month from January.\n\nWhat I'd look at:\n- Your starting money is shrinking. In the Budget tab it was "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " on December 15, 2025, and "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " on November 30, 2026. That last payday's plan ends at "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": ", so it doesn't fully fit.\n- On paper, your monthly plan leaves "
+     },
+     {
+      "source": 6
+     },
+     {
+      "text": " of your pay unassigned. If \"Starting money\" is what you really had each payday, more is going out than your lines show. I can't see where, because my log has no spending in it.\n- Your lines suit regular bills better than one-off costs. Your planner has a Baguio trip at "
+     },
+     {
+      "source": 7
+     },
+     {
+      "text": " in February and a credit card payment at "
+     },
+     {
+      "source": 8
+     },
+     {
+      "text": " in January, and neither has a budget line.\n\nI'd keep your style and add two habits: log what you pay, even just the bigger things, and add a line for one-off costs. You can tell me payments here as they happen.\n\nIs \"Starting money\" your actual bank balance each payday? That would tell us how seriously to take the drop."
+     }
+    ],
+    "sources": [
+     {
+      "value": "8,000",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "B17",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱6,916.67",
+      "kind": "worked",
+      "file": "",
+      "tab": "",
+      "place": "",
+      "count": 2,
+      "quote": false,
+      "places": [
+       [
+        "planner",
+        "Goals",
+        [
+         "B2:C2"
+        ]
+       ]
+      ],
+      "more": 0,
+      "typed": [
+       "12",
+       "June 30, 2027"
+      ],
+      "rounded": true
+     },
+     {
+      "value": "100,036.04",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Budget",
+      "place": "C4",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "28,981.20",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Budget",
+      "place": "C293",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "-2,018.80",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Budget",
+      "place": "C301",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "3,302",
+      "kind": "cell",
+      "file": "budget",
+      "tab": "Recurring Allocations",
+      "place": "C17",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱15,000",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D4",
+      "count": 0,
+      "quote": false
+     },
+     {
+      "value": "₱8,200",
+      "kind": "cell",
+      "file": "fleur",
+      "tab": "Coming",
+      "place": "D2",
+      "count": 0,
+      "quote": false
+     }
+    ],
+    "code": [
+     {
+      "result": 5,
+      "code": "g=cells(\"planner\",\"Goals\",\"A1:E4\")\nr=cells(\"budget\",\"Recurring Allocations\",\"A1:G17\")\ntarget=g[1][1]; saved=g[1][2]; m=r[16][1]\nneed=target-saved\nshow(need,money=True)\nd=date(\"2027-06-30\")\nt=today()\nn=(year_of(d)-year_of(t))*12+month_of(d)-month_of(t)\nprint(n, m*n, need/m)\nshow(need/n,money=True)"
+     }
+    ]
+   },
+   "steps": [
+    [
+     "read_range",
+     "budget",
+     "Recurring Allocations"
+    ],
+    [
+     "read_range",
+     "budget",
+     "Budget"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Goals"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Memory"
+    ],
+    [
+     "run_code",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Coming"
+    ],
+    [
+     "read_range",
+     "budget",
+     "Budget"
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Months"
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  },
+  {
+   "id": "ct_082a4f57f6bf4a17a59b",
+   "text": "what are my current hobbies?",
+   "asked_at": "2026-12-29T05:20:47.752529+00:00",
+   "ended_at": "2026-12-29T05:21:17.139766+00:00",
+   "shown": {
+    "parts": [
+     {
+      "text": "Your sheets don't list your hobbies, and I have no note about them, so I can only guess from your planner:\n\n- Fitness: you have "
+     },
+     {
+      "source": 1
+     },
+     {
+      "text": " on January 4, and "
+     },
+     {
+      "source": 2
+     },
+     {
+      "text": " on your wishlist, not bought yet.\n- Travel: a Baguio trip in February, with "
+     },
+     {
+      "source": 3
+     },
+     {
+      "text": " planned, and a "
+     },
+     {
+      "source": 4
+     },
+     {
+      "text": " in your goals.\n- Live music: "
+     },
+     {
+      "source": 5
+     },
+     {
+      "text": " on January 16.\n- Reading, maybe: a "
+     },
+     {
+      "source": 6
+     },
+     {
+      "text": " is on your wishlist, marked low priority.\n- Cooking, maybe: "
+     },
+     {
+      "source": 7
+     },
+     {
+      "text": " is set for January 31, and an "
+     },
+     {
+      "source": 8
+     },
+     {
+      "text": " is high on your wishlist.\n\nThese are plans and wishes, so they may not be what you actually spend your free time on. Which ones are right, and what am I missing? If you tell me what you'd like remembered, I can put it on a note for you to keep."
+     }
+    ],
+    "sources": [
+     {
+      "value": "Gym renewal [2k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "B7",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Running shoes",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "A3",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Cafe hopping",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Baguio trip",
+      "place": "B9",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Japan trip fund",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Goals",
+      "place": "A3",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Concert w/ Ana [4k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "G10",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Kindle",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "A4",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Meal prep groceries [2.5k]",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "2027 Calendar",
+      "place": "A19",
+      "count": 0,
+      "quote": true
+     },
+     {
+      "value": "Air fryer",
+      "kind": "cell",
+      "file": "planner",
+      "tab": "Wishlist",
+      "place": "A2",
+      "count": 0,
+      "quote": true
+     }
+    ]
+   },
+   "steps": [
+    [
+     "begin",
+     null,
+     null
+    ],
+    [
+     "think",
+     null,
+     null
+    ],
+    [
+     "read_range",
+     "fleur",
+     "Memory"
+    ],
+    [
+     "read_range",
+     "planner",
+     "2027 Calendar"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Wishlist"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Goals"
+    ],
+    [
+     "read_range",
+     "planner",
+     "Baguio trip"
+    ],
+    [
+     "find_words",
+     null,
+     null
+    ],
+    [
+     "hand_in",
+     null,
+     null
+    ]
+   ],
+   "edit": null
+  }
+ ],
+ "pages": {
+  "coming": "<section><p>3 costs in those days have no budget line.</p><p class=\"meta\">I read your planner on Jan 1 at 7:00 AM, for the days up to Mar 1. A change you made since shows after my next look.</p><ul class=\"notes asks\"><li><p class=\"text\"><span class=\"about\">Credit card due</span>On Jan 15. No budget line yet. You typed ₱8,200 for it.</p></li><li><p class=\"text\"><span class=\"about\">Baguio trip</span>On Feb 12 to Feb 13. No budget line yet. You typed ₱15,000 for it.</p></li><li><p class=\"text\"><span class=\"about\">Tita Rose&#x27;s 60th</span>On Feb 26. No budget line yet. I have nothing yet to go on for what it may cost.</p></li></ul></section>",
+  "checkins": "<section><p>1 question is waiting. An answer here clears it everywhere I&#x27;d ask it.</p></section><section aria-label=\"My questions\"><ul class=\"notes asks\"><li id=\"c_306d12ca959546ffb5df\"><p class=\"text\">I hadn&#x27;t seen a change in your sheets or heard from you for a few days. If you spent anything I can&#x27;t see in your email, I&#x27;d like to know.</p><p class=\"text\">To tell me an amount, add it as a row on my tab, Fleur, in your budget sheet. I count it at my next run.</p><form method=\"post\" action=\"/checkins/nothing\"><input type=\"hidden\" name=\"token\" value=\"\"><input type=\"hidden\" name=\"checkin\" value=\"c_306d12ca959546ffb5df\"><button type=\"submit\" class=\"pill\">Nothing to add</button></form></li></ul></section>",
+  "memory": "<section><p>Everything I remember is here, as I use it. If you forget a note, I stop using it at once.</p><p class=\"meta\">28 notes in use, 3 forgotten.</p></section><section aria-labelledby=\"s0\"><h2 id=\"s0\">About you</h2><h3>What you told me in our chat</h3><ul class=\"notes\"><li><p class=\"text\" id=\"t-n1\">About &quot;laptop&quot;, the owner told me in our chat: &quot;I&#x27;m saving for a laptop next year&quot;.</p><p class=\"meta\">From our chat · made Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n1\" aria-describedby=\"t-n1\">Forget</a></p></li></ul><h3>From your planner</h3><ul class=\"notes\"><li><p class=\"text\" id=\"t-n2\">A planner entry, &quot;Car registration&quot;, 22 February 2027, priced at ₱1,800.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n2\" aria-describedby=\"t-n2\">Forget</a></p></li><li><p class=\"text\" id=\"t-n3\">A planner entry, &quot;Grab home&quot;, 2 January 2027, priced at ₱450.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n3\" aria-describedby=\"t-n3\">Forget</a></p></li><li><p class=\"text\" id=\"t-n4\">A planner entry, &quot;Rent&quot;, 2 February 2027, priced at ₱12,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n4\" aria-describedby=\"t-n4\">Forget</a></p></li><li><p class=\"text\" id=\"t-n5\">A planner entry, &quot;Valentine&#x27;s (stay home)&quot;, 14 February 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n5\" aria-describedby=\"t-n5\">Forget</a></p></li><li><p class=\"text\" id=\"t-n6\">A planner entry, &quot;New Year lunch at Lola&#x27;s&quot;, 1 January 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n6\" aria-describedby=\"t-n6\">Forget</a></p></li><li><p class=\"text\" id=\"t-n7\">A planner entry, &quot;Water bill&quot;, 5 January 2027, priced at ₱400.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n7\" aria-describedby=\"t-n7\">Forget</a></p></li><li><p class=\"text\" id=\"t-n8\">A planner entry, &quot;Credit card due&quot;, 15 January 2027, priced at ₱8,200.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n8\" aria-describedby=\"t-n8\">Forget</a></p></li><li><p class=\"text\" id=\"t-n9\">A planner entry, &quot;Payday&quot;, 28 February 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n9\" aria-describedby=\"t-n9\">Forget</a></p></li><li><p class=\"text\" id=\"t-n10\">A planner entry, &quot;Team dinner&quot;, 26 January 2027, priced at ₱2,000 to ₱3,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n10\" aria-describedby=\"t-n10\">Forget</a></p></li><li><p class=\"text\" id=\"t-n11\">A planner entry, &quot;Baguio trip&quot;, from 12 February 2027 to 13 February 2027, priced at ₱15,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n11\" aria-describedby=\"t-n11\">Forget</a></p></li><li><p class=\"text\" id=\"t-n12\">A planner entry, &quot;Jan 22 - pay internet&quot;, 22 January 2027, priced at ₱1,699.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n12\" aria-describedby=\"t-n12\">Forget</a></p></li><li><p class=\"text\" id=\"t-n13\">A planner entry, &quot;Payday&quot;, 29 January 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n13\" aria-describedby=\"t-n13\">Forget</a></p></li><li><p class=\"text\" id=\"t-n14\">A planner entry, &quot;Gym renewal&quot;, 4 January 2027, priced at ₱2,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n14\" aria-describedby=\"t-n14\">Forget</a></p></li><li><p class=\"text\" id=\"t-n15\">A planner entry, &quot;Netflix&quot;, 10 February 2027, priced at ₱549.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n15\" aria-describedby=\"t-n15\">Forget</a></p></li><li><p class=\"text\" id=\"t-n16\">A planner entry, &quot;Concert w/ Ana&quot;, 16 January 2027, priced at ₱4,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n16\" aria-describedby=\"t-n16\">Forget</a></p></li><li><p class=\"text\" id=\"t-n17\">A planner entry, &quot;Tita Rose&#x27;s 60th&quot;, 26 February 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n17\" aria-describedby=\"t-n17\">Forget</a></p></li><li><p class=\"text\" id=\"t-n18\">A planner entry, &quot;Electric bill&quot;, 5 February 2027, priced at about ₱3,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n18\" aria-describedby=\"t-n18\">Forget</a></p></li><li><p class=\"text\" id=\"t-n19\">A planner entry, &quot;Haircut&quot;, 23 January 2027, priced at about ₱500.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n19\" aria-describedby=\"t-n19\">Forget</a></p></li><li><p class=\"text\" id=\"t-n20\">A planner entry, &quot;Mia&#x27;s bday dinner&quot;, 9 January 2027, priced at ₱3,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n20\" aria-describedby=\"t-n20\">Forget</a></p></li><li><p class=\"text\" id=\"t-n21\">A planner entry, &quot;Meal prep groceries&quot;, 31 January 2027, priced at ₱2,500.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n21\" aria-describedby=\"t-n21\">Forget</a></p></li><li><p class=\"text\" id=\"t-n22\">A planner entry, &quot;Netflix&quot;, 13 January 2027, priced at ₱549.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n22\" aria-describedby=\"t-n22\">Forget</a></p></li><li><p class=\"text\" id=\"t-n23\">A planner entry, &quot;Ninong duties (gift)&quot;, 30 January 2027, priced at ₱1,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 28, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n23\" aria-describedby=\"t-n23\">Forget</a></p></li><li><p class=\"text\" id=\"t-n24\">A planner entry, &quot;Payday&quot;, 15 February 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n24\" aria-describedby=\"t-n24\">Forget</a></p></li><li><p class=\"text\" id=\"t-n25\">A planner entry, &quot;Mom visiting&quot;, from 18 January 2027 to 20 January 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n25\" aria-describedby=\"t-n25\">Forget</a></p></li><li><p class=\"text\" id=\"t-n26\">A planner entry, &quot;Rent&quot;, 5 January 2027, priced at ₱12,000.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n26\" aria-describedby=\"t-n26\">Forget</a></p></li><li><p class=\"text\" id=\"t-n27\">A planner entry, &quot;Dentist cleaning&quot;, 8 January 2027, priced at ₱1,500.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n27\" aria-describedby=\"t-n27\">Forget</a></p></li><li><p class=\"text\" id=\"t-n28\">A planner entry, &quot;Payday&quot;, 15 January 2027.</p><p class=\"meta\">From your planner · made Dec 28, 2026 · last used Dec 29, 2026</p><p><a class=\"pill\" href=\"/memory/forget?note=n28\" aria-describedby=\"t-n28\">Forget</a></p></li></ul></section>"
+ }
+}

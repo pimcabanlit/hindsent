@@ -1,0 +1,163 @@
+/* Her site's look, design E, the calm companion (docs/look-and-feel.md, Her site). Every page loads this file first.
+   Colours, type and shapes from that section; nothing under 16px, every control at least 44px tall. */
+@font-face {
+  font-family: "Nunito Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/try/fonts/nunito-sans-latin.woff2?v=39184f4d011106f5") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/try/fonts/nunito-sans-latin-ext.woff2?v=2e164aa29c01fb08") format("woff2");  /* the peso sign, ₱, is here */
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Grandstander";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/try/fonts/grandstander-800-latin.woff2?v=f454e102920b2566") format("woff2");
+}
+:root {
+  --ink: #1e1b2e;        /* text, your own messages, the one solid button */
+  --small: #575266;      /* small print */
+  --line: #d8d3e3;       /* the edge of a control */
+  --rule: #ece8e1;       /* lines between rows and parts */
+  --focus: #a3195b;      /* the ring around the control in focus */
+  --page: #fbfaf7;
+  --card: #ffffff;
+  --her: #f2efea;        /* her messages, a hover, the current page */
+  --naughty: #a3163f;    /* needs you, unplanned or over */
+  --naughty-bg: #fff4f6;
+  --nice: #1f6b45;       /* planned and funded, done */
+  --nice-bg: #f1faf4;
+  --ring: #f2efea;       /* behind her drawing; her mood will tint it once her site knows her mood */
+  --paper: var(--card);  /* the names the older pages use */
+  --oatmeal: var(--page);
+  --text: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --name: "Grandstander", "Nunito Sans", system-ui, sans-serif;
+  /* One type scale for all her pages (Pim, Dec 29, after Pim's typography guide): five sizes, one step clearly apart
+     from the next, in rem so that a reader's own font size counts. Every size on her pages is one of these */
+  --type-headline: 1.375rem;  /* 22: a page's title, her name */
+  --type-title: 1.125rem;     /* 18: a section's title */
+  --type-body: 1rem;          /* 16: anything read as sentences, buttons, fields, a card's title in bold */
+  --type-label: 0.875rem;     /* 14: the side column, times, counts, sources and small print */
+  --type-caption: 0.75rem;    /* 12: a run's time under its name */
+  --lead-tight: 1.25;         /* titles and one-line labels */
+  --lead-body: 1.5;
+  --lead-reading: 1.625;      /* her replies, as ChatGPT's */
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  font: var(--type-body)/var(--lead-body) var(--text);
+  color: var(--ink);
+  background: var(--page);
+  -webkit-text-size-adjust: 100%;
+}
+header, main { max-width: 42.5rem; margin-inline: auto; }  /* short lines on a wide screen, as in the add-on's panel */
+/* Fleur at the top: her drawing on its ring, her name, and the line under it */
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.face {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ring);
+}
+.face img { width: 48px; height: 46px; }
+header h1, .name { font: 800 var(--type-headline)/var(--lead-tight) var(--name); margin: 0; }
+.tag { font-size: var(--type-body); line-height: var(--lead-tight); color: var(--small); margin: 0; }
+section {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+h2 { font-size: var(--type-title); line-height: var(--lead-tight); margin: 0 0 6px; }
+dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; }
+dt { color: var(--small); }
+dd { margin: 0; overflow-wrap: anywhere; }
+button {
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--card);
+  background: var(--ink);
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 22px;
+  cursor: pointer;
+}
+button:disabled { color: var(--small); background: var(--line); cursor: default; }
+button.quiet { color: var(--ink); background: var(--card); border: 1px solid var(--line); }  /* the off switch: not the page's main action */
+button.quiet:hover { background: var(--her); }
+[hidden] { display: none !important; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#said { min-height: 1.45em; margin: 10px 0 0; }
+.small { font-size: var(--type-label); color: var(--small); }
+/* The note: her words as her message, and the planner entry each line is about, quoted as typed */
+section.note {
+  background: var(--her);
+  border: 0;
+  border-radius: 18px 18px 18px 4px;
+  padding: 12px 16px;
+}
+.note p { margin: 0 0 8px; }
+.note p:last-child { margin-bottom: 0; }
+.note .about {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.note .quote {
+  display: block;
+  margin: 2px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--line);
+  color: var(--small);
+  font-size: var(--type-body);
+  overflow-wrap: anywhere;
+}
+a { color: var(--ink); text-underline-offset: 3px; }
+a:hover { color: var(--focus); }
+a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+/* Her other pages, under the note on the phone's page: one row each, the whole row a link */
+main:not(.memory):not(.panel) > nav {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  padding: 4px 16px;
+  margin: 12px 0;
+}
+.back { margin: 0; }
+.back + .back { border-top: 1px solid var(--rule); }
+.back a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 8px;
+  margin: 0 -8px;
+  border-radius: 12px;
+  text-decoration: none;
+}
+.back a:hover { background: var(--her); color: var(--ink); }
+@media (prefers-color-scheme: dark) {
+  /* The page keeps its light paper: Fleur's colours are drawn for it (look-and-feel.md). */
+  :root { color-scheme: light; }
+}
+button:active { background: #3a3550; }
+button.quiet:active { background: var(--line); }

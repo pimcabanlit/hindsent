@@ -83,11 +83,11 @@ section says otherwise.
 
 | Part | How it looks |
 |---|---|
-| **Fleur and its pages** | On a wide screen (60rem and up), a column at the left that stays in view, on its own shade (`#F3F0EA`) with a line (`#D9D3C9`) between it and the page, as Claude Duet's and Grok's columns are (Pim, Dec 28): its name in Grandstander, small and close to its pages, with the button that folds the column away beside it, as Gemini's and ChatGPT's are (Pim, Dec 28), then Ask me, What's coming and My questions, each with its icon, the open one a shade darker (`#E6E1D8`). On a phone, its name across the top on the same shade, and those three in one row of pills to slide along |
+| **Fleur and its pages** | On a wide screen (60rem and up), a column at the left that stays in view, on its own shade (`#F3F0EA`) with a line (`#D9D3C9`) between it and the page, as Claude Duet's and Grok's columns are (Pim, Dec 28): its name in Grandstander, small and close to its pages, with the button that folds the column away beside it, as Gemini's and ChatGPT's are (Pim, Dec 28), then Ask me, What's coming, My questions and What I remember (Pim, Jan 1), each with its icon, the open one a shade darker (`#E6E1D8`). On a phone, its name across the top on the same shade, and those four in one row of pills to slide along |
 | **Folding the column** | On a wide screen, a button with a panel icon at the top right of the column folds it to a slim column of icons, as in ChatGPT and Gemini (Pim, Dec 28; icons kept, Pim, Dec 29): the same button at the top to bring it back, its three pages' icons, each named on hover and for a screen reader, and its records' menu at its foot, which opens to the side. Its name and its sessions wait until it opens. It stays folded from page to page and while the chat loads again, until you open it. Its name, "Side column", says open or folded to a screen reader. A small script of its site's own does it (`owner_files/site.js`), before the page is drawn, and keeps the one word "folded" in this browser while it is folded; without the script the column stays and the button is hidden. A phone has no button: its column is the bar across the top |
 | **Its drawing** | At the top of the page, in the middle, on its own with no circle, 64 pixels wide (Pim, Dec 29; a white ring with a thin edge from Dec 28), no longer in the column (Pim, Dec 28). In its chat it stays there as the chat scrolls under it, as Claude Duet's does, on a band of the page's colour |
 | **Sessions** | Its latest five daily runs under its pages, as Claude Duet lists its sessions (Pim, Dec 28): "My daily run" beside a clock icon, then when and how it ended ("Today, 7:00 AM · done") smaller and grey under it, each a whole row to that run's steps on its diary. On a wide screen the column's type and spacing follow Claude's own side panel (Pim, Dec 29): its pages and its runs in regular weight, the page open shown by its shade alone, names and the "Sessions" label at the label size (14) and the time line at the caption size (12), with air above the label, and the list scrolls in its own space; on a phone it is in the records menu, under its records |
-| **My records** | Your budget, My limits, What I remember, Changes to your sheet and My diary, in a menu that opens from a button, as Grok's account menu does (Pim, Dec 28): at the foot of the column on a wide screen, opening upward, and at the top right on a phone, opening downward. It is a plain disclosure (`details`), so it works with no script, by keyboard and by a screen reader, and the button is on warm grey while one of those pages is open |
+| **My records** | Your budget, My limits, Changes to your sheet and My diary (What I remember moved to the pages at the top, after My questions, Pim, Jan 1), in a menu that opens from a button, as Grok's account menu does (Pim, Dec 28): at the foot of the column on a wide screen, opening upward, and at the top right on a phone, opening downward. It is a plain disclosure (`details`), so it works with no script, by keyboard and by a screen reader, and the button is on warm grey while one of those pages is open |
 | **The page** | Its title and the line under it, then its parts on white cards with a thin edge, in a column at most 680 pixels wide. Its chat is wider, at most 800 (960 until Pim asked for it a little narrower, Dec 28), and its title is for a screen reader only, since the column names the page |
 | **The chat** | Your messages on the right on a quiet warm grey (`#ECE7DF`, ink on it 13.6:1), fully rounded with no tail, as ChatGPT's (Pim, Dec 29), with 40 pixels before its reply and 24 after its reply's icons, its own on the left with no box at all, its words on the page itself, as in Gemini and ChatGPT (Pim, Dec 28: the ink was too much). Who said it is named for a screen reader. A change to approve, a payment to log or a note to keep is a card of its own under its message, white with a light 1 pixel edge, as Claude's own cards (Pim, Dec 29: the ink outline was too much), never words in its message. A change waiting on its changes page has the same card. What it can do, the old card at the top, is its first message in an empty chat and gone once you write (Pim, Dec 28) |
 | **The message box** | One slim white field, fully round, "Message Fleur" in it and an arrow to send on a quiet grey circle that turns ink once you write, as in ChatGPT and Gemini (Pim, Dec 28); its light edge stays light on a hover and in the box, with no ring and no shadow, the caret showing where you write (Pim, Dec 29: first the pink ring, then a dark edge, was too much), always at the foot of the window as the chat scrolls, as Claude Duet's is (Pim, Dec 28). Enter sends it and Shift+Enter starts a new line, and it grows with what you write where the browser can; your message shows in the chat the moment you send it, with its working line under it (Pim, Dec 29: it took a few seconds), and without its chat's script (`owner_files/chat.js`) the arrow still sends. While it answers it stays in view, greyed, with "I'm answering your message", and the chat looks again every second and changes in place until its answer is in, so the tab never spins and its drawing keeps moving (Pim, Dec 29); with no script, the page loads again by itself instead. Its name, "Your message", and the button's, "Send", are for a screen reader. Its drawing and the box stay in view only where the window is at least 480 pixels tall; zoomed in or on a phone on its side they scroll with the chat, so the chat keeps its room. A message reached by a link or by Tab stops clear of both, and typing in the box never moves the chat: scrolled up to read, it stays where you left it (Pim, Dec 29: "the scroll down is happening every time i type") |
@@ -135,8 +135,9 @@ of at most 60 characters; logical sides throughout. The open tab and the chosen 
 and a check mark, not a filled button. Hover is a light tint and a darker edge, faded in; a press is stronger, at once,
 with a slight shrink, and none of it moves for reduced motion. A card's buttons stay pressable for a visitor and say
 what they would do on the owner's own site, instead of sitting greyed out. Its overnight sky is the one dark surface.
-The header says "Flourish with Fleur" in Grandstander, over Pim's one line, and each tab opens with Pim's words for it,
-and nothing more (Pim, Dec 29). The morning's slider, "Step through its morning (Drag the slide)", sits above the sky,
+The header says "Flourish with Fleur" in Grandstander, over Pim's one line, and each tab opens with Pim's words for it, and
+nothing more (Pim, Dec 29). After the last tab, in the same row but outside the tab list, a pill filled in ink, "Try
+Fleur's own site →", links to its public copy at `/try/` (Pim, Jan 1; Its public copy, below). The morning's slider, "Step through its morning (Drag the slide)", sits above the sky,
 and the phone beside it shows Fleur in each moment's mood from `docs/design/fleur/`: asleep, sorting while it works,
 asleep again, and all clear when the note arrives (needs your yes when the note has a question waiting), with the
 mood's name in words under it. The sky and the phone keep one size from 6:59 to 8:00: what it did scrolls inside the
@@ -167,6 +168,29 @@ three tabs; on a phone, the app alone, with the notification dropping in. Chrome
 it, the note and "My pages", and Chrome's own notification rising at the corner. Fleur's site is its sidebar with the
 daily run under Sessions, and the note in its chat. Both notifications carry its app icon, as its real ones do. The
 notification shows once for each switch, and not at all with reduced motion. The box says each is drawn.
+
+### Its public copy (Jan 1)
+
+For the link in its public post (Pim, Jan 1, after Grok's docs bot): its own site, as it looks, read-only, at `/try/`
+(architecture.md, Its public copy). Its chat opens at its latest morning note, with its sessions at the side. Under
+the note, "Ask me one I've answered" and seven of its real questions as pills, one under another, in their own words
+as the owner typed them. A pill sends the question as yours, its step lines show one after another as in its chat
+(one line, still, with reduced motion), then its reply, and the pills come back under it, less the one asked. "I'm
+saving for a laptop next year, remember that" offers "what are my plans next year?" once played. Under the message
+box, in small print: "These are replays of my real answers, on a sample household's sheets." and "Join the waitlist".
+A question of your own gets a fixed line, then the waitlist's dialog: its title, one line, the email field, what is
+kept, "Join the waitlist" (its one filled button) and "Not now". The email field, focused, shows its own edge in pink
+with a thin ring on it, no gap (Pim, Jan 1: the thicker ring was too heavy).
+
+Its sessions are days (Pim, Jan 1): "Sessions" with a + at its end, as in Claude's own side panel, which starts a new
+chat, then its latest five days, newest first, each named by its first question ("what are my top 3 biggest…") with
+"Tue, Dec 29 · 9 chats" under it, or "My 8 AM note" and the day when no chat followed. A day opens with that day's
+note, then each chat as it happened, its cards replaying what happened then. The pages at the top are "Ask me",
+"What's coming", "My questions" and "What I remember", in that order (Pim, Jan 1), all open to read; on a phone, the
+open one is scrolled into view in their row. "Nothing to add", "Forget" and settling a clash open the waitlist with "That
+button changes your own Fleur. Join the waitlist to try it on your sheets." Its other records open the waitlist with
+"That page shows your own sheets. Join the waitlist to see yours." axe finds nothing at 375 and 1280 on any of its
+pages, and nothing scrolls sideways.
 
 ## Its app icon
 
@@ -235,6 +259,14 @@ Templates in code (`domain/fleur.py`). `{n}` is a count from a real run. Each ha
 "Woke at {time}, {n} hours late. All caught up." · "Slept through. You had paused me."
 
 ### In plain words
+
+Its public copy (`fleur.TRY_*`): "Ask me one I've answered"; "These are replays of my real answers, on a sample
+household's sheets."; to a question of the visitor's own, "I can only replay answers I've already given here, on a
+sample household. To ask me about your own money, join the waitlist."; on a page of its own, "That page shows your own
+sheets. Join the waitlist to see yours."; under a card pressed, "This replays what happened then. With your own sheets,
+the yes is yours."; the waitlist, "Try Fleur on your own sheets", "Fleur isn't open to everyone yet. Leave your email
+and you'll get an invite when a place opens.", "Only your email and when you joined are kept, and only to invite you.
+To be taken off, reply to the invite.", then "Thanks, you're on the list. You'll get an invite when a place opens."
 
 Approval, undo, errors, limits and safety. No joke, no mood on an error, and the fact comes first. These lines can still say "I".
 

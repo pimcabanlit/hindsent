@@ -54,12 +54,14 @@ class TheSideColumn(Case):
     def test_her_pages_at_the_top_and_her_records_in_a_menu_in_pims_order(self):
         page = self.client.get("/coming").text
         top = re.search(r'<nav class="site" aria-label="Fleur.s pages">(.*?)</nav>', page).group(1)
-        self.assertEqual(re.findall(r'href="(/[a-z]+)"', top), ["/chat", "/checkins"])
+        self.assertEqual(
+            re.findall(r'href="(/[a-z]+)"', top), ["/chat", "/checkins", "/memory"]
+        )  # Pim, Jan 1
         self.assertIn('<span aria-current="page" title="What&#x27;s coming">What&#x27;s coming</span>', top)
         menu = re.search(r'<details class="more">(.*?)</details>', page).group(1)
         self.assertIn(f"<span>{fleur.RECORDS}</span></summary>", menu)
         self.assertEqual(
-            re.findall(r'<a href="(/[a-z]+)">', menu), ["/budget", "/limits", "/memory", "/changes", "/diary"]
+            re.findall(r'<a href="(/[a-z]+)">', menu), ["/budget", "/limits", "/changes", "/diary"]
         )
         self.assertEqual(
             re.findall(r"<script[^>]*>", page), [f'<script src="{owner.asset("/site.js")}">']
